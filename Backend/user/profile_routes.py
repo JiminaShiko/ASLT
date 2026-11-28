@@ -1,0 +1,243 @@
+import os
+import re
+import time
+import uuid
+import secrets
+from datetime import datetime
+from flask import Blueprint, request, jsonify, session, send_from_directory
+from werkzeug.utils import secure_filename
+
+from config.database import get_db_connection
+from config.mailer import send_otp_email
+
+user_profile_bp = Blueprint("user_profile_bp", __name__)
+
+EMAIL_REGEX = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]{2,}$")
+ALLOWED_IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
+OTP_TTL_SECONDS = 600  # 10 minutes
+
+
+def _current_user_id():
+    return session.get("user_id")
+
+
+def _upload_folder():
+    base_dir = os.path.abspath(
+        os.path.join(
+            os.path.dirname(__file__),
+            "..",
+            "..",
+            "Front-end",
+            "assets",
+            "uploads",
+            "profiles",
+        )
+    )
+    os.makedirs(base_dir, exist_ok=True)
+    return base_dir
+
+
+def _format_user_row(row):
+    return {
+        "user_id": row["user_id"],
+        "username": row["username"] or "",
+        "email": row["email"] or "",
+        "profile_photo": row["profile_photo"] or "/assets/images/default_avatar.png",
+        "role": row["role"],
+        "status": row["status"],
+    }
+
+
+@user_profile_bp.route("/assets/uploads/profiles/<path:filename>")
+def serve_profile_photo(filename):
+    return send_from_directory(_upload_folder(), filename)
+
+
+@user_profile_bp.route("/api/profile", methods=["GET"])
+def get_profile():
+    user_id = _current_user_id()
+    if not user_id:
+        return jsonify({"error": "Not authenticated."}), 401
+
+    conn = get_db_connection()
+    try:
+        with conn.cursor(dictionary=True) as cur:
+            cur.execute(
+                """
+                SELECT user_id, username, email, profile_photo, role, status
+                FROM users
+                WHERE user_id = %s
+                LIMIT 1
+                """,
+                (user_id,),
+            )
+            row = cur.fetchone()
+            if not row:
+                return jsonify({"error": "User not found."}), 404
+            return jsonify({"user": _format_user_row(row)})
+    finally:
+        conn.close()
+
+
+@user_profile_bp.route("/api/profile/update", methods=["POST"])
+def update_profile():
+    user_id = _current_user_id()
+    if not user_id:
+        return jsonify({"error": "Not authenticated."}), 401
+
+    username = (request.form.get("username") or "").strip()
+    new_email = (request.form.get("email") or "").strip().lower()
+    photo_file = request.files.get("profile_photo")
+
+    if not username:
+        return jsonify({"error": "Name cannot be empty."}), 400
+    if len(username) > 100:
+        return jsonify({"error": "Name must be 100 characters or fewer."}), 400
+    if not new_email or not EMAIL_REGEX.match(new_email) or len(new_email) > 255:
+        return jsonify({"error": "Please enter a valid email address."}), 400
+
+    conn = get_db_connection()
+    try:
+        with conn.cursor(dictionary=True) as cur:
+            cur.execute(
+                "SELECT user_id, username, email, profile_photo, role, status FROM users WHERE user_id = %s LIMIT 1",
+                (user_id,),
+            )
+            current_user = cur.fetchone()
+            if not current_user:
+                return jsonify({"error": "User not found."}), 404
+
+            # Check duplicate username for other users
+            cur.execute(
+                "SELECT user_id FROM users WHERE username = %s AND user_id <> %s LIMIT 1",
+                (username, user_id),
+            )
+            if cur.fetchone():
+                return jsonify({"error": "That name is already taken by another account."}), 409
+
+            # Check duplicate email for other users (her own current email is allowed)
+            current_email = (current_user["email"] or "").strip().lower()
+            email_changed = new_email != current_email
+            if email_changed:
+                cur.execute(
+                    "SELECT user_id FROM users WHERE LOWER(email) = %s AND user_id <> %s LIMIT 1",
+                    (new_email, user_id),
+                )
+                if cur.fetchone():
+                    return jsonify({"error": "This email is already registered to another account."}), 409
+
+            # Handle optional profile photo upload
+            photo_url = current_user["profile_photo"]
+            if photo_file and photo_file.filename:
+                safe_name = secure_filename(photo_file.filename)
+                ext = os.path.splitext(safe_name)[1].lower()
+                if ext not in ALLOWED_IMAGE_EXTS:
+                    return jsonify({"error": "Unsupported image format. Use PNG, JPG, WEBP, or GIF."}), 400
+                unique_name = f"user_{user_id}_{uuid.uuid4().hex[:10]}{ext}"
+                save_path = os.path.join(_upload_folder(), unique_name)
+                photo_file.save(save_path)
+                photo_url = f"/assets/uploads/profiles/{unique_name}"
+
+            now = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
+            cur.execute(
+                """
+                UPDATE users
+                SET username = %s, profile_photo = %s, updated_at = %s
+                WHERE user_id = %s
+                """,
+                (username, photo_url, now, user_id),
+            )
+            conn.commit()
+            session["username"] = username
+            session["profile_photo"] = photo_url
+
+            cur.execute(
+                "SELECT user_id, username, email, profile_photo, role, status FROM users WHERE user_id = %s LIMIT 1",
+                (user_id,),
+            )
+            updated_row = cur.fetchone()
+
+            if email_changed:
+                otp_code = f"{secrets.randbelow(1000000):06d}"
+                session.pop("profile_email_otp", None)
+                mail_sent, mail_message = send_otp_email(
+                    to_email=new_email,
+                    otp_code=otp_code,
+                    purpose="profile_update",
+                    recipient_name=username,
+                )
+                if not mail_sent:
+                    return jsonify({
+                        "error": f"Could not send verification email: {mail_message}"
+                    }), 500
+
+                session["profile_email_otp"] = {
+                    "user_id": user_id,
+                    "new_email": new_email,
+                    "code": otp_code,
+                    "expires_at": time.time() + OTP_TTL_SECONDS,
+                }
+
+                return jsonify({
+                    "otp_required": True,
+                    "message": f"Verification code sent to {new_email}.",
+                    "user": _format_user_row(updated_row),
+                })
+
+            return jsonify({
+                "otp_required": False,
+                "user": _format_user_row(updated_row),
+            })
+    finally:
+        conn.close()
+
+
+@user_profile_bp.route("/api/profile/verify-email-otp", methods=["POST"])
+def verify_profile_email_otp():
+    user_id = _current_user_id()
+    if not user_id:
+        return jsonify({"error": "Not authenticated."}), 401
+
+    payload = request.get_json(silent=True) or {}
+    email = (payload.get("email") or "").strip().lower()
+    code = (payload.get("otp") or "").strip()
+
+    pending = session.get("profile_email_otp")
+    if not pending or pending.get("user_id") != user_id:
+        return jsonify({"error": "No pending email verification found. Please save your email again."}), 400
+
+    if time.time() > pending.get("expires_at", 0):
+        session.pop("profile_email_otp", None)
+        return jsonify({"error": "The OTP has expired. Click Resend OTP to get a new code."}), 400
+
+    if email != pending.get("new_email") or code != pending.get("code"):
+        return jsonify({"error": "Incorrect verification code. Please check your email and try again."}), 400
+
+    conn = get_db_connection()
+    try:
+        with conn.cursor(dictionary=True) as cur:
+            # Re-verify uniqueness right before committing
+            cur.execute(
+                "SELECT user_id FROM users WHERE LOWER(email) = %s AND user_id <> %s LIMIT 1",
+                (email, user_id),
+            )
+            if cur.fetchone():
+                return jsonify({"error": "This email is already registered to another account."}), 409
+
+            now = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
+            cur.execute(
+                "UPDATE users SET email = %s, updated_at = %s WHERE user_id = %s",
+                (email, now, user_id),
+            )
+            conn.commit()
+            session.pop("profile_email_otp", None)
+            session["user_email"] = email
+
+            cur.execute(
+                "SELECT user_id, username, email, profile_photo, role, status FROM users WHERE user_id = %s LIMIT 1",
+                (user_id,),
+            )
+            updated_row = cur.fetchone()
+            return jsonify({"user": _format_user_row(updated_row)})
+    finally:
+        conn.close()

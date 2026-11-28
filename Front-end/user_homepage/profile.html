@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Signrest — Profile</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink-dark: #182b1a;
+      --ink-muted: #2e4730;
+      --forest-btn: #6f8a4e;
+      --forest-btn-hover: #5c753f;
+      --forest-deep: #28462c;
+      --sage-strip: rgba(143, 168, 118, 0.82);
+      --card-glass: rgba(244, 247, 238, 0.96);
+      --card-border: rgba(44, 74, 44, 0.3);
+      --input-line: #2c4a2c;
+    }
+
+    body.dark-mode {
+      --ink-dark: #eef5ec;
+      --ink-muted: #cde0cc;
+      --forest-btn: #5d7a3f;
+      --forest-btn-hover: #4d6832;
+      --forest-deep: #3d6b43;
+      --sage-strip: rgba(56, 78, 49, 0.86);
+      --card-glass: rgba(22, 35, 27, 0.96);
+      --card-border: rgba(175, 212, 175, 0.28);
+      --input-line: #8ab88e;
+    }
+
+    .profile-root {
+      position: relative;
+      width: 100%;
+      min-height: calc(100vh - 96px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-family: 'Lora', Georgia, serif;
+      color: var(--ink-dark);
+      padding: 2px 16px 40px;
+      box-sizing: border-box;
+      overflow-x: hidden;
+    }
+
+    .profile-stage {
+      position: relative;
+      z-index: 4;
+      width: 100%;
+      max-width: 720px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* =========================================================
+       TOP HEADER: `<- Profile Setting`
+       ========================================================= */
+    .profile-top-header {
+      display: flex;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .profile-back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: transparent;
+      border: none;
+      padding: 2px 8px 2px 0;
+      font-family: 'Lora', Georgia, serif;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--ink-dark);
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    .profile-back-link:hover {
+      transform: translateX(-3px);
+      opacity: 0.84;
+    }
+
+    /* =========================================================
+       SYSTEM SKY COVER VIDEO (FADES ONLY AT BOTTOM EDGE)
+       ========================================================= */
+    .cover-sky-shell {
+      position: relative;
+      width: 100%;
+      height: 158px;
+      border-radius: 14px 14px 0 0;
+      overflow: hidden;
+      background: linear-gradient(180deg, rgba(164, 198, 214, 0.45) 0%, rgba(196, 220, 224, 0.1) 100%);
+      -webkit-mask-image: linear-gradient(to bottom, #000000 56%, transparent 100%);
+      mask-image: linear-gradient(to bottom, #000000 56%, transparent 100%);
+      pointer-events: none;
+    }
+
+    .cover-sky-video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      opacity: 0.94;
+      filter: saturate(1.04) brightness(1.03);
+    }
+
+    /* =========================================================
+       IDENTITY ROW: AVATAR + OUTER `border_9.png` + NAME/EMAIL + EDIT
+       ========================================================= */
+    .profile-identity-row {
+      position: relative;
+      z-index: 6;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      padding: 0 20px;
+      margin-top: -66px;
+    }
+
+    .identity-left {
+      display: flex;
+      align-items: flex-end;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .avatar-wreath-box {
+      position: relative;
+      width: 122px;
+      height: 122px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .avatar-photo-circle {
+      width: 106px;
+      height: 106px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: #dce6d5;
+      box-shadow: 0 6px 18px rgba(15, 30, 18, 0.2);
+      position: relative;
+      z-index: 1;
+    }
+
+    .avatar-border-overlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      z-index: 2;
+      pointer-events: none;
+      transform: scale(1.2);
+    }
+
+    .identity-text-block {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-bottom: 10px;
+    }
+
+    .profile-display-name {
+      margin: 0;
+      font-size: clamp(1.38rem, 2.4vw, 1.68rem);
+      font-weight: 600;
+      line-height: 1.12;
+      letter-spacing: 0.01em;
+      color: var(--ink-dark);
+    }
+
+    .profile-display-email {
+      margin: 0;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--ink-muted);
+      opacity: 0.92;
+    }
+
+    /* EDIT BUTTON WITH BUTTERFLY (`green_element_20.png`) OVER TOP-RIGHT */
+    .edit-btn-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      padding-bottom: 8px;
+    }
+
+    .butterfly-perch {
+      position: absolute;
+      top: -22px;
+      right: -8px;
+      width: 40px;
+      height: 40px;
+      object-fit: contain;
+      z-index: 4;
+      pointer-events: none;
+      filter: drop-shadow(0 3px 6px rgba(15, 28, 16, 0.22));
+      transform-origin: bottom left;
+      animation: butterflyIdle 4.5s ease-in-out infinite;
+      transition: transform 0.35s cubic-bezier(0.22, 1.4, 0.36, 1);
+    }
+
+    @keyframes butterflyIdle {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      50%      { transform: rotate(-4deg) scaleX(0.92) scaleY(1.03); }
+    }
+
+    .edit-btn-wrap:hover .butterfly-perch {
+      transform: translateY(-3px) rotate(-8deg) scale(1.07);
+    }
+
+    .profile-edit-btn {
+      position: relative;
+      z-index: 2;
+      background: var(--forest-btn);
+      color: #162617;
+      border: 1px solid rgba(40, 70, 44, 0.25);
+      border-radius: 9999px;
+      padding: 6px 22px;
+      font-family: 'Lora', Georgia, serif;
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(15, 28, 16, 0.15);
+      transition: transform 0.2s cubic-bezier(0.22, 1.35, 0.36, 1),
+                  background-color 0.2s ease,
+                  box-shadow 0.2s ease;
+    }
+
+    body.dark-mode .profile-edit-btn {
+      color: #f2f7ef;
+    }
+
+    .profile-edit-btn:hover {
+      background: var(--forest-btn-hover);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 14px rgba(15, 28, 16, 0.22);
+    }
+
+    /* =========================================================
+       HORIZONTAL LACE BAR WITH SUBTLE GREEN DIVIDERS
+       ========================================================= */
+    .lace-stats-bar {
+      position: relative;
+      z-index: 5;
+      margin-top: 8px;
+      width: 100%;
+      min-height: 52px;
+      border-radius: 6px;
+      background: var(--sage-strip);
+      border-top: 1px solid rgba(44, 74, 44, 0.22);
+      border-bottom: 1px solid rgba(44, 74, 44, 0.22);
+      box-shadow: 0 5px 15px rgba(15, 28, 16, 0.1);
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      align-items: stretch;
+    }
+
+    .lace-texture-overlay {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 58px;
+      height: 760px;
+      transform: translate(-50%, -50%) rotate(-90deg);
+      pointer-events: none;
+      opacity: 0.56;
+      mix-blend-mode: screen;
+      background-image: url('../assets/images/lace_1.jpg');
+      background-repeat: repeat-y;
+      background-size: 135px auto;
+      background-position: left top;
+    }
+
+    .stat-slot {
+      position: relative;
+      z-index: 2;
+      padding: 9px 14px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+    }
+
+    .stat-slot + .stat-slot::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 18%;
+      bottom: 18%;
+      width: 1px;
+      background: rgba(36, 68, 38, 0.22);
+    }
+
+    body.dark-mode .stat-slot + .stat-slot::before {
+      background: rgba(185, 222, 185, 0.2);
+    }
+
+    .stat-slot-title {
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--ink-dark);
+      letter-spacing: 0.01em;
+    }
+
+    .stat-slot-value {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+      min-height: 14px;
+    }
+
+    /* =========================================================
+       CENTERED EDIT MODAL & EMAIL OTP VERIFICATION
+       ========================================================= */
+    .profile-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(16, 28, 18, 0.34);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+
+    .profile-modal-backdrop[hidden] {
+      display: none !important;
+    }
+
+    .profile-edit-modal {
+      position: relative;
+      width: 100%;
+      max-width: 720px;
+      padding: 22px 26px;
+      border-radius: 20px;
+      background: var(--card-glass);
+      border: 1.5px solid var(--card-border);
+      box-shadow: 0 20px 50px rgba(15, 28, 16, 0.28);
+      animation: modalPopIn 0.26s cubic-bezier(0.22, 1.25, 0.36, 1);
+    }
+
+    @keyframes modalPopIn {
+      0%   { opacity: 0; transform: scale(0.95) translateY(8px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .edit-panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .edit-panel-header h3 {
+      margin: 0;
+      font-size: 1.12rem;
+      font-weight: 700;
+    }
+
+    .edit-grid {
+      display: grid;
+      grid-template-columns: auto 1fr 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .photo-picker-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .edit-avatar-thumb {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--input-line);
+      background: #dce6d5;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding-top: 6px;
+    }
+
+    .field-group label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      opacity: 0.88;
+    }
+
+    .underlined-field {
+      width: 100%;
+      box-sizing: border-box;
+      background: transparent;
+      border: none;
+      border-bottom: 1.6px solid var(--input-line);
+      padding: 6px 4px;
+      font-family: 'Lora', Georgia, serif;
+      font-size: 0.95rem;
+      color: inherit;
+      outline: none;
+    }
+
+    .field-inline-error {
+      margin: 4px 0 0;
+      min-height: 18px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: #b53030;
+    }
+
+    .otp-verify-box {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(143, 168, 118, 0.2);
+      border: 1px dashed var(--input-line);
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 12px;
+    }
+
+    .otp-verify-box[hidden] {
+      display: none !important;
+    }
+
+    .otp-message {
+      text-align: center;
+    }
+
+    .otp-input-row {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .otp-code-input {
+      width: 220px;
+      max-width: 100%;
+      box-sizing: border-box;
+      padding: 6px 10px;
+      border: 1.5px solid var(--input-line);
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.8);
+      color: #182b1a;
+      font: 700 0.96rem 'Inter', sans-serif;
+      letter-spacing: 0.22em;
+      text-align: center;
+      outline: none;
+    }
+
+    .otp-button-row {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .edit-actions-row {
+      margin-top: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .edit-buttons-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-left: auto;
+    }
+
+    .btn-sage-solid {
+      background: var(--forest-deep);
+      color: #ffffff;
+      border: none;
+      border-radius: 9999px;
+      padding: 7px 20px;
+      font-family: 'Lora', Georgia, serif;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-sage-solid:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    #saveProfileBtn {
+      min-width: 128px;
+      min-height: 34px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .save-loading-spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid currentColor;
+      border-left-color: transparent;
+      border-radius: 50%;
+      animation: saveButtonSpin 0.7s linear infinite;
+    }
+
+    @keyframes saveButtonSpin {
+      to { transform: rotate(360deg); }
+    }
+
+    .btn-sage-outline {
+      background: transparent;
+      color: inherit;
+      border: 1.4px solid var(--input-line);
+      border-radius: 9999px;
+      padding: 6px 16px;
+      font-family: 'Lora', Georgia, serif;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
+    .profile-status-msg {
+      margin: 0;
+      font-size: 0.82rem;
+      min-height: 18px;
+      font-weight: 500;
+    }
+
+    .profile-status-msg.error {
+      color: #b53030;
+    }
+
+    .profile-status-msg.success {
+      color: #245c2c;
+    }
+
+    body.dark-mode .profile-status-msg.success {
+      color: #9be0a5;
+    }
+
+    /* =========================================================
+       RESERVED SPACE FOR DONATION STATUS TREE
+       ========================================================= */
+    .donation-tree-space {
+      position: relative;
+      z-index: 4;
+      width: 100%;
+      min-height: 280px;
+      margin-top: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    @media (max-width: 720px) {
+      .profile-identity-row {
+        padding: 0 10px;
+        margin-top: -54px;
+      }
+      .avatar-wreath-box {
+        width: 102px;
+        height: 102px;
+      }
+      .avatar-photo-circle {
+        width: 88px;
+        height: 88px;
+      }
+      .edit-grid {
+        grid-template-columns: 1fr;
+      }
+      .lace-stats-bar {
+        grid-template-columns: 1fr;
+        padding: 6px 0;
+      }
+      .stat-slot + .stat-slot::before {
+        left: 20%;
+        right: 20%;
+        top: 0;
+        bottom: auto;
+        width: auto;
+        height: 1px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .butterfly-perch {
+        animation: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div id="profilePageRoot" class="profile-root">
+  <div class="profile-stage">
+
+    <!-- Top-Left Back Header -->
+    <div class="profile-top-header">
+      <button type="button" id="profileBackBtn" class="profile-back-link">
+        <span aria-hidden="true">&larr;</span>
+        <span>Profile Setting</span>
+      </button>
+    </div>
+
+    <!-- System Sky Cover Video (Fades Only at Bottom Edge) -->
+    <div class="cover-sky-shell" aria-hidden="true">
+      <video id="profileCoverVideo" class="cover-sky-video" autoplay loop muted playsinline preload="auto"></video>
+    </div>
+
+    <!-- Profile Avatar + Outer Wreath Border + Name/Email + Edit Button with Butterfly -->
+    <div class="profile-identity-row">
+      <div class="identity-left">
+        <div class="avatar-wreath-box">
+          <img id="profilePageAvatarImg" src="../assets/images/default_avatar.png" alt="User profile" class="avatar-photo-circle" />
+          <img src="../assets/images/border_9.png" alt="" class="avatar-border-overlay" aria-hidden="true" />
+        </div>
+
+        <div class="identity-text-block">
+          <h1 id="profileUsernameText" class="profile-display-name">Loading...</h1>
+          <p id="profileEmailText" class="profile-display-email"></p>
+        </div>
+      </div>
+
+      <div class="edit-btn-wrap">
+        <img src="../assets/images/green_element_20.png" alt="" class="butterfly-perch" aria-hidden="true" />
+        <button type="button" id="openProfileEditBtn" class="profile-edit-btn">EDIT</button>
+      </div>
+    </div>
+
+    <!-- Ranking, Donation, Special Tag Strip with Horizontal Lace & Subtle Dividers -->
+    <section class="lace-stats-bar" aria-label="User achievements and status">
+      <div class="lace-texture-overlay" aria-hidden="true"></div>
+
+      <div class="stat-slot">
+        <span class="stat-slot-title">ranking</span>
+        <span class="stat-slot-value" id="statRankingValue"></span>
+      </div>
+
+      <div class="stat-slot">
+        <span class="stat-slot-title">donation</span>
+        <span class="stat-slot-value" id="statDonationValue"></span>
+      </div>
+
+      <div class="stat-slot">
+        <span class="stat-slot-title">special tag</span>
+        <span class="stat-slot-value" id="statSpecialTagValue"></span>
+      </div>
+    </section>
+
+    <!-- Reserved Space Under Lace Bar for Donation Status Tree -->
+    <div id="donationTreeContainer" class="donation-tree-space" aria-label="Donation status tree area"></div>
+
+  </div>
+
+  <!-- Centered Edit Profile & Email OTP Modal -->
+  <div id="profileEditBackdrop" class="profile-modal-backdrop" hidden>
+    <section id="profileEditPanel" class="profile-edit-modal" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+      <div class="edit-panel-header">
+        <h3 id="editModalTitle">Edit Profile</h3>
+      </div>
+
+      <form id="profileEditForm" novalidate>
+        <div class="edit-grid">
+          <div class="photo-picker-col">
+            <img id="editAvatarPreview" src="../assets/images/default_avatar.png" alt="Avatar preview" class="edit-avatar-thumb" />
+            <button type="button" id="chooseAvatarBtn" class="btn-sage-outline" style="padding:4px 12px; font-size:0.75rem;">Change Photo</button>
+            <input type="file" id="avatarFileInput" accept="image/*" hidden />
+          </div>
+
+          <div class="field-group">
+            <label for="editUsernameInput">Name</label>
+            <input type="text" id="editUsernameInput" class="underlined-field" maxlength="100" required />
+            <p id="usernameInlineError" class="field-inline-error" role="alert"></p>
+          </div>
+
+          <div class="field-group">
+            <label for="editEmailInput">Email</label>
+            <input type="email" id="editEmailInput" class="underlined-field" maxlength="255" required />
+            <p id="emailInlineError" class="field-inline-error" role="alert"></p>
+          </div>
+        </div>
+
+        <!-- Same-Page OTP Verification Box (Shown when email is changed) -->
+        <div id="emailOtpBox" class="otp-verify-box" hidden>
+          <div class="otp-message" style="font-size:0.84rem;">
+            <strong>Verify new email:</strong> We sent a 6-digit OTP to <span id="otpTargetEmail"></span>.
+          </div>
+          <div class="otp-input-row">
+            <input type="text" id="emailOtpInput" class="otp-code-input" inputmode="numeric" maxlength="6" placeholder="000000" />
+            <div class="otp-button-row">
+              <button type="button" id="verifyEmailOtpBtn" class="btn-sage-solid">Verify</button>
+              <button type="button" id="resendEmailOtpBtn" class="btn-sage-outline">Resend</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="edit-actions-row">
+          <p id="profileEditStatus" class="profile-status-msg" role="status" aria-live="polite"></p>
+          <div class="edit-buttons-right">
+            <button type="button" id="cancelProfileEditBtn" class="btn-sage-outline">Cancel</button>
+            <button type="submit" id="saveProfileBtn" class="btn-sage-solid" aria-label="Save changes" aria-busy="false">
+              <span id="saveProfileBtnLabel">Save Changes</span>
+              <span id="saveProfileBtnSpinner" class="save-loading-spinner" aria-hidden="true" hidden></span>
+            </button>
+          </div>
+        </div>
+      </form>
+    </section>
+  </div>
+</div>
+
+<script>
+(function initSignrestProfile() {
+  const STATIC_PREVIEW_PORTS = { "5500": true, "8000": true, "3000": true };
+  const API_BASE = (location.protocol === "file:" || STATIC_PREVIEW_PORTS[location.port])
+    ? `http://${location.hostname || "127.0.0.1"}:5000`
+    : "";
+  const API_CREDENTIALS = API_BASE ? "include" : "same-origin";
+
+  const backBtn = document.getElementById("profileBackBtn");
+  const coverVideo = document.getElementById("profileCoverVideo");
+  const avatarImg = document.getElementById("profilePageAvatarImg");
+  const editAvatarPreview = document.getElementById("editAvatarPreview");
+  const usernameText = document.getElementById("profileUsernameText");
+  const emailText = document.getElementById("profileEmailText");
+
+  const editBackdrop = document.getElementById("profileEditBackdrop");
+  const openEditBtn = document.getElementById("openProfileEditBtn");
+  const cancelEditBtn = document.getElementById("cancelProfileEditBtn");
+  const editForm = document.getElementById("profileEditForm");
+  const usernameInput = document.getElementById("editUsernameInput");
+  const emailInput = document.getElementById("editEmailInput");
+  const usernameInlineError = document.getElementById("usernameInlineError");
+  const emailInlineError = document.getElementById("emailInlineError");
+  const avatarFileInput = document.getElementById("avatarFileInput");
+  const chooseAvatarBtn = document.getElementById("chooseAvatarBtn");
+  const saveProfileBtn = document.getElementById("saveProfileBtn");
+  const saveProfileBtnLabel = document.getElementById("saveProfileBtnLabel");
+  const saveProfileBtnSpinner = document.getElementById("saveProfileBtnSpinner");
+  const statusMsg = document.getElementById("profileEditStatus");
+
+  const otpBox = document.getElementById("emailOtpBox");
+  const otpTargetEmail = document.getElementById("otpTargetEmail");
+  const otpInput = document.getElementById("emailOtpInput");
+  const verifyOtpBtn = document.getElementById("verifyEmailOtpBtn");
+  const resendOtpBtn = document.getElementById("resendEmailOtpBtn");
+
+  let currentUser = {
+    user_id: null,
+    username: "",
+    email: "",
+    profile_photo: ""
+  };
+  let pendingAvatarFile = null;
+  let pendingAvatarPreviewUrl = null;
+  let awaitingOtpForEmail = "";
+
+  /* Force-start cover sky video with fallback paths */
+  function startCoverVideo() {
+    if (!coverVideo) return;
+    const candidates = [
+      "../assets/videos/cover_video.mp4",
+      "../assets/images/cover_video.mp4",
+      "/assets/videos/cover_video.mp4",
+      "/assets/images/cover_video.mp4"
+    ];
+    let idx = 0;
+    coverVideo.muted = true;
+    coverVideo.defaultMuted = true;
+    coverVideo.loop = true;
+    coverVideo.playsInline = true;
+
+    const tryNextSource = () => {
+      if (idx >= candidates.length) return;
+      coverVideo.src = candidates[idx++];
+      coverVideo.load();
+      const playPromise = coverVideo.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch(() => {});
+      }
+    };
+
+    coverVideo.addEventListener("error", tryNextSource);
+    tryNextSource();
+  }
+
+  if (backBtn) {
+    backBtn.addEventListener("click", () => {
+      const homeNavBtn = document.querySelector('[data-page="home"], #navHomeBtn, a[href*="main_dashboard"]');
+      if (homeNavBtn && typeof homeNavBtn.click === "function") {
+        homeNavBtn.click();
+      } else if (window.history.length > 1) {
+        window.history.back();
+      } else {
+        window.location.href = "main_dashboard.html";
+      }
+    });
+  }
+
+  function getFallbackAvatarUrl() {
+    const topNavAvatar = document.querySelector("#profileAvatarImg, #userMenuBtn img, .user-avatar-btn img");
+    if (topNavAvatar && topNavAvatar.getAttribute("src")) {
+      return topNavAvatar.src;
+    }
+    return "../assets/images/default_avatar.png";
+  }
+
+  function resolvePhotoUrl(rawPath) {
+    if (!rawPath) return getFallbackAvatarUrl();
+    if (/^(https?:|data:|blob:)/i.test(rawPath)) return rawPath;
+    if (rawPath.startsWith("/")) {
+      if (rawPath.includes("default_avatar")) {
+        const navSrc = getFallbackAvatarUrl();
+        if (navSrc && !navSrc.includes("default_avatar")) return navSrc;
+        return ".." + rawPath;
+      }
+      return API_BASE + rawPath;
+    }
+    return rawPath;
+  }
+
+  function attachAvatarErrorHandler(imgEl) {
+    if (!imgEl) return;
+    imgEl.onerror = () => {
+      const navAvatar = document.querySelector("#profileAvatarImg, #userMenuBtn img, .user-avatar-btn img");
+      if (navAvatar && navAvatar.getAttribute("src") && imgEl.src !== navAvatar.src) {
+        imgEl.src = navAvatar.src;
+        return;
+      }
+      if (!imgEl.dataset.triedJpg) {
+        imgEl.dataset.triedJpg = "1";
+        imgEl.src = "../assets/images/default_avatar.jpg";
+        return;
+      }
+      imgEl.onerror = null;
+      imgEl.src =
+        "data:image/svg+xml;utf8," +
+        encodeURIComponent(
+          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">' +
+            '<circle cx="60" cy="60" r="60" fill="#cdd9c3"/>' +
+            '<circle cx="60" cy="46" r="21" fill="#4f6d4a"/>' +
+            '<path d="M24 106c6-21 20-31 36-31s30 10 36 31" fill="#4f6d4a"/>' +
+          "</svg>"
+        );
+    };
+  }
+
+  attachAvatarErrorHandler(avatarImg);
+  attachAvatarErrorHandler(editAvatarPreview);
+
+  function clearFieldErrors() {
+    usernameInlineError.textContent = "";
+    emailInlineError.textContent = "";
+  }
+
+  function setStatus(text, kind) {
+    statusMsg.textContent = text || "";
+    statusMsg.className = "profile-status-msg" + (kind ? " " + kind : "");
+  }
+
+  function setSaveLoading(loading) {
+    saveProfileBtn.disabled = loading;
+    saveProfileBtn.setAttribute("aria-busy", String(loading));
+    saveProfileBtnLabel.hidden = loading;
+    saveProfileBtnSpinner.hidden = !loading;
+  }
+
+  function syncNavAvatar(photoUrl) {
+    const topNavAvatar = document.querySelector("#profileAvatarImg, #userMenuBtn img, .user-avatar-btn img");
+    if (topNavAvatar && photoUrl) {
+      topNavAvatar.src = photoUrl;
+    }
+  }
+
+  function applyUserToView(user) {
+    currentUser = { ...currentUser, ...user };
+    usernameText.textContent = currentUser.username || "User";
+    emailText.textContent = currentUser.email || "";
+    const resolvedPhoto = resolvePhotoUrl(currentUser.profile_photo);
+    delete avatarImg.dataset.triedJpg;
+    delete editAvatarPreview.dataset.triedJpg;
+    avatarImg.src = resolvedPhoto;
+    editAvatarPreview.src = resolvedPhoto;
+    syncNavAvatar(currentUser.profile_photo ? resolvedPhoto : null);
+    window.dispatchEvent(new CustomEvent("signrest:user-profile-updated", {
+      detail: {
+        username: currentUser.username,
+        profile_photo: currentUser.profile_photo || null
+      }
+    }));
+  }
+
+  async function fetchCurrentProfile() {
+    try {
+      const res = await fetch(API_BASE + "/api/profile", {
+        credentials: API_CREDENTIALS
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not load profile.");
+      applyUserToView(data.user || data);
+    } catch (err) {
+      console.error("Could not load the user profile.", err);
+      usernameText.textContent = "Profile unavailable";
+      emailText.textContent = "";
+      avatarImg.src = getFallbackAvatarUrl();
+    }
+  }
+
+  function openEditModal() {
+    usernameInput.value = currentUser.username || "";
+    emailInput.value = currentUser.email || "";
+    delete editAvatarPreview.dataset.triedJpg;
+    editAvatarPreview.src = resolvePhotoUrl(currentUser.profile_photo);
+    pendingAvatarFile = null;
+    awaitingOtpForEmail = "";
+    otpBox.hidden = true;
+    otpInput.value = "";
+    clearFieldErrors();
+    setStatus("", "");
+    editBackdrop.hidden = false;
+    usernameInput.focus();
+  }
+
+  function closeEditModal() {
+    if (pendingAvatarPreviewUrl) {
+      URL.revokeObjectURL(pendingAvatarPreviewUrl);
+      pendingAvatarPreviewUrl = null;
+    }
+    pendingAvatarFile = null;
+    awaitingOtpForEmail = "";
+    otpBox.hidden = true;
+    clearFieldErrors();
+    setStatus("", "");
+    editBackdrop.hidden = true;
+  }
+
+  openEditBtn.addEventListener("click", openEditModal);
+  cancelEditBtn.addEventListener("click", closeEditModal);
+  editBackdrop.addEventListener("click", (e) => {
+    if (e.target === editBackdrop) closeEditModal();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !editBackdrop.hidden) closeEditModal();
+  });
+
+  emailInput.addEventListener("input", () => {
+    emailInlineError.textContent = "";
+  });
+  usernameInput.addEventListener("input", () => {
+    usernameInlineError.textContent = "";
+  });
+
+  chooseAvatarBtn.addEventListener("click", () => avatarFileInput.click());
+  avatarFileInput.addEventListener("change", () => {
+    const file = avatarFileInput.files[0];
+    avatarFileInput.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setStatus("Please choose a valid image file.", "error");
+      return;
+    }
+    if (pendingAvatarPreviewUrl) URL.revokeObjectURL(pendingAvatarPreviewUrl);
+    pendingAvatarPreviewUrl = URL.createObjectURL(file);
+    pendingAvatarFile = file;
+    editAvatarPreview.src = pendingAvatarPreviewUrl;
+    setStatus("", "");
+  });
+
+  function isValidEmailFormat(email) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
+  }
+
+  async function submitProfileSave() {
+    const newName = usernameInput.value.trim();
+    const newEmail = emailInput.value.trim().toLowerCase();
+
+    clearFieldErrors();
+    setStatus("", "");
+
+    if (!newName) {
+      usernameInlineError.textContent = "Please enter your name.";
+      usernameInput.focus();
+      return;
+    }
+    if (!newEmail || !isValidEmailFormat(newEmail)) {
+      emailInlineError.textContent = "Please enter a valid email address.";
+      emailInput.focus();
+      return;
+    }
+
+    setSaveLoading(true);
+
+    try {
+      const formData = new FormData();
+      formData.append("username", newName);
+      formData.append("email", newEmail);
+      if (pendingAvatarFile) {
+        formData.append("profile_photo", pendingAvatarFile, pendingAvatarFile.name || "avatar.png");
+      }
+
+      const res = await fetch(API_BASE + "/api/profile/update", {
+        method: "POST",
+        credentials: API_CREDENTIALS,
+        body: formData
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        const errMsg = data.error || "Could not update profile.";
+        if (errMsg.toLowerCase().includes("email")) {
+          emailInlineError.textContent = errMsg;
+          setStatus("", "");
+          emailInput.focus();
+        } else if (errMsg.toLowerCase().includes("name")) {
+          usernameInlineError.textContent = errMsg;
+          setStatus("", "");
+          usernameInput.focus();
+        } else {
+          setStatus(errMsg, "error");
+        }
+        return;
+      }
+
+      if (data.otp_required) {
+        awaitingOtpForEmail = newEmail;
+        otpTargetEmail.textContent = newEmail;
+        otpBox.hidden = false;
+        otpInput.value = "";
+        otpInput.focus();
+        if (data.user) applyUserToView(data.user);
+        setStatus(data.message || "Enter the OTP sent to your new email to finish updating.", "success");
+      } else {
+        applyUserToView(data.user);
+        setStatus("Profile updated!", "success");
+        setTimeout(closeEditModal, 750);
+      }
+    } catch (err) {
+      setStatus(err.message, "error");
+    } finally {
+      setSaveLoading(false);
+    }
+  }
+
+  editForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    submitProfileSave();
+  });
+
+  verifyOtpBtn.addEventListener("click", async () => {
+    const code = otpInput.value.trim();
+    emailInlineError.textContent = "";
+    if (!/^\d{6}$/.test(code)) {
+      setStatus("Please enter the 6-digit OTP code.", "error");
+      otpInput.focus();
+      return;
+    }
+    verifyOtpBtn.disabled = true;
+    setStatus("Verifying OTP...", "");
+    try {
+      const res = await fetch(API_BASE + "/api/profile/verify-email-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: API_CREDENTIALS,
+        body: JSON.stringify({
+          email: awaitingOtpForEmail,
+          otp: code
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        const errMsg = data.error || "Invalid or expired OTP.";
+        if (errMsg.toLowerCase().includes("email")) {
+          emailInlineError.textContent = errMsg;
+          setStatus("", "");
+        } else {
+          setStatus(errMsg, "error");
+        }
+        return;
+      }
+      applyUserToView(data.user);
+      otpBox.hidden = true;
+      awaitingOtpForEmail = "";
+      setStatus("Email verified and profile updated!", "success");
+      setTimeout(closeEditModal, 800);
+    } catch (err) {
+      setStatus(err.message, "error");
+    } finally {
+      verifyOtpBtn.disabled = false;
+    }
+  });
+
+  resendOtpBtn.addEventListener("click", () => {
+    submitProfileSave();
+  });
+
+  startCoverVideo();
+  fetchCurrentProfile();
+})();
+</script>
+</body>
+</html>
