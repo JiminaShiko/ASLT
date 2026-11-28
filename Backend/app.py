@@ -31,6 +31,7 @@ from user.api import api_bp as translation_api_bp  # noqa: E402
 from user.text_to_sign import text_to_sign_bp  # noqa: E402
 from cursor_effects_process import cursor_bp  # noqa: E402
 from user.learning import learning_bp  # noqa: E402
+from user.profile_routes import user_profile_bp  # noqa: E402
 from user.search_history import history_bp  # noqa: E402
 
 PROJECT_ROOT = BACKEND_DIR.parent
@@ -75,6 +76,7 @@ app.register_blueprint(admin_users_bp)
 app.register_blueprint(admin_quiz_bp)
 app.register_blueprint(cursor_bp)
 app.register_blueprint(learning_bp)
+app.register_blueprint(user_profile_bp)
 app.register_blueprint(history_bp)
 
 
@@ -217,22 +219,22 @@ def get_current_user():
     profile_photo = session.get("profile_photo")
     role = session.get("user_role", "user")
 
+    conn = None
+    cur = None
     try:
         conn = get_db_connection()
         cur = conn.cursor()
         if user_id:
             cur.execute(
-                "SELECT id, email, username, profile_photo, role FROM users WHERE id = %s",
+                "SELECT user_id, email, username, profile_photo, role FROM users WHERE user_id = %s",
                 (user_id,),
             )
         else:
             cur.execute(
-                "SELECT id, email, username, profile_photo, role FROM users WHERE email = %s",
+                "SELECT user_id, email, username, profile_photo, role FROM users WHERE email = %s",
                 (user_email,),
             )
         row = cur.fetchone()
-        cur.close()
-        conn.close()
 
         if row:
             user_id = row[0]
@@ -243,8 +245,15 @@ def get_current_user():
             session["user_id"] = user_id
             session["username"] = username
             session["profile_photo"] = profile_photo
-    except Exception:
-        pass
+            session["user_email"] = user_email
+            session["user_role"] = role
+    except Exception as err:
+        print(f"[Current User Sync Error]: {err}")
+    finally:
+        if cur:
+            cur.close()
+        if conn:
+            conn.close()
 
     display_name = username or (user_email.partition("@")[0] if user_email else "User")
 

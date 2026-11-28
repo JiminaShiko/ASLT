@@ -20,29 +20,30 @@
 
     /* Top Page Title: `<- Cursor Settings` */
     .cs-top-heading {
-      display: inline-flex;
+      display: flex;
       align-items: center;
-      gap: 10px;
-      font-size: 1.45rem;
-      font-weight: 600;
-      margin: 0 0 18px 8px;
+      margin: 0 0 8px 4px;
       color: var(--text-primary, #1c311e);
     }
 
     .cs-back-arrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
       background: transparent;
       border: none;
       color: inherit;
       cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      padding: 4px;
-      border-radius: 50%;
-      transition: transform 0.18s ease;
+      padding: 2px 8px 2px 0;
+      font-family: 'Lora', Georgia, serif;
+      font-size: 1rem;
+      font-weight: 600;
+      transition: transform 0.2s ease, opacity 0.2s ease;
     }
 
     .cs-back-arrow:hover {
       transform: translateX(-3px);
+      opacity: 0.84;
     }
 
     /* =========================================================
@@ -729,12 +730,9 @@
   <!-- Top Header -->
   <div class="cs-top-heading">
     <button type="button" id="csBackBtn" class="cs-back-arrow" aria-label="Back to Translation" title="Back">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-        <line x1="19" y1="12" x2="5" y2="12"></line>
-        <polyline points="12 19 5 12 12 5"></polyline>
-      </svg>
+      <span aria-hidden="true">&larr;</span>
+      <span>Cursor Settings</span>
     </button>
-    <span>Cursor Settings</span>
   </div>
 
   <!-- Pullable Hanging Paper Tag (`paper_tag_9.png`) -->

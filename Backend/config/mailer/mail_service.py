@@ -196,7 +196,7 @@ def send_otp_email(
     purpose: str = "signup",
     recipient_name: str | None = None,
 ) -> tuple[bool, str]:
-    """Send the styled OTP email; purpose is signup, resend, reset_password, or login."""
+    """Send a styled OTP email for the supported account workflows."""
     display_name = recipient_name or to_email.split("@")[0]
     normalized_purpose = (purpose or "signup").strip().lower()
 
@@ -204,6 +204,10 @@ def send_otp_email(
         otp_type_label = "Resent OTP"
         subject = "Signrest — Your Resent OTP Code"
         purpose_text = "Here is your newly requested code."
+    elif normalized_purpose == "profile_update":
+        otp_type_label = "Email Verification OTP"
+        subject = "Signrest — Verify Your Email Address"
+        purpose_text = "Please verify your email address to update your profile."
     elif normalized_purpose in ("reset_password", "forgot_password"):
         otp_type_label = "Password Reset OTP"
         subject = "Signrest — Password Reset OTP"
