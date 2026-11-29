@@ -1,9 +1,9 @@
-import random
 from datetime import datetime, timedelta, timezone
 from flask import Blueprint, jsonify, request, session
 from werkzeug.security import check_password_hash
 
 from admin.user_management import end_current_session
+from auth_utils import generate_otp, record_login_history
 from config.database import get_db_connection
 from config.mailer import send_otp_email
 
@@ -12,24 +12,6 @@ login_bp = Blueprint("login_bp", __name__)
 MAX_LOGIN_ATTEMPTS = 3
 LOCKOUT_HOURS = 24
 LOGIN_OTP_EXPIRY_SECONDS = 60
-
-
-def _generate_otp(length: int = 6) -> str:
-    return "".join(str(random.SystemRandom().randint(0, 9)) for _ in range(length))
-
-
-def _record_login_history(cursor, user_id: int, login_status: str, login_time: datetime) -> None:
-    ip_addr = request.headers.get("X-Forwarded-For", request.remote_addr or "")[:45]
-    user_agent = (request.headers.get("User-Agent") or "")[:255]
-    cursor.execute(
-        """
-        INSERT INTO login_history (
-            user_id, login_time, login_status, device_info, ip_address
-        )
-        VALUES (%s, %s, %s, %s, %s)
-        """,
-        (user_id, login_time, login_status, user_agent, ip_addr),
-    )
 
 
 def ensure_login_columns() -> None:
@@ -104,14 +86,14 @@ def process_login():
 
         if not password:
             if user:
-                _record_login_history(cursor, user["user_id"], "login_fail", now_utc)
+                record_login_history(cursor, user["user_id"], "login_fail", now_utc)
                 conn.commit()
             return jsonify({"success": False, "message": "Invalid Password"}), 400
 
         # 1. Non-existent or 'pending' account -> treat as Invalid Email!
         if not user or (user["status"] or "").lower() == "pending":
             if user:
-                _record_login_history(cursor, user["user_id"], "login_fail", now_utc)
+                record_login_history(cursor, user["user_id"], "login_fail", now_utc)
                 conn.commit()
             return jsonify({"success": False, "message": "Invalid Email!"}), 401
 
@@ -119,7 +101,7 @@ def process_login():
 
         # 2. Banned account check
         if status == "banned":
-            _record_login_history(cursor, user["user_id"], "login_fail", now_utc)
+            record_login_history(cursor, user["user_id"], "login_fail", now_utc)
             conn.commit()
             return jsonify(
                 {
@@ -134,7 +116,7 @@ def process_login():
         # 3. Check active 24-hour lockout
         if locked_until:
             if now_utc < locked_until:
-                _record_login_history(cursor, user["user_id"], "login_fail", now_utc)
+                record_login_history(cursor, user["user_id"], "login_fail", now_utc)
                 conn.commit()
                 remaining = locked_until - now_utc
                 hours_left = max(1, int((remaining.total_seconds() + 3599) // 3600))
@@ -155,7 +137,7 @@ def process_login():
         # 4. Verify password
         if not check_password_hash(user["password_hash"], password):
             attempts += 1
-            _record_login_history(cursor, user["user_id"], "login_fail", now_utc)
+            record_login_history(cursor, user["user_id"], "login_fail", now_utc)
 
             if attempts >= MAX_LOGIN_ATTEMPTS:
                 lock_expiry = now_utc + timedelta(hours=LOCKOUT_HOURS)
@@ -188,7 +170,7 @@ def process_login():
 
         # 5. Password matched -> reset failed attempts & generate 6-digit Login OTP
         user_id = user["user_id"]
-        otp_code = _generate_otp(6)
+        otp_code = generate_otp(6)
         expires_at = now_utc + timedelta(seconds=LOGIN_OTP_EXPIRY_SECONDS)
 
         cursor.execute(
@@ -221,7 +203,7 @@ def process_login():
         )
         if not mail_ok:
             history_cursor = conn.cursor()
-            _record_login_history(
+            record_login_history(
                 history_cursor,
                 user_id,
                 "otp_fail",
@@ -286,7 +268,7 @@ def verify_login_otp():
             cursor.execute("SELECT user_id FROM users WHERE email = %s LIMIT 1", (email,))
             user = cursor.fetchone()
             if user:
-                _record_login_history(cursor, user["user_id"], "otp_fail", now_utc)
+                record_login_history(cursor, user["user_id"], "otp_fail", now_utc)
                 conn.commit()
             return jsonify({"success": False, "message": "Email and 6-digit OTP are required."}), 400
 
@@ -308,14 +290,14 @@ def verify_login_otp():
             cursor.execute("SELECT user_id FROM users WHERE email = %s LIMIT 1", (email,))
             user = cursor.fetchone()
             if user:
-                _record_login_history(cursor, user["user_id"], "otp_fail", now_utc)
+                record_login_history(cursor, user["user_id"], "otp_fail", now_utc)
                 conn.commit()
             return jsonify(
                 {"success": False, "message": "No login verification found. Please log in again."}
             ), 404
 
         if (record.get("status") or "").lower() == "banned":
-            _record_login_history(cursor, record["user_id"], "otp_fail", now_utc)
+            record_login_history(cursor, record["user_id"], "otp_fail", now_utc)
             conn.commit()
             return jsonify(
                 {
@@ -325,7 +307,7 @@ def verify_login_otp():
             ), 403
 
         if now_utc >= record["expires_at"]:
-            _record_login_history(cursor, record["user_id"], "otp_fail", now_utc)
+            record_login_history(cursor, record["user_id"], "otp_fail", now_utc)
             cursor.execute("DELETE FROM otp WHERE otp_id = %s", (record["otp_id"],))
             conn.commit()
             return jsonify(
@@ -333,7 +315,7 @@ def verify_login_otp():
             ), 410
 
         if otp_input != record["otp_code"]:
-            _record_login_history(cursor, record["user_id"], "otp_fail", now_utc)
+            record_login_history(cursor, record["user_id"], "otp_fail", now_utc)
             conn.commit()
             return jsonify({"success": False, "message": "Invalid OTP code. Please try again."}), 401
 
@@ -345,7 +327,7 @@ def verify_login_otp():
             (user_id,),
         )
 
-        _record_login_history(cursor, user_id, "success", now_utc)
+        record_login_history(cursor, user_id, "success", now_utc)
 
         conn.commit()
         cursor.close()
@@ -414,7 +396,7 @@ def resend_login_otp():
             return jsonify({"success": False, "message": "Invalid Email!"}), 404
 
         now_utc = datetime.now(timezone.utc).replace(tzinfo=None)
-        new_otp = _generate_otp(6)
+        new_otp = generate_otp(6)
         new_expiry = now_utc + timedelta(seconds=LOGIN_OTP_EXPIRY_SECONDS)
 
         cursor.execute(

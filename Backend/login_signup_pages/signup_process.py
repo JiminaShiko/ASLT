@@ -1,8 +1,8 @@
-import random
 from datetime import datetime, timedelta, timezone
 from flask import Blueprint, jsonify, request, session
 from werkzeug.security import generate_password_hash
 
+from auth_utils import generate_otp
 from config import realtime
 from config.database import get_db_connection
 from config.mailer import send_otp_email
@@ -40,10 +40,6 @@ def ensure_auth_tables() -> None:
     finally:
         if conn and conn.is_connected():
             conn.close()
-
-
-def _generate_otp(length: int = 6) -> str:
-    return "".join(str(random.SystemRandom().randint(0, 9)) for _ in range(length))
 
 
 @signup_bp.route("/api/signup", methods=["POST"])
@@ -98,7 +94,7 @@ def initiate_signup():
             )
             user_id = cursor.lastrowid
 
-        otp_code = _generate_otp(6)
+        otp_code = generate_otp(6)
         expires_at = now_utc + timedelta(minutes=OTP_EXPIRY_MINUTES)
 
         cursor.execute(
@@ -252,7 +248,7 @@ def resend_signup_otp():
             ), 404
 
         now_utc = datetime.now(timezone.utc).replace(tzinfo=None)
-        new_otp = _generate_otp(6)
+        new_otp = generate_otp(6)
         new_expiry = now_utc + timedelta(minutes=OTP_EXPIRY_MINUTES)
 
         cursor.execute("DELETE FROM otp WHERE user_id = %s AND purpose = 'signup'", (user["user_id"],))
