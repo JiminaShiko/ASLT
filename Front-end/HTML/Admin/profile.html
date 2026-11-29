@@ -15,22 +15,22 @@
        Tokens
        ------------------------------------------------------------ */
     :root {
-      --ps-bg: #f0f3e9;
-      --ps-surface: #fbfaf5;
-      --ps-surface-tint: #eef2e8;
+      --ps-bg: var(--bg);
+      --ps-surface: var(--surface);
+      --ps-surface-tint: var(--shade);
       --ps-text: #2f3d33;
       --ps-label: #3f4d42;
-      --ps-muted: #667369;
-      --ps-border: #dcdfd2;
-      --ps-divider: #e6e8dc;
+      --ps-muted: var(--muted);
+      --ps-border: var(--border);
+      --ps-divider: #cfdbcd;
 
       --ps-accent: #4a6f53;
       --ps-accent-strong: #365640;
       --ps-accent-soft: color-mix(in oklab, var(--ps-accent) 12%, var(--ps-surface));
 
-      --ps-field-bg: #fffffb;
-      --ps-field-border: #cfd3c4;
-      --ps-readonly-bg: #f1f1e9;
+      --ps-field-bg: var(--surface);
+      --ps-field-border: var(--border);
+      --ps-readonly-bg: var(--shade);
       --ps-readonly-fg: #6f7468;
 
       --ps-primary-bg: #4a6f53;

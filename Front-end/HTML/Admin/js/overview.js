@@ -79,7 +79,6 @@ function overviewView() {
   });
   const hero = `<section class="overview-hero" aria-labelledby="overview-title">
     <div class="overview-hero-copy">
-      <div class="eyebrow">${icon('leaf')}Your Signrest workspace</div>
       <h1 id="overview-title">${greeting}, ${esc(name)}.</h1>
       <p>Every gesture brings us closer. Here’s how your community is growing.</p>
     </div>

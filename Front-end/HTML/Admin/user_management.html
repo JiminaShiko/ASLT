@@ -19,19 +19,19 @@
        Tokens (same palette as Profile Settings / Sign Materials)
        ------------------------------------------------------------ */
     :root {
-      --um-bg: #f0f3e9;
-      --um-surface: #fbfaf5;
-      --um-surface-tint: #eef2e8;
+      --um-bg: var(--bg);
+      --um-surface: var(--surface);
+      --um-surface-tint: var(--shade);
       --um-text: #2f3d33;
       --um-label: #3f4d42;
-      --um-muted: #667369;
-      --um-border: #dcdfd2;
-      --um-divider: #e6e8dc;
+      --um-muted: var(--muted);
+      --um-border: var(--border);
+      --um-divider: #cfdbcd;
       --um-accent: #4a6f53;
       --um-accent-strong: #365640;
       --um-accent-soft: color-mix(in oklab, var(--um-accent) 12%, var(--um-surface));
-      --um-field-bg: #fffffb;
-      --um-field-border: #cfd3c4;
+      --um-field-bg: var(--surface);
+      --um-field-border: var(--border);
       --um-primary-bg: #4a6f53;
       --um-primary-hover: #365640;
       --um-primary-text: #fff;
