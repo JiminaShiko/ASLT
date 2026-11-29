@@ -18,19 +18,19 @@
        Tokens (same palette as Profile Settings)
        ------------------------------------------------------------ */
     :root {
-      --ms-bg: #f0f3e9;
-      --ms-surface: #fbfaf5;
-      --ms-surface-tint: #eef2e8;
+      --ms-bg: var(--bg);
+      --ms-surface: var(--surface);
+      --ms-surface-tint: var(--shade);
       --ms-text: #2f3d33;
       --ms-label: #3f4d42;
-      --ms-muted: #667369;
-      --ms-border: #dcdfd2;
-      --ms-divider: #e6e8dc;
+      --ms-muted: var(--muted);
+      --ms-border: var(--border);
+      --ms-divider: #cfdbcd;
       --ms-accent: #4a6f53;
       --ms-accent-strong: #365640;
       --ms-accent-soft: color-mix(in oklab, var(--ms-accent) 12%, var(--ms-surface));
-      --ms-field-bg: #fffffb;
-      --ms-field-border: #cfd3c4;
+      --ms-field-bg: var(--surface);
+      --ms-field-border: var(--border);
       --ms-primary-bg: #4a6f53;
       --ms-primary-hover: #365640;
       --ms-primary-text: #fff;
@@ -508,7 +508,7 @@
     }
 
     .ms-pagination[hidden] { display: none; }
-    .ms-pages { display: flex; gap: 6px; }
+    .ms-pages { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 
     .ms-page-button {
       min-width: 36px;
@@ -675,7 +675,7 @@
         <div class="materials-heading">
           <div>
             <h1 class="materials-title">Sign materials</h1>
-            <p class="materials-subtitle">Add and manage the sign images and videos learners study.</p>
+            <p class="materials-subtitle">Manage sign images and videos in the materials catalog.</p>
           </div>
           <button class="ms-button ms-button-primary" id="addMaterial" type="button">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
@@ -705,7 +705,7 @@
           <div class="ms-toolbar">
             <div class="ms-search">
               <svg class="ms-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
-              <input class="ms-input" id="filterSearch" type="search" placeholder="Search by title or description" aria-label="Search by title or description">
+              <input class="ms-input" id="filterSearch" type="search" placeholder="Search by title, description or sign key" aria-label="Search by title, description or sign key">
             </div>
             <select class="ms-input" id="filterCategory" aria-label="Filter by category"></select>
             <select class="ms-input" id="filterStatus" aria-label="Filter by status">
@@ -723,7 +723,7 @@
                   <th scope="col">Material</th>
                   <th scope="col" class="col-category">Category</th>
                   <th scope="col">Status</th>
-                  <th scope="col" class="col-updated">Last updated</th>
+                  <th scope="col" class="col-updated">Date added</th>
                   <th scope="col" class="col-actions"><span class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Actions</span></th>
                 </tr>
               </thead>
@@ -733,10 +733,10 @@
 
           <div id="materialsState"></div>
 
-          <div class="ms-pagination" id="pagination" hidden>
+          <nav class="ms-pagination" id="pagination" aria-label="Materials pagination" hidden>
             <span id="pageInfo"></span>
             <div class="ms-pages" id="pageButtons"></div>
-          </div>
+          </nav>
         </section>
       </div>
     </main>
@@ -746,12 +746,18 @@
   <dialog class="ms-dialog" id="materialDialog" aria-labelledby="materialDialogTitle">
     <form id="materialForm" novalidate>
       <h2 class="ms-dialog-title" id="materialDialogTitle">Add material</h2>
-      <p class="ms-dialog-desc" id="materialDialogDesc">Upload a sign image or video and choose where it appears.</p>
+      <p class="ms-dialog-desc" id="materialDialogDesc">Upload a sign image or video and choose a category.</p>
 
       <div class="ms-fields">
         <div>
           <label class="ms-label" for="materialTitle">Title</label>
           <input class="ms-input" id="materialTitle" type="text" maxlength="100" required placeholder="e.g. Hello">
+        </div>
+
+        <div>
+          <label class="ms-label" for="materialKey">Sign key</label>
+          <input class="ms-input" id="materialKey" type="text" maxlength="100" required placeholder="e.g. hello or 5" aria-describedby="materialKeyHelp">
+          <span class="ms-help" id="materialKeyHelp">Use letters, numbers, hyphens or underscores. The key is fixed after saving.</span>
         </div>
 
         <div class="ms-row-2">
@@ -815,25 +821,18 @@
   (() => {
     "use strict";
 
-    /* ==========================================================
-       CONFIG: change these to match your backend
-       ========================================================== */
-    const DEMO_MODE = true;                       // set to false to use the real API
     const MATERIALS_ENDPOINT = "/api/admin/materials";
     const PROFILE_ENDPOINT = "/api/admin/profile";
     const SIDEBAR_URL = "/admin-dashboard/admin_sidebar.html";
     const SIDEBAR_ALIASES = ["sign_material.html", "materials.html"]; // pages that highlight "Sign Materials"
     const CATEGORIES = ["Alphabets", "Words", "Numbers"];
-    const PAGE_SIZE = 8;
     const MAX_FILE_BYTES = 25 * 1024 * 1024;
     const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "video/mp4", "video/webm"];
-    /* Expected item shape:
-       { id, title, category, description, status: "published"|"draft",
-         media_type: "image"|"video", media_url, updated_at (ISO string) }  */
-
     const byId = (id) => document.getElementById(id);
     const app = byId("app");
-    const state = { items: [], filters: { q: "", category: "", status: "" }, page: 1, loading: true, error: "", editing: null, deleting: null };
+    const state = { items: [], filters: { q: "", category: "", status: "" }, page: 1, pageSize: 0, total: 0, pages: 1, published: 0, loading: true, error: "", editing: null, deleting: null };
+    let listRequest;
+    let searchTimer;
 
     const ICON = {
       edit: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg>',
@@ -843,19 +842,6 @@
       alert: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3ZM12 10v4M12 17.5v.01"/></svg>',
       search: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>'
     };
-
-    /* ---------------- Demo data ---------------- */
-    const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString();
-    let demoItems = [
-      ["Letter A", "Alphabets", "Closed fist with the thumb resting against the side of the index finger.", "published", "image", 2],
-      ["Letter B", "Alphabets", "Flat hand, fingers together, thumb folded across the palm.", "published", "image", 3],
-      ["Letter C", "Alphabets", "Curve the hand into a C shape, thumb opposite the fingers.", "draft", "image", 5],
-      ["Number 5", "Numbers", "Open hand, all five fingers spread.", "published", "image", 6],
-      ["Hello", "Words", "Salute-like motion moving away from the forehead.", "published", "video", 7],
-      ["Thank you", "Words", "Flat hand from the chin moving forward and down.", "published", "video", 9]
-    ].map((r, i) => ({ id: i + 1, title: r[0], category: r[1], description: r[2], status: r[3], media_type: r[4], media_url: "", updated_at: daysAgo(r[5]) }));
-    let demoNextId = demoItems.length + 1;
-    const delay = (ms) => new Promise((r) => setTimeout(r, ms));
 
     /* ---------------- Utilities ---------------- */
     function esc(value) {
@@ -871,6 +857,7 @@
     }
 
     function formatDate(iso) {
+      if (!iso) return "—";
       const date = new Date(iso);
       if (Number.isNaN(date.getTime())) return "—";
       return date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
@@ -899,70 +886,54 @@
 
     async function apiRequest(url, options = {}) {
       const opts = { credentials: "same-origin", ...options, headers: { ...(options.headers || {}) } };
+      if (opts.method && opts.method !== "GET") opts.headers["X-Signrest-Request"] = "admin";
       if (opts.body && !(opts.body instanceof FormData)) opts.headers["Content-Type"] = "application/json";
       const response = await fetch(url, opts);
-      let result;
-      try { result = await response.json(); } catch { throw new Error("The server returned an invalid response."); }
       if (response.status === 401) {
         window.location.assign("/login");
         throw new Error("Your session has expired. Please sign in again.");
       }
-      if (!response.ok || result.success === false) throw new Error(result.message || result.detail || "The request could not be completed.");
+      let result;
+      try { result = await response.json(); } catch (error) {
+        if (error.name === "AbortError") throw error;
+        if (url.startsWith(MATERIALS_ENDPOINT) && response.status === 404) {
+          throw new Error("The materials API isn’t available on this server. Check that Flask is running the updated backend.");
+        }
+        throw new Error(`The server returned an invalid response (HTTP ${response.status}).`);
+      }
+      if (!response.ok || result.success === false) throw new Error(result.message || result.detail || result.error || "The request could not be completed.");
       return result;
     }
 
     /* ---------------- Data layer ---------------- */
     const data = {
-      async list() {
-        if (DEMO_MODE) { await delay(450); return demoItems.map((i) => ({ ...i })); }
-        const result = await apiRequest(MATERIALS_ENDPOINT);
-        return result.items || [];
+      async list(signal) {
+        const params = new URLSearchParams({ ...state.filters, page: state.page });
+        return apiRequest(`${MATERIALS_ENDPOINT}?${params}`, { cache: "no-store", signal });
       },
       async save(payload, file, id) {
-        if (DEMO_MODE) {
-          await delay(500);
-          const previewUrl = file ? URL.createObjectURL(file) : null;
-          const mediaType = file ? (file.type.startsWith("video/") ? "video" : "image") : null;
-          if (id) {
-            const item = demoItems.find((i) => i.id === id);
-            Object.assign(item, payload, { updated_at: new Date().toISOString() });
-            if (file) { item.media_type = mediaType; item.media_url = mediaType === "image" ? previewUrl : ""; }
-          } else {
-            demoItems.push({ id: demoNextId++, ...payload, media_type: mediaType || "image", media_url: mediaType === "image" ? previewUrl : "", updated_at: new Date().toISOString() });
-          }
-          return { message: id ? "Material updated." : "Material added." };
-        }
         const form = new FormData();
         Object.entries(payload).forEach(([k, v]) => form.append(k, v));
         if (file) form.append("media", file);
         return apiRequest(id ? `${MATERIALS_ENDPOINT}/${id}` : MATERIALS_ENDPOINT, { method: id ? "PUT" : "POST", body: form });
       },
       async remove(id) {
-        if (DEMO_MODE) { await delay(400); demoItems = demoItems.filter((i) => i.id !== id); return { message: "Material deleted." }; }
         return apiRequest(`${MATERIALS_ENDPOINT}/${id}`, { method: "DELETE" });
       }
     };
 
     /* ---------------- Rendering ---------------- */
-    function filtered() {
-      const { q, category, status } = state.filters;
-      const needle = q.trim().toLowerCase();
-      return state.items
-        .filter((i) => (!category || normalizeCategory(i.category) === category) && (!status || i.status === status)
-          && (!needle || `${i.title} ${i.description || ""}`.toLowerCase().includes(needle)))
-        .sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at));
-    }
-
     function normalizeCategory(category) {
       if (category === "Alphabet") return "Alphabets";
       return CATEGORIES.includes(category) ? category : "";
     }
 
     function thumbHtml(item) {
-      const url = item.media_type === "image" ? safeUrl(item.media_url) : null;
+      const url = safeUrl(item.media_url);
       const badge = item.media_type === "video" ? `<span class="ms-type-badge" title="Video">${ICON.play}</span>` : "";
-      const inner = url ? `<img src="${esc(url)}" alt="" loading="lazy">` : esc((item.title || "?").trim().charAt(0).toUpperCase());
-      return `<div class="ms-thumb" aria-hidden="true">${inner}${badge}</div>`;
+      const inner = url && item.media_type === "image" ? `<img src="${esc(url)}" alt="" loading="lazy">` : esc((item.title || "?").trim().charAt(0).toUpperCase());
+      if (!url) return `<div class="ms-thumb" aria-hidden="true">${inner}${badge}</div>`;
+      return `<a class="ms-thumb" href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="Open media for ${esc(item.title)}">${inner}${badge}</a>`;
     }
 
     function rowHtml(item) {
@@ -975,7 +946,7 @@
         </div></div></td>
         <td class="col-category ms-muted">${esc(category || item.category)}</td>
         <td><span class="ms-badge ${published ? "is-published" : "is-draft"}">${published ? "Published" : "Draft"}</span></td>
-        <td class="col-updated ms-muted">${esc(formatDate(item.updated_at))}</td>
+        <td class="col-updated ms-muted">${esc(formatDate(item.created_at))}</td>
         <td class="col-actions">
           <button class="ms-icon-button" type="button" data-action="edit" aria-label="Edit ${esc(item.title)}" title="Edit">${ICON.edit}</button>
           <button class="ms-icon-button is-danger" type="button" data-action="delete" aria-label="Delete ${esc(item.title)}" title="Delete">${ICON.trash}</button>
@@ -1012,45 +983,78 @@
         return;
       }
 
-      const rows = filtered();
-      const published = state.items.filter((i) => i.status === "published").length;
-      count.textContent = state.items.length ? `${published} published, ${state.items.length - published} draft` : "";
+      const { items, page, pageSize, total, pages, published } = state;
+      count.textContent = total ? `${published} published, ${total - published} draft` : "";
 
-      if (!rows.length) {
+      if (!items.length) {
         body.innerHTML = "";
-        stateBox.innerHTML = state.items.length
+        stateBox.innerHTML = Object.values(state.filters).some((value) => value.trim())
           ? stateHtml("filtered", "No materials match", "Try a different search or clear the filters.", "Clear filters", "clear")
-          : stateHtml("empty", "No materials yet", "Add your first sign image or video so learners can start studying.", "Add material", "add");
+          : stateHtml("empty", "No materials yet", "Add your first sign image or video to the catalog.", "Add material", "add");
         return;
       }
 
-      const pages = Math.ceil(rows.length / PAGE_SIZE);
-      state.page = Math.min(state.page, pages);
-      const start = (state.page - 1) * PAGE_SIZE;
-      body.innerHTML = rows.slice(start, start + PAGE_SIZE).map(rowHtml).join("");
+      const start = (page - 1) * pageSize;
+      body.innerHTML = items.map(rowHtml).join("");
       stateBox.innerHTML = "";
 
       if (pages > 1) {
         pagination.hidden = false;
-        byId("pageInfo").textContent = `Showing ${start + 1}–${Math.min(start + PAGE_SIZE, rows.length)} of ${rows.length}`;
-        let buttons = `<button class="ms-page-button" type="button" data-page="${state.page - 1}" ${state.page === 1 ? "disabled" : ""}>Previous</button>`;
-        for (let p = 1; p <= pages; p += 1) {
-          buttons += `<button class="ms-page-button ${p === state.page ? "is-current" : ""}" type="button" data-page="${p}" ${p === state.page ? 'aria-current="page"' : ""}>${p}</button>`;
+        byId("pageInfo").textContent = `Showing ${start + 1}–${start + items.length} of ${total}`;
+        let buttons = `<button class="ms-page-button" type="button" data-page="${page - 1}" ${page === 1 ? "disabled" : ""}>Previous</button>`;
+        let previous = 0;
+        const visiblePages = new Set([1]);
+        for (let p = Math.max(1, page - 1); p <= Math.min(pages, page + 1); p += 1) visiblePages.add(p);
+        visiblePages.add(pages);
+        for (const p of visiblePages) {
+          if (p > previous + 1) buttons += '<span aria-hidden="true">…</span>';
+          buttons += `<button class="ms-page-button ${p === page ? "is-current" : ""}" type="button" data-page="${p}" aria-label="Page ${p}" ${p === page ? 'aria-current="page"' : ""}>${p}</button>`;
+          previous = p;
         }
-        buttons += `<button class="ms-page-button" type="button" data-page="${state.page + 1}" ${state.page === pages ? "disabled" : ""}>Next</button>`;
+        buttons += `<button class="ms-page-button" type="button" data-page="${page + 1}" ${page === pages ? "disabled" : ""}>Next</button>`;
         byId("pageButtons").innerHTML = buttons;
       }
     }
 
     async function loadMaterials() {
+      clearTimeout(searchTimer);
+      if (listRequest) listRequest.abort();
+      const request = new AbortController();
+      listRequest = request;
       state.loading = true; state.error = ""; render();
-      try { state.items = await data.list(); }
-      catch (error) { state.error = error.message; }
+      try {
+        const result = await data.list(request.signal);
+        if (request.signal.aborted) return;
+        if (!Array.isArray(result.items) || !Number.isInteger(result.total_pages)) {
+          throw new Error("The server did not return pagination data. Check that Flask is running the updated backend.");
+        }
+        state.items = result.items;
+        state.page = result.page;
+        state.pageSize = result.page_size;
+        state.total = result.total;
+        state.pages = result.total_pages;
+        state.published = result.published;
+      } catch (error) {
+        if (request.signal.aborted) return;
+        state.error = error.message;
+      }
       state.loading = false; render();
     }
 
     /* ---------------- Filters ---------------- */
-    function setFilter(key, value) { state.filters[key] = value; state.page = 1; render(); }
+    function setFilter(key, value) {
+      state.filters[key] = value;
+      state.page = 1;
+      if (key !== "q") {
+        loadMaterials();
+        return;
+      }
+      if (listRequest) listRequest.abort();
+      clearTimeout(searchTimer);
+      state.loading = true;
+      render();
+      searchTimer = setTimeout(loadMaterials, 250);
+    }
 
     window.searchMaterials = (query) => {
       byId("filterSearch").value = query;
@@ -1092,7 +1096,7 @@
       byId("filterSearch").value = ""; byId("search").value = "";
       byId("filterCategory").value = ""; byId("filterStatus").value = "";
       syncCategoryMode("");
-      state.page = 1; render();
+      state.page = 1; loadMaterials();
     }
 
     /* ---------------- Table + state interactions ---------------- */
@@ -1115,11 +1119,13 @@
       else if (action === "add") openMaterialDialog(null);
     });
 
-    byId("pageButtons").addEventListener("click", (event) => {
+    byId("pageButtons").addEventListener("click", async (event) => {
       const button = event.target.closest("[data-page]");
-      if (!button || button.disabled) return;
+      if (!button || button.disabled || Number(button.dataset.page) === state.page) return;
       state.page = Number(button.dataset.page);
-      render();
+      await loadMaterials();
+      if (state.loading || state.error) return;
+      byId("pageButtons").querySelector('[aria-current="page"]')?.focus({ preventScroll: true });
       byId("materialsBody").closest(".ms-panel").scrollIntoView({ behavior: "smooth", block: "start" });
     });
 
@@ -1134,7 +1140,7 @@
       const preview = byId("materialPreview");
       const url = item && item.media_type === "image" ? safeUrl(item.media_url) : null;
       preview.innerHTML = url ? `<img src="${esc(url)}" alt="">` : esc(item ? (item.title || "?").charAt(0).toUpperCase() : "?");
-      byId("materialFileName").textContent = item && item.media_url ? "Current file kept" : item ? "Current file kept" : "No file chosen";
+      byId("materialFileName").textContent = item && item.media_url ? "Current file kept" : "No file chosen";
     }
 
     function openMaterialDialog(item) {
@@ -1143,10 +1149,12 @@
       fileInput.value = "";
       showMessage("materialMessage", "");
       byId("materialDialogTitle").textContent = item ? "Edit material" : "Add material";
-      byId("materialDialogDesc").textContent = item ? "Update the details or replace the file." : "Upload a sign image or video and choose where it appears.";
+      byId("materialDialogDesc").textContent = item ? "Update the details or replace the file." : "Upload a sign image or video and choose a category.";
       byId("materialSave").textContent = item ? "Save changes" : "Save material";
       byId("materialTitle").value = item ? item.title : "";
-      byId("materialCategory").value = item ? normalizeCategory(item.category) : "";
+      byId("materialKey").value = item ? item.item_key || "" : "";
+      byId("materialKey").readOnly = Boolean(item);
+      byId("materialCategory").value = item ? normalizeCategory(item.category) : state.filters.category;
       byId("materialStatus").value = item ? item.status : "draft";
       byId("materialDescription").value = item ? item.description || "" : "";
       resetPreview(item);
@@ -1156,8 +1164,9 @@
 
     function closeMaterialDialog() {
       if (materialDialog.open) materialDialog.close();
-      if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = null; }
     }
+
+    materialDialog.addEventListener("close", () => resetPreview(null));
 
     byId("addMaterial").addEventListener("click", () => openMaterialDialog(null));
     byId("materialCancel").addEventListener("click", closeMaterialDialog);
@@ -1165,9 +1174,11 @@
     fileInput.addEventListener("change", () => {
       const file = fileInput.files[0];
       if (!file) return;
-      if (!ALLOWED_TYPES.includes(file.type) || file.size > MAX_FILE_BYTES) {
+      if (!ALLOWED_TYPES.includes(file.type) || !file.size || file.size > MAX_FILE_BYTES) {
         fileInput.value = "";
-        showMessage("materialMessage", "Choose a JPG, PNG, WEBP, MP4 or WEBM file smaller than 25 MB.");
+        chosenFile = null;
+        resetPreview(state.editing);
+        showMessage("materialMessage", "Choose a non-empty JPG, PNG, WEBP, MP4 or WEBM file up to 25 MB.");
         return;
       }
       showMessage("materialMessage", "");
@@ -1182,8 +1193,10 @@
     byId("materialForm").addEventListener("submit", async (event) => {
       event.preventDefault();
       const title = byId("materialTitle").value.trim();
+      const itemKey = byId("materialKey").value.trim();
       const category = byId("materialCategory").value;
       if (!title) return showMessage("materialMessage", "Enter a title for this material.");
+      if (!state.editing && !/^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$/.test(itemKey)) return showMessage("materialMessage", "Enter a sign key using letters, numbers, hyphens or underscores.");
       if (!category) return showMessage("materialMessage", "Choose a category.");
       if (!state.editing && !chosenFile) return showMessage("materialMessage", "Choose an image or video to upload.");
 
@@ -1193,7 +1206,7 @@
       showMessage("materialMessage", "");
       try {
         const result = await data.save({
-          title, category,
+          title, category, item_key: itemKey,
           description: byId("materialDescription").value.trim(),
           status: byId("materialStatus").value
         }, chosenFile, state.editing ? state.editing.id : null);
@@ -1213,7 +1226,7 @@
     function openDeleteDialog(item) {
       state.deleting = item;
       showMessage("deleteMessage", "");
-      byId("deleteDialogDesc").textContent = `"${item.title}" will be removed for all learners. This can't be undone.`;
+      byId("deleteDialogDesc").textContent = `"${item.title}" will be removed from the catalog. This can't be undone.`;
       deleteDialog.showModal();
       byId("deleteCancel").focus();
     }
@@ -1276,7 +1289,8 @@
     };
     window.closeMobile = () => app.classList.remove("mobile-open");
     window.logout = async () => {
-      const button = document.getElementById("logout");
+      if (!window.confirm("Are you sure you want to log out?")) return;
+      const button = document.querySelector(".sidebar .logout");
       const label = button?.querySelector("span");
       if (button) { button.disabled = true; button.setAttribute("aria-busy", "true"); }
       if (label) label.innerHTML = '<span class="logout-spinner" aria-hidden="true"></span>Logging out…';
@@ -1354,7 +1368,7 @@
     fillCategorySelects();
     loadSidebar().catch((error) => toast(error.message, "error"));
     loadAdmin();
-    loadMaterials();
+    window.adminPageReady = loadMaterials();
   })();
   </script>
 </body>

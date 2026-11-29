@@ -11,6 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;550;600;650;700&family=Playfair+Display:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/admin-dashboard/css/style.css">
 <link rel="stylesheet" href="/admin-dashboard/css/sidebar-toggle.css">
+<link rel="stylesheet" href="/admin-dashboard/css/forest-loading.css">
 <style>
   html, body { height: 100%; }
   body { margin: 0; overflow: hidden; background: var(--bg); }
@@ -19,6 +20,9 @@
   .app > .main { display: flex; flex-direction: column; height: 100%; min-width: 0; overflow: hidden; }
   #admin-header { flex: 0 0 72px; min-width: 0; background: var(--bg); }
   #admin-header .header-right { min-width: 0; }
+  #admin-header-avatar { text-decoration: none; }
+  #admin-header-avatar:hover { border-color: var(--sage); }
+  #admin-header-avatar:focus-visible { outline: 2px solid var(--sage); }
   #admin-header .header-avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
   #adminPageFrame { display: block; flex: 1; width: 100%; min-height: 0; border: 0; background: var(--bg); }
   @media (max-width: 430px) {
@@ -33,6 +37,8 @@
     text-wrap: balance;
   }
   #logout-dialog .form-actions { justify-content: center; }
+  #logout-error { color: var(--coral); margin: 12px 0 0; }
+  #logout-error:empty { margin: 0; }
   .app > .main { height: 100%; overflow: hidden; }
   #adminPageFrame { display: block; width: 100%; height: 100%; border: 0; background: var(--bg); }
   .logout-spinner { display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -2px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: logout-spin .7s linear infinite; }
@@ -65,16 +71,29 @@
       <span class="icon-button notification-bell" role="img" aria-label="Notifications" title="Notifications">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
       </span>
-      <div class="avatar header-avatar" id="admin-header-avatar" role="img" aria-label="Administrator">A</div>
+      <a class="avatar header-avatar" id="admin-header-avatar" href="/admin-dashboard/profile.html" aria-label="Profile Settings" title="Profile Settings">A</a>
     </div>
   </header>
-  <iframe id="adminPageFrame" title="Admin page"></iframe>
+  <div class="admin-page-view">
+    <div id="adminPageLoading" role="status">
+      <span class="loading-announcement">Loading page…</span>
+      <div class="page-skeleton" aria-hidden="true">
+        <div class="skeleton-heading">
+          <span class="skeleton-mark"></span><span></span>
+        </div>
+        <div class="skeleton-tiles"><span></span><span></span><span></span></div>
+        <div class="skeleton-lines"><span></span><span></span><span></span></div>
+      </div>
+    </div>
+    <iframe id="adminPageFrame" title="Admin page" inert></iframe>
+  </div>
 </main>
 </div>
 <dialog id="logout-dialog" aria-labelledby="logout-title">
   <img src="/assets/images/logo_bgremove.png" alt="Signrest" width="56" height="56">
   <h2 id="logout-title">Are you sure you want to log out?</h2>
-  <form method="dialog" class="form-actions">
+  <p id="logout-error" role="alert"></p>
+  <form id="logout-form" method="dialog" class="form-actions">
     <button class="btn outline" type="submit" value="cancel" autofocus>Cancel</button>
     <button class="btn" type="submit" value="logout">Log out</button>
   </form>
@@ -84,6 +103,9 @@
   "use strict";
 
   var frame = document.getElementById("adminPageFrame");
+  var pageLoading = document.getElementById("adminPageLoading");
+  var navigationId = 0;
+  var requestedUrl;
   var app = document.getElementById("app");
   var headerSearch = document.getElementById("admin-search");
   var themeToggle = document.getElementById("admin-theme-toggle");
@@ -92,6 +114,8 @@
   var searchObserver;
   var profileRequest;
   var logoutDialog = document.getElementById("logout-dialog");
+  var logoutForm = document.getElementById("logout-form");
+  var logoutError = document.getElementById("logout-error");
   var logoutStarted = false;
   var FILES = {
     overview: "admin_dashboard",
@@ -137,7 +161,15 @@
     }
   }
 
+  function setPageLoading(loading) {
+    pageLoading.hidden = !loading;
+    frame.inert = loading;
+  }
+
   function loadFrame(url) {
+    navigationId++;
+    requestedUrl = url;
+    setPageLoading(true);
     searchObserver?.disconnect();
     pageSearch = null;
     headerSearch.value = "";
@@ -222,8 +254,7 @@
       if (!result.item || request.signal.aborted) return;
       var name = result.item.username || "Administrator";
       var initials = name.trim().split(/\s+/).slice(0, 2).map(function (part) { return part[0]; }).join("").toUpperCase() || "A";
-      headerAvatar.setAttribute("aria-label", name);
-      headerAvatar.title = name;
+      headerAvatar.title = "Profile Settings for " + name;
       headerAvatar.textContent = initials;
       if (!result.item.profile_photo) return;
       var photo = new URL(result.item.profile_photo, location.origin);
@@ -242,35 +273,43 @@
 
   function logout() {
     if (logoutStarted || logoutDialog.open) return;
-    logoutDialog.returnValue = "";
+    logoutError.textContent = "";
     logoutDialog.showModal();
   }
 
-  logoutDialog.addEventListener("close", function () {
-    if (logoutStarted || logoutDialog.returnValue !== "logout") return;
-    logoutStarted = true;
-    fetch("/api/logout", { method: "POST", credentials: "same-origin" })
-      .catch(function () {})
-      .then(function () { window.location.assign("/login"); });
+  logoutDialog.addEventListener("cancel", function (event) {
+    if (logoutStarted) event.preventDefault();
   });
-  async function logout() {
-    var button = document.getElementById("logout");
-    var label = button && button.querySelector("span");
-    if (button) { button.disabled = true; button.setAttribute("aria-busy", "true"); }
-    if (label) label.innerHTML = '<span class="logout-spinner" aria-hidden="true"></span>Logging out…';
+
+  logoutForm.addEventListener("submit", async function (event) {
+    if (logoutStarted) {
+      event.preventDefault();
+      return;
+    }
+    if (event.submitter?.value !== "logout") return;
+    event.preventDefault();
+    logoutStarted = true;
+    logoutError.textContent = "";
+    var button = event.submitter;
+    var cancel = logoutForm.querySelector('[value="cancel"]');
+    button.disabled = cancel.disabled = true;
+    button.innerHTML = '<span class="logout-spinner" aria-hidden="true"></span>Logging out…';
     try {
       var response = await fetch("/api/logout", { method: "POST", credentials: "same-origin" });
-      if (!response.ok) throw new Error("Logout failed");
+      if (!response.ok && response.status !== 401) throw new Error("Logout failed");
       window.location.assign("/");
     } catch (error) {
-      if (button) { button.disabled = false; button.removeAttribute("aria-busy"); }
-      if (label) label.textContent = "Logout failed — try again";
+      logoutStarted = false;
+      button.disabled = cancel.disabled = false;
+      button.textContent = "Log out";
+      logoutError.textContent = "Couldn’t log out. Please try again.";
+      button.focus();
     }
-  }
+  });
 
   document.addEventListener("click", function (event) {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    var link = event.target && event.target.closest ? event.target.closest("#admin-sidebar a[href]") : null;
+    var link = event.target && event.target.closest ? event.target.closest("#admin-sidebar a[href], #admin-header-avatar[href]") : null;
     if (!link) return;
     var url;
     try { url = new URL(link.href, location.origin); } catch (error) { return; }
@@ -280,16 +319,31 @@
     showPage(page, url.search, true);
   });
 
-  frame.addEventListener("load", function () {
+  frame.addEventListener("load", async function () {
+    var navigation = navigationId;
     var win = frame.contentWindow;
     if (!win) return;
     var href, pathname;
-    try { href = win.location.href; pathname = win.location.pathname; } catch (error) { return; }
+    try { href = win.location.href; pathname = win.location.pathname; } catch (error) {
+      setPageLoading(false);
+      return;
+    }
     if (!href || href === "about:blank") return;
     if (pathname.indexOf("/admin-dashboard/") !== 0) {
       window.location.assign(href);
       return;
     }
+    if (requestedUrl && pathname + win.location.search !== requestedUrl) return;
+    var pageDocument = win.document;
+    pageDocument.documentElement.dataset.theme = document.documentElement.dataset.theme;
+    try {
+      await win.adminPageReady;
+    } catch (error) {
+      console.error("Unable to initialize the admin page.", error);
+    }
+    if (navigation !== navigationId || frame.contentDocument !== pageDocument) return;
+    requestedUrl = null;
+    setPageLoading(false);
     var page = PAGES[pathname];
     if (page) { current = page; markActive(); }
     win.document.documentElement.dataset.theme = document.documentElement.dataset.theme;

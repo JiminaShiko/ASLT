@@ -1165,7 +1165,7 @@
   loadSidebar().catch((error) => toast(error.message, "error"));
   loadAdminProfile();
   renderPills();
-  loadUsers();
+  window.adminPageReady = loadUsers();
   startRealtime();
   if (location.hash === "#sessions") showTab("sessions");
 })();
