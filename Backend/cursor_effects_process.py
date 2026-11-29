@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
 from flask import Blueprint, current_app, jsonify, request, session
+from auth_utils import resolve_user_id
 from config.cloudinary import upload_to_cloudinary
 from config.database.db_connection import get_db_connection
 
@@ -15,21 +16,6 @@ def _ensure_seen_table(cur):
     )""")
 
 
-def _resolve_user_id(cur) -> int | None:
-    user_id = session.get("user_id")
-    if user_id:
-        return int(user_id)
-    user_email = session.get("user_email")
-    if not user_email:
-        return None
-    cur.execute("SELECT user_id FROM users WHERE email = %s", (user_email,))
-    row = cur.fetchone()
-    if row:
-        session["user_id"] = row[0]
-        return int(row[0])
-    return None
-
-
 @cursor_bp.route("/api/cursor-effects", methods=["GET"])
 def list_cursor_effects():
     if not session.get("user_email") and not session.get("user_id"):
@@ -37,7 +23,7 @@ def list_cursor_effects():
 
     conn = get_db_connection()
     cur = conn.cursor()
-    user_id = _resolve_user_id(cur)
+    user_id = resolve_user_id(cur)
     if not user_id:
         cur.close()
         conn.close()
@@ -130,7 +116,7 @@ def mark_effect_selected(effect_id):
     conn = get_db_connection()
     cur = conn.cursor()
     try:
-        user_id = _resolve_user_id(cur)
+        user_id = resolve_user_id(cur)
         if not user_id:
             return jsonify({"error": "User record not found."}), 404
         _ensure_seen_table(cur)
@@ -153,7 +139,7 @@ def delete_user_cursor_effect(effect_id):
     conn = get_db_connection()
     cur = conn.cursor()
     try:
-        user_id = _resolve_user_id(cur)
+        user_id = resolve_user_id(cur)
         if not user_id:
             return jsonify({"error": "User record not found."}), 404
         cur.execute("UPDATE cursor_effects SET status = 'inactive' WHERE effect_id = %s AND created_by_user_id = %s AND status = 'active'", (effect_id, user_id))
@@ -191,7 +177,7 @@ def upload_user_custom_sticker():
 
     conn = get_db_connection()
     cur = conn.cursor()
-    user_id = _resolve_user_id(cur)
+    user_id = resolve_user_id(cur)
     if not user_id:
         cur.close()
         conn.close()
@@ -242,7 +228,7 @@ def save_user_cursor_effects():
 
     conn = get_db_connection()
     cur = conn.cursor()
-    user_id = _resolve_user_id(cur)
+    user_id = resolve_user_id(cur)
     if not user_id:
         cur.close()
         conn.close()

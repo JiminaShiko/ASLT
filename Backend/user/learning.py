@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from flask import Blueprint, jsonify, request, session
 from config.database.db_connection import get_db_connection
+from auth_utils import resolve_user_id
 from .api import (
     WordLiveSession,
     decode_image,
@@ -76,21 +77,6 @@ def ensure_learning_progress_table() -> None:
         pass
 
 
-def _resolve_user_id(cur) -> int | None:
-    user_id = session.get("user_id")
-    if user_id:
-        return int(user_id)
-    user_email = session.get("user_email")
-    if not user_email:
-        return None
-    cur.execute("SELECT user_id FROM users WHERE email = %s", (user_email,))
-    row = cur.fetchone()
-    if row:
-        session["user_id"] = row[0]
-        return int(row[0])
-    return None
-
-
 def _save_progress(user_id: int, category: str, item_key: str) -> None:
     conn = get_db_connection()
     cur = conn.cursor()
@@ -136,7 +122,7 @@ def get_learning_curriculum():
     ensure_learning_progress_table()
     conn = get_db_connection()
     cur = conn.cursor()
-    user_id = _resolve_user_id(cur)
+    user_id = resolve_user_id(cur)
 
     asl_completed = []
     wlasl_completed = []
@@ -203,7 +189,7 @@ def learning_rank():
     conn = get_db_connection()
     cur = conn.cursor()
     try:
-        user_id = _resolve_user_id(cur)
+        user_id = resolve_user_id(cur)
         if not user_id:
             return jsonify({"error": "User not found."}), 404
         cur.execute("SELECT user_id FROM users WHERE role = 'user' AND status = 'active'")
@@ -248,7 +234,7 @@ def list_active_quizzes():
 
     conn = get_db_connection()
     cur = conn.cursor()
-    user_id = _resolve_user_id(cur)
+    user_id = resolve_user_id(cur)
 
     cur.execute(
         """
@@ -341,7 +327,7 @@ def start_or_resume_quiz(quiz_id):
     conn = get_db_connection()
     cur = conn.cursor()
     try:
-        user_id = _resolve_user_id(cur)
+        user_id = resolve_user_id(cur)
         if not user_id:
             return jsonify({"error": "User not found."}), 404
         cur.execute("SELECT user_id FROM users WHERE user_id=%s FOR UPDATE", (user_id,))
@@ -401,7 +387,7 @@ def save_quiz_answer(attempt_id):
     conn = get_db_connection()
     cur = conn.cursor()
     try:
-        user_id = _resolve_user_id(cur)
+        user_id = resolve_user_id(cur)
         cur.execute("""SELECT status, question_snapshot, answer_state FROM quiz_attempts
                        WHERE attempt_id=%s AND user_id=%s FOR UPDATE""", (attempt_id, user_id))
         row = cur.fetchone()
@@ -436,7 +422,7 @@ def finish_quiz_attempt(attempt_id):
     conn = get_db_connection()
     cur = conn.cursor()
     try:
-        user_id = _resolve_user_id(cur)
+        user_id = resolve_user_id(cur)
         cur.execute("""SELECT quiz_id, status, question_snapshot, answer_state FROM quiz_attempts
                        WHERE attempt_id=%s AND user_id=%s FOR UPDATE""", (attempt_id, user_id))
         row = cur.fetchone()
@@ -471,7 +457,7 @@ def get_quiz_detail(quiz_id: int):
     conn = get_db_connection()
     cur = conn.cursor()
 
-    user_id = _resolve_user_id(cur)
+    user_id = resolve_user_id(cur)
     cur.execute("SELECT attempt_id FROM quiz_attempts WHERE quiz_id=%s AND user_id=%s AND status='in_progress' LIMIT 1", (quiz_id, user_id))
     if not cur.fetchone():
         cur.close()
@@ -544,7 +530,7 @@ def submit_quiz_attempt(quiz_id: int):
 
     conn = get_db_connection()
     cur = conn.cursor()
-    user_id = _resolve_user_id(cur)
+    user_id = resolve_user_id(cur)
     if not user_id:
         cur.close()
         conn.close()
@@ -902,7 +888,7 @@ def start_learning_practice():
     ensure_learning_progress_table()
     conn = get_db_connection()
     cur = conn.cursor()
-    user_id = _resolve_user_id(cur)
+    user_id = resolve_user_id(cur)
     cur.close()
     conn.close()
     if not user_id:

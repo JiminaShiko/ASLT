@@ -1,19 +1,15 @@
-import random
 import re
 from datetime import datetime, timedelta, timezone
 from flask import Blueprint, jsonify, request, session
 from werkzeug.security import generate_password_hash
 
+from auth_utils import generate_otp
 from config.database import get_db_connection
 from config.mailer import send_otp_email
 
 forgot_password_bp = Blueprint("forgot_password_bp", __name__)
 
 OTP_EXPIRY_MINUTES = 10
-
-
-def _generate_otp(length: int = 6) -> str:
-    return "".join(str(random.SystemRandom().randint(0, 9)) for _ in range(length))
 
 
 def _is_strong_password(password: str) -> tuple[bool, str]:
@@ -61,7 +57,7 @@ def initiate_forgot_password():
 
         user_id = user["user_id"]
         now_utc = datetime.now(timezone.utc).replace(tzinfo=None)
-        otp_code = _generate_otp(6)
+        otp_code = generate_otp(6)
         expires_at = now_utc + timedelta(minutes=OTP_EXPIRY_MINUTES)
 
         cursor.execute(
@@ -202,7 +198,7 @@ def resend_forgot_password_otp():
             return jsonify({"success": False, "message": "Invalid Email!"}), 404
 
         now_utc = datetime.now(timezone.utc).replace(tzinfo=None)
-        new_otp = _generate_otp(6)
+        new_otp = generate_otp(6)
         new_expiry = now_utc + timedelta(minutes=OTP_EXPIRY_MINUTES)
 
         cursor.execute(
