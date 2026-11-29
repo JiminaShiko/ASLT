@@ -670,11 +670,14 @@
   }
 
   // Initialize everything once DOM is ready
-  document.addEventListener('DOMContentLoaded', async function () {
+  async function initializeProfile() {
     initDashboardControls();
     initAccountSection();
     initPasswordSection();
     await initAdminSidebar();
     await loadAdminProfile();
+  }
+  document.addEventListener('DOMContentLoaded', function () {
+    window.adminPageReady = initializeProfile();
   });
 })();

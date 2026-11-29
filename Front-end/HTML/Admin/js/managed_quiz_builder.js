@@ -4,6 +4,11 @@
   const dialog = byId("managedQuizDialog");
   if (!dialog) return;
   const list = byId("managedQuizList");
+  const loading = byId("quizLoading");
+  const skeletonRow = loading.querySelector(".quiz-skeleton-row");
+  skeletonRow.after(skeletonRow.cloneNode(true), skeletonRow.cloneNode(true));
+  const count = byId("quizCount");
+  const rowTemplate = byId("quizRow");
   const editor = byId("managedQuizEditor");
   const questionsEl = byId("managedQuizQuestions");
   const save = byId("managedQuizSave");
@@ -42,31 +47,56 @@
       </article>`).join("");
   }
 
+  function showListMessage(text) {
+    const note = document.createElement("p");
+    note.className = "library-message";
+    note.textContent = text;
+    list.replaceChildren(note);
+    count.textContent = "";
+  }
+
+  function filterList() {
+    const rows = list.querySelectorAll(".builder-row");
+    if (!rows.length) return;
+    const query = byId("search").value.trim().toLowerCase();
+    let visible = 0;
+    rows.forEach((row) => {
+      row.hidden = !row.dataset.title.includes(query);
+      if (!row.hidden) visible++;
+    });
+    list.querySelector(".library-message").hidden = visible > 0;
+    count.textContent = query ? `${visible} of ${rows.length}` : `${rows.length} ${rows.length === 1 ? "quiz" : "quizzes"}`;
+  }
+
   async function loadList() {
-    list.textContent = "Loading quizzes…";
+    count.textContent = "";
+    list.replaceChildren(loading);
     try {
       const data = await request("");
-      list.replaceChildren();
-      if (!data.items.length) { list.textContent = "No quizzes yet."; return; }
+      if (!data.items.length) { showListMessage("No quizzes yet. Create a quiz to get started."); return; }
+      showListMessage("No quizzes match your search.");
+      const fragment = document.createDocumentFragment();
       for (const item of data.items) {
-        const row = document.createElement("div");
-        row.className = "builder-row";
+        const row = rowTemplate.content.firstElementChild.cloneNode(true);
         row.dataset.title = item.title.toLowerCase();
-        const text = document.createElement("span");
-        text.textContent = `${item.title} · ${item.question_count} questions · ${item.status}`;
-        const button = document.createElement("button");
-        button.type = "button"; button.className = "q-btn ghost"; button.textContent = "Edit quiz";
+        row.querySelector("h3").textContent = item.title;
+        row.querySelector(".quiz-length").textContent = `${item.question_count} ${item.question_count === 1 ? "question" : "questions"}`;
+        const badge = row.querySelector(".quiz-status");
+        badge.textContent = item.status === "active" ? "Published" : item.status;
+        badge.classList.toggle("published", item.status === "active");
+        const button = row.querySelector("button");
+        button.setAttribute("aria-label", `Edit quiz, ${item.title}`);
         button.addEventListener("click", async () => {
           button.disabled = true; button.setAttribute("aria-busy", "true"); button.innerHTML = '<span class="builder-spinner" aria-hidden="true"></span>Loading';
           try { const data = await request(`/${item.quiz_id}`); openEditor(data.item); dialog.showModal(); }
-          catch (error) { list.textContent = error.message; }
+          catch (error) { showListMessage(error.message); }
           finally { button.disabled = false; button.removeAttribute("aria-busy"); button.textContent = "Edit quiz"; }
         });
-        row.append(text, button);
-        row.hidden = !row.dataset.title.includes(byId("search").value.trim().toLowerCase());
-        list.appendChild(row);
+        fragment.appendChild(row);
       }
-    } catch (error) { list.textContent = error.message; }
+      list.appendChild(fragment);
+      filterList();
+    } catch (error) { showListMessage(error.message); }
   }
 
   function openEditor(item) {
@@ -79,10 +109,7 @@
   }
 
   byId("managedBuilderOpen").addEventListener("click", () => { openEditor({title:"", description:"", status:"draft", questions:[]}); dialog.showModal(); });
-  byId("search").addEventListener("input", () => {
-    const query = byId("search").value.trim().toLowerCase();
-    list.querySelectorAll(".builder-row").forEach((row) => { row.hidden = !row.dataset.title.includes(query); });
-  });
+  byId("search").addEventListener("input", filterList);
   byId("managedQuizClose").addEventListener("click", () => dialog.close());
   byId("managedQuizCancel").addEventListener("click", () => dialog.close());
   byId("managedQuizNew").addEventListener("click", () => openEditor({title:"", description:"", status:"draft", questions:[]}));
@@ -155,5 +182,5 @@
   }
   save.addEventListener("click", () => saveQuiz("draft", save));
   publish.addEventListener("click", () => saveQuiz("active", publish));
-  loadList();
+  window.adminPageReady = loadList();
 })();
