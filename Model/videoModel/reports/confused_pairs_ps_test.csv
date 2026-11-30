@@ -1,16 +1,16 @@
 pair,swapped,a_as_b,b_as_a,n_a,n_b,swap_rate
 friend / when,10,1,9,20,20,0.25
-good / thanks,10,4,6,20,20,0.25
-now / today,10,10,0,20,20,0.25
-help / how,8,1,7,20,20,0.2
+good / thanks,8,0,8,20,20,0.2
+now / today,7,7,0,20,20,0.175
+help / how,5,2,3,20,20,0.125
 eat / bad,4,0,4,20,20,0.1
 eat / go,4,0,4,20,20,0.1
 hello / stop,4,4,0,20,20,0.1
-hello / why,4,4,0,20,20,0.1
 yes / work,4,4,0,20,20,0.1
-help / love,3,0,3,20,20,0.075
-drink / bye,3,3,0,20,20,0.075
-thanks / bad,3,0,3,20,20,0.075
+sad / sleep,3,2,1,20,20,0.075
 yes / bathroom,3,3,0,20,20,0.075
-where / bathroom,3,3,0,20,20,0.075
+home / more,3,3,0,20,20,0.075
+what / why,3,0,3,20,20,0.075
+like / hungry,3,3,0,20,20,0.075
 go / why,3,3,0,20,20,0.075
+good / happy,2,0,2,20,20,0.05

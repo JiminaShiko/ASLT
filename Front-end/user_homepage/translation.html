@@ -1782,8 +1782,9 @@
   const TRACK_FRAME_MS = 33;   // 30 fps for tracking, drawing and landmark sends
   const LIVE_MAX_IN_FLIGHT = 2;
   // Declared to the word model, which counts frames for its onset/rest
-  // debounce. A 560 px JPEG round trip measures 15-20 fps here, not 30, and
-  // the server re-times itself to whatever actually arrives.
+  // debounce and sizes its 2.5 s buffer from this number. It is a declaration,
+  // not a measurement: an earlier server-side re-timing to the measured
+  // arrival rate was removed after it changed results without improving them.
   const WORD_FPS = 30;
   // Hand tracking runs in the page, on the same .task model the Python detector
   // uses, so the skeleton is drawn at video rate and the server only classifies

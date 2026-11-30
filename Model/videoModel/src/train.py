@@ -201,8 +201,13 @@ def score(bt: Batcher, net, word_only: bool = False) -> dict:
     if len(Y) == 0:
         return {"n": 0, "top1": 0.0, "top5": 0.0, "pred": np.zeros(0, int),
                 "y": np.zeros(0, int), "probs": P, "top5_idx": P}
-    probs = np.concatenate([torch.softmax(net(torch.from_numpy(P[a:a + 256])),
-                                          dim=1).numpy()
+    # an Ensemble already averages member softmaxes; softmaxing it again
+    # flattens every reading to ~1/K and makes the commit gate look dead
+    def _probs(t):
+        out = net(t)
+        return out if isinstance(net, model.Ensemble) else torch.softmax(out, dim=1)
+
+    probs = np.concatenate([_probs(torch.from_numpy(P[a:a + 256])).numpy()
                             for a in range(0, len(P), 256)])
     if word_only:
         cols = word_columns(bt.labels)

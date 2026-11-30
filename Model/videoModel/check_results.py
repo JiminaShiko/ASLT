@@ -117,6 +117,11 @@ def headline(d: dict) -> dict:
                                   or m.get("train_words_top1")),
         "val_words_only_top1": val.get("top1_words_only"),
         "n_test_samples": test.get("n_samples"),
+        # composition matters: a top-1 over one REST/OTHER clip per word sign is
+        # not comparable with a top-1 over a balanced background sample
+        "n_test_words": test.get("top1_words_only_n"),
+        "n_test_rest": b.get("rest_n"),
+        "n_test_other": b.get("other_n"),
         "n_test_videos": test.get("n_videos"),
         "n_test_signers": test.get("n_signers"),
         "n_train_samples": m.get("train_samples"),
@@ -351,6 +356,11 @@ def render(d: dict) -> str:
     A(f"| best val top-1 | {_pct(h['best_val_top1'])} |")
     A(f"| test size | {_num(h['n_test_samples'])} samples / "
       f"{_num(h['n_test_videos'])} videos / {_num(h['n_test_signers'])} signers |")
+    if h.get("n_test_words"):
+        A(f"| test composition | {_num(h['n_test_words'])} word clips / "
+          f"{_num(h['n_test_rest'])} REST / {_num(h['n_test_other'])} OTHER - the "
+          "all-class top-1 above is dragged down by the background rows, so read "
+          "the words-only row for word accuracy |")
     A(f"| train size | {_num(h['n_train_samples'])} samples / "
       f"{_num(h['n_train_signers'])} signers |")
     A(f"| epochs | {_num(h['epochs_ran'])} (best val {_pct(h['best_val_top1'])}) |")

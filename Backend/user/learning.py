@@ -45,11 +45,12 @@ PRACTICE_TTL_SECONDS = 600
 # (Model/videoModel/vocab.json -> enabled_words). Keep the two in step: a lesson
 # for a word the recogniser cannot say can never be passed.
 WLASL_WORDS = [
-    "eat", "family", "friend", "good", "hello", "help", "name", "school",
-    "drink", "thanks", "love", "bye", "sorry", "yes", "no", "please",
-    "bad", "home", "me", "you", "what", "where", "want", "need", "go",
-    "come", "stop", "more", "water", "understand", "now", "today",
-    "work", "finish", "sleep", "bathroom", "hungry", "when", "why", "how",
+    "eat", "family", "friend", "good", "hello", "help", "name", "sad",
+    "school", "happy", "drink", "thanks", "love", "bye", "sorry", "yes",
+    "no", "please", "bad", "home", "me", "my", "you", "your", "what",
+    "where", "who", "want", "need", "like", "go", "come", "stop", "more",
+    "water", "understand", "now", "today", "work", "wait", "finish",
+    "sleep", "bathroom", "hungry", "thirsty", "when", "why", "how",
 ]
 
 

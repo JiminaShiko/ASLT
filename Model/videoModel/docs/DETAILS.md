@@ -6,15 +6,26 @@ reference: the data contract, the feature contract, every threshold, what
 each report column means, what each verification mode proves, and how to
 change things.
 
-The shipped model is the daily-40 build: the 40-word `enabled_words` subset of
-batches 1-3, + REST + OTHER = 42 labels, trained on ASL Citizen plus the PopSign
-clips (3 seeds, VAL-best shipped). Raising the label count from 20 to 56 cost
-overall top-1 (68.3% at 58 classes); cutting back to the 40 daily words
-recovered it (85.5% over all classes), which is why the vocabulary is now a
-curated daily set rather than every sign the corpus has. The final 40-word
-model is a three-checkpoint ensemble (different regularization, mean of
-probabilities); `src/model.py::load_release` is the single loader the live
-path, the ONNX export and the tests all use, so they cannot drift apart. Held-out numbers are in `REPORT_WORDS.md`; the methods,
+The shipped model is the daily-48 build: the 48-word `enabled_words` subset of
+batches 1-3, + REST + OTHER = 50 labels, trained on ASL Citizen plus the PopSign
+clips. The 2026-11-30 run changed several things at once: it added the eight
+words that were defined but unsent (`sad`, `happy`, `my`, `your`, `who`, `like`,
+`wait`, `thirsty`), raised the OTHER class from 25 to 887 training clips,
+changed the weak-word boosts, and fixed an ensemble-scoring bug. Those changes
+are not separable in this build. Word top-1 held at 83.4% on ASL Citizen test
+signers (PopSign 84.3%); on the same 297 held-out OTHER clips the share that
+clears the 0.85 gate is 8.8%, against 10.4% for the old 40-word model on those
+same clips. That is a whole-build difference, not an OTHER-only ablation, so it
+must not be credited to the larger OTHER sample on its own; the widely quoted
+38.5% was 5 of 13 clips, so most of the apparent gain was sampling noise, not a
+threshold effect. The all-class top-1
+(65.2%) is lower than the daily-40 build's 83.7% only because the test set now
+carries 300 REST and 297 OTHER clips instead of 13 OTHER clips - read the
+words-only row, and the composition row that `check_results.py` prints, before
+comparing vocabularies. The final model is a three-checkpoint ensemble
+(different regularization, mean of probabilities); `src/model.py::load_release`
+is the single loader the live path, the ONNX export and the tests all use, so
+they cannot drift apart. Held-out numbers are in `REPORT_WORDS.md`; the methods,
 thresholds and report definitions below are unchanged by the expansion.
 
 Wherever this reference quotes 20-word/22-label figures it is describing the
@@ -365,17 +376,21 @@ otherwise: state UNCERTAIN, display says "uncertain", and reason says which
 bar it missed
 ```
 The shipped gate is 0.85 because that is where the measured trade-off sits
-(75% of real words still typed, 96% of those typed correctly, OTHER slips
-12%, REST 2%). Those four numbers are `typed_share`, `typed_precision`,
-`other_slip` and `rest_slip` - computed by `gate_metrics()` in `src/train.py`
-from `reports/predictions.csv`, recorded per seed in `reports/seed_runs.csv`,
-and printed by `check_results.py`. The gate itself is a flag in the live demo
-(`--conf`), not a code change.
+on the current ensemble: 44.4% of real test word clips still typed, 88.9%
+precision over every commit the live rule makes (97.6% over the word clips),
+OTHER slips 8.8%, REST 0.7%. Those four numbers are `typed_share`,
+`typed_precision`, `other_slip` and `rest_slip` - computed by `gate_metrics()`
+in `src/train.py` from `reports/predictions.csv`, recorded per seed in
+`reports/seed_runs.csv`, and printed by `check_results.py`. The gate itself is
+a flag in the live demo (`--conf`), not a code change.
 
-The camera apps use `LIVE_CONFIDENCE_MIN` 0.65 instead: their reading is
-taken at the segment cut, not over a scored clip, and replaying that path on
-320 held-out clips typed 213/280 signs correctly at 0.60 against 156/280 at
-0.85 (wrong words 5 -> 13, OTHER slips 11% -> 21%).
+The camera apps use `LIVE_CONFIDENCE_MIN` 0.60 instead: their reading is
+taken at the segment cut, not over a scored clip. Replaying the same decide
+rule (0.15 margin, hedge pairs) over 646 held-out test word clips: 0.60 types
+460 (71.2%), 0.70 types 403 (62.4%), 0.85 types 287 (44.4%). Raising the
+camera floor to 0.70 would cost 57 clips, 51 of them correct, to block 26 of
+the 88 OTHER slips (29.6% -> 20.9%); 0.70 is still more than twice the 0.85
+gate's OTHER slip rate.
 
 The words page reaches 30 fps, which took three client-side fixes, all
 measured in the real browser against the real endpoint: `toBlob` (async, on a

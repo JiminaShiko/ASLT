@@ -12,7 +12,7 @@ function call.
 
 ABOUT
 -----
-Name    : videoModel word recognizer (40 daily-communication words +
+Name    : videoModel word recognizer (48 daily-communication words +
           REST + OTHER; 95 words are defined in vocab.json, the retained
           daily set is the `enabled_words` list there)
 Data    : ASL Citizen (Microsoft Research), ~83,400 isolated word videos,
@@ -23,16 +23,19 @@ Model   : conv1d x2 -> bidirectional GRU x2 -> Linear, 382,090 parameters,
           CPU only. Standardisation (train-split mean/std) and the max-over-time
           pooling live inside the module, so the checkpoint, the ONNX graph and
           the webcam path cannot drift apart.
-Result  : the shipped checkpoint is the daily-40 build (40 words + REST +
-          OTHER = 42 classes, ASL Citizen plus PopSign clips). It is an
+Result  : the shipped checkpoint is the daily-48 build (48 words + REST +
+          OTHER = 50 classes, ASL Citizen plus PopSign clips). It is an
           ensemble of three checkpoints trained with different regularization
           (none / dropout 0.45 + weight decay / heavier augmentation); the
           typed number is the mean of their probabilities, and the ONNX graph
           exports that same average. Held-out, signer-disjoint: ASL Citizen
-          84.8% top-1 on words / 85.5% over all classes, PopSign signers 83.8%
-          - each member alone scores 82.8-83.9% on the same clips. The same
-          corpus at 56 words scored 81.4% / 68.3%, so the smaller vocabulary is
-          the accuracy, not only the scope.
+          83.4% top-1 over the word clips, PopSign signers 84.3% - each member
+          alone scores 78.8-82.2% on the same clips. The all-class top-1 (65.2%)
+          is lower on purpose: the test set now carries 300 REST and 297 OTHER
+          clips, so two fifths of it is background that no word model can name.
+          At the shipped gate the demo types 44% of word clips at 88.9%
+          precision and lets 8.8% of OTHER clips through as a word; the old
+          40-word model, scored on the same 297 clips, lets 10.4% through.
           Full tables: REPORT_WORDS.md.
           Offline clips only - the live webcam path is verified for feature
           parity, not measured for accuracy.
@@ -78,7 +81,7 @@ WHAT IT DOES
              pose 30 + hands 84 + hand shape 18 + face 12 + hand-to-body 10 +
              presence 4 + velocity 12 + segment read-out 30.
 
-3  train     [64, 200]  ->  42 classes
+3  train     [64, 200]  ->  50 classes
              40 daily-communication words, plus REST (idle head/tail of the
              same clips) and OTHER (a capped sample of signs outside the
              vocabulary). `python -m src.vocab --status` prints the exact set.
@@ -184,25 +187,35 @@ WHAT TO EXPECT FROM THE DEMO
 ----------------------------
 These are the shipped model's readings on held-out offline clips, not live
 webcam accuracy. Measured at the shipped gate of `p1 >= 0.85`
-(`CONFIDENCE_MIN` in `src/config.py`) on 731 ASL Citizen test word clips
-(11 unseen signers) and 840 PopSign test clips (10 unseen signers):
+(`CONFIDENCE_MIN` in `src/config.py`) on 646 ASL Citizen test word clips plus
+300 REST and 297 OTHER clips (11 unseen signers), and 720 PopSign test clips
+(10 unseen signers):
 
 ```
-types about 3 of every 5        the other two-fifths are refused, not
+types about 2 of every 5        the other three-fifths are refused, not
 real words                      guessed - the screen says "uncertain" and
                                 nothing is typed
-about 94% of what it types      this is the number to quote, not the 68.3%
-is right                        raw top-1: the model is often unsure, and
-                                the demo is allowed to stay quiet
-may skip a word you signed      that is the ~42% above. A skipped word costs
+about 89% of what it types      this is the number to quote, not the 83.4%
+is right                        raw word top-1: the model is often unsure,
+                                and the demo is allowed to stay quiet
+may skip a word you signed      that is the ~56% above. A skipped word costs
 clearly                         a re-sign; a wrong word costs trust
-turns a sign that is not in     measured on the OTHER clips of the same
-the vocabulary into a wrong     split. There is no "I don't know" class to
-word about 12% of the time      fall back to, so a non-word still has to
-                                clear the same gate - and sometimes does
-types a word while you are      the REST clips: 2%. A hand that moves near
+turns a sign that is not in     measured on the 297 OTHER clips of the same
+the vocabulary into a wrong     split: 8.8%. Replaying the old 40-word model
+word about 9% of the time       on those same 297 clips gives 10.4%, so the
+                                rebuild is worth ~1.7 points here, not the
+                                30 the old 5-of-13 sample suggested. That is
+                                a build-vs-build difference: the rebuild also
+                                added eight words, changed weak-word boosts
+                                and fixed an ensemble-scoring bug, so it is
+                                not an OTHER-only ablation. The raw argmax
+                                names a word for 97.6% of OTHER clips (old
+                                model: 79.8%) - it is less sure when it is
+                                wrong, and the gate, not the classifier,
+                                keeps them off the screen
+types a word while you are      the REST clips: 0.7%. A hand that moves near
 doing nothing at all about      the body can genuinely look like a sign, and
-2% of the time                  no threshold fixes that
+1% of the time                  no threshold fixes that
 ```
 
 Lower the gate and both good and bad numbers move together: `--conf 0.70`
@@ -213,73 +226,64 @@ only does anything once you have lowered `--conf` below about 0.58.
 
 The camera pages commit at a lower floor, `LIVE_CONFIDENCE_MIN = 0.60`,
 because they take the reading at the segment cut instead of scoring a whole
-clip: replaying that path on 320 held-out ASL Citizen clips (280 segments,
-margin gate applied) typed 213 of 280 signs correctly at 0.60 against 156 at
-0.85, for 8 more wrong words, with an OTHER clip still producing a word only
-21% of the time (11% at 0.85). They also declare `TARGET_LIVE_FPS` (30) and
+clip, and that reading is not the clip-level score above. Replaying that same
+decide rule (0.15 margin, hedge pairs) on the 646 test word clips and 297
+OTHER clips (words typed / precision over all commits / OTHER slips):
+0.60 -> 71.2% / 78.9% / 29.6%, 0.70 -> 62.4% / 82.1% / 20.9%, 0.85 -> 44.4%
+/ 88.9% / 8.8%. Raising the camera floor from 0.60 to 0.70 costs 57 word
+clips (51 of them correct) and blocks 26 of the 88 OTHER slips; precision on
+the word clips moves 95.0% -> 95.8%. The camera floor was left at 0.60; raise
+it in `WORD_DEFAULT_SETTINGS` (Backend/user/api.py) and the page's conf input
+if you would rather have fewer words and fewer false readings. They also declare
+`TARGET_LIVE_FPS` (30) and
 really deliver it: the words loop measures 28.6 fps end to end against the
 real endpoint (it was 13.8 fps before the encode was moved off the compositor
 and behind the request). An earlier `set_rate` re-timing was removed after an
 A/B showed it changed 6 of 60 held-out results without improving any.
 
-Seven pairs are hedged instead of gated (`HEDGE_PAIRS` in `src/config.py`):
-when the top two are one of `good/thanks`, `when/hurt`, `now/today`,
-`doctor/help`, `please/my`, `sorry/me`, `wait/want`, the demo types neither and
-shows the hint. The model swaps those pairs even when very confident - the
-swapped margins overlap the correct ones, so no threshold separates them.
-Measured on the cached held-out readings, the six extra pairs take test word
-precision from 93.9% to 96.1% (ps_test 96.8% to 97.9%) while typing 5.3 points
-fewer word clips. Empty the dict with a one-line edit to get the old behaviour.
-The numbers in `REPORT_WORDS.md` were measured with the training-time policy,
-which knew only `good/thanks`.
+Three pairs are hedged instead of gated (`HEDGE_PAIRS` in `src/config.py`):
+when the top two are `good/thanks`, `now/today` or `sorry/me`, the demo types
+neither and shows the hint. The model swaps those pairs even when very
+confident - the swapped margins overlap the correct ones, so no threshold
+separates them. Only pairs whose both words are in the shipped set are listed;
+a pair naming a word the model cannot say can never fire. Empty the dict with a
+one-line edit to get the old behaviour.
 
 
-TUNING THE WEAK WORDS
----------------------
-Measured on the 58-class run, the weak words are weak for two different
-reasons, and each needs a different fix.
+THE WEAK WORDS
+--------------
+The 2026-11-28 daily-40 run left six words below 70% held-out top-1:
+`thanks` 50%, `what` 56%, `good` 58%, `bad` 62%, `me` 62%, `need` 67%. Two
+different causes, and the daily-48 build attacked both:
 
-*Low hand detection, not the classifier.* `thanks` 25%, `hungry` 33%,
-`doctor` 46%, `when` 45-85%, `now` 50-67% on held-out signers, and those same
-words sit at a 0.40-0.44 mean hand-detection rate against 0.52 for `please`
-(`python -m src.extract --rates` prints this per word). No threshold or loss
-change repairs a clip whose hands MediaPipe never saw.
+*Sampler weight.* `config.WEAK_WORD_BOOST` now gives those six plus the
+thin-detection classes 1.5-2x weight on top of equal class mass (empty the dict
+to compare). Measured on the daily-48 test split, five of the six moved:
+`good` 58% -> 75%, `bad` 62% -> 77%, `need` 67% -> 75%, `what` 56% -> 64%,
+`me` 62% -> 62% (unchanged). `thanks` is still the worst word (17% top-1 on
+the 12 test clips, 40% on PopSign signers).
 
-*Too little data for six signers.* `me`, `my`, `you`, `your`, `need`, `come`,
-`understand`, `family`, `name`, `school`, `sorry`, `bread`, `medicine` have
-13-16 ASL Citizen training videos each and no PopSign folder at all. The
-official signer-disjoint split is what caps them; adding val/test videos would
-break the evaluation, not improve it.
+*`thanks` is a confusion, not a detection failure.* Its hands are visible in
+85% of the signing window on those clips, and 92% of its readings are inside
+the top-5 - the model just reads it as `good`. That is exactly the
+`good/thanks` hedge, so those clips are refused (screen says "good/thanks?",
+nothing typed) instead of being mistyped. Separating them needs different
+training data for THANKYOU, not another threshold.
 
-What is already switched on for the next training run:
-
-- `config.WEAK_WORD_BOOST` gives the eight worst classes 1.5-2x sampler weight
-  on top of equal class mass (empty it to compare).
-- Pair hedges above, which cost nothing at runtime.
-
-What to run (a 1-seed 100-epoch retrain is roughly 20 minutes on this CPU;
-the PopSign top-up below is a network download, so start it first and leave
-it):
-
-```powershell
-cd "D:\sign language project\ASTL project\ASLT\Model\videoModel"
-python download_popsign_targets.py --words thanks happy please hungry thirsty doctor when now wait --clips-per-word 150
-python -m src.extract --splits train,val,test --workers 4
-python -m src.train --candidate weakv2 --seeds 3 --epochs 100 --eval-splits val,test,ps_test
-python check_results.py --candidate weakv2 --write
-```
-
-Judge it by the 3-seed VAL mean, not one run: the seed spread is +-3-5 points,
-so a single-seed gain of 2 points is noise. `--promote best` copies the
-VAL-winning seed into `models/` when you accept the result.
+*Thin classes* (`my`, `your`, `who`, `like`, `wait`, `thirsty`, `sad`,
+`happy`) have 13-16 ASL Citizen training videos each; their hourly accuracy is
+the cost of adding them, and they are the words to watch in
+`reports/per_word.csv` after any change. The official signer-disjoint split is
+what caps them; adding val/test videos would break the evaluation, not improve
+it.
 
 Levers that were measured and rejected: lowering the gate to 0.70 raises typed
-share from 53% to 65% but sends 48% of REST/OTHER clips into a word (6.6% at
-0.85), so it makes the demo confidently wrong about silence; per-word
-confidence floors gain 0.4 points of precision for 2.5 points of coverage on a
-87-clip val split, which is too small to fit honestly; and dropping train clips
-with hand-detection under 0.15 removes only 1.9% of the cache, because the
-badly-framed clips cluster in the 0.15-0.40 band instead.
+share but sends far more REST/OTHER clips into a word, so it makes the demo
+confidently wrong about silence (the measured curve is in the section above);
+per-word confidence floors gain 0.4 points of precision for 2.5 points of
+coverage on an 87-clip val split, which is too small to fit honestly; and
+dropping train clips with hand-detection under 0.15 removes only 1.9% of the
+cache, because the badly-framed clips cluster in the 0.15-0.40 band instead.
 
 If the hand is barely in frame the demo says so instead of guessing badly:
 when a hand is detected in under 35% of the last ~1.5 s of the live buffer, a
@@ -398,10 +402,12 @@ ignored `datasets/external/` directory and is excluded from Git.
 THE VOCABULARY
 --------------
 95 words across four batches are *defined* in `vocab.json`, plus REST and OTHER.
-Batches 1-3 are enabled and `enabled_words` narrows them to the **40-word daily
-communication set**, so the shipped model in `models/` covers 40 words + REST +
-OTHER = 42 labels. Every other word - and the unavailable `food` - stays defined
-but disabled, and its signs fall into OTHER. An empty `enabled_words` list uses
+Batches 1-3 are enabled and `enabled_words` narrows them to the **48-word daily
+communication set**, so the shipped model in `models/` covers 48 words + REST +
+OTHER = 50 labels. The daily-48 build added the eight words that were defined
+but unsent before: `sad`, `happy`, `my`, `your`, `who`, `like`, `wait`,
+`thirsty`. Every other word - and the unavailable `food` - stays defined but
+disabled, and its signs fall into OTHER. An empty `enabled_words` list uses
 every enabled batch again. `src/train.py` refuses
 to overwrite those weights with a different label set unless
 `--allow-vocab-change` is passed. Enable more batches in a candidate first,
