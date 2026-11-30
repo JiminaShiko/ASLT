@@ -1229,11 +1229,12 @@
 
   // Word videos are under `text_to_sign_demo/word/<word>.mp4`
   const DEFAULT_WORDS = [
-    "eat", "family", "friend", "good", "hello", "help", "name", "school",
-    "drink", "thanks", "love", "bye", "sorry", "yes", "no", "please",
-    "bad", "home", "me", "you", "what", "where", "want", "need", "go",
-    "come", "stop", "more", "water", "understand", "now", "today",
-    "work", "finish", "sleep", "bathroom", "hungry", "when", "why", "how"
+    "eat", "family", "friend", "good", "hello", "help", "name", "sad",
+    "school", "happy", "drink", "thanks", "love", "bye", "sorry", "yes",
+    "no", "please", "bad", "home", "me", "my", "you", "your", "what",
+    "where", "who", "want", "need", "like", "go", "come", "stop", "more",
+    "water", "understand", "now", "today", "work", "wait", "finish",
+    "sleep", "bathroom", "hungry", "thirsty", "when", "why", "how"
   ].map((w) => ({
     key: w,
     label: w.charAt(0).toUpperCase() + w.slice(1),
@@ -1243,7 +1244,7 @@
 
   let curriculum = {
     asl: { total: 26, completed: [], items: DEFAULT_LETTERS },
-    wlasl: { total: 40, completed: [], items: DEFAULT_WORDS }
+    wlasl: { total: 48, completed: [], items: DEFAULT_WORDS }
   };
 
   // Tracks whether the 50% or 100% milestone toast was already shown this session

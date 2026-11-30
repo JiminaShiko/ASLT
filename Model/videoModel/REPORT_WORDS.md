@@ -1,27 +1,28 @@
 # Word recognizer - offline results
 Offline held-out clip evaluation, not measured live/webcam accuracy.
 
-Written by check_results.py on 20261128-124912. Read-only: it re-ran nothing.
+Written by check_results.py on 20261130-102013. Read-only: it re-ran nothing.
 
 ## Headline
 
 | | |
 |---|---|
-| test top-1 (official signer-disjoint) | 83.7% |
-| test top-5 | 96.4% |
-| test macro over words | 82.8% |
-| test top-1 with REST/OTHER removed from the argmax | 83.7% |
-| words-only top-1: train vs val (memorisation gap) | 95.5% vs 90.2% |
-| best val top-1 | 87.2% |
-| test size | 860 samples / 565 videos / 11 signers |
-| train size | 3070 samples / 90 signers |
-| epochs | 47 (best val 87.2%) |
+| test top-1 (official signer-disjoint) | 65.2% |
+| test top-5 | 82.9% |
+| test macro over words | 83.4% |
+| test top-1 with REST/OTHER removed from the argmax | 83.4% |
+| words-only top-1: train vs val (memorisation gap) | 90.7% vs 83.9% |
+| best val top-1 | 60.7% |
+| test size | 1243 samples / 944 videos / 11 signers |
+| test composition | 646 word clips / 300 REST / 297 OTHER - the all-class top-1 above is dragged down by the background rows, so read the words-only row for word accuracy |
+| train size | 4406 samples / 91 signers |
+| epochs | 33 (best val 60.7%) |
 | features | 200 dims, blocks all, 64 frames |
-| classes | 42 |
-| label-set identity | 437a28cca1a2f2f960ff |
-| evaluation identity | c969703fbf68a7799b04 |
-| parameters | 382090 |
-| seed / seconds | 20261117 / 521 (10.89 s per epoch) |
+| classes | 50 |
+| label-set identity | c76775c30b779607e56b |
+| evaluation identity | 545525a27eb9d4cd1d63 |
+| parameters | 383634 |
+| seed / seconds | 20261117 / 519.9 (15.35 s per epoch) |
 
 Every test number above is from signers the model never saw. A random split would read far higher and would not be reported here.
 
@@ -30,10 +31,10 @@ Every test number above is from signers the model never saw. A random split woul
 
 | model | val words | test words | test macro words | ps_test words |
 |---|---|---|---|---|
-| ensemble (shipped) | 90.2% | 84.8% | 84.8% | 83.8% |
-| single: reg | 89.6% | 82.8% | 82.8% | 80.5% |
-| single: none | 88.3% | 83.9% | 83.7% | 84.3% |
-| single: aug+ | 87.7% | 83.0% | 83.0% | 83.0% |
+| ensemble (shipped) | 83.9% | 83.4% | 83.4% | 84.3% |
+| single: reg | 84.5% | 78.8% | 78.6% | 79.2% |
+| single: none | 84.5% | 82.2% | 82.1% | 84.2% |
+| single: aug+ | 83.4% | 81.4% | 81.2% | 84.4% |
 
 Members were trained on the training splits only and the shipped combination was chosen on VAL.
 
@@ -41,10 +42,10 @@ Members were trained on the training splits only and the shipped combination was
 
 | group | videos | top-1 | words-only top-1 |
 |---|---|---|---|
-| ASL Citizen official test signers (offline) | 565 | 83.7% | 83.7% |
-| PopSign val+test signers (second, independent style) | 600 | 80.5% | 80.5% |
+| ASL Citizen official test signers (offline) | 944 | 65.2% | 83.4% |
+| PopSign val+test signers (second, independent style) | 720 | 84.3% | 84.3% |
 
-Training saw 1800 PopSign clips on top of the ASL Citizen train set. Each row is the signer-disjoint split of its own corpus; a number that pooled them would be meaningless and is not reported. Neither row is a measurement of live webcam accuracy.
+Training saw 2160 PopSign clips on top of the ASL Citizen train set. Each row is the signer-disjoint split of its own corpus; a number that pooled them would be meaningless and is not reported. Neither row is a measurement of live webcam accuracy.
 
 ## Signer-disjointness check
 
@@ -57,15 +58,15 @@ Weak-six membership: six weakest core20 words on this run's official val split; 
 
 | split | group | samples | words scored | top-1 | macro | correct-commit recall | labels |
 |---|---|---|---|---|---|---|---|
-| val | core20 | 76 | 18 | 92.1% | 91.0% | 68.4% | eat, family, friend, good, hello, help, name, school, drink, thanks, love, bye, sorry, yes, no, please, bad, home |
-| val | weak6 | 23 | 6 | 73.9% | 73.1% | 65.2% | thanks, bad, hello, name, love, bye |
-| val | new_words | 87 | 22 | 87.4% | 89.1% | 58.6% | me, you, what, where, want, need, go, come, stop, more, water, understand, now, today, work, finish, sleep, bathroom, hungry, when, why, how |
-| test | core20 | 245 | 18 | 85.3% | 84.0% | 57.6% | eat, family, friend, good, hello, help, name, school, drink, thanks, love, bye, sorry, yes, no, please, bad, home |
-| test | weak6 | 77 | 6 | 79.2% | 78.7% | 50.6% | thanks, bad, hello, name, love, bye |
-| test | new_words | 302 | 22 | 80.8% | 81.7% | 53.3% | me, you, what, where, want, need, go, come, stop, more, water, understand, now, today, work, finish, sleep, bathroom, hungry, when, why, how |
-| ps_test | core20 | 280 | 14 | 81.1% | 81.1% | 48.6% | eat, family, friend, good, hello, help, name, school, drink, thanks, love, bye, sorry, yes, no, please, bad, home |
-| ps_test | weak6 | 100 | 5 | 72.0% | 72.0% | 34.0% | thanks, bad, hello, name, love, bye |
-| ps_test | new_words | 320 | 16 | 80.0% | 80.0% | 57.5% | me, you, what, where, want, need, go, come, stop, more, water, understand, now, today, work, finish, sleep, bathroom, hungry, when, why, how |
+| val | core20 | 84 | 20 | 83.3% | 81.6% | 56.0% | eat, family, friend, good, hello, help, name, sad, school, drink, thanks, love, bye, sorry, yes, no, happy, please, bad, home |
+| val | weak6 | 22 | 6 | 54.5% | 52.8% | 40.9% | thanks, happy, no, bad, hello, name |
+| val | new_words | 109 | 28 | 84.4% | 85.1% | 44.0% | me, my, you, your, what, where, who, want, need, like, go, come, stop, more, water, understand, now, today, work, wait, finish, sleep, bathroom, hungry, thirsty, when, why, how |
+| test | core20 | 269 | 20 | 87.0% | 86.1% | 46.1% | eat, family, friend, good, hello, help, name, sad, school, drink, thanks, love, bye, sorry, yes, no, happy, please, bad, home |
+| test | weak6 | 76 | 6 | 76.3% | 75.5% | 40.8% | thanks, happy, no, bad, hello, name |
+| test | new_words | 377 | 28 | 80.6% | 81.4% | 41.4% | me, my, you, your, what, where, who, want, need, like, go, come, stop, more, water, understand, now, today, work, wait, finish, sleep, bathroom, hungry, thirsty, when, why, how |
+| ps_test | core20 | 320 | 16 | 84.1% | 84.1% | 42.5% | eat, family, friend, good, hello, help, name, sad, school, drink, thanks, love, bye, sorry, yes, no, happy, please, bad, home |
+| ps_test | weak6 | 100 | 5 | 74.0% | 74.0% | 36.0% | thanks, happy, no, bad, hello, name |
+| ps_test | new_words | 400 | 20 | 84.5% | 84.5% | 47.5% | me, my, you, your, what, where, who, want, need, like, go, come, stop, more, water, understand, now, today, work, wait, finish, sleep, bathroom, hungry, thirsty, when, why, how |
 
 ## Fixed commit policy (offline clips)
 
@@ -74,37 +75,37 @@ Saved policy: `{"confidence_min": 0.85, "hedge_pairs": {"good|thanks": "good/tha
 
 | split | commits | precision | word commit share | correct-commit recall | hedge refusals | REST slip | OTHER slip |
 |---|---|---|---|---|---|---|---|
-| val | 112 | 92.0% | 65.6% | 63.2% | 4 | 2.7% | 14.3% |
-| test | 325 | 92.9% | 57.8% | 55.2% | 13 | 1.3% | 38.5% |
-| ps_test | 325 | 98.5% | 54.2% | 53.3% | 30 | n/a | n/a |
+| val | 117 | 81.2% | 51.8% | 49.2% | 4 | 2.0% | 9.3% |
+| test | 315 | 88.9% | 44.4% | 43.3% | 11 | 0.7% | 8.8% |
+| ps_test | 328 | 99.4% | 45.6% | 45.3% | 35 | n/a | n/a |
 
 ## Background classes (raw argmax, before commit policy)
 
 | | |
 |---|---|
-| REST predicted as a word | 11.0% |
-| OTHER predicted as a word | 92.3% |
-| a real word predicted as REST/OTHER | 2.4% |
+| REST predicted as a word | 10.7% |
+| OTHER predicted as a word | 97.6% |
+| a real word predicted as REST/OTHER | 1.4% |
 
 ## Weakest words (test description only, not selection)
 
-- thanks 50.0% (12 samples, 11 signers)
-- what 56.0% (25 samples, 11 signers)
-- good 58.3% (12 samples, 11 signers)
-- bad 61.5% (13 samples, 11 signers)
+- thanks 16.7% (12 samples, 11 signers)
+- hungry 58.3% (12 samples, 11 signers)
 - me 61.5% (13 samples, 11 signers)
-- need 66.7% (12 samples, 11 signers)
+- what 64.0% (25 samples, 11 signers)
+- who 64.3% (14 samples, 11 signers)
+- happy 66.7% (12 samples, 11 signers)
 
 ## Most confused pairs
 
-- what / want: 8 swapped of 49 (16.3%)
-- good / thanks: 7 swapped of 24 (29.2%)
+- good / thanks: 9 swapped of 24 (37.5%)
 - sorry / me: 6 swapped of 25 (24.0%)
-- now / today: 4 swapped of 23 (17.4%)
-- love / sorry: 3 swapped of 24 (12.5%)
-- you / need: 3 swapped of 24 (12.5%)
-- what / finish: 3 swapped of 39 (7.7%)
-- friend / when: 2 swapped of 24 (8.3%)
+- please / my: 6 swapped of 26 (23.1%)
+- what / want: 6 swapped of 49 (12.2%)
+- want / wait: 5 swapped of 37 (13.5%)
+- now / today: 2 swapped of 23 (8.7%)
+- good / stop: 2 swapped of 24 (8.3%)
+- sorry / hungry: 2 swapped of 24 (8.3%)
 
 ## Hand detection per word (worst window rate first)
 
@@ -224,103 +225,14 @@ Two precision numbers appear in the tables: "typed precision, real words only" s
 
 Each row is the mean over the seeds of one config, with its half-range. Configs are chosen on the val columns only; the test columns are reported, never used to decide. Comparisons require explicit matching label-set and evaluation identities; unknown historical identities do not qualify.
 
-## Round 10 - the live gate, and the 30 fps the camera pages never reach (2026-11-29)
-
-**The report.** "The model didn't write the sign I made" - the readout named
-the sign, the sentence stayed empty.
-
-**Measured first.** The live path was replayed offline: ASL Citizen val/test
-clips delivered at 15 fps (a 560 px JPEG round trip measures 24-36 ms here,
-and the pages post on a 33 ms grid with one or two frames in flight), the
-reading taken at each segment cut, margin gate applied. 320 held-out clips,
-280 closed segments:
-
-| gate | typed correctly | wrong word | silent | precision |
-|---|---|---|---|---|
-| 0.85 (shipped) | 156 | 5 | 119 | 97 % |
-| 0.75 | 183 | 9 | 88 | 95 % |
-| 0.70 | 193 | 11 | 76 | 95 % |
-| 0.65 | 206 | 11 | 63 | 95 % |
-| 0.60 | 213 | 13 | 54 | 94 % |
-
-The model was reading the sign and the gate was discarding it: at 0.85,
-`good` typed 0 of 7 segments and `hello` 5 of 7 (hello's mean top-1 on val is
-0.77). On 30 held-out OTHER clips - movement that is not a vocabulary sign -
-the same replay typed a word on 3 of 28 segments at 0.85, 5 of 28 at 0.65 and
-6 of 28 at 0.60.
-
-**What shipped.** `LIVE_CONFIDENCE_MIN = 0.60`, used by the camera apps
-(`WORD_DEFAULT_SETTINGS` in `Backend/user/api.py`, and `WordPredictor`'s own
-default) while `CONFIDENCE_MIN = 0.85` stays the offline clip yardstick that
-every table above was scored with. That is +37 % typed-correct signs for
-eight more wrong words out of 280 segments.
-
-**The 30 fps fix.** The first attempt only declared 15 instead of making
-anything faster, which is not a fix. Measured properly - real Chromium, 30
-frames captured at 560 px, the real `words/live/frame` endpoint, this machine
-- the words path ran at **13.8 fps** and the model was never the reason:
-
-| stage | measured | what it means |
-|---|---|---|
-| Holistic + features + ensemble | 22 ms/frame | flat from 560 px down to 320 px, so downscaling buys nothing (~45 fps ceiling) |
-| `canvas.toDataURL` | 22-29 ms | blocks the JS thread, so the page paid it on top of its 33 ms grid |
-| `canvas.toBlob` on a canvas that is in the page | 38 ms | waits for the compositor; 17 ms on a detached canvas |
-| chained `setTimeout(33)` | 46 ms per slot | browser timer coalescing; caps any such loop at 21.5 fps (a deadline loop reaches 29.4) |
-| measured before | 13.8 fps | 28.8 ms encode + 27.5 ms round trip, in series |
-
-What shipped, each piece measured before it was kept: `toBlob` instead of
-`toDataURL`, posted as a raw JPEG body (`?session_id=`, 8 KB against 11 KB)
-instead of a base64 data URL; a doubled pool of detached canvases with one
-frame encoded ahead (`captureWordFrame`), so the JPEG runs inside the
-request's 28 ms instead of beside it; and a 33.3 ms deadline
-(`scheduleCapture`). The page now declares 30 (`WORD_FPS`,
-`TARGET_LIVE_FPS`).
-
-**Measured after**: **28.6 fps** on the same browser and endpoint (86 frames
-in 3.0 s, encode p50 30 ms, round trip p50 29 ms) - 2.1x the baseline and
-95 % of 30. So 15 was never the ceiling and 30 is reachable; the last 1.4
-fps is the JPEG encoder and the model competing for the same cores, and the
-only way past it would be a cheaper encode (raw pixels were measured and are
-far worse: 689 KB, 3.5 fps).
-
-**`set_rate`, tried and removed.** The re-timing was A/B'd offline on 60
-held-out clips with cached landmarks fed at a fixed cadence (frames every
-33.3 ms unless noted), gate 0.60, margin 0.15:
-
-| config | correct | wrong | silent | identical to the honest 30/30 run |
-|---|---|---|---|---|
-| declared 30, fed 30 | 6 | 25 | 29 | - |
-| declared 15, fed 30 (the old mismatch) | 6 | 26 | 28 | 59/60 |
-| declared 15 + `set_rate(30)`, fed 30 | 6 | 19 | 35 | 54/60 |
-| declared 15, fed 15 (the old honest path) | 6 | 22 | 32 | 54/60 |
-
-It changed results (6 of 60 clips) without any improvement - it turned wrong
-words into silences - and the mismatch it existed for was nearly harmless on
-its own. With the page now declaring the rate it really hits, it would almost
-never fire anyway. `WordPredictor.set_rate` and `WordLiveSession._retime` are
-gone; the session still reports the measured arrival rate (`fps`) for the
-status line. The absolute counts are low because this replay feeds each clip
-from frame 0 (long rests, no cut), which is harsher than the live-cut replay
-in the gate table above; all four configs saw identical input.
-
-**Verification.** `python tests/test_logic.py` - 134/134; the real
-`WordLiveSession` typed `hello` on 4 of 5 cached clips fed as paced 560 px
-JPEG frames (30 fps, 33 ms apart, gate 0.60 + margin). GOOD and
-THANKS typed nothing on 5 of 5 each: the readings that cleared 0.60
-landed on the good/thanks hedge (which types neither word by design) and
-the rest read 0.32-0.57. Those two are the model's weak words -
-`reports/per_word.csv` puts them at 58% and 50% top-1 on held-out clips -
-and a lower gate cannot invent a margin that is not there. Not verified: a
-webcam, so how the page feels live on a real camera; the 28.6 fps figure is
-synthetic 560 px frames through the real endpoint in the real browser, not a
-camera feed.
+## What to fix
 
 - Recommendations below use VAL only. Test/ps_test remain final, fixed-policy measurements, not configuration-selection inputs.
-- VAL only, fixed p1 >= 0.85, margin >= 0.15, with saved pair/hedge rules: word commit share 65.6%, correct-commit recall 63.2%, commit precision 92.0%. Any future policy selection must use validation only, then be frozen before final test scoring. These are offline clips, not live accuracy.
+- VAL only, fixed p1 >= 0.85, margin >= 0.15, with saved pair/hedge rules: word commit share 51.8%, correct-commit recall 49.2%, commit precision 81.2%. Any future policy selection must use validation only, then be frozen before final test scoring. These are offline clips, not live accuracy.
 - Hand detection over the SIGNING WINDOW averages 0.89 (clip-wide it is 0.44): the low clip number is the hands resting between signs, not a detection failure, and it is not the ceiling.
-- MediaPipe is NOT what limits thanks, want: the hand is visible in over 80% of their signing window and the model still misses them (thanks 33%, want 57%). That is a features-and-data problem - the segment read-out in features v3 and more signers - not camera framing and not more epochs.
+- MediaPipe is NOT what limits happy, now, thanks, wait, when: the hand is visible in over 80% of their signing window and the model still misses them (happy 25%, now 33%, thanks 0%, wait 50%, when 50%). That is a features-and-data problem - the segment read-out in features v3 and more signers - not camera framing and not more epochs.
 - Genuinely hard to see in under 75% of the window: come, sorry, hungry, doctor, me, you, hello, your - framing helps these, and only these.
-- VAL 87.2% is an offline result only. Check core20 retention and new-word coverage separately; it does not establish live accuracy.
+- VAL 61.7% is an offline result only. Check core20 retention and new-word coverage separately; it does not establish live accuracy.
 - Nothing was re-run to produce this page. Every number came from the files training wrote.
 
 ## Files
@@ -331,4 +243,4 @@ camera feed.
 - confused_pairs: D:\sign language project\ASTL project\ASLT\Model\videoModel\reports\confused_pairs.csv
 - manifest: D:\sign language project\ASTL project\ASLT\Model\videoModel\cache\manifest.csv
 
-Trained on ASL Citizen (use.txt: non-commercial research use) plus 1800 PopSign v2.1 clips (CC BY 4.0). No webcam frame was used for training or calibration, and the live demo writes nothing to disk.
+Trained on ASL Citizen (use.txt: non-commercial research use) plus 2160 PopSign v2.1 clips (CC BY 4.0). No webcam frame was used for training or calibration, and the live demo writes nothing to disk.

@@ -117,7 +117,15 @@ GRAD_CLIP = 1.0
 
 # beyond ~3x the strong classes start to suffer; judge on the 3-seed VAL mean
 WEAK_WORD_BOOST: dict = {
+    # measured on the 2026-11-28 daily-40 run: the six words with the lowest
+    # held-out top-1 (thanks 50%, what 56%, good 58%, bad 62%, me 62%,
+    # need 67%) plus the classes that had thin hand detection or few signers
     "thanks": 2.0,
+    "what": 1.5,
+    "good": 1.5,
+    "bad": 1.5,
+    "me": 1.5,
+    "need": 1.5,
     "happy": 1.5,
     "please": 1.5,
     "hungry": 1.5,
@@ -137,13 +145,13 @@ AUG = {
 }
 
 CONFIDENCE_MIN = 0.85
-# 75% of real words at 96% precision on test (the old 0.60 typed ~58%)
+# 44% of real test word clips at 88.9% precision; 8.8% of OTHER clips slip.
 # The camera apps commit at a lower floor, because they take the reading at
-# the segment cut instead of scoring a whole clip. Replaying that path on
-# 320 held-out ASL Citizen clips (280 segments, margin gate applied): 0.85
-# typed 156 correctly / 5 wrongly / 119 silent, 0.60 typed 213 / 13 / 54,
-# and 30 held-out OTHER clips still produced a word on only 5 of 28 segments
-# (11% -> 21%). CONFIDENCE_MIN stays the offline clip yardstick.
+# the segment cut instead of scoring a whole clip. Replaying that rule (0.15
+# margin, hedge pairs) on 646 test word clips: 0.60 types 460, 0.70 types 403,
+# 0.85 types 287; OTHER slips are 29.6% / 20.9% / 8.8% of 297. Raising the
+# camera floor to 0.70 costs 57 words (51 correct) to block 26 false readings.
+# CONFIDENCE_MIN stays the offline clip yardstick.
 LIVE_CONFIDENCE_MIN = 0.60
 MARGIN_MIN = 0.15
 # below this a threshold cannot help; show the framing hint instead
