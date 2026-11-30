@@ -180,6 +180,29 @@
       transform: scale(1.06);
     }
 
+    .right-floating-dock.collapsed > .dock-circle-btn:not(.dock-toggle-btn) {
+      display: none;
+    }
+
+    .right-floating-dock.dock-hidden {
+      display: none;
+    }
+
+    .dock-more-circle {
+      background-color: #e4ead9;
+      color: #1c311e;
+      border: 1.5px solid rgba(44, 74, 44, 0.28);
+      font-weight: 800;
+      font-size: 1rem;
+      letter-spacing: 1px;
+    }
+
+    body.dark-mode .dock-more-circle {
+      background-color: #2b4232;
+      color: #eef4ec;
+      border-color: rgba(175, 212, 175, 0.28);
+    }
+
     .dock-theme-circle {
       background-color: #e4ead9;
       color: #1c311e;
@@ -201,6 +224,15 @@
     .dock-learning-circle {
       background-color: #3d5d3f;
       color: #ffffff;
+    }
+
+    .dock-translation-circle {
+      background-color: #4a6b4d;
+      color: #ffffff;
+    }
+
+    body.dark-mode .dock-translation-circle {
+      background-color: #33513a;
     }
 
     body.dark-mode .dock-theme-circle,
@@ -248,6 +280,93 @@
       border-radius: 50%;
       background: #9f2323;
       border: 1.5px solid #ffffff;
+    }
+
+    /* Walking sprout mascot — shared across all user pages */
+    .quiz-rank-walker {
+      position: fixed; left: max(8px, env(safe-area-inset-left)); bottom: max(2px, env(safe-area-inset-bottom)); z-index: 35;
+      --sprout-size: clamp(108px, 11.2vw, 140px);
+      display: grid; justify-items: center; gap: 0; width: max-content; padding: 0;
+      background: none; border: 0; cursor: pointer;
+      animation: rank-patrol 7s ease-in-out infinite alternate;
+    }
+    .quiz-rank-walker img {
+      width: var(--sprout-size); height: var(--sprout-size); object-fit: contain;
+      margin-block: calc(var(--sprout-size) * -.06) calc(var(--sprout-size) * -.085);
+      animation: rank-waddle .95s ease-in-out infinite alternate;
+    }
+    #learningRankBubble { position: relative; padding: 6px 12px; background: #fffef7; color: #28422d; border: 1.5px solid #668248; border-radius: 16px; font: 700 .84rem 'Lora', Georgia, serif; }
+    #learningRankBubble::after { content: ''; position: absolute; left: calc(50% - 5px); bottom: -6px; width: 9px; height: 9px; background: inherit; border: solid #668248; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+    @keyframes rank-patrol {
+      to { transform: translateX(clamp(8px, calc(100vw - 100% - 232px - env(safe-area-inset-right) - env(safe-area-inset-left)), 48px)); }
+    }
+    @keyframes rank-waddle { from { transform: rotate(-5deg); } to { transform: translateY(-5px) rotate(5deg); } }
+    .quiz-rank-walker:is(:hover,:focus-visible), .quiz-rank-walker:is(:hover,:focus-visible) img { animation-play-state: paused; }
+    /* Learning page hides it while the digital textbook view is open. */
+    .main-dashboard:has(#learnQuizSection[hidden]) .quiz-rank-walker { display: none; }
+    @media (max-width: 600px) {
+      .quiz-rank-walker { animation-duration: 6s; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .quiz-rank-walker, .quiz-rank-walker img { animation: none; }
+    }
+
+    /* Ranking modal (shared, opened by the sprout mascot) */
+    .rank-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 9000;
+      background: rgba(12, 22, 14, 0.52);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .rank-modal-backdrop.open { display: flex; }
+    .rank-modal-card {
+      width: 100%;
+      max-width: 620px;
+      background: #f4f7ef;
+      color: #1c311e;
+      border: 2px solid #597430;
+      border-radius: 22px;
+      padding: 24px 26px;
+      box-shadow: 0 22px 48px rgba(10, 20, 12, 0.34);
+    }
+    .rank-modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(44, 74, 44, 0.2);
+      margin-bottom: 16px;
+    }
+    .rank-modal-header h3 {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 1.65rem;
+      font-weight: 700;
+    }
+    .rank-modal-close {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: none;
+      background: #28462c;
+      color: #ffffff;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .rank-card { text-align:center; padding:20px 16px 24px; border-radius:18px; background:linear-gradient(145deg,#e8efdf,#c8d8b8); border:1px solid #a8c095; color:#1d3825; }
+    .rank-emblem { display:grid; place-items:center; width:86px; height:86px; margin:0 auto 12px; border-radius:50%; background:#e8c56a; color:#62480c; border:4px solid #fff3c4; box-shadow:0 6px 16px rgba(47,55,28,.18); font-size:2rem; }
+    .rank-caption { font:700 .75rem 'Inter',sans-serif; letter-spacing:.13em; text-transform:uppercase; }
+    .rank-position { font:700 2.4rem 'Cormorant Garamond',Georgia,serif; line-height:1.15; margin:6px 0; }
+    .rank-note { font-size:.88rem; line-height:1.45; margin:0; }
+    body.dark-mode .rank-card { background:linear-gradient(145deg,#304936,#203527); border-color:#668466; color:#eef4ec; }
+    body.dark-mode .rank-modal-card {
+      background: #1a2b20;
+      color: #eef4ec;
+      border-color: #88a445;
     }
 
     .drawer-backdrop {
@@ -691,7 +810,7 @@
   <div class="main-dashboard" id="mainDashboard">
 
     <header class="dashboard-topbar">
-      <a href="/home?page=translation" class="brand-link" data-page-link="translation">
+      <a href="/" class="brand-link" aria-label="Signrest Home">
         <img id="brandLogoImg" class="brand-logo-img" alt="Signrest Logo" />
         <span class="brand-name">Signrest</span>
       </a>
@@ -708,7 +827,33 @@
       </button>
     </header>
 
-    <div class="right-floating-dock" aria-label="Quick Actions">
+    <div class="right-floating-dock collapsed" aria-label="Quick Actions">
+      <button
+        type="button"
+        id="dockToggleBtn"
+        class="dock-circle-btn dock-more-circle dock-toggle-btn"
+        aria-label="Quick Actions"
+        aria-expanded="false"
+        title="Quick Actions"
+      >
+        &hellip;
+      </button>
+
+      <button
+        type="button"
+        class="dock-circle-btn dock-translation-circle"
+        data-page-link="translation"
+        aria-label="Translation"
+        title="Translation"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M7 4 3 8l4 4" />
+          <path d="M3 8h13" />
+          <path d="m17 20 4-4-4-4" />
+          <path d="M21 16H8" />
+        </svg>
+      </button>
+
       <button
         type="button"
         id="themeSlotBtn"
@@ -754,6 +899,21 @@
           <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
         </svg>
       </button>
+    </div>
+
+    <button type="button" id="quizSproutWalker" class="quiz-rank-walker" aria-label="View your ranking">
+      <span id="learningRankBubble">Your rank</span>
+      <img id="sproutMascotImg" src="/assets/images/green_element_5.png" width="72" height="72" alt="">
+    </button>
+
+    <div id="rankModalBackdrop" class="rank-modal-backdrop">
+      <div class="rank-modal-card">
+        <div class="rank-modal-header">
+          <h3>Your ranking</h3>
+          <button type="button" id="rankModalCloseBtn" class="rank-modal-close" aria-label="Close">X</button>
+        </div>
+        <div id="rankModalBody"></div>
+      </div>
     </div>
 
     <div id="drawerBackdrop" class="drawer-backdrop"></div>
@@ -1127,6 +1287,7 @@
       drawer.classList.add("open");
       drawer.setAttribute("aria-hidden", "false");
       drawerBackdrop.classList.add("open");
+      rightDock.classList.add("dock-hidden");
     }
 
     function closeProfileDrawer() {
@@ -1135,6 +1296,7 @@
       drawer.classList.remove("open");
       drawer.setAttribute("aria-hidden", "true");
       drawerBackdrop.classList.remove("open");
+      rightDock.classList.remove("dock-hidden");
     }
 
     profileSlotBtn.addEventListener("click", () => {
@@ -1147,6 +1309,71 @@
     });
 
     drawerBackdrop.addEventListener("click", closeProfileDrawer);
+
+    const rightDock = document.querySelector(".right-floating-dock");
+    const dockToggleBtn = document.getElementById("dockToggleBtn");
+    dockToggleBtn.addEventListener("click", () => {
+      const collapsed = rightDock.classList.toggle("collapsed");
+      dockToggleBtn.setAttribute("aria-expanded", String(!collapsed));
+    });
+
+    /* =========================================================
+       WALKING SPROUT MASCOT & RANKING MODAL (ALL USER PAGES)
+       ========================================================= */
+    const rankModalBackdrop = document.getElementById("rankModalBackdrop");
+    const rankModalBody = document.getElementById("rankModalBody");
+    const rankBubble = document.getElementById("learningRankBubble");
+    let latestRank = null;
+
+    async function refreshLearningRank() {
+      try {
+        const response = await fetch("/api/learning/rank", { cache: "no-store" });
+        if (!response.ok) throw new Error("Rank unavailable");
+        latestRank = await response.json();
+        rankBubble.textContent = `Your rank: #${latestRank.rank}`;
+      } catch (_) {
+        latestRank = null;
+        rankBubble.textContent = "Rank unavailable";
+      }
+    }
+
+    async function showLearningRank() {
+      rankModalBody.textContent = "Loading your rank…";
+      rankModalBackdrop.classList.add("open");
+      await refreshLearningRank();
+      if (!latestRank) { rankModalBody.textContent = "Your rank is unavailable right now."; return; }
+      rankModalBody.replaceChildren();
+      const card = document.createElement("div");
+      card.className = "rank-card";
+      const emblem = document.createElement("div");
+      emblem.className = "rank-emblem";
+      emblem.setAttribute("aria-hidden", "true");
+      emblem.textContent = "★";
+      const caption = document.createElement("div");
+      caption.className = "rank-caption";
+      caption.textContent = "Your position";
+      const rank = document.createElement("div");
+      rank.className = "rank-position";
+      rank.textContent = `#${latestRank.rank}`;
+      const note = document.createElement("p");
+      note.className = "rank-note";
+      note.textContent = `Among ${latestRank.learner_count} learners · Learn signs and complete quizzes to climb the ranks.`;
+      card.append(emblem, caption, rank, note);
+      rankModalBody.appendChild(card);
+    }
+
+    // Learning page refreshes the shared bubble after progress/quiz updates.
+    window.refreshSignrestRank = refreshLearningRank;
+
+    document.getElementById("quizSproutWalker").addEventListener("click", showLearningRank);
+    document.getElementById("rankModalCloseBtn").addEventListener("click", () => rankModalBackdrop.classList.remove("open"));
+
+    const sproutImg = document.getElementById("sproutMascotImg");
+    sproutImg.onerror = () => {
+      sproutImg.onerror = null;
+      sproutImg.src = "../assets/images/green_element_5.jpg";
+    };
+    refreshLearningRank();
 
     function getCurrentPageKey() {
       const params = new URLSearchParams(window.location.search);

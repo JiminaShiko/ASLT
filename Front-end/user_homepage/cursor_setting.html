@@ -890,8 +890,8 @@
   }
 
   document.getElementById("csBackBtn").addEventListener("click", () => {
-    const brandLink = document.querySelector(".brand-link[data-page-link='translation']");
-    if (brandLink) brandLink.click();
+    const translationBtn = document.querySelector('.dock-circle-btn[data-page-link="translation"]');
+    if (translationBtn) translationBtn.click();
     else window.location.href = "/home?page=translation";
   });
 

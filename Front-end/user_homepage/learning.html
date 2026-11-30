@@ -33,25 +33,6 @@
       line-height: 1.15;
     }
 
-    .learn-back-arrow {
-      background: transparent;
-      border: none;
-      color: inherit;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      padding: 6px 4px;
-      margin-top: 2px;
-      border-radius: 50%;
-      transition: transform 0.18s ease;
-      flex-shrink: 0;
-    }
-
-    .learn-back-arrow:hover {
-      transform: translateX(-3px);
-    }
-
     .learn-top-heading p {
       font-size: 0.88rem;
       opacity: 0.85;
@@ -571,39 +552,9 @@
       cursor: pointer;
     }
 
-    /* =========================================================
-       WALKING SPROUT MASCOT (`green_element_5`) — SHOWN ONLY ON START PAGE
-       ========================================================= */
     .quiz-section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
-    .quiz-rank-walker {
-      position: fixed; left: max(8px, env(safe-area-inset-left)); bottom: max(2px, env(safe-area-inset-bottom)); z-index: 35;
-      --sprout-size: clamp(108px, 11.2vw, 140px);
-      display: grid; justify-items: center; gap: 0; width: max-content; padding: 0;
-      background: none; border: 0; cursor: pointer;
-      animation: rank-patrol 7s ease-in-out infinite alternate;
-    }
-    .quiz-rank-walker img {
-      width: var(--sprout-size); height: var(--sprout-size); object-fit: contain;
-      /* The PNG has transparent space above the leaves and below the feet. */
-      margin-block: calc(var(--sprout-size) * -.06) calc(var(--sprout-size) * -.085);
-      animation: rank-waddle .95s ease-in-out infinite alternate;
-    }
-    #learningRankBubble { position: relative; padding: 6px 12px; background: #fffef7; color: #28422d; border: 1.5px solid #668248; border-radius: 16px; font: 700 .84rem 'Lora', Georgia, serif; }
-    #learningRankBubble::after { content: ''; position: absolute; left: calc(50% - 5px); bottom: -6px; width: 9px; height: 9px; background: inherit; border: solid #668248; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
-    /* Leave the dashboard's quick-action buttons free at the right end of the walk. */
-    @keyframes rank-patrol {
-      to { transform: translateX(clamp(8px, calc(100vw - 100% - 232px - env(safe-area-inset-right) - env(safe-area-inset-left)), 48px)); }
-    }
-    @keyframes rank-waddle { from { transform: rotate(-5deg); } to { transform: translateY(-5px) rotate(5deg); } }
-    .quiz-rank-walker:is(:hover,:focus-visible), .quiz-rank-walker:is(:hover,:focus-visible) img { animation-play-state: paused; }
-    #learnQuizSection[hidden] ~ .quiz-rank-walker { display: none; }
+    /* Leave room for the shared walking sprout mascot that lives in the dashboard shell. */
     #learnQuizSection { margin-bottom: calc(clamp(108px, 11.2vw, 140px) + 30px + env(safe-area-inset-bottom)); }
-    @media (max-width: 600px) {
-      .quiz-rank-walker { animation-duration: 6s; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .quiz-rank-walker, .quiz-rank-walker img { animation: none; }
-    }
 
     /* =========================================================
        QUIZ SELECTION & QUIZ PLAYER MODALS
@@ -640,12 +591,6 @@
     .quiz-save-spinner { display:inline-block; width:13px; height:13px; margin-right:7px; vertical-align:-2px; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; animation:quiz-spin .7s linear infinite; }
     @keyframes quiz-spin { to { transform:rotate(360deg); } }
     @media (prefers-reduced-motion: reduce) { .quiz-save-spinner { animation:none; } }
-    .rank-card { text-align:center; padding:20px 16px 24px; border-radius:18px; background:linear-gradient(145deg,#e8efdf,#c8d8b8); border:1px solid #a8c095; color:#1d3825; }
-    .rank-emblem { display:grid; place-items:center; width:86px; height:86px; margin:0 auto 12px; border-radius:50%; background:#e8c56a; color:#62480c; border:4px solid #fff3c4; box-shadow:0 6px 16px rgba(47,55,28,.18); font-size:2rem; }
-    .rank-caption { font:700 .75rem 'Inter',sans-serif; letter-spacing:.13em; text-transform:uppercase; }
-    .rank-position { font:700 2.4rem 'Cormorant Garamond',Georgia,serif; line-height:1.15; margin:6px 0; }
-    .rank-note { font-size:.88rem; line-height:1.45; margin:0; }
-    body.dark-mode .rank-card { background:linear-gradient(145deg,#304936,#203527); border-color:#668466; color:#eef4ec; }
 
     body.dark-mode .quiz-modal-card {
       background: #1a2b20;
@@ -995,12 +940,6 @@
   </div>
 
   <div class="learn-top-heading">
-    <button type="button" id="learnBackBtn" class="learn-back-arrow" aria-label="Back to Translation" title="Back">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-        <line x1="19" y1="12" x2="5" y2="12"></line>
-        <polyline points="12 19 5 12 12 5"></polyline>
-      </svg>
-    </button>
     <div>
       <h2>Signrest Learning Studio</h2>
     </div>
@@ -1076,16 +1015,8 @@
   </div>
 
   <!-- =========================================================
-       WALKING SPROUT MASCOT (`green_element_5`) — SHOWN ONLY ON START PAGE
-       ========================================================= -->
-  <!-- =========================================================
        QUIZ SELECTION & QUIZ PLAYER MODAL
        ========================================================= -->
-  <button type="button" id="quizSproutWalker" class="quiz-rank-walker" aria-label="View your ranking">
-    <span id="learningRankBubble">Your rank</span>
-    <img id="sproutMascotImg" src="/assets/images/green_element_5.png" width="72" height="72" alt="">
-  </button>
-
   <dialog id="quizWorkspace" aria-labelledby="workspaceTitle">
     <div class="quiz-workspace-inner">
       <header class="quiz-workspace-header">
@@ -1146,18 +1077,10 @@
 <script>
 (function initSignrestLearning() {
 
-  document.getElementById("learnBackBtn").addEventListener("click", () => {
-    closeSignTest();
-    const brandLink = document.querySelector(".brand-link[data-page-link='translation']");
-    if (brandLink) brandLink.click();
-    else window.location.href = "/home?page=translation";
-  });
-  
   const hubView = document.getElementById("learnHubView");
   const quizSection = document.getElementById("learnQuizSection");
   const quizList = document.getElementById("learnQuizList");
   const bookView = document.getElementById("digitalTextbookView");
-  const sproutWalker = document.getElementById("quizSproutWalker");
 
   const tbTitle = document.getElementById("tbBookTitle");
   const tbCounter = document.getElementById("tbPageCounter");
@@ -1208,12 +1131,6 @@
   }
 
   notiCloseBtn.addEventListener("click", hideMilestoneNoti);
-
-  const sproutImg = document.getElementById("sproutMascotImg");
-  sproutImg.onerror = () => {
-    sproutImg.onerror = null;
-    sproutImg.src = "../assets/images/green_element_5.jpg";
-  };
 
   // J and Z are .mp4 under `alphabet/`; all other letters are .png under `alphabet/`
   const VIDEO_LETTERS = new Set(["J", "Z"]);
@@ -1298,7 +1215,7 @@
     if (!track.completed.includes(itemKey)) {
       track.completed.push(itemKey);
       updateProgressBars(category);
-      refreshLearningRank();
+      window.refreshSignrestRank?.();
     }
   }
 
@@ -1893,46 +1810,6 @@
   const quizModalBackdrop = document.getElementById("quizModalBackdrop");
   const qmModalTitle = document.getElementById("qmModalTitle");
   const qmBody = document.getElementById("qmBody");
-  const rankBubble = document.getElementById("learningRankBubble");
-  let latestRank = null;
-
-  async function refreshLearningRank() {
-    try {
-      const response = await fetch("/api/learning/rank", { cache: "no-store" });
-      if (!response.ok) throw new Error("Rank unavailable");
-      latestRank = await response.json();
-      rankBubble.textContent = `Your rank: #${latestRank.rank}`;
-    } catch (_) {
-      latestRank = null;
-      rankBubble.textContent = "Rank unavailable";
-    }
-  }
-
-  async function showLearningRank() {
-    qmModalTitle.textContent = "Your ranking";
-    qmBody.textContent = "Loading your rank…";
-    quizModalBackdrop.classList.add("open");
-    await refreshLearningRank();
-    if (!latestRank) { qmBody.textContent = "Your rank is unavailable right now."; return; }
-    qmBody.replaceChildren();
-    const card = document.createElement("div");
-    card.className = "rank-card";
-    const emblem = document.createElement("div");
-    emblem.className = "rank-emblem";
-    emblem.setAttribute("aria-hidden", "true");
-    emblem.textContent = "★";
-    const caption = document.createElement("div");
-    caption.className = "rank-caption";
-    caption.textContent = "Your position";
-    const rank = document.createElement("div");
-    rank.className = "rank-position";
-    rank.textContent = `#${latestRank.rank}`;
-    const note = document.createElement("p");
-    note.className = "rank-note";
-    note.textContent = `Among ${latestRank.learner_count} learners · Learn signs and complete quizzes to climb the ranks.`;
-    card.append(emblem, caption, rank, note);
-    qmBody.appendChild(card);
-  }
 
   document.getElementById("qmCloseBtn").addEventListener("click", () => quizModalBackdrop.classList.remove("open"));
 
@@ -2301,7 +2178,7 @@
           stopClock();
           workspaceClose.textContent = "← Quizzes";
           workspaceClose.setAttribute("aria-label", "Return to quizzes");
-          refreshLearningRank();
+          window.refreshSignrestRank?.();
           workspaceContent.replaceChildren(
             quizElement("p", "quiz-stage-label", `Attempt ${attempt_number} completed`),
             quizElement("h3", "quiz-prompt", `${result.score} / ${result.total_questions} correct`)
@@ -2317,9 +2194,7 @@
     renderQuestion();
   }
 
-  sproutWalker.addEventListener("click", showLearningRank);
   refreshQuizList();
-  refreshLearningRank();
 
   async function initCurriculum(attempt = 0) {
     try {
