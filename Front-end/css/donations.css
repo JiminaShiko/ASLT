@@ -1,0 +1,172 @@
+body:has(.giving[data-giving^="admin"]) {margin:0;background:#f5f8f0}
+html[data-theme="dark"] body:has(.giving[data-giving^="admin"]) {background:#17271d}
+.giving {
+  --ink: #233d2a; --muted: #526851; --paper: #f8faf3; --line: #c7d4bf;
+  --tint: #e9efdf; --accent: #345d40; --button-ink: #fff;
+  width: min(100%, 980px); margin: 0 auto; padding: clamp(14px,3vw,32px);
+  box-sizing: border-box; color: var(--ink); font: 1rem/1.5 'Lora',Georgia,serif;
+}
+body.dark-mode .giving, html[data-theme="dark"] .giving {
+  --ink: #edf4e6; --muted: #bdceb5; --paper: #203427; --line: #49634d;
+  --tint: #304735; --accent: #bbd69f; --button-ink: #193020;
+}
+.giving *, .giving *::before {box-sizing:border-box}
+.giving h1,.giving h2,.giving h3 {font-family:'Cormorant Garamond',Georgia,serif;line-height:1.15;margin:0}
+.giving h1 {font-size:clamp(2rem,4vw,3rem)}
+.giving-title p,.giving small {color:var(--muted)}
+.giving p {margin:6px 0 12px}
+.giving a {color:var(--accent);text-underline-offset:3px}
+.giving-panel,.giving-dialog {background:var(--paper);border:1px solid var(--line);border-radius:18px;color:var(--ink);padding:clamp(15px,3vw,28px);box-shadow:0 8px 24px #17321e16}
+.giving-panel > header,.giving-dialog > header,.giving-row,.giving-actions {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.giving-panel > header,.giving-dialog > header {margin-bottom:16px}
+.giving-row {flex-wrap:wrap;border-top:1px solid var(--line);padding:12px 0}
+.giving-row:first-child {border-top:0}
+.giving-row strong,.giving-row small {display:block}
+.giving-status {border-radius:999px;background:var(--tint);padding:4px 10px;font:600 .78rem 'Inter',sans-serif}
+.giving-row .unread::before {content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:6px}
+.giving-dialog {inset:0;margin:auto;width:min(94vw,680px);max-height:90dvh;overflow:auto}
+.giving-dialog::backdrop {background:#12251ab3}
+.giving-close,.giving-btn {color:var(--ink);cursor:pointer;border:1px solid var(--line);border-radius:999px;background:var(--tint);font:600 .86rem 'Inter',sans-serif;padding:8px 14px}
+.giving-close {font-size:1.3rem;width:34px;height:34px;line-height:1;padding:0}
+.giving-btn.primary {background:var(--accent);color:var(--button-ink)}
+.giving button:disabled {opacity:.6;cursor:default}
+.giving button[aria-busy="true"]::before {content:'';display:inline-block;width:.85em;height:.85em;margin-right:.45em;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:giving-spin .65s linear infinite}
+@keyframes giving-spin {to{transform:rotate(1turn)}}
+.giving form {display:grid;gap:12px}
+.giving label {display:grid;gap:4px;font:600 .85rem/1.35 'Inter',sans-serif}
+.giving :is(input,select,textarea) {width:100%;min-width:0;padding:9px;border:1px solid var(--line);border-radius:9px;background:var(--paper);color:var(--ink);font:400 .95rem 'Inter',sans-serif}
+.giving input:read-only {background:var(--tint)}
+.giving-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.giving-actions {justify-content:flex-start;flex-wrap:wrap;margin:10px 0}
+.giving dl {display:grid;grid-template-columns:max-content 1fr;gap:6px 12px;margin:12px 0}
+.giving dd {margin:0;overflow-wrap:anywhere}
+.giving dt {color:var(--muted)}
+.giving .giving-error {color:#8d3938}
+body.dark-mode .giving .giving-error, html[data-theme="dark"] .giving .giving-error {color:#ffbcb5}
+@media(max-width:560px){.giving-pair{grid-template-columns:1fr}.giving-panel > header{flex-wrap:wrap}}
+
+/* Notification inbox: flat, line-by-line list instead of cards */
+.giving[data-giving$="inbox"] .giving-title {margin:0 0 40px}
+.giving[data-giving$="inbox"] .giving-title h1 {font-size:1.9rem;font-weight:700;letter-spacing:.01em;line-height:1.15}
+.giving[data-giving$="inbox"] .giving-panel {background:none;border:0;border-radius:0;box-shadow:none;padding:0}
+.giving-notice {border-top:1px solid var(--line)}
+.giving-notice:first-child {border-top:0}
+.giving-notice-head {position:relative;display:flex;align-items:baseline;gap:9px;width:100%;padding:15px 4px 15px 18px;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.giving-notice.is-unread .giving-notice-head::before {content:'';position:absolute;left:2px;top:calc(50% - 4px);width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.giving-notice-head:hover .giving-notice-title {text-decoration:underline;text-underline-offset:3px}
+.giving-notice-head:focus-visible {outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+.giving-notice-title {font-weight:600}
+.giving-notice-chevron {flex:none;align-self:center;width:7px;height:7px;margin-top:-3px;border-right:1.8px solid currentColor;border-bottom:1.8px solid currentColor;transform:rotate(45deg);transition:transform .18s ease}
+.giving-notice-head[aria-expanded="true"] .giving-notice-chevron {margin-top:3px;transform:rotate(-135deg)}
+.giving-notice-date {margin-left:auto;padding-left:12px;color:var(--muted);font:400 .8rem/1.35 'Inter',sans-serif;white-space:nowrap}
+.giving-notice-body {padding:0 4px 18px 18px}
+.giving-notice-body p {margin:0 0 10px;max-width:70ch}
+.giving-notice-body .giving-actions {margin:0}
+@media(max-width:560px) {.giving-notice-head {flex-wrap:wrap;row-gap:3px}.giving-notice-date {width:100%;margin-left:0;padding-left:0}}
+@media(prefers-reduced-motion:reduce) {.giving-notice-chevron {transition:none}}
+
+/* ---------- Donor page: the little cabinet ---------- */
+.giving[data-giving="donor"] {width:100%;max-width:none;margin:0;padding:0;color:#243620;font-family:'Lora',Georgia,serif}
+.giving[data-giving="donor"] h1,.giving[data-giving="donor"] h2 {font-family:'Cormorant Garamond',Georgia,serif;font-weight:400;color:#1d2c19}
+.giving[data-giving="donor"] [hidden] {display:none !important}
+.giving[data-giving="donor"] .giving-title {margin:0 0 0 6px}
+.giving[data-giving="donor"] .giving-title h1 {font-size:clamp(1.45rem,2.4vw,1.9rem);letter-spacing:.01em}
+.giving[data-giving="donor"] .giving-view[data-view="cabinet"]:not([hidden]) {display:flex;flex-direction:column;min-height:calc(100dvh - 200px)}
+.giving-scene {position:relative;width:min(clamp(300px,46vw,540px),66vh);margin:auto;aspect-ratio:480/600}
+.giving-cabinet-art {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 16px 20px rgba(35,52,30,.18))}
+.giving-plaque {position:absolute;left:19.6%;width:60.8%;height:14.2%;display:grid;align-content:center;gap:2px;padding:0 6%;border:0;border-radius:2px;background:var(--plaque);color:#24340f;text-align:center;cursor:pointer;font:inherit;box-shadow:inset 0 2px 6px #23341e26,0 1px 2px #23341e2e;transition:transform .15s ease,background-color .15s ease,box-shadow .15s ease}
+.giving-plaque:hover {background:var(--plaque-hover);transform:translateY(-1px);box-shadow:inset 0 1px 3px #23341e1a,0 2px 4px #23341e33}
+.giving-plaque:focus-visible {outline:2px solid #33512f;outline-offset:2px}
+.giving-plaque strong {font:600 clamp(.9rem,1.9vw,1.35rem)/1.15 'Cormorant Garamond',Georgia,serif}
+.giving-plaque span {justify-self:stretch;text-align:right;font:400 clamp(.52rem,.98vw,.74rem)/1.2 'Lora',Georgia,serif;color:#34471e}
+.giving-plaque-qr {top:19.1%;--plaque:#a9bd5c;--plaque-hover:#b7c96b}
+.giving-plaque-stripe {top:40.8%;--plaque:#86a463;--plaque-hover:#94b271}
+.giving-plaque-donations {top:60%;--plaque:#c1cfa6;--plaque-hover:#ccd9b3}
+.giving-picture {position:absolute;left:17%;top:-11%;width:24%;aspect-ratio:533/600;padding:0;border:0;background:none;cursor:pointer;transition:transform .2s ease}
+.giving-picture:hover {transform:translateY(-2px)}
+.giving-picture:focus-visible {outline:2px solid #33512f;outline-offset:3px}
+.giving-picture-frame {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 6px 10px rgba(35,52,30,.22))}
+.giving-picture-text {position:absolute;inset:18.4% 22.4%;display:grid;place-content:center;background:#fffdf7;color:#3b4a2b;font:400 clamp(.48rem,.9vw,.68rem)/1.25 'Lora',Georgia,serif;text-align:center;box-shadow:inset 0 0 12px #7b735a1f}
+.giving-snail {position:absolute;top:-1.4%;left:58%;width:12%;animation:giving-snail-crawl 90s linear infinite;pointer-events:none}
+.giving-snail img {display:block;width:100%;height:auto;filter:drop-shadow(0 3px 4px rgba(35,52,30,.25))}
+@keyframes giving-snail-crawl {
+  0% {left:58%;opacity:0}
+  3% {left:57%;opacity:1}
+  95% {left:12%;opacity:1}
+  100% {left:11%;opacity:0}
+}
+.giving-snail-bubble {position:absolute;bottom:100%;left:50%;transform:translate(-50%,-5px);padding:5px 10px;border-radius:10px;background:#f8faf0;color:#243620;font:400 clamp(.48rem,.78vw,.62rem)/1.25 'Lora',Georgia,serif;white-space:nowrap;box-shadow:0 3px 9px rgba(35,52,30,.2)}
+.giving-snail-bubble::after {content:'';position:absolute;top:100%;left:50%;margin-left:-4px;border:4px solid transparent;border-top-color:#f8faf0}
+
+/* Sub pages */
+.giving[data-giving="donor"] .giving-back {display:inline-flex;align-items:center;gap:7px;margin:2px 0 clamp(10px,2vh,18px);padding:0;border:0;background:none;color:#293a22;font:400 clamp(.9rem,1.35vw,1.02rem)/1.2 'Cormorant Garamond',Georgia,serif;letter-spacing:.01em;cursor:pointer}
+.giving[data-giving="donor"] .giving-back:hover {text-decoration:underline;text-underline-offset:4px}
+.giving[data-giving="donor"] .giving-back:focus-visible {outline:2px solid #33512f;outline-offset:3px;border-radius:5px}
+.giving[data-giving="donor"] .giving-view[data-view="mmqr"]:not([hidden]) {padding-top:clamp(4px,1.6vh,16px)}
+.giving-qr-page {display:grid;grid-template-columns:minmax(230px,360px) minmax(0,1fr);gap:clamp(26px,4.8vw,64px);align-items:start;margin-top:clamp(22px,7vh,64px)}
+.giving-qr-card {margin:0;display:grid;justify-items:center;gap:10px}
+.giving-qr-card img {display:block;width:100%;height:auto}
+.giving-qr-download {color:#2c3d22;font:600 .9rem 'Lora',Georgia,serif;text-decoration:underline;text-underline-offset:3px}
+.giving-qr-download:hover {color:#1d2c19}
+.giving-qr-note {margin:0;max-width:34ch;color:#42513a;font:400 .68rem/1.4 'Lora',Georgia,serif;text-align:center}
+.giving[data-giving="donor"] .giving-form {display:grid;gap:clamp(9px,1.5vw,17px);max-width:none;padding-top:4px}
+.giving[data-giving="donor"] .giving-form label {display:grid;gap:5px;font:400 clamp(.88rem,1.3vw,1.02rem)/1.3 'Lora',Georgia,serif;color:#1f2d18}
+.giving[data-giving="donor"] .giving-form :is(input,select,textarea) {width:100%;min-width:0;padding:9px 11px;border:0;border-radius:5px;background:#cfdbc0;color:#22301b;font:400 .95rem 'Lora',Georgia,serif}
+.giving[data-giving="donor"] .giving-form input:read-only {background:#d5dfc7}
+.giving[data-giving="donor"] .giving-form :is(input,select,textarea):focus-visible {outline:2px solid #5c7a3a;outline-offset:1px}
+.giving[data-giving="donor"] .giving-form input[type="file"] {padding:5px 8px;font-size:.76rem;background:#cfdbc0}
+.giving-form-foot {display:flex;justify-content:flex-end;margin-top:2px}
+.giving-submit {padding:9px 30px;border:0;border-radius:999px;background:#7d9c3f;color:#fff;font:600 1rem 'Lora',Georgia,serif;cursor:pointer;box-shadow:0 5px 12px rgba(50,70,30,.28);transition:background-color .15s ease,transform .15s ease}
+.giving-submit:hover:not(:disabled) {background:#6d8a34;transform:translateY(-1px)}
+.giving-submit:focus-visible {outline:2px solid #33512f;outline-offset:3px}
+.giving-submit:disabled {opacity:.55;cursor:default}
+.giving-stripe {max-width:340px}
+.giving-stripe .giving-form-foot {justify-content:flex-start}
+.giving-stripe-note {text-align:left;max-width:none}
+
+/* Your donations */
+.giving[data-giving="donor"] .giving-panel {background:rgba(250,252,244,.93);border:1px solid rgba(120,140,105,.42);border-radius:16px;box-shadow:0 10px 26px rgba(35,52,30,.14);padding:clamp(14px,2.4vw,24px)}
+.giving[data-giving="donor"] .giving-panel > header h2 {font-size:clamp(1.3rem,2vw,1.6rem)}
+.giving[data-giving="donor"] .giving-empty {color:#42513a}
+
+/* Your certificates */
+.giving-certificates {display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,196px));justify-content:start;gap:clamp(14px,2.4vw,26px)}
+.giving-certificate {position:relative;display:block;aspect-ratio:533/600;color:#2b3a20;text-decoration:none;transition:transform .18s ease}
+.giving-certificate:hover {transform:translateY(-3px)}
+.giving-certificate:focus-visible {outline:2px solid #33512f;outline-offset:3px}
+.giving-certificate-frame {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 8px 14px rgba(35,52,30,.16))}
+.giving-certificate-paper {position:absolute;inset:18.4% 22.4%;display:grid;align-content:center;justify-items:center;gap:4px;text-align:center}
+.giving-certificate-brand {font:600 .56rem 'Lora',Georgia,serif;letter-spacing:.26em;color:#3f5233}
+.giving-certificate-kind {font:400 .64rem/1.25 'Cormorant Garamond',Georgia,serif;letter-spacing:.05em;text-transform:uppercase;color:#2c3b22}
+.giving-certificate-name {font:italic 400 clamp(.95rem,1.3vw,1.1rem) 'Cormorant Garamond',Georgia,serif;color:#243019}
+.giving-certificate-amount {font:600 .84rem 'Lora',Georgia,serif;color:#8a6f3a}
+.giving-certificate-date {margin-top:2px;font:400 .58rem 'Lora',Georgia,serif;color:#4b5a3d}
+
+/* Dark theme */
+html[data-theme="dark"] .giving[data-giving="donor"], body.dark-mode .giving[data-giving="donor"] {color:#e7f0de}
+html[data-theme="dark"] .giving[data-giving="donor"] h1, html[data-theme="dark"] .giving[data-giving="donor"] h2,
+body.dark-mode .giving[data-giving="donor"] h1, body.dark-mode .giving[data-giving="donor"] h2 {color:#eef5e6}
+html[data-theme="dark"] .giving[data-giving="donor"] .giving-back, body.dark-mode .giving[data-giving="donor"] .giving-back {color:#e7f0de}
+html[data-theme="dark"] .giving[data-giving="donor"] .giving-form label, body.dark-mode .giving[data-giving="donor"] .giving-form label {color:#e7f0de}
+html[data-theme="dark"] .giving[data-giving="donor"] .giving-form :is(input,select,textarea),
+body.dark-mode .giving[data-giving="donor"] .giving-form :is(input,select,textarea) {background:rgba(255,255,255,.16);color:#eef5e6}
+html[data-theme="dark"] .giving[data-giving="donor"] .giving-form input:read-only,
+body.dark-mode .giving[data-giving="donor"] .giving-form input:read-only {background:rgba(255,255,255,.1)}
+html[data-theme="dark"] .giving-qr-note, html[data-theme="dark"] .giving-qr-download,
+body.dark-mode .giving-qr-note, body.dark-mode .giving-qr-download {color:#dbe6d1}
+
+@media(max-height:640px) {
+  .giving[data-giving="donor"] .giving-view[data-view="cabinet"]:not([hidden]) {min-height:0}
+}
+@media(max-width:720px) {
+  .giving[data-giving="donor"] .giving-view[data-view="cabinet"]:not([hidden]) {min-height:calc(100dvh - 170px)}
+  .giving-qr-page {grid-template-columns:1fr}
+  .giving-qr-card {max-width:240px;margin:0 auto}
+  .giving-form-foot {justify-content:flex-start}
+  .giving-certificates {grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+  .giving-scene {width:min(86vw,380px)}
+}
+@media(prefers-reduced-motion:reduce) {
+  .giving-snail {animation:none;left:54%}
+  .giving-plaque, .giving-picture, .giving-certificate, .giving-submit {transition:none}
+}

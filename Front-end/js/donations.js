@@ -1,0 +1,302 @@
+(function givingPage() {
+  "use strict";
+  const root = document.querySelector("[data-giving]");
+  if (!root) return;
+  const mode = root.dataset.giving;
+  const admin = mode === "admin";
+  const inbox = mode.endsWith("inbox");
+  const donor = mode === "donor";
+  const list = root.querySelector("[data-list]");
+  const dialog = root.querySelector("dialog");
+  const dialogBody = dialog.querySelector("[data-dialog-body]");
+  const feedback = root.querySelector("[data-feedback]");
+  const close = dialog.querySelector(".giving-close");
+  const filter = root.querySelector("[data-filter]");
+  const statusNames = {pending:"Pending review", confirmed:"Confirmed", rejected:"Rejected", awaiting_evidence:"Evidence requested", evidence_received:"Evidence received"};
+  let account = {};
+  let rows = [];
+  let busy = false;
+  let dialogVersion = 0;
+  function el(tag, text, cls) {
+    const element = document.createElement(tag);
+    if (cls) element.className = cls;
+    if (text != null) element.textContent = text;
+    return element;
+  }
+  function button(label, fn, primary = false) {
+    const b = el("button", label, "giving-btn" + (primary ? " primary" : ""));
+    b.type = "button";
+    b.addEventListener("click", fn);
+    return b;
+  }
+  function link(label, url, newTab = false) {
+    const a = el("a", label);
+    a.href = url;
+    if (newTab) { a.target = "_blank"; a.rel = "noopener"; }
+    return a;
+  }
+  async function api(path, options) {
+    const headers = new Headers(options?.headers);
+    if (admin) headers.set("X-Signrest-Request", "admin");
+    const res = await fetch(path, {cache:"no-store", ...options, headers});
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Could not complete this request. Please try again.");
+    return data;
+  }
+  function open(title) {
+    dialogVersion++;
+    dialog.querySelector("[data-dialog-title]").textContent = title;
+    dialogBody.replaceChildren();
+    if (!dialog.open) dialog.showModal();
+    return dialogVersion;
+  }
+  close.onclick = () => dialog.close();
+  dialog.addEventListener("cancel", event => { if (busy) event.preventDefault(); });
+  dialog.addEventListener("close", () => { dialogVersion++; });
+  function alertText(message) {
+    const line = el("p", message, "giving-error");
+    line.setAttribute("role","alert");
+    return line;
+  }
+  async function action(b, work) {
+    if (busy) return;
+    busy = true;
+    b.disabled = close.disabled = true;
+    b.setAttribute("aria-busy","true");
+    root.querySelectorAll(".giving-error").forEach(n => n.remove());
+    try { await work(); }
+    catch (err) { (dialog.open ? dialogBody : feedback).append(alertText(err.message)); }
+    finally {
+      busy = false;
+      b.disabled = close.disabled = false;
+      b.removeAttribute("aria-busy");
+    }
+  }
+  function amount(row) {
+    return `${Number(row.amount).toLocaleString()} ${row.currency}`;
+  }
+  function dateOf(value) {
+    const moment = new Date(String(value || "").replace(" ", "T"));
+    return Number.isNaN(moment.getTime()) ? String(value || "").slice(0, 10) :
+      moment.toLocaleDateString(undefined, {year:"numeric", month:"long", day:"numeric"});
+  }
+  function certificate(row) {
+    const card = link("", `/api/donations/${row.donation_id}/voucher`, true);
+    card.className = "giving-certificate";
+    card.setAttribute("aria-label", `Open the certificate for ${amount(row)}`);
+    card.innerHTML = '<img class="giving-certificate-frame" src="/assets/images/border_6.png" alt="">'
+      + '<span class="giving-certificate-paper">'
+      + '<span class="giving-certificate-brand">SIGNREST</span>'
+      + '<span class="giving-certificate-kind">Certificate of Donation</span>'
+      + '<span class="giving-certificate-name"></span>'
+      + '<span class="giving-certificate-amount"></span>'
+      + '<span class="giving-certificate-date"></span></span>';
+    card.querySelector(".giving-certificate-name").textContent = account.name || "Signrest supporter";
+    card.querySelector(".giving-certificate-amount").textContent = amount(row);
+    card.querySelector(".giving-certificate-date").textContent = dateOf(row.created_at);
+    return card;
+  }
+  function certificates() {
+    const box = root.querySelector("[data-certificates]");
+    if (!box) return;
+    const confirmed = rows.filter(row => row.status === "confirmed");
+    if (!confirmed.length) {
+      box.replaceChildren(el("p", "Your certificates will appear here as soon as a donation is confirmed.", "giving-empty"));
+      return;
+    }
+    box.replaceChildren(...confirmed.map(certificate));
+  }
+  /* Views of the donor page: the cabinet, MM QR Pay, Stripe, donations, certificates. */
+  const views = new Map(Array.from(root.querySelectorAll("[data-view]"), view => [view.dataset.view, view]));
+  const qrForm = root.querySelector("[data-donation-form]");
+  function fillQR() {
+    if (!qrForm) return;
+    qrForm.elements.namedItem("name").value = account.name || "";
+    qrForm.elements.namedItem("email").value = account.email || "";
+  }
+  function showView(name) {
+    if (!views.has(name)) return;
+    views.forEach((view, key) => { view.hidden = key !== name; });
+    if (name === "mmqr") fillQR();
+    if (name === "donations") donations();
+    if (name === "certificates") certificates();
+  }
+  root.querySelectorAll("[data-open-view]").forEach(trigger => {
+    trigger.addEventListener("click", () => showView(trigger.dataset.openView));
+  });
+  if (qrForm) qrForm.onsubmit = event => {
+    event.preventDefault();
+    action(event.submitter, async () => {
+      await api("/api/donations", {method:"POST", body:new FormData(qrForm)});
+      qrForm.reset();
+      fillQR();
+      feedback.textContent = "Donation submitted for admin review.";
+      showView("donations");
+      await load();
+    });
+  };
+  /* The snail crawls along the cabinet and thanks the donor every ten seconds. */
+  const snail = root.querySelector("[data-snail]");
+  if (snail) {
+    const bubble = snail.querySelector("[data-snail-bubble]");
+    const thanks = [() => `Thanks, ${(account.name || "").trim().split(/\s+/)[0] || "friend"}!`,
+      () => "Thanks for caring.", () => "Thanks for the love."];
+    let said = 0;
+    setInterval(() => {
+      bubble.textContent = thanks[said++ % thanks.length]();
+      bubble.hidden = false;
+      setTimeout(() => { bubble.hidden = true; }, 4500);
+    }, 10000);
+  }
+  function evidenceForm(ident) {
+    const form = el("form");
+    form.innerHTML = `<h3>Add payment evidence</h3>
+      <label>Explanation<textarea name="note" maxlength="4000" rows="3"></textarea></label>
+      <label>Up to four JPG, PNG or PDF files (8 MB each)<input type="file" name="files" multiple accept="image/jpeg,image/png,application/pdf"></label>
+      <small>You can send this form once. Include a note, files, or both.</small>
+      <div><button class="giving-btn primary">Send evidence</button></div>`;
+    form.onsubmit = e => {
+      e.preventDefault();
+      action(e.submitter, async () => {
+        const files = form.elements.files.files;
+        if (files.length > 4 || [...files].some(f=>f.size > 8*1024*1024)) throw Error("Choose up to four files of 8 MB each.");
+        if (!files.length && !form.elements.note.value.trim()) throw Error("Add a note or file first.");
+        await api(`/api/donations/${ident}/evidence`, {method:"POST",body:new FormData(form)});
+        dialog.close();
+        feedback.textContent = "Evidence sent for final review.";
+        await load();
+      });
+    };
+    return form;
+  }
+  function reviewForm(row) {
+    const form = el("form");
+    const initial = row.status === "pending";
+    form.innerHTML = `<label>Thank-you message (printed on the voucher and shown in the notification)<textarea rows="2" maxlength="255" name="message" placeholder="Thank you for supporting Signrest."></textarea></label>
+      <label>Review reason (used when requesting evidence or rejecting)<textarea rows="2" maxlength="${initial ? 500 : 255}" name="reason"></textarea></label>
+      <div class="giving-actions"><button value="confirm" class="giving-btn primary">Confirm donation</button>
+      <button value="${initial?"request_evidence":"reject"}" class="giving-btn">${initial?"Request more evidence":"Reject donation"}</button></div>`;
+    form.onsubmit = e => {
+      e.preventDefault();
+      const decision = e.submitter.value;
+      const reason = form.elements.reason.value.trim();
+      const message = form.elements.message.value.trim();
+      action(e.submitter, async () => {
+        if (decision !== "confirm" && !reason) throw Error("Add the reason the donor should receive.");
+        const data = await api(`/api/admin/donations/${row.donation_id}/review`, {
+          method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:decision,reason,message})
+        });
+        dialog.close();
+        feedback.textContent = data.email_sent ? "Review saved. The donor was notified by email and in Signrest." :
+          "Review saved and in-app notification delivered. Email failed. Open the donation under All donations to retry.";
+        await load();
+      });
+    };
+    return form;
+  }
+  async function detail(id) {
+    const version = open(`Donation #${id}`);
+    dialogBody.textContent = "Loading donation…";
+    try {
+      const row = await api(`/api/donations/${id}`);
+      if (version !== dialogVersion || !dialog.open) return;
+      const info = el("dl");
+      for (const [key,value] of [["Donor",row.username || row.email],["Amount",amount(row)],["Status",statusNames[row.status]],["Payment app",row.mm_provider],["Transaction ID",row.transaction_ref],["Donor note",row.donor_note],["Evidence requested",row.evidence_request_reason],["Donor response",row.evidence_note],["Final reason",row.review_note]]) {
+        if (value) info.append(el("dt",key),el("dd",value));
+      }
+      if (admin && row.voucher_no) info.append(el("dt","Voucher"),el("dd",row.voucher_no));
+      dialogBody.replaceChildren(info);
+      const attachments = el("div",null,"giving-actions");
+      if (row.receipt_image) attachments.append(link("Payment screenshot",`/api/donations/${id}/proof/0`,true));
+      row.evidence_files.forEach((f,i)=>attachments.append(link(f.name,`/api/donations/${id}/proof/${i+1}`,true)));
+      if (row.voucher_no) attachments.append(link("View voucher",`/api/donations/${id}/voucher`,true));
+      dialogBody.append(attachments);
+      if (!admin && row.status==="awaiting_evidence") dialogBody.append(evidenceForm(id));
+      if (admin && row.payment_method==="mm_qr" && ["pending","evidence_received"].includes(row.status)) dialogBody.append(reviewForm(row));
+      if (admin && ["confirmed","rejected","awaiting_evidence"].includes(row.status)) {
+        const resend=button("Resend review email",()=>action(resend,async()=>{
+          const data=await api(`/api/admin/donations/${id}/email`,{method:"POST"});
+          if(!data.email_sent) throw Error("Email delivery failed. Please check the mail service and try again.");
+          resend.textContent="Email sent";
+        }));
+        dialogBody.append(resend);
+      }
+    } catch (err) { if (version === dialogVersion) dialogBody.replaceChildren(alertText(err.message)); }
+  }
+  function donations() {
+    list.replaceChildren();
+    for (const row of rows) {
+      if (filter && filter.value !== "all" && !(filter.value === "review" ? ["pending","evidence_received"].includes(row.status) : row.status===filter.value)) continue;
+      const line=el("article",null,"giving-row");
+      const title=el("div");
+      title.append(el("strong",amount(row)),el("small",`#${row.donation_id}${admin?" · "+(row.username||"Learner"):""}`));
+      line.append(title,el("span",statusNames[row.status],"giving-status"),button("Details",()=>detail(row.donation_id)));
+      list.append(line);
+    }
+    if (!list.children.length) list.textContent=admin?"No donations in this view.":"You haven’t submitted a donation yet.";
+  }
+  function notices() {
+    list.replaceChildren();
+    for (const n of rows) {
+      const line=el("article",null,n.is_read?"giving-notice":"giving-notice is-unread");
+      const bodyId=`giving-notice-${n.notification_id}`;
+      const head=el("button",null,"giving-notice-head");
+      head.type="button";
+      head.setAttribute("aria-expanded","false");
+      head.setAttribute("aria-controls",bodyId);
+      head.append(el("span",n.title,"giving-notice-title"),el("span",null,"giving-notice-chevron"),
+        el("span",new Date(n.created_at).toLocaleString(),"giving-notice-date"));
+      const panel=el("div",null,"giving-notice-body");
+      panel.id=bodyId;
+      panel.hidden=true;
+      panel.append(el("p",n.message));
+      function mark() {
+        if (n.is_read) return;
+        n.is_read=true;
+        line.classList.remove("is-unread");
+        const shell = mode === "admin-inbox" ? window.parent : window;
+        api(`/api/notifications/${n.notification_id}/read`,{method:"POST",keepalive:true})
+          .catch(()=>{})
+          .finally(()=>shell.dispatchEvent(new Event("signrest-inbox-updated")));
+      }
+      if (n.reference_id && n.type.startsWith("donation_")) {
+        const url=mode==="admin-inbox"?`/admin-dashboard/donations.html?donation=${n.reference_id}`:
+          n.has_voucher?`/api/donations/${n.reference_id}/voucher`:`/home?page=donation&donation=${n.reference_id}`;
+        const a=link(n.has_voucher?"View voucher":n.type==="donation_awaiting_evidence"?"Add evidence":"View donation",url,!!n.has_voucher);
+        a.addEventListener("click",mark);
+        const actions=el("div",null,"giving-actions");
+        actions.append(a);
+        panel.append(actions);
+      }
+      head.addEventListener("click",()=>{
+        const expanded=head.getAttribute("aria-expanded")==="true";
+        head.setAttribute("aria-expanded",String(!expanded));
+        panel.hidden=expanded;
+        if (!expanded) mark();
+      });
+      line.append(head,panel);list.append(line);
+    }
+    if (!rows.length) list.textContent="You’re all caught up.";
+  }
+  async function load() {
+    if (inbox) {
+      rows=(await api("/api/notifications")).notifications;notices();
+    } else {
+      account=await api(admin?"/api/admin/donations":"/api/donations");
+      rows=account.donations;donations();
+    }
+  }
+  if (filter) filter.onchange=donations;
+  async function init() {
+    if (donor) showView("cabinet");
+    try {
+      await load();
+      const id=new URLSearchParams(location.search).get("donation");
+      if (!inbox && id && /^\d+$/.test(id)) await detail(id);
+    } catch(err) {
+      const target = donor ? feedback : list;
+      target.replaceChildren(alertText(err.message),button("Retry",init));
+    }
+  }
+  init();
+})();

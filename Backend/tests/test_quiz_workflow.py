@@ -52,6 +52,9 @@ class Connection:
         self.db.executescript("""
             CREATE TABLE users (user_id INTEGER PRIMARY KEY, role TEXT, status TEXT);
             INSERT INTO users VALUES (1,'user','active'), (2,'user','active'), (99,'admin','active');
+            ALTER TABLE users ADD COLUMN username TEXT;
+            ALTER TABLE users ADD COLUMN profile_photo TEXT;
+            CREATE TABLE donations (user_id INTEGER, amount_usd_equiv REAL, status TEXT);
             CREATE TABLE quizzes (quiz_id INTEGER PRIMARY KEY, created_by INTEGER, title TEXT, description TEXT, status TEXT, created_at TEXT);
             CREATE TABLE quiz_questions (question_id INTEGER PRIMARY KEY, quiz_id INTEGER, question_text TEXT, image_path TEXT, correct_answer TEXT, options TEXT, question_kind TEXT, prompt_media_type TEXT, target_category TEXT, target_item_key TEXT, display_order INTEGER);
             CREATE TABLE quiz_results (result_id INTEGER PRIMARY KEY, quiz_id INTEGER, user_id INTEGER, score INTEGER, total_questions INTEGER, completed_at TEXT);

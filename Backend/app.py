@@ -31,6 +31,7 @@ from agent_mail import agent_mail_bp  # noqa: E402
 from user.api import api_bp as translation_api_bp  # noqa: E402
 from user.text_to_sign import text_to_sign_bp  # noqa: E402
 from cursor_effects_process import cursor_bp  # noqa: E402
+from user.donations import donations_bp, ensure_donation_schema
 from user.learning import learning_bp  # noqa: E402
 from user.profile_routes import user_profile_bp  # noqa: E402
 from user.search_history import history_bp  # noqa: E402
@@ -78,6 +79,7 @@ app.register_blueprint(admin_quiz_bp)
 app.register_blueprint(admin_materials_bp)
 app.register_blueprint(cursor_bp)
 app.register_blueprint(learning_bp)
+app.register_blueprint(donations_bp)
 app.register_blueprint(user_profile_bp)
 app.register_blueprint(history_bp)
 
@@ -115,6 +117,7 @@ ensure_auth_tables()
 ensure_login_columns()
 ensure_user_management_schema()
 ensure_admin_quiz_schema()
+ensure_donation_schema()
 
 
 @app.route("/")
@@ -189,10 +192,20 @@ def profile_setup_placeholder():
     )
 
 
+@app.get("/ranking.html")
+def public_ranking_page():
+    return send_from_directory(HTML_DIR, "ranking.html")
+
+
 @app.route("/home")
 def user_home_view():
     if not session.get("user_email"):
+        if request.args.get("page") == "donation" and request.args.get("donation", type=int):
+            session["return_donation_id"] = request.args.get("donation", type=int)
         return redirect("/login")
+    pending_donation = session.pop("return_donation_id", None)
+    if pending_donation and not request.args:
+        return redirect(f"/home?page=donation&donation={int(pending_donation)}")
     return send_from_directory(FRONTEND_DIR / "user_homepage", "main_dashboard.html")
 
 

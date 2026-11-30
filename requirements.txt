@@ -80,4 +80,6 @@ av==17.1.0
 # Backend/admin/overview.py. AI Accuracy & Logs and Sign Materials still need
 # their documented FastAPI endpoints before those pages can load live data.
 
+reportlab==5.1.0
+pypdf==7.2.0
 cloudinary

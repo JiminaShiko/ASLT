@@ -229,7 +229,10 @@ def google_callback():
 
         has_complete_profile = bool(username and profile_photo)
 
+        return_donation = session.get("return_donation_id")
         session.clear()
+        if return_donation:
+            session["return_donation_id"] = return_donation
         session["user_id"] = user_id
         session["user_email"] = email
         session["user_role"] = role

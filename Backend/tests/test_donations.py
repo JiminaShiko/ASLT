@@ -1,0 +1,189 @@
+"""Exercise the MM QR review lifecycle with local records and isolated delivery services."""
+import io
+import sqlite3
+import unittest
+from decimal import Decimal
+from unittest.mock import patch
+
+from flask import Flask
+from mysql.connector import IntegrityError
+from PIL import Image
+from pypdf import PdfReader
+from reportlab.pdfgen.canvas import Canvas
+
+from user.donations import donations_bp
+from user.learning import learning_bp
+from test_quiz_workflow import Connection, Cursor
+
+
+class DonationCursor(Cursor):
+    def execute(self, sql, params=()):
+        values = tuple(str(value) if isinstance(value, Decimal) else value for value in params)
+        try:
+            super().execute(sql, values)
+        except sqlite3.IntegrityError as error:
+            raise IntegrityError(errno=1062) from error
+
+
+class DonationConnection(Connection):
+    def cursor(self, dictionary=False):
+        return DonationCursor(self.db, dictionary)
+
+
+def image_file():
+    stream = io.BytesIO()
+    Image.new("RGB", (16, 12)).save(stream, format="PNG")
+    stream.seek(0)
+    return stream, "receipt.png"
+
+
+def pdf_file():
+    stream = io.BytesIO()
+    pdf = Canvas(stream)
+    pdf.drawString(20, 100, "Sample evidence")
+    pdf.save()
+    stream.seek(0)
+    return stream, "evidence.pdf"
+
+
+class DonationWorkflowTests(unittest.TestCase):
+    def setUp(self):
+        self.conn = DonationConnection()
+        self.addCleanup(self.conn.db.close)
+        self.conn.db.executescript("""
+            ALTER TABLE users ADD COLUMN email TEXT;
+            UPDATE users SET email='sample@example.test',username='Sample' WHERE user_id=1;
+            DROP TABLE donations;
+            CREATE TABLE donations (
+                donation_id INTEGER PRIMARY KEY, voucher_no TEXT UNIQUE, user_id INTEGER,
+                payment_method TEXT, mm_provider TEXT, amount NUMERIC, currency TEXT, amount_usd_equiv NUMERIC,
+                transaction_ref TEXT UNIQUE, receipt_image TEXT, donor_note TEXT, status TEXT, reviewed_by INTEGER,
+                review_note TEXT, message TEXT, created_at TEXT, confirmed_at TEXT, evidence_request_reason TEXT,
+                evidence_requested_by INTEGER,evidence_requested_at TEXT,evidence_note TEXT,
+                evidence_submitted_at TEXT,reviewed_at TEXT,evidence_files TEXT);
+            CREATE TABLE notifications (notification_id INTEGER PRIMARY KEY,recipient_id INTEGER,type TEXT,title TEXT,
+                message TEXT,reference_id INTEGER,has_voucher INTEGER,is_read INTEGER,created_at TEXT);
+        """)
+        for target in ("user.donations.get_db_connection", "user.learning.get_db_connection"):
+            self.patch(target, return_value=self.conn)
+        self.patch("user.learning.ensure_learning_progress_table")
+        self.store = self.patch("user.donations.store_proof", return_value="signrest/donation-proofs/mock.png")
+        self.discard = self.patch("user.donations.discard_proof")
+        self.mail = self.patch("user.donations.send_email", return_value=(True, ""))
+        app = Flask(__name__)
+        app.config.update(TESTING=True, SECRET_KEY="test")
+        app.register_blueprint(donations_bp)
+        app.register_blueprint(learning_bp)
+        self.client = app.test_client()
+
+    def patch(self, name, **kwargs):
+        mock = patch(name, **kwargs)
+        self.addCleanup(mock.stop)
+        return mock.start()
+
+    def login(self, uid):
+        with self.client.session_transaction() as sess:
+            sess.clear()
+            sess["user_id"] = uid
+
+    def submit(self, reference="sample-1", **overrides):
+        self.login(1)
+        fields = dict(provider="WavePay", reference=reference, amount="15000", receipt=image_file())
+        fields.update(overrides)
+        return self.client.post("/api/donations", data=fields)
+
+    def review(self, decision, reason="", message=""):
+        self.login(99)
+        return self.client.post("/api/admin/donations/1/review",
+                                json=dict(action=decision, reason=reason, message=message),
+                                headers={"X-Signrest-Request": "admin"})
+
+    def inbox(self):
+        return self.client.get("/api/notifications").get_json()["notifications"]
+
+    def test_evidence_confirmation_and_voucher(self):
+        self.assertEqual(self.submit().status_code, 201)
+        self.assertEqual(self.client.get("/api/donations/1/voucher").status_code, 404)
+        self.assertEqual(self.client.get("/api/learning/rank").json["score"], 0)
+        self.assertEqual(self.review("request_evidence", "Please show the transaction date.").status_code, 200)
+        self.assertEqual(self.inbox()[0]["type"], "donation_pending")
+        self.assertIn("donation=1", self.mail.call_args.args[3])
+        self.login(1)
+        self.assertEqual(self.inbox()[0]["type"], "donation_awaiting_evidence")
+        self.assertEqual(self.client.post("/api/donations/1/evidence", data={"files":[image_file() for _ in range(5)]}).status_code, 400)
+        self.assertEqual(self.client.post("/api/donations/1/evidence", data={"files":pdf_file(),"note":"See attached."}).status_code, 200)
+        self.assertEqual(self.client.post("/api/donations/1/evidence", data={"note":"again"}).status_code, 409)
+        self.assertTrue(self.review("confirm", message="Thanks for supporting Signrest!").json["email_sent"])
+        self.assertEqual(self.inbox()[0]["type"], "donation_evidence")
+        self.assertEqual(self.review("confirm").status_code, 409)
+        self.assertEqual(self.mail.call_count, 2)
+        self.login(1)
+        voucher = self.client.get("/api/donations/1/voucher")
+        self.assertEqual(voucher.mimetype, "application/pdf")
+        self.assertEqual(voucher.headers["Content-Disposition"].count("Signrest-donation-voucher.pdf"), 1)
+        name, emailed = self.mail.call_args.kwargs["pdf_attachment"]
+        self.assertEqual(name, "Signrest-donation-voucher.pdf")
+        text = PdfReader(io.BytesIO(voucher.data)).pages[0].extract_text()
+        self.assertIn("VOUCHER", text)
+        self.assertIn("Sample", text)
+        self.assertIn("15,000 MMK", text)
+        self.assertIn("MM QR Pay (WavePay)", text)
+        self.assertIn("Thanks for supporting Signrest!", text)
+        self.assertNotIn("SR-", text)
+        self.assertIn("15,000 MMK", PdfReader(io.BytesIO(emailed)).pages[0].extract_text())
+        self.assertEqual(self.inbox()[0]["message"], "Thanks for supporting Signrest!")
+        self.assertEqual(self.inbox()[0]["has_voucher"], 1)
+        self.assertEqual(self.client.get("/api/learning/rank").json["score"], 1)
+
+    def test_rejection_is_final_email_can_retry(self):
+        self.submit()
+        self.assertEqual(self.review("reject", "Missing details").status_code, 409)
+        self.review("request_evidence", "Missing details")
+        self.login(1)
+        self.client.post("/api/donations/1/evidence", data={"note":"Review date 25/11"})
+        self.mail.return_value = False, "Delivery error"
+        self.assertEqual(self.review("reject", "Receipt could not be verified.").json,
+                         {"status":"rejected","email_sent":False})
+        self.mail.return_value = True, ""
+        response = self.client.post("/api/admin/donations/1/email", headers={"X-Signrest-Request":"admin"})
+        self.assertTrue(response.json["email_sent"])
+        self.assertEqual(self.review("confirm").status_code, 409)
+        self.login(1)
+        self.assertEqual(self.inbox()[0]["message"], "Receipt could not be verified.")
+        self.assertEqual(self.client.post("/api/donations/1/evidence", data={"note":"again"}).status_code, 409)
+        self.assertEqual(self.client.get("/api/learning/rank").json["score"], 0)
+
+    def test_validation_permissions_and_duplicate_reference(self):
+        self.assertEqual(self.client.get("/api/donations").status_code, 401)
+        self.assertEqual(self.submit(amount="0").status_code, 400)
+        self.assertEqual(self.submit(receipt=(io.BytesIO(b"invalid"), "bad.jpg")).status_code, 400)
+        self.assertEqual(self.submit().status_code, 201)
+        self.assertEqual(self.submit("SAMPLE-1").status_code, 409)
+        self.discard.assert_called_once()
+        self.assertEqual(self.client.get("/api/admin/donations").status_code, 403)
+        self.login(2)
+        for suffix in ("", "/proof/0", "/voucher"):
+            self.assertEqual(self.client.get("/api/donations/1" + suffix).status_code, 404)
+        self.assertEqual(self.inbox(), [])
+        self.client.post("/api/notifications/1/read")
+        self.login(99)
+        self.assertEqual(self.inbox()[0]["is_read"], 0)
+        self.assertEqual(self.client.get("/api/notifications/unread").json["count"], 1)
+        self.client.post("/api/notifications/1/read")
+        self.assertEqual(self.inbox()[0]["is_read"], 1)
+        self.assertEqual(self.client.get("/api/notifications/unread").json["count"], 0)
+        self.assertEqual(self.client.post("/api/admin/donations/1/review",json={"action":"confirm"}).status_code, 403)
+
+    def test_leaderboard_includes_inactive_excludes_banned_and_caps_giving(self):
+        self.conn.db.executemany("INSERT INTO users(user_id,role,status,username) VALUES (?,'user','inactive',?)",
+                                 [(uid, f"Learner {uid}") for uid in range(3, 25)])
+        self.conn.db.execute("UPDATE users SET status='banned',username='Banned' WHERE user_id=2")
+        self.submit(amount="900000")
+        self.review("confirm")
+        self.login(1)
+        self.assertEqual(self.client.get("/api/learning/rank").json["score"], 20)
+        self.login(24)
+        result = self.client.get("/api/leaderboard").json
+        self.assertEqual(len(result["leaders"]), 20)
+        self.assertEqual(result["personal_rank"], 23)
+        self.assertNotIn("Banned", [row["username"] for row in result["leaders"]])

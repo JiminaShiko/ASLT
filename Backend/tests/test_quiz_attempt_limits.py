@@ -122,8 +122,10 @@ class QuizAttemptLimitTests(unittest.TestCase):
         class RankCursor:
             def execute(self, sql, params=None):
                 sql = " ".join(sql.split())
-                if sql.startswith("SELECT user_id FROM users WHERE role"):
-                    self.rows = [(1,), (2,)]
+                if sql.startswith("SELECT user_id,username,profile_photo"):
+                    self.rows = [(1,"A",None), (2,"B",None)]
+                elif sql.startswith("SELECT user_id, SUM(amount_usd_equiv)"):
+                    self.rows = []
                 elif sql.startswith("SELECT user_id, category, item_key"):
                     self.rows = [(1, "asl", "A"), (2, "asl", "A")]
                 elif sql.startswith("SELECT quiz_id FROM quizzes"):
