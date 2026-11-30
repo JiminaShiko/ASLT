@@ -201,7 +201,8 @@ class WordPredictor:
             self.stale = ""
         self.fps = float(fps)
         self.stride = max(1, int(stride))
-        self.min_conf = config.CONFIDENCE_MIN if min_conf is None else min_conf
+        self.min_conf = (config.LIVE_CONFIDENCE_MIN if min_conf is None
+                         else min_conf)
         self.min_margin = (config.MARGIN_MIN if min_margin is None
                            else float(min_margin))
         self.pair_margins = pair_margins

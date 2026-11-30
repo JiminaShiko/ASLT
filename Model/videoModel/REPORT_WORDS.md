@@ -224,7 +224,96 @@ Two precision numbers appear in the tables: "typed precision, real words only" s
 
 Each row is the mean over the seeds of one config, with its half-range. Configs are chosen on the val columns only; the test columns are reported, never used to decide. Comparisons require explicit matching label-set and evaluation identities; unknown historical identities do not qualify.
 
-## What to fix
+## Round 10 - the live gate, and the 30 fps the camera pages never reach (2026-11-29)
+
+**The report.** "The model didn't write the sign I made" - the readout named
+the sign, the sentence stayed empty.
+
+**Measured first.** The live path was replayed offline: ASL Citizen val/test
+clips delivered at 15 fps (a 560 px JPEG round trip measures 24-36 ms here,
+and the pages post on a 33 ms grid with one or two frames in flight), the
+reading taken at each segment cut, margin gate applied. 320 held-out clips,
+280 closed segments:
+
+| gate | typed correctly | wrong word | silent | precision |
+|---|---|---|---|---|
+| 0.85 (shipped) | 156 | 5 | 119 | 97 % |
+| 0.75 | 183 | 9 | 88 | 95 % |
+| 0.70 | 193 | 11 | 76 | 95 % |
+| 0.65 | 206 | 11 | 63 | 95 % |
+| 0.60 | 213 | 13 | 54 | 94 % |
+
+The model was reading the sign and the gate was discarding it: at 0.85,
+`good` typed 0 of 7 segments and `hello` 5 of 7 (hello's mean top-1 on val is
+0.77). On 30 held-out OTHER clips - movement that is not a vocabulary sign -
+the same replay typed a word on 3 of 28 segments at 0.85, 5 of 28 at 0.65 and
+6 of 28 at 0.60.
+
+**What shipped.** `LIVE_CONFIDENCE_MIN = 0.60`, used by the camera apps
+(`WORD_DEFAULT_SETTINGS` in `Backend/user/api.py`, and `WordPredictor`'s own
+default) while `CONFIDENCE_MIN = 0.85` stays the offline clip yardstick that
+every table above was scored with. That is +37 % typed-correct signs for
+eight more wrong words out of 280 segments.
+
+**The 30 fps fix.** The first attempt only declared 15 instead of making
+anything faster, which is not a fix. Measured properly - real Chromium, 30
+frames captured at 560 px, the real `words/live/frame` endpoint, this machine
+- the words path ran at **13.8 fps** and the model was never the reason:
+
+| stage | measured | what it means |
+|---|---|---|
+| Holistic + features + ensemble | 22 ms/frame | flat from 560 px down to 320 px, so downscaling buys nothing (~45 fps ceiling) |
+| `canvas.toDataURL` | 22-29 ms | blocks the JS thread, so the page paid it on top of its 33 ms grid |
+| `canvas.toBlob` on a canvas that is in the page | 38 ms | waits for the compositor; 17 ms on a detached canvas |
+| chained `setTimeout(33)` | 46 ms per slot | browser timer coalescing; caps any such loop at 21.5 fps (a deadline loop reaches 29.4) |
+| measured before | 13.8 fps | 28.8 ms encode + 27.5 ms round trip, in series |
+
+What shipped, each piece measured before it was kept: `toBlob` instead of
+`toDataURL`, posted as a raw JPEG body (`?session_id=`, 8 KB against 11 KB)
+instead of a base64 data URL; a doubled pool of detached canvases with one
+frame encoded ahead (`captureWordFrame`), so the JPEG runs inside the
+request's 28 ms instead of beside it; and a 33.3 ms deadline
+(`scheduleCapture`). The page now declares 30 (`WORD_FPS`,
+`TARGET_LIVE_FPS`).
+
+**Measured after**: **28.6 fps** on the same browser and endpoint (86 frames
+in 3.0 s, encode p50 30 ms, round trip p50 29 ms) - 2.1x the baseline and
+95 % of 30. So 15 was never the ceiling and 30 is reachable; the last 1.4
+fps is the JPEG encoder and the model competing for the same cores, and the
+only way past it would be a cheaper encode (raw pixels were measured and are
+far worse: 689 KB, 3.5 fps).
+
+**`set_rate`, tried and removed.** The re-timing was A/B'd offline on 60
+held-out clips with cached landmarks fed at a fixed cadence (frames every
+33.3 ms unless noted), gate 0.60, margin 0.15:
+
+| config | correct | wrong | silent | identical to the honest 30/30 run |
+|---|---|---|---|---|
+| declared 30, fed 30 | 6 | 25 | 29 | - |
+| declared 15, fed 30 (the old mismatch) | 6 | 26 | 28 | 59/60 |
+| declared 15 + `set_rate(30)`, fed 30 | 6 | 19 | 35 | 54/60 |
+| declared 15, fed 15 (the old honest path) | 6 | 22 | 32 | 54/60 |
+
+It changed results (6 of 60 clips) without any improvement - it turned wrong
+words into silences - and the mismatch it existed for was nearly harmless on
+its own. With the page now declaring the rate it really hits, it would almost
+never fire anyway. `WordPredictor.set_rate` and `WordLiveSession._retime` are
+gone; the session still reports the measured arrival rate (`fps`) for the
+status line. The absolute counts are low because this replay feeds each clip
+from frame 0 (long rests, no cut), which is harsher than the live-cut replay
+in the gate table above; all four configs saw identical input.
+
+**Verification.** `python tests/test_logic.py` - 134/134; the real
+`WordLiveSession` typed `hello` on 4 of 5 cached clips fed as paced 560 px
+JPEG frames (30 fps, 33 ms apart, gate 0.60 + margin). GOOD and
+THANKS typed nothing on 5 of 5 each: the readings that cleared 0.60
+landed on the good/thanks hedge (which types neither word by design) and
+the rest read 0.32-0.57. Those two are the model's weak words -
+`reports/per_word.csv` puts them at 58% and 50% top-1 on held-out clips -
+and a lower gate cannot invent a margin that is not there. Not verified: a
+webcam, so how the page feels live on a real camera; the 28.6 fps figure is
+synthetic 560 px frames through the real endpoint in the real browser, not a
+camera feed.
 
 - Recommendations below use VAL only. Test/ps_test remain final, fixed-policy measurements, not configuration-selection inputs.
 - VAL only, fixed p1 >= 0.85, margin >= 0.15, with saved pair/hedge rules: word commit share 65.6%, correct-commit recall 63.2%, commit precision 92.0%. Any future policy selection must use validation only, then be frozen before final test scoring. These are offline clips, not live accuracy.

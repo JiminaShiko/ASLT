@@ -1038,7 +1038,7 @@ which is the closest alternative:
 
 | letter | what the rule looks for (all distances in palm units, so camera distance does not matter) |
 |---|---|
-| gate | either precondition, held ≥ 0.40 s: **shape** — index extended (tip-MCP ≥ 1.6 × pip-MCP), middle/ring/pinky curled (≤ 1.2); or **display** — the 24-class model's top-1 is I (candidate J, any confidence) or an X below 0.90 confidence (candidate Z), and that reading has to cover ≥ 60 % of the window being judged |
+| gate | either precondition, held ≥ 0.40 s: **shape** — index extended (tip-MCP ≥ 1.6 × pip-MCP), middle/ring/pinky curled (≤ 1.2); or **display** — the 24-class model's top-1 is I (candidate J, any confidence) or an X below 0.90 confidence (candidate Z), and that reading has to cover ≥ 60 % of the window being judged. Round 9 adds a **J-only** third entry, present only when the stroke head is installed: pinky extended (≥ 1.20) with index/middle/ring loosely curled (≤ 1.40) |
 | **J** | the *pinky tip's own track across the frame* (not relative to the wrist): net travel ≥ 0.80 with ≥ 1 direction reversal - the hook. When the stroke head is installed it names the letter and only the travel gate is applied (`J_MOTION` ≥ 0.30) |
 | **Z** | the hand stays put (wrist ≤ 0.45) and the *index tip* draws the zig-zag: ≥ 2 reversals, path ≥ 0.90, plus ≥ 0.30 of vertical progress |
 
@@ -1078,6 +1078,8 @@ fps a synthetic ASL J fires at 0.53 s, with or without the classifier reading,
 down to half size; a held I, still or jittered, types nothing. `J_PATH` and its
 arc are gone: path length is not a stroke property at real jitter levels.
 
+**Round 9 widened the way J gets in, after measuring what was still costing it.** Lowering the travel gate came first and was rejected: `J_MOTION` 0.30 -> 0.20 recovers 3 of the 102 real J clips and 0.15 recovers nothing more, so the gate is not the binding criterion. The precondition was: the strict shape gate wants a 1.60 pinky ratio with the other fingers at 1.20, and a hand moving through a J does not hold it. A second, **J-only** entry now reads only the pinky side (pinky >= 1.20, index/middle/ring <= 1.40), and only when the head is installed, so the hand-calibratable fallback rule is untouched. On the same 622 cached clips J fires on **48 of 102** (was 29) with no classifier reading and **64 of 102** (was 53) with one, while K 105, Q 101, X 104, Z 103 and N-tilde 107 still fire **0**, and Z is unreachable from the new route by construction (it adds the letter J and nothing else). Two stricter variants were measured and dropped - pinky >= index keeps 62 of 102 and pinky >= 1.15 x index keeps 60 - because neither removes the one remaining artefact: 24 cached D photographs fed as a stream (not a stroke) fire a J, since two different D hands differ the way a stroke does. In live use a held D has no travel, and the logic test pins that.
+
 Direction reversals are counted with 0.18-palm hysteresis, so ordinary landmark
 jitter cannot produce one, and a straight transit between two letters has zero
 reversals so it does not look like J. After a letter fires there is a 1.1 s
@@ -1107,14 +1109,14 @@ flickers between I and X must be refused by the 60 % window share, and both
 front-ends must pass the frame's own reading to the decider (checked by AST on
 the real source, 5/5 call sites in `live.py`, 2/2 in `app.py`). Round 7 replaces
 one of those 11 and adds three more (87 checks at that point). Round 8 takes the
-total to 94: the trained stroke head must load at the feature builder's own
+total to 93: the trained stroke head must load at the feature builder's own
 dimension, carry a threshold per letter, read a real cached Z stroke as Z and a
 real K stroke as neither, and the landmark filter must clamp a one-frame glitch
 while still tracking a steady move. Those checks, still on the rule itself: the same hook under a
 confident I at p1 0.99 must fire J, a confident X must still not fire Z, an I
 held still for 1.5 s must type nothing even with the reading wide open, and the
 exemption table must cover J only, keep Z on the shipped ceiling, and stay
-outside `DEFAULTS` so `--calibrate-jz` cannot reach it. All of it runs without a
+outside `DEFAULTS` so `--calibrate-jz` cannot reach it. Round 9 makes the total 94: the relaxed pinky entry offers J only, and offers nothing without the head. All of it runs without a
 camera.
 
 Two things round 5 changed about how this behaves when it fails. A J or Z

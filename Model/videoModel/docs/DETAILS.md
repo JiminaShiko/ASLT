@@ -372,6 +372,31 @@ from `reports/predictions.csv`, recorded per seed in `reports/seed_runs.csv`,
 and printed by `check_results.py`. The gate itself is a flag in the live demo
 (`--conf`), not a code change.
 
+The camera apps use `LIVE_CONFIDENCE_MIN` 0.65 instead: their reading is
+taken at the segment cut, not over a scored clip, and replaying that path on
+320 held-out clips typed 213/280 signs correctly at 0.60 against 156/280 at
+0.85 (wrong words 5 -> 13, OTHER slips 11% -> 21%).
+
+The words page reaches 30 fps, which took three client-side fixes, all
+measured in the real browser against the real endpoint: `toBlob` (async, on a
+detached canvas - `toBlob` on a canvas that is in the page waits for the
+compositor, 38 ms against 17 ms) posted as a raw JPEG body instead of a
+base64 data URL, a doubled canvas pool with one frame encoded ahead so the
+JPEG runs inside the request's 28 ms instead of beside it, and a 33.3 ms
+deadline (`scheduleCapture`) instead of chaining a fresh 33 ms sleep after
+each send, which the browser coalesces to 46 ms. 13.8 fps before, 28.6 fps
+after. The server side is not the ceiling: Holistic plus features plus the
+ensemble costs 22 ms/frame and is flat from 560 px down to 320 px.
+
+`WordLiveSession` measures the arrival rate (`frame_fps`, an EMA of the
+intervals) for the status line only. An earlier build re-timed the predictor
+to it (`WordPredictor.set_rate`: buffer sized in seconds, 3/5-frame debounce
+scaled). It was removed: an A/B over 60 held-out clips fed at a fixed cadence
+changed 6 results against the declared-30 target without improving any (6
+correct in every config; wrong 25 -> 19, silent 29 -> 35), and declaring 15
+while sending 30 was itself nearly harmless (59 of 60 clips identical to the
+honest 30/30 run).
+
 Margin arithmetic worth knowing before you tune it: for two probabilities the
 gap cannot be smaller than 2*p1 - 1, so at p1 >= 0.85 the gap is at least
 0.70 and `MARGIN_MIN 0.15` can never bite. The margin (and `PAIR_MARGINS`)
