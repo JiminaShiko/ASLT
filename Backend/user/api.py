@@ -69,13 +69,16 @@ DEFAULT_SETTINGS = {
     "calibrate_reps": 3,
 }
 WORD_DEFAULT_SETTINGS = {
-    # The camera pages post on a 30 fps grid and the word model counts frames
-    # for its onset/rest debounce, so the declared rate must be the real one.
-    "fps": 30.0,
+    # The camera pages post on a 30 fps grid, but a 560 px JPEG round trip
+    # measures 24-36 ms here and the word model counts frames for its
+    # onset/rest debounce, so the declared rate must be the real one:
+    # TARGET_LIVE_FPS is the rate the model's own benchmark targets.
+    "fps": float(words_config.TARGET_LIVE_FPS),
     "stride": max(1, int(words_config.LIVE_STRIDE)),
     "buffer": float(words_config.BUFFER_SECONDS),
-    # Match the promoted word model's evaluated commit policy.
-    "conf": 0.85,
+    # The live cut reading needs a lower floor than the offline clip policy;
+    # LIVE_CONFIDENCE_MIN carries the measurement that chose it.
+    "conf": float(words_config.LIVE_CONFIDENCE_MIN),
     "margin": float(words_config.MARGIN_MIN),
 }
 
@@ -156,6 +159,9 @@ def json_safe(value):
 
 
 def decode_image(data_url_or_b64):
+    # a binary frame (the page posts raw JPEG bytes) or a data URL / base64
+    if isinstance(data_url_or_b64, (bytes, bytearray)):
+        return Image.open(io.BytesIO(bytes(data_url_or_b64))).convert("RGB")
     b64 = data_url_or_b64
     if "," in b64:
         b64 = b64.split(",", 1)[1]
@@ -613,6 +619,9 @@ class WordLiveSession:
         self.frames = 0
         self.hands = 0
         self.last_frame_ms = 0.0
+        self.declared_fps = self.settings["fps"]
+        self.frame_fps = 0.0          # measured arrival rate (EMA)
+        self._last_arrival = 0.0
         self.last_result = self.predictor.result()
         self.overlay = {"hands": [], "head": {"lines": [], "dots": []},
                         "body": []}
@@ -621,6 +630,7 @@ class WordLiveSession:
         with self.lock:
             started = time.perf_counter()
             self.last_activity = time.monotonic()
+            self._measure_rate(self.last_activity)
             rgb = image_to_rgb(image)
             result = self.predictor.update(rgb)
             self.frames += 1
@@ -641,7 +651,9 @@ class WordLiveSession:
         out = dict(self.last_result)
         out.update({
             "model": "words",
-            "fps": float(self.frames / elapsed) if elapsed > 0 else 0.0,
+            "fps": float(self.frame_fps or
+                         (self.frames / elapsed if elapsed > 0 else 0.0)),
+            "fps_declared": float(self.settings["fps"]),
             "frame_ms": float(self.last_frame_ms),
             "frames": self.frames,
             "hands": self.hands,
@@ -651,12 +663,28 @@ class WordLiveSession:
         })
         return out
 
+    def _measure_rate(self, now):
+        """Report the rate frames really arrive at (EMA of the intervals).
+
+        This is a measurement only. An earlier version re-timed the
+        predictor's buffer and debounce to this number; an A/B over 60 held-out
+        clips changed 6 results without improving any, so it was removed.
+        """
+        if self._last_arrival:
+            interval = now - self._last_arrival
+            if 0.0 < interval < 2.0:
+                instant = 1.0 / interval
+                self.frame_fps = (instant if self.frame_fps <= 0 else
+                                  0.9 * self.frame_fps + 0.1 * instant)
+        self._last_arrival = now
+
     def action(self, name):
         with self.lock:
             if name != "clear":
                 raise ValueError(f"Unknown word live action: {name}")
             self.predictor.reset()
             self.last_activity = time.monotonic()
+            self._last_arrival, self.frame_fps = 0.0, 0.0
             self.last_result = self.predictor.result()
             return self.response()
 
@@ -892,7 +920,10 @@ def words_live_start():
 @api_bp.post("/api/words/live/frame")
 def words_live_frame():
     data = request.get_json(silent=True) or {}
-    session_id = data.get("session_id")
+    # The page posts a raw JPEG body with the session in the query string:
+    # toBlob() encodes off the main thread and the upload skips base64, which
+    # is what keeps the frame loop on its 30 fps grid.
+    session_id = data.get("session_id") or request.args.get("session_id")
     if not session_id:
         return jsonify({"error": "session_id required"}), 400
     with WORD_SESSIONS_LOCK:
@@ -903,10 +934,13 @@ def words_live_frame():
         ), 404
     if session.owner != flask_session.get("user_id"):
         return jsonify({"error": "This live session belongs to another user."}), 403
-    if "image" not in data:
+    raw = data.get("image")
+    if raw is None:
+        raw = request.get_data(cache=False) or None
+    if raw is None:
         return jsonify({"error": "image required"}), 400
     try:
-        return jsonify(session.process_frame(decode_image(data["image"])))
+        return jsonify(session.process_frame(decode_image(raw)))
     except Exception as error:
         return jsonify({"error": str(error)}), 500
 

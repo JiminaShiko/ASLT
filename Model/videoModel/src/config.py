@@ -138,6 +138,13 @@ AUG = {
 
 CONFIDENCE_MIN = 0.85
 # 75% of real words at 96% precision on test (the old 0.60 typed ~58%)
+# The camera apps commit at a lower floor, because they take the reading at
+# the segment cut instead of scoring a whole clip. Replaying that path on
+# 320 held-out ASL Citizen clips (280 segments, margin gate applied): 0.85
+# typed 156 correctly / 5 wrongly / 119 silent, 0.60 typed 213 / 13 / 54,
+# and 30 held-out OTHER clips still produced a word on only 5 of 28 segments
+# (11% -> 21%). CONFIDENCE_MIN stays the offline clip yardstick.
+LIVE_CONFIDENCE_MIN = 0.60
 MARGIN_MIN = 0.15
 # below this a threshold cannot help; show the framing hint instead
 FRAMING_HAND_RATE_MIN = 0.35
@@ -157,7 +164,9 @@ HEDGE_PAIRS: dict = {
 }
 BUFFER_SECONDS = 2.5
 LIVE_STRIDE = 1
-TARGET_LIVE_FPS = 15.0
+# The camera pages really reach this now (28.6 fps measured end to end against
+# the real words endpoint on this machine), so 30 is declared rather than 15.
+TARGET_LIVE_FPS = 30.0
 
 MIN_FREE_BYTES_FOR_CACHE = 2_000_000_000
 

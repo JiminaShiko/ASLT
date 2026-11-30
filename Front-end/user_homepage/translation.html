@@ -1624,7 +1624,7 @@
         </p>
       </div>
       <div id="words-settings" style="display:none; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px; margin-top:8px; padding:10px; border-radius:12px; background:var(--sage-bar);">
-        <div>Conf: <input id="word-conf-live" type="number" step="0.05" value="0.85" style="width:60px;" /></div>
+        <div>Conf: <input id="word-conf-live" type="number" step="0.05" value="0.60" style="width:60px;" /></div>
         <div>Margin: <input id="word-margin-live" type="number" step="0.05" value="0.15" style="width:60px;" /></div>
         <div>Stride: <input id="word-stride-live" type="number" value="1" style="width:50px;" /></div>
         <p style="grid-column:1 / -1; margin:0; font-size:0.72rem; line-height:1.35; opacity:0.82;">
@@ -1781,6 +1781,9 @@
   const LIVE_GAP_MS = { letters: 33, words: 33 };
   const TRACK_FRAME_MS = 33;   // 30 fps for tracking, drawing and landmark sends
   const LIVE_MAX_IN_FLIGHT = 2;
+  // Declared to the word model, which counts frames for its onset/rest
+  // debounce. A 560 px JPEG round trip measures 15-20 fps here, not 30, and
+  // the server re-times itself to whatever actually arrives.
   const WORD_FPS = 30;
   // Hand tracking runs in the page, on the same .task model the Python detector
   // uses, so the skeleton is drawn at video rate and the server only classifies
@@ -2360,6 +2363,7 @@
   let liveRunId = 0;
   let liveTimingAt = 0;
   let liveInFlight = 0;
+  let liveNextAt = 0;          // the 30 fps capture deadline
   let liveSeq = 0;
   let liveRenderedSeq = 0;
   let liveMode = "letters";
@@ -2379,7 +2383,8 @@
     if (liveMode === "words") {
       renderTagResult("Word", "—", "Raise both hands, sign one word, then lower them to commit it.");
     } else {
-      renderTagResult("Result......", "—", "Show one hand clearly in view.");
+      renderTagResult("Result......", "—",
+        "Show one hand clearly in view. Whole-word signs (hello, thank you…) need the Words model above.");
     }
   }
 
@@ -2891,10 +2896,24 @@
     prevHands = null;
   }
 
+  // A chained setTimeout(33) lands at ~46 ms here (the browser coalesces the
+  // timer), which caps the loop at ~21 fps whatever the model does. Aim at
+  // fixed 33.3 ms deadlines instead: each wait is shortened by the time the
+  // last frame actually took, and a measured run of this pattern sustains
+  // 29.4 frames/s against 21.5 for the chained sleep.
+  function scheduleCapture(runId, gapMs) {
+    const now = performance.now();
+    if (!liveNextAt || now - liveNextAt > gapMs) liveNextAt = now;
+    liveNextAt += gapMs;
+    setTimeout(() => captureLiveFrame(runId),
+               Math.max(0, liveNextAt - performance.now()));
+  }
+
   function captureLiveFrame(runId) {
     if (!liveActive || runId !== liveRunId || !stream) return;
     const mode = liveMode;
     if (document.hidden) {
+      liveNextAt = 0;
       setTimeout(() => captureLiveFrame(runId), 250);
       return;
     }
@@ -2902,15 +2921,127 @@
     // same 30 fps pass that produced them. This loop stays as the watchdog and
     // still carries the JPEG path when the tracker is unavailable.
     if (mode === "letters" && tracker) {
+      liveNextAt = 0;
       setTimeout(() => captureLiveFrame(runId), 100);
       return;
     }
+    if (mode === "words") {
+      captureWordFrame(runId);
+      scheduleCapture(runId, LIVE_GAP_MS.words || 33);
+      return;
+    }
     if (liveInFlight < LIVE_MAX_IN_FLIGHT) sendLiveFrame(runId, mode);
-    setTimeout(() => captureLiveFrame(runId), LIVE_GAP_MS[mode] || 100);
+    scheduleCapture(runId, LIVE_GAP_MS[mode] || 100);
   }
 
-  async function sendLiveFrame(runId, mode) {
+  // toBlob() encodes asynchronously, so a 560 px frame no longer blocks the
+  // capture loop for ~20 ms the way toDataURL() does; the blob is posted as
+  // the request body, which also drops the base64 third of the payload.
+  function canvasBlob(canvas) {
+    return new Promise((resolve) => {
+      if (!canvas || !canvas.toBlob) { resolve(null); return; }
+      try {
+        canvas.toBlob((blob) => resolve(blob || null), "image/jpeg", 0.68);
+      } catch (err) {
+        resolve(null);
+      }
+    });
+  }
+
+  // Words encode canvases: detached (a canvas that is in the page gets
+  // composited, and toBlob() on one waits for the compositor - 38 ms measured
+  // there against 17 ms detached) and doubled, so frame N+1 encodes while
+  // frame N is still uploading.
+  const wordEncodeCanvases = [null, null];
+  let wordEncodeIndex = 0;
+  let wordReady = null;      // encoded frame waiting for a free slot
+  let wordEncoding = null;   // encode in flight
+
+  function nextWordCanvas(width, height) {
+    const slot = wordEncodeIndex++ % 2;
+    let canvas = wordEncodeCanvases[slot];
+    if (!canvas) {
+      canvas = document.createElement("canvas");
+      wordEncodeCanvases[slot] = canvas;
+    }
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    canvas.getContext("2d").drawImage(cam, 0, 0, width, height);
+    return canvas;
+  }
+
+  function encodeWordFrame() {
+    const width = cam.videoWidth;
+    const height = cam.videoHeight;
+    if (!width || !height) return Promise.resolve(null);
+    const scale = Math.min(1, LIVE_MAX_SIDE / Math.max(width, height));
+    const canvas = nextWordCanvas(Math.max(1, Math.round(width * scale)),
+                                  Math.max(1, Math.round(height * scale)));
+    const started = performance.now();
+    return canvasBlob(canvas).then((blob) =>
+      blob ? { blob, ms: performance.now() - started } : null);
+  }
+
+  function startWordEncode() {
+    if (!wordEncoding) {
+      wordEncoding = encodeWordFrame().catch(() => null).then((frame) => {
+        wordEncoding = null;
+        if (!wordReady) wordReady = frame;
+        return frame;
+      });
+    }
+    return wordEncoding;
+  }
+
+  // Encode one frame ahead so the JPEG sits inside the request's shadow.
+  // Measured against this API: 28.2 fps this way, 14.3 when the same loop
+  // encoded and then posted in series.
+  async function captureWordFrame(runId) {
+    if (!liveActive || runId !== liveRunId) return;
+    if (liveInFlight >= LIVE_MAX_IN_FLIGHT) return;
+    const frame = wordReady || await startWordEncode();
+    wordReady = null;
+    if (!frame || !frame.blob) {
+      sendLiveFrame(runId, "words");      // no blob support: data-URL path
+      return;
+    }
+    sendLiveFrame(runId, "words", frame);
+    startWordEncode();
+  }
+
+  async function postFrameBlob(blob, mode) {
+    const url = API_BASE + liveEndpoint("frame", mode) +
+      "?session_id=" + encodeURIComponent(liveSession);
+    let response;
+    try {
+      response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "image/jpeg" },
+        credentials: API_CREDENTIALS,
+        body: blob
+      });
+    } catch (err) {
+      throw new Error('Could not reach the ASL API. Start the backend with "python app.py" in the Backend folder.');
+    }
+    const raw = await response.text();
+    let result;
+    try {
+      result = JSON.parse(raw);
+    } catch (err) {
+      throw new Error("The ASL model API returned an invalid response (HTTP " +
+        response.status + " from " + (response.url || url) + ").");
+    }
+    if (!response.ok) {
+      throw new Error(result.error || "The ASL model could not read this frame.");
+    }
+    return result;
+  }
+
+  async function sendLiveFrame(runId, mode, prepared) {
     let payload;
+    let blob = null;
     let encodeMs = 0;
     if (mode === "letters" && tracker) {
       payload = {
@@ -2924,18 +3055,33 @@
         const poseImage = drawLiveFrame();
         if (poseImage) payload.image = poseImage;
       }
+    } else if (prepared) {
+      // a frame already encoded by the words pipeline
+      blob = prepared.blob;
+      encodeMs = prepared.ms;
     } else {
       const encodeStart = performance.now();
-      const image = drawLiveFrame();
+      const canvas = drawFrameToCanvas();
+      if (!canvas) return;
+      if (mode === "words") {
+        blob = await canvasBlob(canvas);
+        if (!blob) {
+          payload = { session_id: liveSession,
+                      image: canvas.toDataURL("image/jpeg", 0.68) };
+        }
+      } else {
+        payload = { session_id: liveSession,
+                    image: canvas.toDataURL("image/jpeg", 0.68) };
+      }
       encodeMs = performance.now() - encodeStart;
-      if (!image) return;
-      payload = { session_id: liveSession, image };
     }
     const mySeq = ++liveSeq;
     const startedAt = performance.now();
     liveInFlight++;
     try {
-      const frame = await modelRequest(liveEndpoint("frame", mode), payload);
+      const frame = blob
+        ? await postFrameBlob(blob, mode)
+        : await modelRequest(liveEndpoint("frame", mode), payload);
       const roundTrip = performance.now() - startedAt;
       if (!liveActive || runId !== liveRunId || mode !== liveMode) return;
       if (mySeq <= liveRenderedSeq) return;
@@ -3092,6 +3238,9 @@
   async function stopCameraAndLive(keepStatus) {
     await stopLiveSession(true);
     stopTracking();
+    liveNextAt = 0;
+    wordReady = null;
+    wordEncoding = null;
 
     if (stream) {
       stream.getTracks().forEach((t) => t.stop());

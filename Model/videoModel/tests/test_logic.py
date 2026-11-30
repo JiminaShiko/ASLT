@@ -635,6 +635,15 @@ def t_trained():
     else:
         skip(S, "ONNX contract", "models/words_core20.onnx is missing")
 
+    live = predictor.WordPredictor(fps=30.0)
+    check(S, "the declared rate sizes the live buffer in seconds",
+          live.buffer.maxlen == int(config.BUFFER_SECONDS * 30.0),
+          f"buffer {live.buffer.maxlen} frames at {live.fps} fps")
+    check(S, "the onset/rest debounce stays the trained 3/5 frames",
+          live.seg.hold == 3 and live.seg.rest == 5,
+          f"hold {live.seg.hold}, rest {live.seg.rest}")
+    live.close()
+
 
 # ---------------------------------------------------------------------------
 CHECKS = [t_config, t_vocab, t_features, t_landmarks, t_dataset, t_model,

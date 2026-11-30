@@ -223,6 +223,15 @@ counts once the pinky has really travelled (`J_MOTION`, 0.30 palm lengths) -
 a held I measures 0.05 there and types nothing, which matters because the head
 judges a window's *shape* and calls a motionless I a J with probability 1.00.
 
+Round 9 widened the way J gets in, because the strict handshape gate was
+what was costing real strokes: a hand moving through a J does not hold a
+1.60 pinky ratio, so on the 102 cached real J clips that route reached 29.
+A J-only entry now reads the pinky side alone (pinky >= 1.20, index/middle/ring
+<= 1.40) and opens only when the stroke head is installed: **48 of 102**
+clips fire with no classifier reading and **64 of 102** with one (was 29 and
+53), while K, Q, X, Z and N-tilde still fire **0**. A held hand still types
+nothing.
+
 If J or Z never fires, press "Calibrate J / Z" in the browser, or:
 
 ```

@@ -527,6 +527,25 @@ class MotionDecider:
         return length / max(base, 1e-6) >= 1.6
 
     @classmethod
+    def _j_shape(cls, lm: np.ndarray) -> bool:
+        """J-only entry: pinky out (>= 1.20) with index/middle/ring loosely in (<= 1.40).
+
+        The strict shape gate needs 1.60/1.20 on top of a pixel-perfect curl, and
+        a hand travelling through a J does not keep it: measured on the 102 real
+        J clips, opening the J check that way reached 29. These ratios reach 48
+        of the same clips, and because the head still names the letter and the
+        pinky travel gate is untouched, they add no false J on K, Q, X, Z or
+        N-tilde. Only the pinky's own curl is read, so this can never open Z.
+        """
+        ratios = []
+        for mcp, pip, _dip, tip in config.FINGER_CHAINS:
+            a = float(np.linalg.norm(lm[pip, :2] - lm[mcp, :2]))
+            b = float(np.linalg.norm(lm[tip, :2] - lm[mcp, :2]))
+            ratios.append(b / max(a, 1e-6))
+        return bool(ratios[4] >= 1.20
+                    and all(r <= 1.40 for r in ratios[1:4]))
+
+    @classmethod
     def display_candidate(cls, top1, p1) -> str | None:
         """The J/Z candidate the classifier's own reading names, or None.
 
@@ -546,16 +565,19 @@ class MotionDecider:
         limit = cls.DISPLAY_P1_MAX_FOR.get(want, cls.DISPLAY_P1_MAX)
         return want if limit is None or p1 < limit else None
 
-    def _allowed(self, up: bool, dq) -> tuple[str, ...]:
+    def _allowed(self, up: bool, dq, j_shape: bool = False) -> tuple[str, ...]:
         """Letters the preconditions permit over the judged window.
 
         The shape gate names no letter, so both stay possible; the display gate
         needs a majority reading (DISPLAY_MIN_SHARE), so one flicker to I cannot
-        let a hand travelling between letters be judged as a J.
+        let a hand travelling between letters be judged as a J. `j_shape` is the
+        relaxed pinky entry, which only ever permits J (`_j_shape`).
         """
         allowed = set()
         if up:
             allowed.update(self.AUTO_MOTION_LETTERS)
+        elif j_shape:
+            allowed.add("J")
         n = max(len(dq), 1)
         for letter in self.AUTO_MOTION_LETTERS:
             if sum(1 for v in dq if v == letter) / n >= self.DISPLAY_MIN_SHARE:
@@ -685,6 +707,9 @@ class MotionDecider:
             self.reset()
             return None
         up, idx_ext = self.handshape(c)
+        # A second, J-only entry (`_j_shape`), measured on real strokes. It needs
+        # the head, because the fallback rule is not validated on this route.
+        j_shape = self.jz is not None and self._j_shape(c)
         cand = self.display_candidate(top1, p1)
         self.last_top1 = None if top1 is None else str(top1)
         self.last_p1 = 0.0 if p1 is None else float(p1)
@@ -699,7 +724,7 @@ class MotionDecider:
                 self.holding = False
                 self.candidates = ()
             return None
-        if not up and cand is None:
+        if not up and not j_shape and cand is None:
             # MediaPipe drops fingertips now and then; two bad frames end the gesture
             self.miss += 1
             if self.miss > 2:
@@ -737,7 +762,7 @@ class MotionDecider:
         px_now, py_now = list(self.px), list(self.py)
         self.debug = {"held": now - self.hold_since, "idx_ext": idx_ext,
                       "top1": self.last_top1, "p1": self.last_p1,
-                      "gate": "shape" if up else "display",
+                      "gate": "shape" if up else ("j-shape" if j_shape else "display"),
                       "cand": cand,
                       "wrist_path": self._path(wx_now),
                       "wrist_net": abs(wx_now[-1] - wx_now[0]),
@@ -751,7 +776,7 @@ class MotionDecider:
         if now - self.hold_since < self.MIN_HOLD or now - self.fired_at < self.COOLDOWN:
             return None
 
-        allowed = self._allowed(up, self.dq)
+        allowed = self._allowed(up, self.dq, j_shape)
         self.candidates = allowed
         wr = self._reversals(wx_now, self.SEG)
         tr = self._reversals(ix_now, self.SEG)
@@ -1857,6 +1882,12 @@ def selftest() -> int:
     checks.append(("a reading that names neither I nor X is no candidate",
                    feed(hook_noshape, "S", 0.55)[0] == []
                    and feed(hook_noshape, None, None)[0] == []))
+    # The relaxed pinky route is J's alone: it must never make Z reachable, and
+    # it only exists for the head, so a headless run behaves exactly as before.
+    md_sh = MotionDecider()
+    checks.append(("the relaxed pinky entry offers J only, never Z",
+                   MotionDecider._allowed(md_sh, False, ["S"] * 5, True) == ("J",)
+                   and MotionDecider._allowed(md_sh, False, ["S"] * 5) == ()))
     # A mixed I/X window cannot satisfy either display gate's majority.
     alt, blocked = MotionDecider(), 0
     tt_alt = 0.0

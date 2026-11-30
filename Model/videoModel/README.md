@@ -211,6 +211,17 @@ margin (`--margin`) is not the second lever people expect - at `p1 >= 0.85`
 the top-1/top-2 gap is forced to at least 0.70 by arithmetic, so the margin
 only does anything once you have lowered `--conf` below about 0.58.
 
+The camera pages commit at a lower floor, `LIVE_CONFIDENCE_MIN = 0.60`,
+because they take the reading at the segment cut instead of scoring a whole
+clip: replaying that path on 320 held-out ASL Citizen clips (280 segments,
+margin gate applied) typed 213 of 280 signs correctly at 0.60 against 156 at
+0.85, for 8 more wrong words, with an OTHER clip still producing a word only
+21% of the time (11% at 0.85). They also declare `TARGET_LIVE_FPS` (30) and
+really deliver it: the words loop measures 28.6 fps end to end against the
+real endpoint (it was 13.8 fps before the encode was moved off the compositor
+and behind the request). An earlier `set_rate` re-timing was removed after an
+A/B showed it changed 6 of 60 held-out results without improving any.
+
 Seven pairs are hedged instead of gated (`HEDGE_PAIRS` in `src/config.py`):
 when the top two are one of `good/thanks`, `when/hurt`, `now/today`,
 `doctor/help`, `please/my`, `sorry/me`, `wait/want`, the demo types neither and

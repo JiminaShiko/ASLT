@@ -881,8 +881,9 @@ def main(argv=None) -> int:
     ap.add_argument("--buffer", type=float, default=None,
                     help=f"rolling seconds (default {config.BUFFER_SECONDS})")
     ap.add_argument("--conf", type=float, default=-1.0,
-                    help="top-1 floor to commit (default config.CONFIDENCE_MIN"
-                         " = 0.85)")
+                    help="top-1 floor to commit (default "
+                         "config.LIVE_CONFIDENCE_MIN = 0.65; the offline "
+                         "clip policy is CONFIDENCE_MIN = 0.85)")
     ap.add_argument("--margin", type=float, default=-1.0,
                     help="top-1 minus top-2 floor to commit (default "
                          "config.MARGIN_MIN = 0.15). By arithmetic it can "

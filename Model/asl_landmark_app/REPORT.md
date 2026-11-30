@@ -403,6 +403,23 @@ on 2026-11-21), `cache/` 76 MB,
 new `.gitignore`. The privacy grep printed in the README was run and returns no
 matches.
 
+## Round 9 — J's second way in, measured on real strokes (2026-11-29)
+
+**The report from the user.** "J is not working" at the ASL landmark model, after round 8 rewired J onto the stroke head.
+
+**What was measured first.** With the head installed and the classifier reading supplied, the shipped decider fired J on 53 of the 102 cached MSL J clips and on none of K 105, Q 101, X 104, Z 103, N-tilde 107. Lowering the travel gate — the strictest J criterion — recovers 3 clips at `J_MOTION` 0.20 and nothing more at 0.15, so the gate is not what costs the misses. The precondition is: it wants a 1.60 pinky ratio with index/middle/ring at or below 1.20, and a hand travelling through a J does not hold a pixel-perfect curl.
+
+**What shipped.** A J-only third entry (`MotionDecider._j_shape`): pinky ratio ≥ 1.20 with index/middle/ring ≤ 1.40, counted only when the stroke head is loaded. It adds the letter J to the permitted set and nothing else, so Z cannot be reached through it, and a headless run (the calibratable fallback rule) behaves exactly as before. A frame it admits also keeps the trajectory alive, which is why it recovers clips rather than just frames.
+
+| clips (622 cached) | J fires, no reading | J fires, with the frame's reading |
+|---|---|---|
+| before | 29 / 102 | 53 / 102 |
+| after | **48 / 102** | **64 / 102** |
+
+K, Q, X, Z and N-tilde stayed at **0** fires in both columns, so the gain is not bought with false letters. Two stricter variants (pinky ≥ index, pinky ≥ 1.15 × index) keep 62 and 60 of 102 and were dropped: neither removes the one artefact, a single J from 24 cached D photographs fed as a stream, where consecutive frames are different hands and their difference looks like travel.
+
+**Verification.** `python src/live.py --logic-test` → **SELFTEST PASS, 94/94** (the new check pins that the route offers J only and nothing without the head); `python -m py_compile app.py src/live.py` ok; the video model's own suite now at **134/134**. Not verified, and not verifiable here: how it feels on the user's camera — no camera is attached to this machine.
+
 ## Reproducing
 
 
