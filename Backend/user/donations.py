@@ -121,7 +121,7 @@ def note(value, limit):
 
 
 def ensure_donation_schema():
-    """Add the voucher thank-you column when the hosted table predates it."""
+    """Add columns the hosted tables may predate: voucher message and the donation tree."""
     conn = None
     try:
         conn = get_db_connection()
@@ -129,6 +129,12 @@ def ensure_donation_schema():
         cursor.execute("SHOW COLUMNS FROM donations LIKE 'message'")
         if cursor.fetchone() is None:
             cursor.execute("ALTER TABLE donations ADD COLUMN message VARCHAR(255) NULL")
+        cursor.execute("SHOW COLUMNS FROM users LIKE 'special_tag'")
+        if cursor.fetchone() is None:
+            cursor.execute("ALTER TABLE users ADD COLUMN special_tag VARCHAR(60) NULL")
+        cursor.execute("SHOW COLUMNS FROM users LIKE 'trees_claimed'")
+        if cursor.fetchone() is None:
+            cursor.execute("ALTER TABLE users ADD COLUMN trees_claimed INT NOT NULL DEFAULT 0")
         conn.commit()
         cursor.close()
     except Exception as err:  # noqa: BLE001 - mirrors ensure_login_columns: warn, don't crash the app
@@ -177,6 +183,58 @@ def notify(cur, ident, kind, title, message, recipient=None, voucher=False):
             queued.append(([user_id], payload))
 
 
+# One donation grows one stage; ten stages fill a tree that can be claimed as a tag.
+TREE_STAGES = 10
+TREE_LEVEL_TITLES = ("Seed", "Sprout", "Sapling", "Young Tree", "Leafing Tree",
+                     "Blooming Tree", "Branching Tree", "Tall Canopy", "Old Oak",
+                     "Elder Oak", "Grand Oak")
+TAG_TITLES = ("Seedling Patron", "Grove Guardian", "Forest Keeper",
+              "Elder of the Grove", "Ancient Grove Keeper")
+
+
+def tree_state(cur, user_id):
+    """The stage of the tree this donor is growing and the tag they may claim."""
+    cur.execute("SELECT COUNT(*) AS total FROM donations WHERE user_id=%s AND status='confirmed'",
+                (user_id,))
+    total = int((cur.fetchone() or {}).get("total") or 0)
+    cur.execute("SELECT trees_claimed, special_tag FROM users WHERE user_id=%s", (user_id,))
+    account = cur.fetchone() or {}
+    claimed = int(account.get("trees_claimed") or 0)
+    stage = max(0, min(TREE_STAGES, total - claimed * TREE_STAGES))
+    return {
+        "stage": stage,
+        "stages": TREE_STAGES,
+        "level_title": TREE_LEVEL_TITLES[stage],
+        "confirmed": total,
+        "donations_to_next": TREE_STAGES - stage,
+        "trees_collected": claimed,
+        "claimable": stage >= TREE_STAGES,
+        "special_tag": account.get("special_tag") or "",
+        "next_tag": TAG_TITLES[min(claimed, len(TAG_TITLES) - 1)],
+    }
+
+
+@donations_bp.get("/api/donations/tree")
+def get_tree():
+    if g.account["role"] != "user":
+        raise Forbidden("A learner account is required.")
+    with database() as cur:
+        return jsonify(tree=tree_state(cur, g.account["user_id"]))
+
+
+@donations_bp.post("/api/donations/tree/claim")
+def claim_tree():
+    if g.account["role"] != "user":
+        raise Forbidden("A learner account is required.")
+    with database() as cur:
+        state = tree_state(cur, g.account["user_id"])
+        if not state["claimable"]:
+            raise BadRequest("Grow the whole tree before claiming its tag.")
+        cur.execute("UPDATE users SET trees_claimed=trees_claimed+1, special_tag=%s WHERE user_id=%s",
+                    (state["next_tag"], g.account["user_id"]))
+        return jsonify(tree=tree_state(cur, g.account["user_id"]), claimed_tag=state["next_tag"])
+
+
 @donations_bp.get("/api/donations")
 @donations_bp.get("/api/admin/donations")
 def list_donations():
@@ -187,7 +245,8 @@ def list_donations():
         cur.execute(sql + ("" if admin else " WHERE d.user_id=%s") + " ORDER BY d.donation_id DESC",
                     () if admin else (g.account["user_id"],))
         return jsonify(donations=cur.fetchall(), name=g.account["username"] or g.account["email"],
-                       email=g.account["email"])
+                       email=g.account["email"],
+                       tree=None if admin else tree_state(cur, g.account["user_id"]))
 
 
 @donations_bp.get("/api/donations/<int:ident>")

@@ -53,6 +53,10 @@
   close.onclick = () => dialog.close();
   dialog.addEventListener("cancel", event => { if (busy) event.preventDefault(); });
   dialog.addEventListener("close", () => { dialogVersion++; });
+  function say(message) {
+    if (window.SignrestInform) window.SignrestInform.show(message);
+    else if (feedback) feedback.textContent = message;
+  }
   function alertText(message) {
     const line = el("p", message, "giving-error");
     line.setAttribute("role","alert");
@@ -107,20 +111,104 @@
     }
     box.replaceChildren(...confirmed.map(certificate));
   }
-  /* Views of the donor page: the cabinet, MM QR Pay, Stripe, donations, certificates. */
+  /* Views of the donor page: the tree home, the log, certificates and collections. */
   const views = new Map(Array.from(root.querySelectorAll("[data-view]"), view => [view.dataset.view, view]));
   const qrForm = root.querySelector("[data-donation-form]");
   function fillQR() {
     if (!qrForm) return;
-    qrForm.elements.namedItem("name").value = account.name || "";
-    qrForm.elements.namedItem("email").value = account.email || "";
+    const name = qrForm.elements.namedItem("name");
+    const email = qrForm.elements.namedItem("email");
+    if (name) name.value = account.name || "";
+    if (email) email.value = account.email || "";
+  }
+  /* One card, two payment methods, switched by the capsule at the top. */
+  const payTabs = Array.from(root.querySelectorAll("[data-pay-tab]"));
+  function showPayPanel(name) {
+    payTabs.forEach(tab => {
+      const on = tab.dataset.payTab === name;
+      tab.classList.toggle("is-on", on);
+      tab.setAttribute("aria-selected", String(on));
+    });
+    root.querySelectorAll("[data-pay-panel]").forEach(panel => {
+      panel.hidden = panel.dataset.payPanel !== name;
+    });
+    if (name === "mmqr") fillQR();
+  }
+  payTabs.forEach(tab => tab.addEventListener("click", () => showPayPanel(tab.dataset.payTab)));
+
+  /* The tree: one confirmed donation is one stage, ten stages make one tree. */
+  let tree = null;
+  function renderTree(state) {
+    if (!state) return;
+    tree = state;
+    const stage = Number(state.stage) || 0;
+    const holder = root.querySelector("[data-tree]");
+    if (holder && window.SignrestTree) window.SignrestTree.render(holder, stage);
+    const dots = root.querySelector("[data-tree-dots]");
+    if (dots) {
+      while (dots.children.length < (Number(state.stages) || 10)) dots.append(el("i"));
+      Array.from(dots.children).forEach((dot, index) => dot.classList.toggle("is-grown", index < stage));
+    }
+    const count = root.querySelector("[data-tree-count]");
+    if (count) count.textContent = String(stage);
+    const toNext = root.querySelector("[data-tree-to-next]");
+    if (toNext) toNext.textContent = state.claimable
+      ? "of 10 — your tree is complete and ready to claim"
+      : `of 10 donations until your next tree · ${state.donations_to_next} to go`;
+    const level = root.querySelector("[data-tree-level]");
+    if (level) level.textContent = state.level_title || "";
+    const claim = root.querySelector("[data-tree-claim]");
+    if (claim) {
+      claim.hidden = !state.claimable;
+      claim.textContent = `claim the ${state.next_tag} tag`;
+    }
+    const caption = root.querySelector("[data-tree-caption]");
+    const collectedTrees = Number(state.trees_collected) || 0;
+    if (caption) { caption.hidden = !collectedTrees; caption.textContent = collectedTrees
+      ? `${state.trees_collected} tree${state.trees_collected === 1 ? "" : "s"} collected · ${state.confirmed} confirmed donation${state.confirmed === 1 ? "" : "s"}`
+      : ""; }
+  }
+  const claimButton = root.querySelector("[data-tree-claim]");
+  if (claimButton) claimButton.addEventListener("click", () => action(claimButton, async () => {
+    const data = await api("/api/donations/tree/claim", {method:"POST"});
+    renderTree(data.tree);
+    say(`Special tag claimed: ${data.claimed_tag}. A new tree starts growing.`);
+  }));
+  function collections() {
+    const box = root.querySelector("[data-collection]");
+    if (!box) return;
+    const collected = tree ? Number(tree.trees_collected) || 0 : 0;
+    const caption = root.querySelector("[data-collections-caption]");
+    if (caption) { caption.hidden = !collected; caption.textContent = collected
+      ? `${collected} complete tree${collected === 1 ? "" : "s"} · ten confirmed donations grow one`
+      : ""; }
+    box.classList.toggle("is-empty", !collected);
+    if (!collected) {
+      const tag = el("figure", null, "giving-tag");
+      const paper = el("img");
+      paper.src = "/assets/images/paper_mail_bgremove_2.png";
+      paper.alt = "";
+      paper.setAttribute("aria-hidden", "true");
+      tag.append(paper, el("figcaption", "No trees collected yet — your first is growing on the donation page."));
+      box.replaceChildren(tag);
+      return;
+    }
+    const cards = [];
+    for (let index = 0; index < collected; index += 1) {
+      const card = el("div", null, "giving-collected");
+      const art = el("div", null, "giving-collected-tree");
+      if (window.SignrestTree) window.SignrestTree.render(art, 10);
+      card.append(art, el("span", `tree ${index + 1}`));
+      cards.push(card);
+    }
+    box.replaceChildren(...cards);
   }
   function showView(name) {
     if (!views.has(name)) return;
     views.forEach((view, key) => { view.hidden = key !== name; });
-    if (name === "mmqr") fillQR();
     if (name === "donations") donations();
     if (name === "certificates") certificates();
+    if (name === "trees") collections();
   }
   root.querySelectorAll("[data-open-view]").forEach(trigger => {
     trigger.addEventListener("click", () => showView(trigger.dataset.openView));
@@ -131,7 +219,7 @@
       await api("/api/donations", {method:"POST", body:new FormData(qrForm)});
       qrForm.reset();
       fillQR();
-      feedback.textContent = "Donation submitted for admin review.";
+      say("Donation submitted for admin review.");
       showView("donations");
       await load();
     });
@@ -178,7 +266,7 @@
         if (!files.length && !form.elements.note.value.trim()) throw Error("Add a note or file first.");
         await api(`/api/donations/${ident}/evidence`, {method:"POST",body:new FormData(form)});
         dialog.close();
-        feedback.textContent = "Evidence sent for final review.";
+        say("Evidence sent for final review.");
         await load();
       });
     };
@@ -263,12 +351,15 @@
     for (const row of rows) {
       if (filter && filter.value !== "all" && !(filter.value === "review" ? ["pending","evidence_received"].includes(row.status) : row.status===filter.value)) continue;
       const line=el("article",null,"giving-row");
-      const title=el("div");
-      title.append(el("strong",amount(row)),el("small",`#${row.donation_id}${admin?" · "+(row.username||"Learner"):""}`));
-      line.append(title,el("span",statusNames[row.status],"giving-status"),button("Details",()=>detail(row.donation_id)));
+      const main=el("div",null,"log-main");
+      main.append(el("strong",amount(row)),el("small",`${dateOf(row.created_at)}${admin?" · "+(row.username||"Learner"):""}`));
+      const open=el("button","details","log-open");
+      open.type="button";
+      open.addEventListener("click",()=>detail(row.donation_id));
+      line.append(main,el("span",statusNames[row.status],"giving-status"),open);
       list.append(line);
     }
-    if (!list.children.length) list.textContent=admin?"No donations in this view.":"You haven’t submitted a donation yet.";
+    if (!list.children.length) list.textContent=admin?"No donations in this view.":"Your first donation will appear here.";
   }
   function notices() {
     list.replaceChildren();
@@ -318,7 +409,9 @@
       rows=(await api("/api/notifications")).notifications;notices();
     } else {
       account=await api(admin?"/api/admin/donations":"/api/donations");
-      rows=account.donations;donations();
+      rows=account.donations;
+      if (!admin) renderTree(account.tree);
+      donations();
     }
   }
   if (filter) filter.onchange=donations;
@@ -333,14 +426,14 @@
     if (event.data && event.data.type === "signrest-admin-notification") refreshInbox();
   });
   async function init() {
-    if (donor) showView("cabinet");
+    if (donor) { showView("cabinet"); showPayPanel("mmqr"); }
     try {
       await load();
       const params=new URLSearchParams(location.search);
       const outcome=params.get("stripe");
-      if (donor && outcome==="success") feedback.textContent="Payment received. Your donation is confirmed and the voucher is ready.";
-      else if (donor && outcome==="cancelled") feedback.textContent="Stripe checkout was cancelled. Nothing was charged.";
-      else if (donor && outcome==="error") feedback.textContent="The Stripe payment could not be confirmed yet. Refresh this page in a moment.";
+      if (donor && outcome==="success") say("Payment received. Your donation is confirmed and the voucher is ready.");
+      else if (donor && outcome==="cancelled") say("Stripe checkout was cancelled. Nothing was charged.");
+      else if (donor && outcome==="error") say("The Stripe payment could not be confirmed yet. Refresh this page in a moment.");
       const id=params.get("donation");
       if (!inbox && id && /^\d+$/.test(id)) await detail(id);
     } catch(err) {

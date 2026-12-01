@@ -324,6 +324,95 @@
       font-weight: 600;
       color: var(--ink-muted);
       min-height: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .stat-rank {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-weight: 600;
+    }
+
+    .stat-rank {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 9px 2px 7px;
+      border-radius: 999px;
+      border: 1px solid rgba(36, 68, 38, 0.16);
+      background: rgba(255, 255, 255, 0.5);
+      font: 600 0.75rem 'Inter', sans-serif;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-dark);
+      letter-spacing: 0;
+    }
+
+    .stat-rank b { font-weight: 700; }
+
+    .stat-rank-of {
+      font-weight: 500;
+      font-size: 0.62rem;
+      letter-spacing: 0.01em;
+      opacity: 0.62;
+    }
+
+    .stat-stage {
+      font: 600 0.78rem 'Inter', sans-serif;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
+    }
+
+    body.dark-mode .stat-rank {
+      border-color: rgba(185, 222, 185, 0.22);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .stat-icon {
+      width: 14px;
+      height: 14px;
+      flex: none;
+      color: var(--ink-muted);
+    }
+
+    .stat-sep {
+      opacity: 0.38;
+      padding: 0 2px;
+    }
+
+    .stat-sub {
+      font-size: 0.68rem;
+      opacity: 0.72;
+    }
+
+    .stat-claim {
+      margin-top: 3px;
+      padding: 3px 12px;
+      font-size: 0.68rem;
+      min-height: 0;
+    }
+
+    .profile-tree-art {
+      width: min(100%, 210px);
+      aspect-ratio: 200 / 250;
+    }
+
+    .profile-tree-art svg,
+    .profile-tree-art img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .profile-tree-label {
+      margin: 0;
+      font-size: 0.76rem;
+      color: var(--ink-muted);
+      text-align: center;
     }
 
     /* =========================================================
@@ -576,6 +665,8 @@
       min-height: 280px;
       margin-top: 16px;
       display: flex;
+      flex-direction: column;
+      gap: 6px;
       align-items: center;
       justify-content: center;
     }
@@ -737,6 +828,7 @@
   </div>
 </div>
 
+<script src="/js/tree_view.js"></script>
 <script>
 (function initSignrestProfile() {
   const STATIC_PREVIEW_PORTS = { "5500": true, "8000": true, "3000": true };
@@ -1121,8 +1213,86 @@
     submitProfileSave();
   });
 
+  /* Ranking, tree level and special tag, fetched with the profile. */
+  const statRanking = document.getElementById("statRankingValue");
+  const statDonation = document.getElementById("statDonationValue");
+  const statTag = document.getElementById("statSpecialTagValue");
+  const treeContainer = document.getElementById("donationTreeContainer");
+  let donationTree = null;
+
+  const ICON_LEARNING = '<svg class="stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21V9"/><path d="M12 13c-2.4-3.6-5.6-3.6-7.5-2.7 0 2.9 3 5.4 7.5 5.4"/><path d="M12 13c2.4-3.6 5.6-3.6 7.5-2.7 0 2.9-3 5.4-7.5 5.4"/></svg>';
+  const ICON_GIVING = '<svg class="stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-9a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 4.6-7 9-7 9z"/></svg>';
+
+  function rankPart(icon, rank, total) {
+    const place = rank ? `#${rank}` : "—";
+    const of = total ? `<span class="stat-rank-of">of ${total}</span>` : "";
+    return `<span class="stat-rank">${icon}<b>${place}</b>${of}</span>`;
+  }
+
+  function renderDonationTree() {
+    const tree = donationTree;
+    if (!tree) return;
+    statDonation.replaceChildren();
+    const stageLine = document.createElement("span");
+    stageLine.className = "stat-stage";
+    stageLine.innerHTML = `Stage : <b>${tree.stage}</b>`;
+    statDonation.append(stageLine);
+    statTag.replaceChildren(document.createTextNode(tree.special_tag || "—"));
+    if (tree.claimable) {
+      const claim = document.createElement("button");
+      claim.type = "button";
+      claim.className = "btn-sage-solid stat-claim";
+      claim.textContent = `Claim ${tree.next_tag}`;
+      claim.addEventListener("click", async () => {
+        claim.disabled = true;
+        try {
+          const res = await fetch(API_BASE + "/api/donations/tree/claim", {
+            method: "POST",
+            credentials: API_CREDENTIALS
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || "Could not claim the tag.");
+          donationTree = data.tree;
+          renderDonationTree();
+        } catch (err) {
+          claim.disabled = false;
+          statTag.textContent = err.message;
+        }
+      });
+      statTag.append(claim);
+    }
+    if (treeContainer && window.SignrestTree) {
+      const art = document.createElement("div");
+      art.className = "profile-tree-art";
+      window.SignrestTree.render(art, tree.stage);
+      const label = document.createElement("p");
+      label.className = "profile-tree-label";
+      label.textContent = `Tree level ${tree.stage} of ${tree.stages || 10} · ${tree.level_title}`;
+      treeContainer.replaceChildren(art, label);
+    }
+  }
+
+  async function loadAchievements() {
+    const [rankRes, treeRes] = await Promise.all([
+      fetch(API_BASE + "/api/learning/rank", { credentials: API_CREDENTIALS }),
+      fetch(API_BASE + "/api/donations/tree", { credentials: API_CREDENTIALS })
+    ]).catch(() => []);
+    if (rankRes && rankRes.ok) {
+      const ranks = await rankRes.json();
+      statRanking.innerHTML = rankPart(ICON_LEARNING, ranks.learning_rank, ranks.learner_count)
+        + rankPart(ICON_GIVING, ranks.donation_rank, ranks.donor_count);
+      statRanking.title = `Learning #${ranks.learning_rank || "—"} · Donation #${ranks.donation_rank || "—"}`;
+    }
+    if (treeRes && treeRes.ok) {
+      const data = await treeRes.json();
+      donationTree = data.tree || null;
+      renderDonationTree();
+    }
+  }
+
   startCoverVideo();
   fetchCurrentProfile();
+  loadAchievements();
 })();
 </script>
 </body>

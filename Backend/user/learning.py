@@ -197,8 +197,10 @@ def learning_rank():
     cur = conn.cursor()
     try:
         user_id = resolve_user_id(cur)
-        cur.execute("SELECT user_id,username,profile_photo FROM users WHERE role='user' AND status<>'banned'")
-        profiles = {uid: (name or "Learner", photo) for uid, name, photo in cur.fetchall()}
+        cur.execute("SELECT user_id,username,profile_photo,special_tag FROM users "
+                    "WHERE role='user' AND status<>'banned'")
+        profiles = {uid: {"username": name or "Learner", "photo": photo, "tag": tag or ""}
+                    for uid, name, photo, tag in cur.fetchall()}
         user_ids = profiles.keys()
         if not public and user_id not in user_ids:
             return jsonify({"error": "Ranking is available for active learners."}), 403
@@ -216,29 +218,66 @@ def learning_rank():
             if uid in best and quiz_id in quiz_ids and score is not None and total and total > 0:
                 percent = max(0.0, min(1.0, score / total))
                 best[uid][quiz_id] = max(best[uid].get(quiz_id, 0.0), percent)
-        cur.execute("SELECT user_id, SUM(amount_usd_equiv) FROM donations WHERE status='confirmed' GROUP BY user_id")
-        totals = dict(cur.fetchall())
-        scores = {}
+        cur.execute("SELECT user_id, SUM(amount_usd_equiv), COUNT(*) FROM donations "
+                    "WHERE status='confirmed' GROUP BY user_id")
+        totals, gifts = {}, {}
+        for uid, value, gift_count in cur.fetchall():
+            totals[uid] = float(value or 0)
+            gifts[uid] = int(gift_count or 0)
+        # Ranking one: half learning completion, half quiz results. Ranking two: giving only.
+        parts = {}
         for uid in user_ids:
-            learning_score = (len(progress[uid]["asl"]) / len(ASL_LETTERS) +
-                              len(progress[uid]["wlasl"]) / len(WLASL_WORDS)) / 2
+            completion = (len(progress[uid]["asl"]) / len(ASL_LETTERS) +
+                          len(progress[uid]["wlasl"]) / len(WLASL_WORDS)) / 2
             quiz_score = sum(best[uid].values()) / len(quiz_ids) if quiz_ids else 0.0
-            donation_points = min(20.0, float(totals.get(uid, 0)) / 5)
-            score = round(45 * learning_score + 35 * quiz_score + donation_points, 9)
-            scores[uid] = (learning_score, quiz_score, score)
-        ordered = sorted(user_ids, key=lambda uid: (-scores[uid][2], -scores[uid][0], -scores[uid][1], uid))
-        rank = ordered.index(user_id) + 1 if user_id in profiles else None
+            parts[uid] = (completion, quiz_score, 50 * completion + 50 * quiz_score)
+        learners = sorted(user_ids, key=lambda uid: (-parts[uid][2], uid))
+        donors = sorted((uid for uid in user_ids if totals.get(uid, 0) > 0),
+                        key=lambda uid: (-totals[uid], uid))
+
+        def board(order, show_score):
+            rows = []
+            for position, uid in enumerate(order[:20], 1):
+                row = {"rank": position, "username": profiles[uid]["username"],
+                       "photo": profiles[uid]["photo"], "special_tag": profiles[uid]["tag"],
+                       "trees": gifts.get(uid, 0) // 10}
+                if show_score:
+                    row["score"] = round(parts[uid][2], 2)
+                rows.append(row)
+            me = None
+            if user_id in order:
+                place = order.index(user_id) + 1
+                me = {"rank": place, "in_top": place <= 20,
+                      "username": profiles[user_id]["username"],
+                      "photo": profiles[user_id]["photo"],
+                      "special_tag": profiles[user_id]["tag"],
+                      "trees": gifts.get(user_id, 0) // 10}
+            return rows, me
+
         if public:
-            leaders = [{"rank": i, "username": profiles[uid][0], "photo": profiles[uid][1]}
-                       for i, uid in enumerate(ordered[:20], 1)]
-            response = jsonify(leaders=leaders, learner_count=len(ordered), personal_rank=rank)
+            learning_rows, learning_me = board(learners, True)
+            donation_rows, donation_me = board(donors, False)
+            response = jsonify(
+                leaders=[{"rank": row["rank"], "username": row["username"], "photo": row["photo"]}
+                         for row in learning_rows],
+                learner_count=len(learners),
+                personal_rank=(learners.index(user_id) + 1) if user_id in learners else None,
+                learning={"title": "Learning", "subtitle": "50% completion · 50% quizzes",
+                          "top": learning_rows, "me": learning_me, "total": len(learners)},
+                donation={"title": "Donation", "subtitle": "100% giving",
+                          "top": donation_rows, "me": donation_me, "total": len(donors)},
+            )
             response.headers["Cache-Control"] = "private, no-store"
             return response
-        learning_score, quiz_score, score = scores[user_id]
-        return jsonify({"rank": rank, "learner_count": len(user_ids), "score": round(score, 2),
-                        "learning_percent": round(learning_score * 100, 2),
+        completion, quiz_score, learning_score = parts[user_id]
+        return jsonify({"rank": learners.index(user_id) + 1 if user_id in learners else None,
+                        "learning_rank": learners.index(user_id) + 1 if user_id in learners else None,
+                        "donation_rank": donors.index(user_id) + 1 if user_id in donors else None,
+                        "learner_count": len(learners), "donor_count": len(donors),
+                        "learning_score": round(learning_score, 2),
+                        "learning_percent": round(completion * 100, 2),
                         "quiz_percent": round(quiz_score * 100, 2),
-                        "published_quizzes": len(quiz_ids), "donations_included": True})
+                        "published_quizzes": len(quiz_ids)})
     finally:
         cur.close()
         conn.close()

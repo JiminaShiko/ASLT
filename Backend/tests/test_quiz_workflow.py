@@ -54,6 +54,8 @@ class Connection:
             INSERT INTO users VALUES (1,'user','active'), (2,'user','active'), (99,'admin','active');
             ALTER TABLE users ADD COLUMN username TEXT;
             ALTER TABLE users ADD COLUMN profile_photo TEXT;
+            ALTER TABLE users ADD COLUMN special_tag TEXT;
+            ALTER TABLE users ADD COLUMN trees_claimed INTEGER DEFAULT 0;
             CREATE TABLE donations (user_id INTEGER, amount_usd_equiv REAL, status TEXT);
             CREATE TABLE quizzes (quiz_id INTEGER PRIMARY KEY, created_by INTEGER, title TEXT, description TEXT, status TEXT, created_at TEXT);
             CREATE TABLE quiz_questions (question_id INTEGER PRIMARY KEY, quiz_id INTEGER, question_text TEXT, image_path TEXT, correct_answer TEXT, options TEXT, question_kind TEXT, prompt_media_type TEXT, target_category TEXT, target_item_key TEXT, display_order INTEGER);

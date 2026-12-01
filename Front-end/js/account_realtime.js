@@ -102,7 +102,15 @@
       clearTimeout(timer);
       if (card.parentNode) card.parentNode.removeChild(card);
     }
-    function open() { window.location.assign(inboxUrl()); }
+    function open() {
+      // The dashboard opens the inbox in a modal; other surfaces still navigate.
+      if (window.location.pathname.indexOf("/admin-dashboard") !== 0
+          && document.getElementById("notificationModal")) {
+        window.dispatchEvent(new Event("signrest:open-notifications"));
+        return;
+      }
+      window.location.assign(inboxUrl());
+    }
 
     timer = setTimeout(dismiss, ALERT_MS);
     dismissButton.addEventListener("click", function (event) {

@@ -4,73 +4,118 @@
   <link rel="stylesheet" href="/css/donations.css">
 
   <div class="giving-view" data-view="cabinet">
-    <header class="giving-title"><h1>Support Signrest</h1></header>
-    <div class="giving-scene">
-      <button type="button" class="giving-picture" data-open-view="certificates" aria-label="See your certificates">
-        <img class="giving-picture-frame" src="/assets/images/border_6.png" alt="">
-        <span class="giving-picture-text">your<br>Certificates<br>Here!</span>
-      </button>
-      <img class="giving-cabinet-art" src="/assets/images/green_element_24.png" alt="">
-      <button type="button" class="giving-plaque giving-plaque-qr" data-open-view="mmqr">
-        <strong>MM QR Pay</strong><span>donate in mmkyat →</span>
-      </button>
-      <button type="button" class="giving-plaque giving-plaque-stripe" data-open-view="stripe">
-        <strong>Stripe Payment</strong><span>donate via stripe →</span>
-      </button>
-      <button type="button" class="giving-plaque giving-plaque-donations" data-open-view="donations">
-        <strong>Your Donations</strong><span>always thankful for your support →</span>
-      </button>
-      <div class="giving-snail" data-snail aria-hidden="true">
-        <img src="/assets/images/green_element_22.png" alt="">
-        <span class="giving-snail-bubble" data-snail-bubble hidden></span>
-      </div>
-    </div>
-  </div>
+    <div class="giving-layout">
 
-  <div class="giving-view" data-view="mmqr" hidden>
-    <button type="button" class="giving-back" data-open-view="cabinet">← MMQR PAY Session</button>
-    <div class="giving-qr-page">
-      <figure class="giving-qr-card">
-        <img src="/assets/images/mmqrpay.png" alt="MM QR Pay code for Signrest">
-        <a class="giving-qr-download" href="/assets/images/mmqrpay.png" download="Signrest-MMQR-Pay.png">download</a>
-        <figcaption class="giving-qr-note">Demo preview — please don’t send real money. Attach a sample receipt.</figcaption>
-      </figure>
-      <form class="giving-form" data-donation-form>
-        <div class="giving-pair"><label>Name<input name="name" readonly></label><label>Email<input name="email" readonly></label></div>
-        <div class="giving-pair">
-          <label>Payment<select name="provider" required><option value="">Choose an app</option><option>KBZPay</option><option>WavePay</option><option>CBPay</option><option>AYAPay</option><option>Other</option></select></label>
-          <label>Amount (MMK)<input name="amount" type="number" min="1" max="9999999999" step="1" required></label>
-        </div>
-        <div class="giving-pair">
-          <label>Transaction Reference<input name="reference" maxlength="255" required></label>
-          <label>Payment Receipt<input name="receipt" type="file" accept="image/jpeg,image/png" required></label>
-        </div>
-        <label>Note (Optional)<textarea name="note" maxlength="255" rows="2"></textarea></label>
-        <div class="giving-form-foot"><button class="giving-submit">submit</button></div>
-      </form>
-    </div>
-  </div>
+      <header class="giving-page-head">
+        <h1>Thanks for your donation</h1>
+        <p data-tree-caption hidden></p>
+      </header>
 
-  <div class="giving-view" data-view="stripe" hidden>
-    <button type="button" class="giving-back" data-open-view="cabinet">← STRIPE PAYMENT Session</button>
-    <form class="giving-form giving-stripe" data-stripe-form>
-      <label>Amount (USD)<input name="amount" type="number" min="1" max="10000" step="0.01" placeholder="0.00" required></label>
-      <label>Note (Optional)<textarea name="note" maxlength="255" rows="2" placeholder="Thank you for supporting Signrest."></textarea></label>
-      <div class="giving-form-foot"><button class="giving-submit" type="submit">Continue to Stripe</button></div>
-      <p class="giving-qr-note giving-stripe-note">You’ll finish the payment on Stripe’s secure checkout. Your voucher and confirmation appear here as soon as the payment succeeds.</p>
-    </form>
+      <section class="giving-pay" aria-label="Make a donation">
+        <div class="giving-pay-card">
+          <div class="giving-pay-tabs" role="tablist" aria-label="Payment method">
+            <button type="button" role="tab" data-pay-tab="stripe" aria-selected="false">Stripe (USD)</button>
+            <button type="button" role="tab" data-pay-tab="mmqr" aria-selected="true" class="is-on">MM QR Pay (MMK)</button>
+          </div>
+
+          <div class="giving-pay-scroll">
+            <div class="giving-pay-panel" data-pay-panel="mmqr">
+              <figure class="giving-qr-card">
+                <img src="/assets/images/mmqrpay.png" alt="MM QR Pay code for Signrest">
+                <a class="giving-qr-download" href="/assets/images/mmqrpay.png" download="Signrest-MMQR-Pay.png">download</a>
+              </figure>
+              <form class="giving-form" data-donation-form>
+                <input type="hidden" name="name">
+                <input type="hidden" name="email">
+                <label class="pay-field"><span>Amount (MMK)</span>
+                  <input name="amount" type="number" min="1" max="9999999999" step="1" inputmode="numeric" required></label>
+                <label class="pay-field"><span>Payment Provider</span>
+                  <select name="provider" required>
+                    <option value="">Choose an app</option>
+                    <option>KBZPay</option><option>WavePay</option><option>CBPay</option>
+                    <option>AYAPay</option><option>Other</option>
+                  </select></label>
+                <label class="pay-field"><span>Transaction Ref</span>
+                  <input name="reference" maxlength="255" required></label>
+                <label class="pay-field pay-file"><span>Receipt Upload</span>
+                  <input name="receipt" type="file" accept="image/jpeg,image/png" required></label>
+                <label class="pay-field"><span>Note (optional)</span>
+                  <textarea name="note" maxlength="255" rows="2"></textarea></label>
+                <button class="giving-submit">Submit Donation</button>
+              </form>
+            </div>
+
+            <div class="giving-pay-panel" data-pay-panel="stripe" hidden>
+              <form class="giving-form" data-stripe-form>
+                <label class="pay-field"><span>Amount (USD)</span>
+                  <input name="amount" type="number" min="1" max="10000" step="0.01" placeholder="0.00" required></label>
+                <label class="pay-field"><span>Note (optional)</span>
+                  <textarea name="note" maxlength="255" rows="2" placeholder="e.g. Happy to support Signrest’s sign language lessons."></textarea></label>
+                <button class="giving-submit">Continue to Stripe</button>
+                <p class="pay-note">You’ll finish the payment on Stripe’s secure checkout. Your voucher appears here as soon as it succeeds.</p>
+              </form>
+            </div>
+          </div>
+        </div>
+        <p class="giving-feedback" data-feedback role="status"></p>
+      </section>
+
+      <section class="giving-grove" aria-label="Your donation tree">
+        <div class="giving-grove-body">
+          <div class="giving-tree-column">
+            <div class="giving-tree" data-tree data-stage="0">
+              <img class="giving-tree-frame" data-tree-frame alt="" hidden>
+            </div>
+
+            <div class="giving-tree-progress">
+              <div class="giving-tree-dots" data-tree-dots aria-hidden="true"></div>
+              <p class="giving-tree-count"><strong data-tree-count>0</strong> <span data-tree-to-next>of 10 donations until your tree is complete</span></p>
+              <p class="giving-tree-level" data-tree-level>Seed</p>
+              <button type="button" class="giving-claim" data-tree-claim hidden>claim your special tag</button>
+            </div>
+          </div>
+
+          <nav class="giving-rail" aria-label="Your giving">
+            <button type="button" class="rail-pill" data-open-view="certificates">
+              <svg class="rail-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="5.2"/><path d="m8.6 13.4-1.4 7 4.8-2.4 4.8 2.4-1.4-7"/></svg>
+              <span class="rail-label">certificates</span><span class="rail-arrow" aria-hidden="true">&rsaquo;</span>
+            </button>
+            <button type="button" class="rail-pill" data-open-view="donations">
+              <svg class="rail-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l5 5v13H6z"/><path d="M15 3v5h5"/><path d="M9.5 13h7"/><path d="M9.5 17h5"/></svg>
+              <span class="rail-label">donations log</span><span class="rail-arrow" aria-hidden="true">&rsaquo;</span>
+            </button>
+            <button type="button" class="rail-pill" data-open-view="trees">
+              <svg class="rail-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21v-5"/><path d="M12 16c-3.6 0-6.4-2.3-6.4-5.4 0-2.3 1.6-4 3.6-4.5C9.6 4.2 10.7 3 12 3s2.4 1.2 2.8 3.1c2 .5 3.6 2.2 3.6 4.5C18.4 13.7 15.6 16 12 16Z"/></svg>
+              <span class="rail-label">tree collections</span><span class="rail-arrow" aria-hidden="true">&rsaquo;</span>
+            </button>
+          </nav>
+        </div>
+      </section>
+
+    </div>
   </div>
 
   <div class="giving-view" data-view="donations" hidden>
-    <button type="button" class="giving-back" data-open-view="cabinet">← YOUR DONATIONS</button>
-    <section class="giving-panel"><header><h2>Your donations</h2><a href="/home?page=notification">Notifications</a></header><div data-list aria-live="polite">Loading donations…</div></section>
+    <button type="button" class="giving-back" data-open-view="cabinet">← back to your tree</button>
+    <header class="giving-view-head"><h2>Donations log</h2><p>Every gift you have given, with its details.</p></header>
+    <div class="giving-log" data-list aria-live="polite">Loading donations…</div>
   </div>
 
   <div class="giving-view" data-view="certificates" hidden>
-    <button type="button" class="giving-back" data-open-view="cabinet">← YOUR CERTIFICATES</button>
+    <button type="button" class="giving-back" data-open-view="cabinet">← back to your tree</button>
+    <header class="giving-view-head"><h2>Certificates</h2></header>
     <div class="giving-certificates" data-certificates></div>
   </div>
 
-  <p class="giving-feedback" data-feedback role="status"></p>
+  <div class="giving-view" data-view="trees" hidden>
+    <button type="button" class="giving-back" data-open-view="cabinet">← back to your tree</button>
+    <header class="giving-view-head"><h2>Tree collections</h2><p data-collections-caption hidden></p></header>
+    <div class="giving-collection" data-collection></div>
+  </div>
+
   <dialog class="giving-dialog"><header><h2 data-dialog-title></h2><button class="giving-close" type="button" aria-label="Close">×</button></header><div data-dialog-body></div></dialog>
-</section><script src="/js/donations.js"></script></body></html>
+</section>
+<script src="/js/tree_view.js"></script>
+<script src="/js/inform_notice.js"></script>
+<script src="/js/donations.js"></script>
+</body></html>
