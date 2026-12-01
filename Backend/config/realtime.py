@@ -14,7 +14,6 @@ from __future__ import annotations
 import logging
 import os
 import threading
-import time
 from datetime import datetime, timezone
 
 log = logging.getLogger(__name__)
@@ -138,7 +137,11 @@ def publish_user_status(user_id, status: str) -> None:
 
 
 def publish_notification(recipients, notification: dict) -> None:
-    """Alert each recipient's open tabs that a notification was created. Fire-and-forget."""
+    """Alert each recipient's open tabs that a notification was created. Fire-and-forget.
+
+    Only called after the INSERT is committed, so a tab that reloads its inbox on
+    this event always reads the new row.
+    """
     client = _get_client()
     if client is None:
         return
@@ -148,8 +151,6 @@ def publish_notification(recipients, notification: dict) -> None:
     payload = dict(notification)
 
     def _send():
-        # Let the inserting transaction commit so an inbox that reloads on this event sees it.
-        time.sleep(0.4)
         for channel in channels:
             try:
                 client.trigger(channel, NOTIFICATION_EVENT, payload)
