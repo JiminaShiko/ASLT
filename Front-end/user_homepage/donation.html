@@ -54,9 +54,10 @@
   <div class="giving-view" data-view="stripe" hidden>
     <button type="button" class="giving-back" data-open-view="cabinet">← STRIPE PAYMENT Session</button>
     <form class="giving-form giving-stripe" data-stripe-form>
-      <label>Amount (USD)<input name="amount" type="number" min="0.01" step="0.01" placeholder="0.00"></label>
-      <div class="giving-form-foot"><button class="giving-submit" type="button" disabled>Continue to Stripe</button></div>
-      <p class="giving-qr-note giving-stripe-note">Sandbox preview. Card checkout is awaiting configuration.</p>
+      <label>Amount (USD)<input name="amount" type="number" min="1" max="10000" step="0.01" placeholder="0.00" required></label>
+      <label>Note (Optional)<textarea name="note" maxlength="255" rows="2" placeholder="Thank you for supporting Signrest."></textarea></label>
+      <div class="giving-form-foot"><button class="giving-submit" type="submit">Continue to Stripe</button></div>
+      <p class="giving-qr-note giving-stripe-note">You’ll finish the payment on Stripe’s secure checkout. Your voucher and confirmation appear here as soon as the payment succeeds.</p>
     </form>
   </div>
 

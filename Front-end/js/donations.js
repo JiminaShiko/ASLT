@@ -73,7 +73,8 @@
     }
   }
   function amount(row) {
-    return `${Number(row.amount).toLocaleString()} ${row.currency}`;
+    const value = Number(row.amount);
+    return `${row.currency === "USD" ? value.toFixed(2) : value.toLocaleString()} ${row.currency}`;
   }
   function dateOf(value) {
     const moment = new Date(String(value || "").replace(" ", "T"));
@@ -133,6 +134,20 @@
       feedback.textContent = "Donation submitted for admin review.";
       showView("donations");
       await load();
+    });
+  };
+  const stripeForm = root.querySelector("[data-stripe-form]");
+  if (stripeForm) stripeForm.onsubmit = event => {
+    event.preventDefault();
+    action(event.submitter, async () => {
+      const usd = Number(stripeForm.elements.amount.value);
+      if (!(usd >= 1)) throw Error("Enter at least 1 USD.");
+      if (usd > 10000) throw Error("Enter at most 10,000 USD.");
+      const data = await api("/api/donations/stripe/checkout", {
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({amount:usd.toFixed(2),note:stripeForm.elements.note.value})
+      });
+      location.assign(data.url);
     });
   };
   /* The snail crawls along the cabinet and thanks the donor every ten seconds. */
@@ -307,11 +322,26 @@
     }
   }
   if (filter) filter.onchange=donations;
+  function refreshInbox() {
+    if (!inbox || dialog.open || document.hidden) return;
+    load().catch(()=>{});
+  }
+  window.addEventListener("signrest-notification", refreshInbox);
+  document.addEventListener("visibilitychange", refreshInbox);
+  window.addEventListener("message", event => {
+    if (event.origin !== location.origin || event.source !== window.parent) return;
+    if (event.data && event.data.type === "signrest-admin-notification") refreshInbox();
+  });
   async function init() {
     if (donor) showView("cabinet");
     try {
       await load();
-      const id=new URLSearchParams(location.search).get("donation");
+      const params=new URLSearchParams(location.search);
+      const outcome=params.get("stripe");
+      if (donor && outcome==="success") feedback.textContent="Payment received. Your donation is confirmed and the voucher is ready.";
+      else if (donor && outcome==="cancelled") feedback.textContent="Stripe checkout was cancelled. Nothing was charged.";
+      else if (donor && outcome==="error") feedback.textContent="The Stripe payment could not be confirmed yet. Refresh this page in a moment.";
+      const id=params.get("donation");
       if (!inbox && id && /^\d+$/.test(id)) await detail(id);
     } catch(err) {
       const target = donor ? feedback : list;

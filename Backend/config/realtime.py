@@ -1,9 +1,10 @@
 """
-Pusher Channels for the admin session monitor.
+Pusher Channels for live sessions, account status and notifications.
 
 The admin page subscribes to one private channel and refreshes when the server says a
-session started, ended, closed or was revoked. This module only needs the server SDK;
-when PUSHER_* is not configured it does nothing and the page keeps its 30 s polling.
+session started, ended, closed or was revoked. Every signed-in account also has its own
+private channel for account bans and new in-app notifications. This module only needs
+the server SDK; when PUSHER_* is not configured it does nothing and pages keep polling.
 
 Never exposed: PUSHER_APP_SECRET. public_config() returns only the browser-safe key.
 """
@@ -25,6 +26,9 @@ AUTH_ENDPOINT = "/api/realtime/auth"
 # of that user without broadcasting to anybody else.
 USER_EVENT = "account-blocked"
 USER_AUTH_ENDPOINT = "/api/realtime/auth/user"
+
+# A new row in the notifications table, delivered on the recipient's own channel.
+NOTIFICATION_EVENT = "notification-created"
 
 _client = None
 _client_loaded = False
@@ -110,6 +114,7 @@ def public_config_for_user(user_id) -> dict:
         "cluster": _setting("PUSHER_APP_CLUSTER"),
         "channel": user_channel(user_id),
         "event": USER_EVENT,
+        "notificationEvent": NOTIFICATION_EVENT,
         "authEndpoint": USER_AUTH_ENDPOINT,
     }
 
@@ -129,6 +134,30 @@ def publish_user_status(user_id, status: str) -> None:
             log.warning("Pusher account event could not be delivered", exc_info=True)
 
     threading.Thread(target=_send, name="pusher-account", daemon=True).start()
+
+
+def publish_notification(recipients, notification: dict) -> None:
+    """Alert each recipient's open tabs that a notification was created. Fire-and-forget.
+
+    Only called after the INSERT is committed, so a tab that reloads its inbox on
+    this event always reads the new row.
+    """
+    client = _get_client()
+    if client is None:
+        return
+    channels = [user_channel(user_id) for user_id in dict.fromkeys(recipients) if user_id]
+    if not channels:
+        return
+    payload = dict(notification)
+
+    def _send():
+        for channel in channels:
+            try:
+                client.trigger(channel, NOTIFICATION_EVENT, payload)
+            except Exception:  # noqa: BLE001 - a missed alert only means the badge waits for its poll
+                log.warning("Pusher notification event could not be delivered", exc_info=True)
+
+    threading.Thread(target=_send, name="pusher-notification", daemon=True).start()
 
 
 def publish_sessions_changed(reason: str) -> None:

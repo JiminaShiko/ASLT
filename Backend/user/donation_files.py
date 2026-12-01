@@ -96,9 +96,11 @@ def _donor(row):
 def _money(row):
     currency = _text(_field(row, "currency")) or "MMK"
     try:
-        return f"{Decimal(str(row['amount'])):,.0f} {currency}"
+        value = Decimal(str(row["amount"]))
     except Exception:  # noqa: BLE001 - a malformed amount should not break the download
         return f"{_text(_field(row, 'amount'))} {currency}"
+    # Card donations carry cents; whole MMK amounts keep their clean form.
+    return f"{value:,.2f} {currency}" if value != value.to_integral_value() else f"{value:,.0f} {currency}"
 
 
 def _method(row):
