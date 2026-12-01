@@ -187,3 +187,19 @@ class DonationWorkflowTests(unittest.TestCase):
         self.assertEqual(len(result["leaders"]), 20)
         self.assertEqual(result["personal_rank"], 23)
         self.assertNotIn("Banned", [row["username"] for row in result["leaders"]])
+
+    def test_alert_is_sent_only_after_commit(self):
+        events = []
+        commit = self.conn.commit
+
+        def record_commit():
+            commit()
+            events.append("commit")
+
+        self.conn.commit = record_commit
+        with patch("user.donations.realtime.publish_notification",
+                   side_effect=lambda recipients, notification: events.append(
+                       ("publish", recipients, notification["type"]))):
+            self.assertEqual(self.submit().status_code, 201)
+        self.assertEqual(events[0], "commit")
+        self.assertEqual(events[-1], ("publish", [99], "donation_pending"))

@@ -1,4 +1,5 @@
 """MM QR and Stripe card donation endpoints, plus in-app notifications."""
+import contextvars
 import io
 import json
 import os
@@ -30,11 +31,17 @@ STRIPE_MAX_USD = Decimal("10000.00")
 STRIPE_RETURN_PATH = "/donation/stripe/return"
 STRIPE_WEBHOOK_PATH = "/api/stripe/webhook"
 
+# notify() queues its live alerts here instead of sending them straight away, so
+# they leave only once the transaction that inserted the rows has committed.
+_AFTER_COMMIT_ALERTS = contextvars.ContextVar("donation_after_commit_alerts", default=None)
+
 
 @contextmanager
 def database():
     conn = get_db_connection()
     cur = conn.cursor(dictionary=True)
+    alerts = []
+    token = _AFTER_COMMIT_ALERTS.set(alerts)
     try:
         yield cur
         conn.commit()
@@ -44,6 +51,10 @@ def database():
     finally:
         cur.close()
         conn.close()
+        _AFTER_COMMIT_ALERTS.reset(token)
+    # An inbox that reloads when the alert arrives must find the committed row.
+    for recipients, payload in alerts:
+        realtime.publish_notification(recipients, payload)
 
 
 @donations_bp.before_request
@@ -142,7 +153,7 @@ def donation(cur, ident, lock=False):
 
 
 def notify(cur, ident, kind, title, message, recipient=None, voucher=False):
-    """Insert an in-app notification and alert the recipient's open tabs live."""
+    """Insert in-app notifications and queue the live alert for after the commit."""
     fields = "notifications (recipient_id, type, title, message, reference_id, has_voucher, is_read, created_at)"
     when = now()
     values = (kind, title, message, ident, int(voucher), when)
@@ -151,13 +162,19 @@ def notify(cur, ident, kind, title, message, recipient=None, voucher=False):
         recipients = [row["user_id"] for row in cur.fetchall()]
     else:
         recipients = [recipient]
+    queued = _AFTER_COMMIT_ALERTS.get()
     for user_id in recipients:
         cur.execute(f"INSERT INTO {fields} VALUES (%s,%s,%s,%s,%s,%s,0,%s)", (user_id, *values))
-        realtime.publish_notification([user_id], {
+        payload = {
             "notification_id": cur.lastrowid, "type": kind, "title": title, "message": message,
             "reference_id": ident, "has_voucher": int(voucher), "is_read": 0,
             "created_at": when.isoformat(),
-        })
+        }
+        if queued is None:
+            # Called outside database(): nothing to wait for.
+            realtime.publish_notification([user_id], payload)
+        else:
+            queued.append(([user_id], payload))
 
 
 @donations_bp.get("/api/donations")
