@@ -202,12 +202,32 @@
       if (version !== dialogVersion || !dialog.open) return;
       const info = el("dl");
       for (const [key,value] of [["Donor",row.username || row.email],["Amount",amount(row)],["Status",statusNames[row.status]],["Payment app",row.mm_provider],["Transaction ID",row.transaction_ref],["Donor note",row.donor_note],["Evidence requested",row.evidence_request_reason],["Donor response",row.evidence_note],["Final reason",row.review_note]]) {
+        if (!admin && (key === "Amount" || key === "Status")) continue;
         if (value) info.append(el("dt",key),el("dd",value));
       }
       if (admin && row.voucher_no) info.append(el("dt","Voucher"),el("dd",row.voucher_no));
-      dialogBody.replaceChildren(info);
+      if (admin) {
+        dialogBody.replaceChildren(info);
+      } else {
+        const summary = el("div", null, "receipt-summary");
+        summary.append(el("strong", amount(row)), el("span", statusNames[row.status], "giving-status"));
+        const layout = el("div", null, "receipt-layout");
+        layout.append(info);
+        if (row.receipt_image) {
+          const figure = el("figure", null, "receipt-preview");
+          const image = el("img");
+          image.alt = "Payment screenshot for donation #" + id;
+          image.addEventListener("error", () => {
+            image.replaceWith(el("p", "The payment screenshot could not be loaded."));
+          }, {once:true});
+          image.src = `/api/donations/${id}/proof/0?preview=1`;
+          figure.append(el("figcaption", "Payment screenshot"), image);
+          layout.append(figure);
+        }
+        dialogBody.replaceChildren(summary, layout);
+      }
       const attachments = el("div",null,"giving-actions");
-      if (row.receipt_image) attachments.append(link("Payment screenshot",`/api/donations/${id}/proof/0`,true));
+      if (admin && row.receipt_image) attachments.append(link("Payment screenshot",`/api/donations/${id}/proof/0`,true));
       row.evidence_files.forEach((f,i)=>attachments.append(link(f.name,`/api/donations/${id}/proof/${i+1}`,true)));
       if (row.voucher_no) attachments.append(link("View voucher",`/api/donations/${id}/voucher`,true));
       dialogBody.append(attachments);

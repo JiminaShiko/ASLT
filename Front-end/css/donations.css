@@ -170,3 +170,16 @@ body.dark-mode .giving-qr-note, body.dark-mode .giving-qr-download {color:#dbe6d
   .giving-snail {animation:none;left:54%}
   .giving-plaque, .giving-picture, .giving-certificate, .giving-submit {transition:none}
 }
+
+.giving-dialog:has(.receipt-summary) {width:min(94vw,820px)}
+.receipt-summary {display:flex;align-items:center;flex-wrap:wrap;gap:12px;border-block:1px solid var(--line);padding:14px 0;margin-bottom:20px}
+.receipt-summary strong {font-size:clamp(1.45rem,3vw,2rem);line-height:1.2}
+.receipt-layout {display:grid;align-items:start;gap:clamp(14px,3vw,28px)}
+.receipt-layout:has(figure) {grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
+.giving .receipt-layout dl {display:block;margin:0}
+.receipt-layout dt,.receipt-preview figcaption {font:600 .82rem/1.4 'Inter',sans-serif;color:var(--muted)}
+.receipt-layout dd {margin:3px 0 14px}
+.receipt-preview {margin:0;background:var(--tint);padding:12px;border-radius:12px}
+.receipt-preview img {display:block;width:100%;max-height:46vh;object-fit:contain;margin-top:8px}
+.receipt-summary ~ .giving-actions:not(:empty) {border-top:1px solid var(--line);padding-top:14px}
+@media(max-width:580px){.receipt-layout:has(figure){grid-template-columns:1fr}}

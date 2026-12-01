@@ -231,7 +231,8 @@ def download_proof(ident, slot):
     keys = [row["receipt_image"], *(f["key"] for f in files_of(row))]
     if slot >= len(keys) or not keys[slot] or not keys[slot].startswith("signrest/donation-proofs/"):
         raise NotFound("Proof file unavailable.")
-    return redirect(proof_download(keys[slot]))
+    preview = slot == 0 and request.args.get("preview") == "1" and keys[0].lower().endswith((".jpg", ".jpeg", ".png"))
+    return redirect(proof_download(keys[slot], attachment=not preview))
 
 
 @donations_bp.get("/api/donations/<int:ident>/voucher")
