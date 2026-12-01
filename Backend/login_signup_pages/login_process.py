@@ -335,7 +335,10 @@ def verify_login_otp():
         role = (record.get("role") or "user").lower()
         has_complete_profile = bool(record.get("username") and record.get("profile_photo"))
 
+        return_donation = session.get("return_donation_id")
         session.clear()
+        if return_donation:
+            session["return_donation_id"] = return_donation
         session["user_id"] = user_id
         session["user_email"] = record["email"]
         session["user_role"] = role

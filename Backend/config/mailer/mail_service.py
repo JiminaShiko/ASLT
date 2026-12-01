@@ -1,5 +1,6 @@
 import os
 import smtplib
+from email.mime.application import MIMEApplication
 from email.mime.image import MIMEImage
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
@@ -134,6 +135,7 @@ def send_email(
     html_body: str,
     plain_body: str = "",
     inline_images: dict[str, Path] | None = None,
+    pdf_attachment: tuple[str, bytes] | None = None,
 ) -> tuple[bool, str]:
     """Send one SMTP email using host/credential settings from the environment."""
     try:
@@ -148,7 +150,7 @@ def send_email(
         print(f"[Mailer Config Error]: {env_err}")
         return False, str(env_err)
 
-    msg_root = MIMEMultipart("related")
+    msg_root = MIMEMultipart("mixed" if pdf_attachment else "related")
     msg_root["Subject"] = subject
     msg_root["From"] = formataddr((sender_name, smtp_user))
     msg_root["To"] = to_email
@@ -169,6 +171,12 @@ def send_email(
                     img_part.add_header("Content-Disposition", "inline", filename=img_path.name)
                     msg_root.attach(img_part)
 
+    if pdf_attachment:
+        filename, data = pdf_attachment
+        part = MIMEApplication(data, _subtype="pdf")
+        part.add_header("Content-Disposition", "attachment", filename=filename)
+        msg_root.attach(part)
+
     try:
         if smtp_port == 465 and not use_tls:
             server = smtplib.SMTP_SSL(smtp_host, smtp_port, timeout=20)
@@ -183,7 +191,7 @@ def send_email(
             server.login(smtp_user, smtp_pass)
             server.sendmail(smtp_user, [to_email], msg_root.as_string())
 
-        print(f"[Mailer Success]: OTP email sent to {to_email}")
+        print(f"[Mailer Success]: Email sent to {to_email}")
         return True, "Email sent successfully."
     except Exception as err:
         print(f"[Mailer Error] ({smtp_host}:{smtp_port} as {smtp_user}): {err}")

@@ -45,6 +45,8 @@
   @keyframes logout-spin { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { .logout-spinner { animation: none; } }
 </style>
+<style>#admin-inbox-link{position:relative}#admin-inbox-link [data-unread-dot]:not([hidden]){position:absolute;right:6px;top:5px;width:8px;height:8px;background:#a43135;border:1px solid white;border-radius:50%}</style>
+<script src="/js/notification_badge.js" defer></script>
 </head>
 <body>
 <div class="app" id="app">
@@ -68,9 +70,10 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
         <input id="admin-search" type="search" placeholder="Search..." aria-label="Search admin page" readonly>
       </label>
-      <span class="icon-button notification-bell" role="img" aria-label="Notifications" title="Notifications">
+      <a href="/admin-dashboard/notifications.html" id="admin-inbox-link" class="icon-button notification-bell" aria-label="Notifications" title="Notifications">
+        <span data-unread-dot hidden aria-hidden="true"></span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
-      </span>
+      </a>
       <a class="avatar header-avatar" id="admin-header-avatar" href="/admin-dashboard/profile.html" aria-label="Profile Settings" title="Profile Settings">A</a>
     </div>
   </header>
@@ -122,6 +125,8 @@
     logs: "accuracy",
     materials: "materials",
     quiz: "quiz_manager",
+    donations: "donations",
+    notifications: "notifications",
     users: "user_management",
     profile: "profile"
   };
@@ -131,6 +136,8 @@
     "/admin-dashboard/accuracy.html": "logs",
     "/admin-dashboard/materials.html": "materials",
     "/admin-dashboard/quiz_manager.html": "quiz",
+    "/admin-dashboard/donations.html": "donations",
+    "/admin-dashboard/notifications.html": "notifications",
     "/admin-dashboard/user_management.html": "users",
     "/admin-dashboard/profile.html": "profile"
   };
@@ -309,7 +316,7 @@
 
   document.addEventListener("click", function (event) {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    var link = event.target && event.target.closest ? event.target.closest("#admin-sidebar a[href], #admin-header-avatar[href]") : null;
+    var link = event.target && event.target.closest ? event.target.closest("#admin-sidebar a[href], #admin-header-avatar[href], #admin-inbox-link[href]") : null;
     if (!link) return;
     var url;
     try { url = new URL(link.href, location.origin); } catch (error) { return; }

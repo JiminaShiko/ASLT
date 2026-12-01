@@ -182,20 +182,21 @@ def get_learning_curriculum():
     return response, 200
 
 
-@learning_bp.route("/api/learning/rank", methods=["GET"])
+@learning_bp.get("/api/leaderboard")
+@learning_bp.get("/api/learning/rank")
 def learning_rank():
-    if not session.get("user_email") and not session.get("user_id"):
+    public = request.path == "/api/leaderboard"
+    if not public and not session.get("user_email") and not session.get("user_id"):
         return jsonify({"error": "Authentication required."}), 401
     ensure_learning_progress_table()
     conn = get_db_connection()
     cur = conn.cursor()
     try:
         user_id = resolve_user_id(cur)
-        if not user_id:
-            return jsonify({"error": "User not found."}), 404
-        cur.execute("SELECT user_id FROM users WHERE role = 'user' AND status = 'active'")
-        user_ids = [row[0] for row in cur.fetchall()]
-        if user_id not in user_ids:
+        cur.execute("SELECT user_id,username,profile_photo FROM users WHERE role='user' AND status<>'banned'")
+        profiles = {uid: (name or "Learner", photo) for uid, name, photo in cur.fetchall()}
+        user_ids = profiles.keys()
+        if not public and user_id not in user_ids:
             return jsonify({"error": "Ranking is available for active learners."}), 403
         progress = {uid: {"asl": set(), "wlasl": set()} for uid in user_ids}
         cur.execute("SELECT user_id, category, item_key FROM user_learning_progress")
@@ -211,18 +212,29 @@ def learning_rank():
             if uid in best and quiz_id in quiz_ids and score is not None and total and total > 0:
                 percent = max(0.0, min(1.0, score / total))
                 best[uid][quiz_id] = max(best[uid].get(quiz_id, 0.0), percent)
+        cur.execute("SELECT user_id, SUM(amount_usd_equiv) FROM donations WHERE status='confirmed' GROUP BY user_id")
+        totals = dict(cur.fetchall())
         scores = {}
         for uid in user_ids:
             learning_score = (len(progress[uid]["asl"]) / len(ASL_LETTERS) +
                               len(progress[uid]["wlasl"]) / len(WLASL_WORDS)) / 2
             quiz_score = sum(best[uid].values()) / len(quiz_ids) if quiz_ids else 0.0
-            scores[uid] = (learning_score, quiz_score, 50 * (learning_score + quiz_score))
+            donation_points = min(20.0, float(totals.get(uid, 0)) / 5)
+            score = round(45 * learning_score + 35 * quiz_score + donation_points, 9)
+            scores[uid] = (learning_score, quiz_score, score)
+        ordered = sorted(user_ids, key=lambda uid: (-scores[uid][2], -scores[uid][0], -scores[uid][1], uid))
+        rank = ordered.index(user_id) + 1 if user_id in profiles else None
+        if public:
+            leaders = [{"rank": i, "username": profiles[uid][0], "photo": profiles[uid][1]}
+                       for i, uid in enumerate(ordered[:20], 1)]
+            response = jsonify(leaders=leaders, learner_count=len(ordered), personal_rank=rank)
+            response.headers["Cache-Control"] = "private, no-store"
+            return response
         learning_score, quiz_score, score = scores[user_id]
-        rank = 1 + sum(1 for _learn, _quiz, other in scores.values() if other > score + 1e-9)
         return jsonify({"rank": rank, "learner_count": len(user_ids), "score": round(score, 2),
                         "learning_percent": round(learning_score * 100, 2),
                         "quiz_percent": round(quiz_score * 100, 2),
-                        "published_quizzes": len(quiz_ids), "donations_included": False})
+                        "published_quizzes": len(quiz_ids), "donations_included": True})
     finally:
         cur.close()
         conn.close()
