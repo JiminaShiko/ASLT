@@ -4,8 +4,11 @@ import io
 import json
 import os
 import re
+import logging
+import threading
+import time
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal, ROUND_HALF_UP
 from html import escape
 from uuid import uuid4
@@ -181,7 +184,8 @@ def notify(cur, ident, kind, title, message, recipient=None, voucher=False):
 @donations_bp.get("/api/admin/donations")
 def list_donations():
     admin = request.path.startswith("/api/admin/")
-    sql = ("SELECT d.donation_id,d.status,d.amount,d.currency,d.created_at,d.voucher_no,u.username "
+    profile_column = ",u.profile_photo" if admin else ""
+    sql = (f"SELECT d.donation_id,d.status,d.amount,d.currency,d.created_at,d.voucher_no,u.username{profile_column} "
            "FROM donations d JOIN users u ON u.user_id=d.user_id")
     with database() as cur:
         cur.execute(sql + ("" if admin else " WHERE d.user_id=%s") + " ORDER BY d.donation_id DESC",
@@ -509,19 +513,49 @@ def resend(ident):
     return jsonify(email_sent=deliver_decision(row))
 
 
+NOTIFICATION_LIFETIME = timedelta(days=7)
+
+
+def delete_expired_notifications():
+    with database() as cur:
+        cur.execute("DELETE FROM notifications WHERE created_at <= %s", (now() - NOTIFICATION_LIFETIME,))
+
+
+def start_notification_cleanup():
+    def cleanup_loop():
+        while True:
+            try:
+                delete_expired_notifications()
+            except Exception:
+                logging.getLogger(__name__).exception("Notification cleanup failed")
+            time.sleep(300)
+
+    threading.Thread(target=cleanup_loop, name="notification-cleanup", daemon=True).start()
+
+
 @donations_bp.get("/api/notifications")
 def inbox():
+    current = now()
     with database() as cur:
         cur.execute("""SELECT notification_id,type,title,message,reference_id,has_voucher,is_read,created_at
-                    FROM notifications WHERE recipient_id=%s ORDER BY notification_id DESC""", (g.account["user_id"],))
-        return jsonify(notifications=cur.fetchall())
+                    FROM notifications WHERE recipient_id=%s AND created_at > %s
+                    ORDER BY created_at DESC, notification_id DESC""", (g.account["user_id"], current - NOTIFICATION_LIFETIME))
+        rows = cur.fetchall()
+    refresh_after_ms = None
+    if rows:
+        oldest = rows[-1]["created_at"]
+        if isinstance(oldest, str):
+            oldest = datetime.fromisoformat(oldest)
+        remaining = oldest + NOTIFICATION_LIFETIME - current
+        refresh_after_ms = int(remaining.total_seconds() * 1000) + 1
+    return jsonify(notifications=rows, refresh_after_ms=refresh_after_ms)
 
 
 @donations_bp.get("/api/notifications/unread")
 def unread():
     with database() as cur:
-        cur.execute("SELECT COUNT(*) AS total FROM notifications WHERE recipient_id=%s AND is_read=0",
-                    (g.account["user_id"],))
+        cur.execute("SELECT COUNT(*) AS total FROM notifications WHERE recipient_id=%s AND is_read=0 AND created_at > %s",
+                    (g.account["user_id"], now() - NOTIFICATION_LIFETIME))
         return jsonify(count=cur.fetchone()["total"])
 
 

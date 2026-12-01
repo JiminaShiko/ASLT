@@ -102,7 +102,16 @@
       clearTimeout(timer);
       if (card.parentNode) card.parentNode.removeChild(card);
     }
-    function open() { window.location.assign(inboxUrl()); }
+    function open() {
+      var inbox = document.getElementById("admin-inbox");
+      if (inbox) {
+        dismiss();
+        inbox.showPopover();
+        inbox.querySelector("button").focus();
+      } else {
+        window.location.assign(inboxUrl());
+      }
+    }
 
     timer = setTimeout(dismiss, ALERT_MS);
     dismissButton.addEventListener("click", function (event) {
