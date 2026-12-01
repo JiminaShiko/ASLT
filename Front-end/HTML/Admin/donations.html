@@ -1,9 +1,64 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Donation reviews · Signrest</title></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Donation reviews · Signrest</title>
+<link rel="stylesheet" href="/admin-dashboard/css/portal-theme.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Playfair+Display:wght@500;600&family=Cormorant+Garamond:wght@500;600&display=swap" rel="stylesheet">
+<style>
+.giving{--g-bg:oklch(0.962 0.013 130);--g-surface:oklch(0.988 0.008 100);--g-border:oklch(0.875 0.018 132);--g-text:oklch(0.315 0.022 132);--g-muted:oklch(0.548 0.022 136);--g-sage:oklch(0.545 0.062 148);--g-olive:oklch(0.6 0.045 128);--g-cream:oklch(0.97 0.015 95);--g-tan:oklch(0.665 0.085 72);--g-green:oklch(0.575 0.115 156);--g-amber:oklch(0.685 0.125 78);--g-coral:oklch(0.565 0.155 32);
+  max-width:1100px;margin:0 auto;padding:28px 24px;color:var(--g-text);font-family:Inter,system-ui,sans-serif}
+[data-theme=dark] .giving{--g-bg:oklch(0.2 0.025 150);--g-surface:oklch(0.25 0.028 150);--g-border:oklch(0.36 0.03 148);--g-text:oklch(0.93 0.02 100);--g-muted:oklch(0.72 0.025 120);--g-olive:oklch(0.48 0.045 132)}
+.giving-title h1{font:600 30px 'Playfair Display',serif;margin:0 0 6px}
+.giving-title p{margin:0 0 22px;color:var(--g-muted);font-size:13px}
+.giving-tabs{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:22px}
+.giving-tab{display:flex;flex-direction:column;align-items:center;gap:8px;background:none;border:0;cursor:pointer;color:var(--g-muted);font-size:12px;font-weight:500;padding:0;min-width:92px}
+.giving-tab .ring{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:var(--g-surface);border:1px solid var(--g-border);box-shadow:0 0 0 4px transparent;transition:.2s}
+.giving-tab .ring svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.giving-tab:hover .ring{border-color:var(--g-sage)}
+.giving-tab[aria-selected=true]{color:var(--g-text)}
+.giving-tab[aria-selected=true] .ring{background:var(--g-olive);color:var(--g-cream);border-color:var(--g-olive);box-shadow:0 0 0 4px color-mix(in oklab,var(--g-olive) 22%,transparent)}
+.giving-tab[data-tone=amber] .ring{color:var(--g-amber)}.giving-tab[data-tone=green] .ring{color:var(--g-green)}.giving-tab[data-tone=coral] .ring{color:var(--g-coral)}.giving-tab[data-tone=sage] .ring{color:var(--g-sage)}
+.giving-tab[aria-selected=true] .ring{color:var(--g-cream)!important}
+.giving-panel{background:var(--g-surface);border:1px solid var(--g-border);border-radius:18px;padding:20px 22px}
+.giving-panel>header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.giving-panel h2{font:600 18px 'Playfair Display',serif;margin:0}
+.giving-panel label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+[data-list]{color:var(--g-muted);font-size:13px}
+[data-list] table{width:100%;border-collapse:collapse;color:var(--g-text)}
+[data-list] th{font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:var(--g-muted);text-align:left;padding:10px;border-bottom:1px solid var(--g-border)}
+[data-list] td{padding:12px 10px;border-bottom:1px solid var(--g-border)}
+[data-list]>*:not(table){border-bottom:1px solid var(--g-border);padding:12px 4px}
+[data-list] button,[data-list] a.button{background:var(--g-olive);color:var(--g-cream);border:0;border-radius:999px;padding:7px 15px;font-size:12px;cursor:pointer}
+[data-list] button:hover{filter:brightness(1.08)}
+.giving-feedback{color:var(--g-sage);font-size:12px;min-height:18px}
+@media(max-width:600px){.giving{padding:20px 14px}.giving-tab{min-width:70px;font-size:11px}.giving-tab .ring{width:52px;height:52px}}
+</style>
+</head>
 <body><section class="giving" data-giving="admin">
   <link rel="stylesheet" href="/css/donations.css">
-  <header class="giving-title"><h1>Donation reviews</h1></header>
+  <header class="giving-title"><h1>Donation reviews</h1><p>Check payment evidence and confirm supporter donations.</p></header>
+  <nav class="giving-tabs" role="tablist" aria-label="Donation status">
+    <button class="giving-tab" role="tab" data-tab="all" data-tone="sage"><span class="ring"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span>All donations</button>
+    <button class="giving-tab" role="tab" data-tab="review" data-tone="amber"><span class="ring"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg></span>Needs review</button>
+    <button class="giving-tab" role="tab" data-tab="awaiting_evidence" data-tone="sage"><span class="ring"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></span>Awaiting evidence</button>
+    <button class="giving-tab" role="tab" data-tab="confirmed" data-tone="green"><span class="ring"><svg viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></svg></span>Confirmed</button>
+    <button class="giving-tab" role="tab" data-tab="rejected" data-tone="coral"><span class="ring"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></span>Rejected</button>
+  </nav>
   <section class="giving-panel"><header><h2>Donations</h2><label>Status <select data-filter><option value="review">Needs review</option><option value="all">All donations</option><option value="awaiting_evidence">Awaiting evidence</option><option value="confirmed">Confirmed</option><option value="rejected">Rejected</option></select></label></header><div data-list>Loading donations…</div></section>
   <p class="giving-feedback" data-feedback role="status"></p>
-  <dialog class="giving-dialog"><header><h2 data-dialog-title></h2><button class="giving-close" type="button" aria-label="Close">×</button></header><div data-dialog-body></div></dialog>
-</section><script src="/js/donations.js"></script></body></html>
+  <dialog class="giving-dialog donation-details" aria-labelledby="donation-detail-title"><div class="donation-tag">
+    <header class="donation-tag-heading">
+      <h2 id="donation-detail-title" data-dialog-title></h2>
+      <img src="/assets/images/logo_bgremove.png" alt="Signrest">
+    </header>
+    <button class="giving-close" type="button" aria-label="Close donation details">×</button>
+    <div data-dialog-body></div>
+  </div></dialog>
+</section>
+<script>
+(function(){
+  var sel=document.querySelector('.giving [data-filter]'),tabs=document.querySelectorAll('.giving-tab');
+  function sync(){tabs.forEach(function(t){t.setAttribute('aria-selected',String(t.dataset.tab===sel.value))})}
+  tabs.forEach(function(t){t.addEventListener('click',function(){if(sel.value===t.dataset.tab)return;sel.value=t.dataset.tab;sel.dispatchEvent(new Event('change',{bubbles:true}));sync()})});
+  sel.addEventListener('change',sync);sync();
+})();
+</script>
+<script src="/js/donations.js"></script></body></html>

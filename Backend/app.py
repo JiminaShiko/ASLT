@@ -31,7 +31,7 @@ from agent_mail import agent_mail_bp  # noqa: E402
 from user.api import api_bp as translation_api_bp  # noqa: E402
 from user.text_to_sign import text_to_sign_bp  # noqa: E402
 from cursor_effects_process import cursor_bp  # noqa: E402
-from user.donations import donations_bp, ensure_donation_schema
+from user.donations import donations_bp, ensure_donation_schema, start_notification_cleanup
 from user.learning import learning_bp  # noqa: E402
 from user.profile_routes import user_profile_bp  # noqa: E402
 from user.search_history import history_bp  # noqa: E402
@@ -118,6 +118,7 @@ ensure_login_columns()
 ensure_user_management_schema()
 ensure_admin_quiz_schema()
 ensure_donation_schema()
+start_notification_cleanup()
 
 
 @app.route("/")

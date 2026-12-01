@@ -1,9 +1,27 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin notifications · Signrest</title></head>
-<body><section class="giving" data-giving="admin-inbox">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin notifications · Signrest</title><link rel="stylesheet" href="/admin-dashboard/css/portal-theme.css">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+.noti{--tag:#24503a;--tag-dark:#173627;--string:#1d4632;--gold:#c9a24a;--cream:#f4efe2;--ink:#f4efe2;--soft:#c8d8c6;font-family:Inter,sans-serif;position:relative;min-height:70vh;padding:28px}
+.noti .giving-title{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.noti .giving-title h1{font:600 30px "Playfair Display",serif;margin:0;color:var(--tag)}
+[data-theme=dark] .noti .giving-title h1{color:var(--cream)}
+.noti-count{position:absolute;top:-3px;right:-3px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--gold);color:var(--tag-dark);font-size:10px;font-weight:600;display:grid;place-items:center;border:2px solid var(--cream)}
+.noti-count:empty{display:none}
+.noti .notification-card[popover] {
+  position:fixed;inset:auto 12px auto auto;top:72px;margin:0;
+}
+@media(prefers-reduced-motion:reduce){.noti *{animation:none!important}}
+</style><link rel="stylesheet" href="/admin-dashboard/css/inbox.css"></head>
+<body><section class="giving noti hanging-inbox" data-giving="admin-inbox">
   <link rel="stylesheet" href="/css/donations.css">
-  <header class="giving-title"><h1>Notifications</h1></header>
-  <section class="giving-panel"><div data-list aria-live="polite">Loading notifications…</div></section>
-  <p class="giving-feedback" data-feedback role="status"></p>
-  <dialog class="giving-dialog"><header><h2 data-dialog-title></h2><button class="giving-close" type="button" aria-label="Close">×</button></header><div data-dialog-body></div></dialog>
-</section><script src="/js/donations.js"></script></body></html>
+  <header class="giving-title"><h1>Notifications</h1>
+    <button class="noti-bell" type="button" aria-label="Show notifications" popovertarget="notiHang"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17.5c1.7-2.2 2-4.2 2-7a5 5 0 0 1 10 0c0 2.8.3 4.8 2 7zM10.5 21h3"/></svg><span class="noti-count"></span></button>
+  </header>
+  <section class="notification-card" id="notiHang" popover aria-labelledby="notiTitle">
+    <span class="notice-cord" aria-hidden="true"></span>
+    <div class="inbox-heading"><h2 id="notiTitle">Notifications</h2><button type="button" popovertarget="notiHang" popovertargetaction="hide" aria-label="Close notifications">×</button></div>
+    <div data-list aria-live="polite">Loading notifications…</div>
+  </section>
+</section>
+<script src="/js/donations.js"></script></body></html>
