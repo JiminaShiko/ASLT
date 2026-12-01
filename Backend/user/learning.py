@@ -5,10 +5,16 @@ import time
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
+
+import numpy as np
 from flask import Blueprint, jsonify, request, session
 from config.database.db_connection import get_db_connection
 from auth_utils import resolve_user_id
 from .api import (
+    SESSIONS,
+    SESSIONS_LOCK,
+    WORD_SESSIONS,
+    WORD_SESSIONS_LOCK,
     WordLiveSession,
     decode_image,
     get_backend,
@@ -22,7 +28,7 @@ from .tracking import PoseOverlay  # noqa: E402
 
 # api.py puts Model/ on sys.path; this is the same pipeline live.py runs.
 from asl_landmark_app.src import hand_backend, live as landmark_live  # noqa: E402
-from asl_landmark_app.src import normalize  # noqa: E402
+from asl_landmark_app.src import normalize, smoothing  # noqa: E402
 
 
 learning_bp = Blueprint("learning_api", __name__)
@@ -37,8 +43,6 @@ ASL_VIDEO_LETTERS = {"J", "Z"}  # J and Z are .mp4 videos; all other letters are
 
 # A camera must read the exact sign at this confidence before progress is saved.
 LETTER_PASS_CONF = 0.60
-LETTER_VOTE_FRAMES = 5      # size of the live letter vote window
-LETTER_VOTE_CONF = 0.70     # a frame below this never votes (live.py's gate)
 PRACTICE_TTL_SECONDS = 600
 
 # The daily-communication vocabulary the shipped word model is trained on
@@ -687,7 +691,8 @@ class LetterPractice:
         self.settings = validate_settings(None)
         self.backend, self.labels = get_backend(
             self.settings["backend"], self.settings["profile"])
-        self.detector = hand_backend.create_detector(static=False)
+        # Built on the first JPEG frame: a browser-tracker lesson never needs it.
+        self.detector = None
         self.recovery = (
             hand_backend.Recovery(
                 conf=self.settings["recover_conf"],
@@ -696,8 +701,13 @@ class LetterPractice:
                 flip=self.settings["recover_flip"],
             ) if self.settings["recover"] else None
         )
+        # Same vote window, hold and confidence gate as the translator's
+        # LiveSession, so a lesson reads a letter the way the translator does.
         self.smoother = landmark_live.Smoother(
-            conf=LETTER_VOTE_CONF, vote=LETTER_VOTE_FRAMES, hold=0.0)
+            conf=self.settings["conf"], vote=self.settings["vote"],
+            hold=self.settings["hold"])
+        self.filter = (
+            smoothing.LandmarkFilter() if smoothing.smoothing_enabled() else None)
         # J and Z are not among the classifier's 24 static classes. The shared
         # motion decider reads the pinky trajectory for J and the index trajectory
         # for Z, so this practice camera follows the same live recognition path.
@@ -714,27 +724,40 @@ class LetterPractice:
         self.frames = 0
         self.last_frame_ms = 0.0
 
-    def frame(self, image):
+    def frame(self, image=None, landmarks=None, from_browser=False):
         started = time.perf_counter()
         self.frames += 1
-        image = reduce_image(image)
-        bgr = image_to_bgr(image)
         overlay = {"hands": [], "head": {"lines": [], "dots": []}, "body": []}
         with self._pose_lock:
             payload = self._pose_payload
         overlay["head"] = payload["head"]
         overlay["body"] = payload["body"]
-        self._pose_tick(image_to_rgb(image))
-        timestamp_ms = int((time.monotonic() - self.started_at) * 1000)
-        result, _how = hand_backend.detect_frame(
-            self.detector, bgr, timestamp_ms, self.recovery,
-            empty_streak=self.streak + 1,
-        )
-        self.streak = self.streak + 1 if result.landmarks is None else 0
+        if image is not None:
+            image = reduce_image(image)
+            self._pose_tick(image_to_rgb(image))
+        if from_browser:
+            # The page's hand tracker already read the frame; use its points
+            # exactly the way the translator's LiveSession does.
+            lms = (None if landmarks is None
+                   else np.asarray(landmarks, dtype=np.float32))
+            self.streak = 0 if lms is not None else self.streak + 1
+        else:
+            if self.detector is None:
+                self.detector = hand_backend.create_detector(static=False)
+            bgr = image_to_bgr(image)
+            timestamp_ms = int((time.monotonic() - self.started_at) * 1000)
+            result, _how = hand_backend.detect_frame(
+                self.detector, bgr, timestamp_ms, self.recovery,
+                empty_streak=self.streak + 1,
+            )
+            self.streak = self.streak + 1 if result.landmarks is None else 0
+            lms = result.landmarks
         now = time.time()
         self.last_frame_ms = (time.perf_counter() - started) * 1000.0
 
-        if result.landmarks is None:
+        if lms is None:
+            if self.filter is not None:
+                self.filter.reset()
             self.motion.reset()
             self.smoother.step(None, 0.0, now, hand_present=False)
             return {
@@ -749,7 +772,9 @@ class LetterPractice:
                 "hint": "No hand detected. Move your hand into the camera view.",
             }
 
-        probabilities = self.backend(normalize.features(result.landmarks))
+        motion_lms = (
+            self.filter(lms, time.monotonic()) if self.filter is not None else lms)
+        probabilities = self.backend(normalize.features(lms))
         call = landmark_live.frame_call(
             probabilities, self.labels, self.settings["conf"],
             self.settings["margin"], pairs=self.settings["pairs"],
@@ -759,11 +784,11 @@ class LetterPractice:
         # classifier has no J or Z to offer, so the hand-written letter is all it
         # can say about a hook or a zigzag.
         motion_letter = self.motion.update(
-            now, result.landmarks, top1, call["conf"])
+            now, motion_lms, top1, call["conf"])
         motion_blocked = self.motion.blocks_static(top1, now)
         static_vote = None if motion_blocked else call["letter"]
         held, _committed, held_conf = self.smoother.step(
-            static_vote, call["conf"], now, hand_present=True)
+            static_vote, call["conf"], now, hand_present=True, gate=0.0)
         if motion_letter:
             held = motion_letter
             held_conf = float(self.motion.last_probs.get(motion_letter, 1.0))
@@ -780,7 +805,7 @@ class LetterPractice:
             "predicted": held or ("" if motion_blocked else top1),
             "confidence": confidence,
             "held": held or "",
-            "hands": [hand_points(result.landmarks)],
+            "hands": [hand_points(lms)],
             "head": overlay["head"],
             "body": overlay["body"],
             "frame_ms": self.last_frame_ms,
@@ -814,7 +839,8 @@ class LetterPractice:
 
     def close(self):
         try:
-            self.detector.close()
+            if self.detector is not None:
+                self.detector.close()
         finally:
             self.pose.close()
             if self.recovery is not None:
@@ -831,6 +857,7 @@ class WordPractice:
     def frame(self, image):
         state = self.session.process_frame(image)
         said = re.findall(r"[a-z']+", str(state.get("text") or "").lower())
+        committed = str(state.get("committed_word") or "").strip().lower()
         top3 = state.get("top3") or []
         predicted, confidence = (
             (top3[0][0], float(top3[0][1] or 0.0)) if top3 else ("", 0.0)
@@ -838,7 +865,9 @@ class WordPractice:
         hands = state.get("hand_in_frame") or (False, False)
         overlay = state.get("overlay") or {}
         return {
-            "matched": self.target in said,
+            # The phrase builder rewrites some words ("me" -> "I",
+            # "thanks" -> "thank you"); match the label the model committed.
+            "matched": committed == self.target or self.target in said,
             "predicted": predicted,
             "confidence": confidence,
             "hands": overlay.get("hands") or [],
@@ -939,8 +968,10 @@ def learning_practice_frame():
     data = request.get_json(silent=True) or {}
     session_id = data.get("session_id")
     image_data = data.get("image")
-    if not session_id or not image_data:
-        return jsonify({"error": "session_id and image are required."}), 400
+    landmarks = data.get("landmarks")
+    has_browser_landmarks = "landmarks" in data
+    if not session_id or (image_data is None and not has_browser_landmarks):
+        return jsonify({"error": "session_id and image or landmarks are required."}), 400
 
     with PRACTICE_LOCK:
         entry = PRACTICE_SESSIONS.get(session_id)
@@ -949,8 +980,24 @@ def learning_practice_frame():
     if entry["user_id"] != caller_id:
         return jsonify({"error": "This test session belongs to another user."}), 403
 
+    if landmarks is not None:
+        try:
+            landmarks = np.asarray(landmarks, dtype=np.float32)
+        except (TypeError, ValueError):
+            landmarks = None
+        if (landmarks is None or landmarks.shape != (21, 3)
+                or not np.isfinite(landmarks).all()):
+            return jsonify({"error": "landmarks must be 21 [x, y, z] points"}), 400
+
     try:
-        state = entry["engine"].frame(decode_image(image_data))
+        image = decode_image(image_data) if image_data is not None else None
+        if entry["category"] == "asl":
+            state = entry["engine"].frame(
+                image, landmarks, from_browser=has_browser_landmarks)
+        else:
+            if image is None:
+                return jsonify({"error": "image is required for word tests."}), 400
+            state = entry["engine"].frame(image)
     except Exception as exc:
         return jsonify({"error": str(exc)}), 500
 
@@ -982,3 +1029,115 @@ def stop_learning_practice():
         return jsonify({"stopped": False}), 200
     _close_practice(entry)
     return jsonify({"stopped": True}), 200
+
+
+def _save_progress_background(user_id: int, category: str, item_key: str) -> None:
+    try:
+        ensure_learning_progress_table()
+        _save_progress(user_id, category, item_key)
+    except Exception:
+        pass
+
+
+@learning_bp.route("/api/learning/practice/verify", methods=["POST"])
+def verify_learning_practice():
+    """Check the live session's current reading against the lesson item.
+
+    Recognition runs on api.py's live endpoints; this only reads the session's
+    latest state and queues the progress write, so it never blocks the camera.
+    """
+    if not session.get("user_email") and not session.get("user_id"):
+        return jsonify({"error": "Authentication required."}), 401
+
+    data = request.get_json(silent=True) or {}
+    live_id = data.get("session_id")
+    category = (data.get("category") or "").strip().lower()
+    item_key = (data.get("item_key") or "").strip()
+    if not live_id or category not in ("asl", "wlasl"):
+        return jsonify({"error": "session_id and category are required."}), 400
+
+    if category == "asl":
+        item_key = item_key.upper()
+        if item_key not in ASL_LETTERS:
+            return jsonify({"error": "Unknown alphabet sign."}), 400
+        with SESSIONS_LOCK:
+            live = SESSIONS.get(live_id)
+    else:
+        item_key = item_key.lower()
+        if item_key not in WLASL_WORDS:
+            return jsonify({"error": "Unknown word sign."}), 400
+        with WORD_SESSIONS_LOCK:
+            live = WORD_SESSIONS.get(live_id)
+    if live is None:
+        return jsonify({"error": "This test session expired. Open the test again."}), 404
+
+    raw_user_id = session.get("user_id")
+    if raw_user_id:
+        user_id = int(raw_user_id)
+    else:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        user_id = resolve_user_id(cur)
+        cur.close()
+        conn.close()
+    if not user_id:
+        return jsonify({"error": "User not found."}), 404
+    if live.owner is not None and str(live.owner) != str(user_id):
+        return jsonify({"error": "This test session belongs to another user."}), 403
+
+    try:
+        with live.lock:
+            state = live.response()
+    except Exception as exc:
+        return jsonify({"error": str(exc)}), 500
+
+    if category == "asl":
+        held = str(state.get("held") or "").upper()
+        confidence = float(state.get("held_confidence") or state.get("confidence") or 0.0)
+        letter = str(state.get("letter") or "")
+        # J and Z are motion strokes: they are typed into the text feed rather
+        # than held as a static handshape.
+        matched = (
+            (held == item_key and confidence >= LETTER_PASS_CONF)
+            or (item_key in ASL_VIDEO_LETTERS
+                and item_key in str(state.get("text") or "").upper())
+        )
+        predicted = held or ("" if letter in ("", "-") else letter)
+    else:
+        said = re.findall(r"[a-z']+", str(state.get("text") or "").lower())
+        committed = str(state.get("committed_word") or "").strip().lower()
+        # The phrase builder renders "me" as "I" and "thanks" as "thank you",
+        # so the rendered text alone cannot prove those words were signed.
+        try:
+            raw_words = [str(w).strip().lower() for w in live.predictor.phrases.words]
+        except Exception:
+            raw_words = []
+        matched = committed == item_key or item_key in said or item_key in raw_words
+        top3 = state.get("top3") or []
+        predicted = top3[0][0] if top3 else ""
+        confidence = float(top3[0][1] or 0.0) if top3 else 0.0
+
+    saved = False
+    if matched and not getattr(live, "learning_saved", False):
+        live.learning_saved = True
+        saved = True
+        threading.Thread(
+            target=_save_progress_background,
+            args=(user_id, category, item_key),
+            name="learning-progress-save",
+            daemon=True,
+        ).start()
+
+    overlay = state.get("overlay") or {}
+    return jsonify({
+        "matched": bool(matched),
+        "passed": bool(matched),
+        "saved": saved,
+        "predicted": predicted,
+        "confidence": confidence,
+        "category": category,
+        "item_key": item_key,
+        "hands": overlay.get("hands") or [],
+        "head": overlay.get("head") or {"lines": [], "dots": []},
+        "body": overlay.get("body") or [],
+    }), 200

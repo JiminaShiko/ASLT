@@ -1424,6 +1424,19 @@
   // the translator instead of the old 15 fps words / 10 fps letters.
   const TEST_FRAME_MS = { asl: 33, wlasl: 33 };
   const TEST_MAX_SIDE = 560;
+  // Both categories stream through the same live endpoints as the translation
+  // page; the pass/fail check runs separately, on a slower verify tick.
+  const TEST_LIVE = {
+    asl: { start: "/api/live/start", frame: "/api/live/frame", stop: "/api/live/stop" },
+    wlasl: { start: "/api/words/live/start", frame: "/api/words/live/frame", stop: "/api/words/live/stop" }
+  };
+  const TEST_MAX_IN_FLIGHT = 2;
+  // Letters run the same in-page hand tracker as the translation page, so the
+  // server classifies the landmarks it already trusts there. Words still send
+  // a JPEG because the word model needs the whole frame.
+  const VISION_URL = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3";
+  const HAND_MODEL_PATH = "/models/hand_landmarker.task";
+  const TEST_POSE_MS = 250;
   const testCanvas = document.createElement("canvas");
   const testCanvasCtx = testCanvas.getContext("2d");
   let testStream = null;
@@ -1432,6 +1445,15 @@
   let testTimer = null;
   let testCategory = "asl";
   let testItem = null;
+  let testTracker = null;
+  let testTrackerLoading = false;
+  let testLastPoseAt = 0;
+  let testInFlight = 0;
+  let testNextAt = 0;
+  let testVerifyTimer = null;
+  let testPassed = false;
+  let testSessionCategory = null;
+  let testBlobCanvas = null;
 
   function testReadout(message, kind) {
     ltReadout.textContent = message;
@@ -1441,8 +1463,10 @@
   function endTestSession() {
     if (!testSessionId) return;
     const sessionId = testSessionId;
+    const endpoint = TEST_LIVE[testSessionCategory || testCategory] || TEST_LIVE.asl;
     testSessionId = null;
-    fetch("/api/learning/practice/stop", {
+    testSessionCategory = null;
+    fetch(endpoint.stop, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ session_id: sessionId })
@@ -1451,6 +1475,13 @@
 
   function stopSignTest() {
     testRunId += 1;
+    testLastPoseAt = 0;
+    testInFlight = 0;
+    testNextAt = 0;
+    if (testVerifyTimer) {
+      clearInterval(testVerifyTimer);
+      testVerifyTimer = null;
+    }
     if (testTimer) {
       clearTimeout(testTimer);
       testTimer = null;
@@ -1472,10 +1503,10 @@
     ltPlaceholder.textContent = "Starting the camera…";
   }
 
-  function captureTestFrame() {
+  function drawTestCanvas() {
     const width = ltVideo.videoWidth;
     const height = ltVideo.videoHeight;
-    if (!width || !height) return null;
+    if (!width || !height) return false;
     const scale = Math.min(1, TEST_MAX_SIDE / Math.max(width, height));
     const frameW = Math.max(1, Math.round(width * scale));
     const frameH = Math.max(1, Math.round(height * scale));
@@ -1484,7 +1515,41 @@
       testCanvas.height = frameH;
     }
     testCanvasCtx.drawImage(ltVideo, 0, 0, frameW, frameH);
-    return testCanvas.toDataURL("image/jpeg", 0.72);
+    return true;
+  }
+
+  function captureTestFrame() {
+    return drawTestCanvas() ? testCanvas.toDataURL("image/jpeg", 0.72) : null;
+  }
+
+  async function ensureTestTracker() {
+    if (testTracker) return testTracker;
+    if (testTrackerLoading) return null;
+    testTrackerLoading = true;
+    try {
+      const vision = await import(VISION_URL + "/vision_bundle.mjs");
+      const fileset = await vision.FilesetResolver.forVisionTasks(VISION_URL + "/wasm");
+      const options = {
+        baseOptions: { modelAssetPath: HAND_MODEL_PATH, delegate: "GPU" },
+        runningMode: "VIDEO",
+        numHands: 1,
+        minHandDetectionConfidence: 0.5,
+        minHandPresenceConfidence: 0.5,
+        minTrackingConfidence: 0.5
+      };
+      try {
+        testTracker = await vision.HandLandmarker.createFromOptions(fileset, options);
+      } catch (err) {
+        // Blocked or missing WebGL: the CPU delegate runs the same model.
+        options.baseOptions.delegate = "CPU";
+        testTracker = await vision.HandLandmarker.createFromOptions(fileset, options);
+      }
+    } catch (err) {
+      testTracker = null;
+    } finally {
+      testTrackerLoading = false;
+    }
+    return testTracker;
   }
 
   /* =========================================================
@@ -1637,50 +1702,161 @@
     return data;
   }
 
-  async function runTestFrame(runId) {
-    if (runId !== testRunId || !testSessionId) return;
-    const image = captureTestFrame();
-    if (!image) {
-      testTimer = setTimeout(() => runTestFrame(runId), 200);
-      return;
+  function scheduleTestFrame(runId, gapMs) {
+    const now = performance.now();
+    if (!testNextAt || now - testNextAt > gapMs) testNextAt = now;
+    testNextAt += gapMs;
+    testTimer = setTimeout(() => runTestFrame(runId), Math.max(0, testNextAt - performance.now()));
+  }
+
+  // Both live models nest the drawn skeleton in "overlay"; the old practice
+  // endpoints flattened it to the top level.
+  function testOverlay(state) {
+    const overlay = state.overlay || {};
+    return {
+      hands: overlay.hands || [],
+      head: overlay.head || { lines: [], dots: [] },
+      body: overlay.body || []
+    };
+  }
+
+  function testReading(state) {
+    if (testCategory === "asl") {
+      const letter = state.letter && state.letter !== "-" ? state.letter : "";
+      return {
+        predicted: state.held || letter,
+        confidence: Number(state.held_confidence ?? state.confidence ?? 0),
+        handFound: !!state.hand_found
+      };
     }
-    const startedAt = performance.now();
-    let roundTrip = 0;
+    const top = (state.top3 && state.top3[0]) || null;
+    const hands = state.hand_in_frame || [];
+    return {
+      predicted: top ? top[0] : "",
+      confidence: top ? Number(top[1] || 0) : 0,
+      handFound: Array.isArray(hands) ? hands.some(Boolean) : !!hands
+    };
+  }
+
+  function renderTestState(state) {
+    const overlay = testOverlay(state);
+    drawTestSkeleton(overlay.hands, overlay.head, overlay.body);
+    const reading = testReading(state);
+    if (reading.predicted) {
+      const pct = Math.round((reading.confidence || 0) * 100);
+      testReadout(`Model reads \u201c${reading.predicted}\u201d (${pct}%). Keep signing \u201c${testItem.label}\u201d.`);
+    } else {
+      testReadout(
+        reading.handFound
+          ? "Hold the sign steady in the middle of the frame."
+          : "No hand detected — move your hand into the frame.",
+        reading.handFound ? "" : "err"
+      );
+    }
+  }
+
+  function captureTestBlob() {
+    const width = ltVideo.videoWidth;
+    const height = ltVideo.videoHeight;
+    if (!width || !height) return Promise.resolve(null);
+    const scale = Math.min(1, TEST_MAX_SIDE / Math.max(width, height));
+    if (!testBlobCanvas) testBlobCanvas = document.createElement("canvas");
+    const canvas = testBlobCanvas;
+    const frameW = Math.max(1, Math.round(width * scale));
+    const frameH = Math.max(1, Math.round(height * scale));
+    if (canvas.width !== frameW || canvas.height !== frameH) {
+      canvas.width = frameW;
+      canvas.height = frameH;
+    }
+    canvas.getContext("2d").drawImage(ltVideo, 0, 0, frameW, frameH);
+    return new Promise((resolve) => {
+      if (!canvas.toBlob) { resolve(null); return; }
+      canvas.toBlob((blob) => resolve(blob || null), "image/jpeg", 0.72);
+    });
+  }
+
+  // Frames post on a fixed grid with up to two in flight, the way the
+  // translation page runs its camera loop, instead of waiting out each round
+  // trip before capturing the next frame.
+  function runTestFrame(runId) {
+    if (runId !== testRunId || !testSessionId || testPassed) return;
+    if (testInFlight < TEST_MAX_IN_FLIGHT) sendTestFrame(runId);
+    scheduleTestFrame(runId, TEST_FRAME_MS[testCategory] || 33);
+  }
+
+  async function sendTestFrame(runId) {
+    const endpoint = TEST_LIVE[testCategory] || TEST_LIVE.asl;
+    const sessionId = testSessionId;
+    testInFlight += 1;
     try {
-      const state = await postTestJson("/api/learning/practice/frame", {
-        session_id: testSessionId,
-        image
-      });
-      roundTrip = performance.now() - startedAt;
-      if (runId !== testRunId) return;
-      drawTestSkeleton(state.hands, state.head, state.body);
-      if (state.passed) {
-        completeSignTest();
-        return;
-      }
-      if (!state.predicted) {
-        testReadout(
-          state.hint || "No hand detected — move your hand into the frame.",
-          state.hands && state.hands.length ? "" : "err"
-        );
+      let state;
+      if (testCategory === "asl" && testTracker) {
+        if (!drawTestCanvas()) return;
+        let hands = [];
+        try {
+          const tracked = testTracker.detectForVideo(testCanvas, performance.now());
+          if (tracked && tracked.landmarks && tracked.landmarks.length) {
+            hands = tracked.landmarks[0].map((point) => [point.x, point.y, point.z]);
+          }
+        } catch (err) {}
+        // Send the detector's own points, not a locally smoothed copy.
+        const payload = { session_id: sessionId, landmarks: hands.length ? hands : null };
+        // The body/face trace still runs server-side, so an image goes out a few
+        // times a second while that overlay is in use.
+        if (performance.now() - testLastPoseAt >= TEST_POSE_MS) {
+          testLastPoseAt = performance.now();
+          payload.image = testCanvas.toDataURL("image/jpeg", 0.72);
+        }
+        state = await postTestJson(endpoint.frame, payload);
+      } else if (testCategory === "asl") {
+        const image = captureTestFrame();
+        if (!image) return;
+        state = await postTestJson(endpoint.frame, { session_id: sessionId, image });
       } else {
-        const pct = Math.round((state.confidence || 0) * 100);
-        testReadout(
-          `Model reads \u201c${state.predicted}\u201d (${pct}%). Keep signing \u201c${testItem.label}\u201d.`
-        );
+        const blob = await captureTestBlob();
+        if (!blob) {
+          const image = captureTestFrame();
+          if (!image) return;
+          state = await postTestJson(endpoint.frame, { session_id: sessionId, image });
+        } else {
+          const res = await fetch(
+            endpoint.frame + "?session_id=" + encodeURIComponent(sessionId),
+            { method: "POST", headers: { "Content-Type": "image/jpeg" }, body: blob }
+          );
+          state = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(state.error || "The sign test could not run.");
+        }
       }
+      if (runId !== testRunId || sessionId !== testSessionId) return;
+      renderTestState(state);
     } catch (err) {
       if (runId !== testRunId) return;
       testReadout(err.message, "err");
       stopSignTest();
       ltRetryBtn.hidden = false;
-      return;
+    } finally {
+      testInFlight -= 1;
     }
-    const minGap = TEST_FRAME_MS[testCategory] || 100;
-    // One frame in flight at a time, and never tighter than the machine can
-    // answer, so a slow model cannot build a queue that stutters the preview.
-    const gap = Math.max(minGap, Math.round(roundTrip * 0.5));
-    testTimer = setTimeout(() => runTestFrame(runId), gap);
+  }
+
+  // The pass check lives in learning.py; it reads the live session's current
+  // reading, so it runs on a slower tick than the frames themselves.
+  async function verifyTestFrame(runId) {
+    if (runId !== testRunId || !testSessionId || testPassed) return;
+    try {
+      const result = await postTestJson("/api/learning/practice/verify", {
+        session_id: testSessionId,
+        category: testCategory,
+        item_key: testItem.key
+      });
+      if (runId !== testRunId || testPassed) return;
+      if (result.passed) {
+        testPassed = true;
+        completeSignTest();
+      }
+    } catch (err) {
+      // A verify miss must never stop the camera; the next tick retries.
+    }
   }
 
   function completeSignTest() {
@@ -1739,12 +1915,19 @@
       ltVideo.srcObject = stream;
       ltPlaceholder.hidden = true;
 
-      const started = await postTestJson("/api/learning/practice/start", {
-        category: testCategory,
-        item_key: testItem.key
-      });
+      if (testCategory === "asl") {
+        // Load in the background; frames use the JPEG path until it is ready.
+        ensureTestTracker();
+      }
+
+      testPassed = false;
+      testInFlight = 0;
+      testNextAt = 0;
+      testLastPoseAt = 0;
+      const endpoint = TEST_LIVE[testCategory] || TEST_LIVE.asl;
+      const started = await postTestJson(endpoint.start, {});
       if (runId !== testRunId) {
-        fetch("/api/learning/practice/stop", {
+        fetch(endpoint.stop, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ session_id: started.session_id })
@@ -1752,6 +1935,7 @@
         return;
       }
       testSessionId = started.session_id;
+      testSessionCategory = testCategory;
       ltStopBtn.hidden = false;
       testReadout(
         testCategory === "asl"
@@ -1759,6 +1943,7 @@
           : `Sign \u201c${testItem.label}\u201d once, then lower your hands so the word is read.`
       );
       runTestFrame(runId);
+      testVerifyTimer = setInterval(() => verifyTestFrame(runId), 250);
     } catch (err) {
       if (runId !== testRunId) return;
       stopSignTest();
