@@ -1,4 +1,4 @@
-"""MM QR donation and notification endpoints. Stripe is a frontend preview."""
+"""MM QR and Stripe card donation endpoints, plus in-app notifications."""
 import io
 import json
 import os
@@ -9,18 +9,26 @@ from decimal import Decimal, ROUND_HALF_UP
 from html import escape
 from uuid import uuid4
 
+import stripe
 from flask import Blueprint, current_app, g, jsonify, redirect, request, send_file, session
 from mysql.connector import IntegrityError
-from werkzeug.exceptions import BadRequest, Conflict, Forbidden, HTTPException, NotFound
+from werkzeug.exceptions import (BadRequest, Conflict, Forbidden, HTTPException, NotFound,
+                                 ServiceUnavailable)
 
+from config import realtime
 from config.database.db_connection import get_db_connection
 from config.mailer.mail_service import send_email
+from config.stripe_config import stripe_secret_key
 from user.donation_files import (VOUCHER_DEFAULT_MESSAGE, discard_proof, proof_download, read_proof,
                                  store_proof, voucher_pdf)
 
 donations_bp = Blueprint("donations", __name__)
 DEMO_MMK_PER_USD = Decimal("3000")
 PROVIDERS = {"KBZPay", "WavePay", "CBPay", "AYAPay", "Other"}
+STRIPE_MIN_USD = Decimal("1.00")
+STRIPE_MAX_USD = Decimal("10000.00")
+STRIPE_RETURN_PATH = "/donation/stripe/return"
+STRIPE_WEBHOOK_PATH = "/api/stripe/webhook"
 
 
 @contextmanager
@@ -40,8 +48,13 @@ def database():
 
 @donations_bp.before_request
 def identify():
+    # Stripe posts to the webhook without a session; its signature is the guard.
+    if request.path == STRIPE_WEBHOOK_PATH:
+        return None
     uid, email = session.get("user_id"), session.get("user_email")
     if not (uid or email):
+        if request.path == STRIPE_RETURN_PATH:
+            return redirect("/login")
         return jsonify(error="Please sign in."), 401
     if request.method == "POST":
         origin = request.headers.get("Origin")
@@ -71,6 +84,23 @@ def private_response(response):
 
 def now():
     return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+def public_base():
+    """Public origin used for Stripe return links and email links."""
+    return (os.getenv("SIGNREST_PUBLIC_URL") or os.getenv("RENDER_EXTERNAL_URL")
+            or request.host_url.rstrip("/")).rstrip("/")
+
+
+def stripe_client():
+    stripe.api_key = stripe_secret_key()
+    return stripe
+
+
+def stripe_plain(value):
+    """Stripe resources are attribute objects, not dicts; normalize for .get()."""
+    convert = getattr(value, "to_dict", None)
+    return convert() if callable(convert) else value
 
 
 def note(value, limit):
@@ -112,13 +142,22 @@ def donation(cur, ident, lock=False):
 
 
 def notify(cur, ident, kind, title, message, recipient=None, voucher=False):
+    """Insert an in-app notification and alert the recipient's open tabs live."""
     fields = "notifications (recipient_id, type, title, message, reference_id, has_voucher, is_read, created_at)"
-    values = (kind, title, message, ident, int(voucher), now())
+    when = now()
+    values = (kind, title, message, ident, int(voucher), when)
     if recipient is None:
-        cur.execute(f"INSERT INTO {fields} SELECT user_id,%s,%s,%s,%s,%s,0,%s FROM users "
-                    "WHERE role='admin' AND status='active'", values)
+        cur.execute("SELECT user_id FROM users WHERE role='admin' AND status='active'")
+        recipients = [row["user_id"] for row in cur.fetchall()]
     else:
-        cur.execute(f"INSERT INTO {fields} VALUES (%s,%s,%s,%s,%s,%s,0,%s)", (recipient, *values))
+        recipients = [recipient]
+    for user_id in recipients:
+        cur.execute(f"INSERT INTO {fields} VALUES (%s,%s,%s,%s,%s,%s,0,%s)", (user_id, *values))
+        realtime.publish_notification([user_id], {
+            "notification_id": cur.lastrowid, "type": kind, "title": title, "message": message,
+            "reference_id": ident, "has_voucher": int(voucher), "is_read": 0,
+            "created_at": when.isoformat(),
+        })
 
 
 @donations_bp.get("/api/donations")
@@ -194,6 +233,144 @@ def submit():
     return jsonify(donation_id=ident, status="pending"), 201
 
 
+@donations_bp.post("/api/donations/stripe/checkout")
+def stripe_checkout():
+    """Open a Stripe-hosted checkout; no dashboard product is needed."""
+    if g.account["role"] != "user":
+        raise Forbidden("A learner account is required.")
+    body = request.get_json(silent=True) or {}
+    if not isinstance(body, dict):
+        raise BadRequest("Invalid checkout request.")
+    amount_text = str(body.get("amount", "")).strip()
+    message = note(body.get("note", ""), 255)
+    if not re.fullmatch(r"[0-9]{1,5}(\.[0-9]{1,2})?", amount_text):
+        raise BadRequest("Enter a USD amount such as 10 or 10.50.")
+    usd = Decimal(amount_text).quantize(Decimal(".01"), rounding=ROUND_HALF_UP)
+    if not STRIPE_MIN_USD <= usd <= STRIPE_MAX_USD:
+        raise BadRequest("Enter a donation between 1 and 10,000 USD.")
+    base = public_base()
+    try:
+        checkout = stripe_client().checkout.Session.create(
+            mode="payment",
+            line_items=[{
+                "quantity": 1,
+                "price_data": {
+                    "currency": "usd",
+                    "unit_amount": int(usd * 100),
+                    "product_data": {
+                        "name": "Donation to Signrest",
+                        "description": "Support Signrest's sign language learning community.",
+                    },
+                },
+            }],
+            client_reference_id=str(g.account["user_id"]),
+            customer_email=g.account["email"],
+            metadata={"user_id": str(g.account["user_id"]), "donor_note": message},
+            success_url=f"{base}{STRIPE_RETURN_PATH}?session_id={{CHECKOUT_SESSION_ID}}",
+            cancel_url=f"{base}/home?page=donation&stripe=cancelled",
+        )
+    except stripe.StripeError as error:
+        current_app.logger.exception("Stripe checkout could not be created")
+        raise ServiceUnavailable("Card payments are unavailable right now. Please try again.") from error
+    return jsonify(url=checkout.url, session_id=checkout.id), 201
+
+
+def record_stripe_donation(checkout):
+    """Insert the confirmed donation for a paid Checkout Session, once."""
+    checkout = stripe_plain(checkout)
+    if checkout.get("payment_status") != "paid":
+        raise Conflict("This Stripe payment has not completed yet.")
+    if (checkout.get("currency") or "usd").lower() != "usd":
+        raise BadRequest("Only US dollar donations are supported.")
+    reference = checkout.get("id") or ""
+    metadata = checkout.get("metadata") or {}
+    try:
+        donor_id = int(metadata.get("user_id") or checkout.get("client_reference_id") or 0)
+        amount = (Decimal(int(checkout.get("amount_total") or 0)) / 100).quantize(
+            Decimal(".01"), rounding=ROUND_HALF_UP)
+    except (TypeError, ValueError, ArithmeticError) as error:
+        raise BadRequest("This Stripe payment could not be read.") from error
+    if not reference or donor_id <= 0 or amount <= 0:
+        raise BadRequest("This Stripe payment could not be read.")
+    message = note(metadata.get("donor_note") or "", 255)
+    with database() as cur:
+        cur.execute("SELECT donation_id FROM donations WHERE transaction_ref=%s", (reference,))
+        existing = cur.fetchone()
+        if existing:
+            return existing["donation_id"]
+        cur.execute("SELECT user_id FROM users WHERE user_id=%s", (donor_id,))
+        if not cur.fetchone():
+            raise NotFound("The donor account no longer exists.")
+        ident = None
+        when = now()
+        try:
+            cur.execute("""INSERT INTO donations
+                (user_id,payment_method,amount,currency,amount_usd_equiv,transaction_ref,donor_note,
+                 status,created_at,confirmed_at,reviewed_at,voucher_no,message)
+                VALUES (%s,'stripe',%s,'USD',%s,%s,%s,'confirmed',%s,%s,%s,%s,%s)""",
+                        (donor_id, amount, amount, reference, message, when, when, when,
+                         "SR-" + uuid4().hex[:20].upper(), VOUCHER_DEFAULT_MESSAGE))
+            ident = cur.lastrowid
+        except IntegrityError as error:
+            if error.errno == 1062:
+                cur.execute("SELECT donation_id FROM donations WHERE transaction_ref=%s", (reference,))
+                return cur.fetchone()["donation_id"]
+            raise
+        notify(cur, ident, "donation_confirmed", "Donation confirmed", VOUCHER_DEFAULT_MESSAGE,
+               donor_id, True)
+    with database() as cur:
+        cur.execute("SELECT d.*, u.email, u.username FROM donations d JOIN users u ON u.user_id=d.user_id "
+                    "WHERE d.donation_id=%s", (ident,))
+        row = cur.fetchone()
+    if row:
+        deliver_decision(row)
+    return ident
+
+
+@donations_bp.get(STRIPE_RETURN_PATH)
+def stripe_return():
+    """Verify the session with Stripe, record the donation, then return to Signrest."""
+    session_id = request.args.get("session_id", "")
+    if not re.fullmatch(r"cs_(test|live)_[A-Za-z0-9_]{8,}", session_id):
+        return redirect("/home?page=donation&stripe=cancelled")
+    try:
+        checkout = stripe_plain(stripe_client().checkout.Session.retrieve(session_id))
+    except stripe.StripeError:
+        current_app.logger.exception("Stripe checkout could not be read")
+        return redirect("/home?page=donation&stripe=error")
+    if str((checkout.get("metadata") or {}).get("user_id") or "") != str(g.account["user_id"]):
+        raise NotFound("Donation not found.")
+    if checkout.get("payment_status") != "paid":
+        return redirect("/home?page=donation&stripe=cancelled")
+    try:
+        ident = record_stripe_donation(checkout)
+    except HTTPException:
+        current_app.logger.exception("Stripe payment could not be recorded")
+        return redirect("/home?page=donation&stripe=error")
+    return redirect(f"/home?page=donation&donation={ident}&stripe=success")
+
+
+@donations_bp.post(STRIPE_WEBHOOK_PATH)
+def stripe_webhook():
+    """Record paid checkouts even when the donor closes the browser tab."""
+    secret = (os.getenv("STRIPE_WEBHOOK_SECRET") or "").strip()
+    if not secret:
+        return jsonify(error="Stripe webhooks are not configured."), 503
+    try:
+        event = stripe.Webhook.construct_event(
+            request.get_data(), request.headers.get("Stripe-Signature", ""), secret)
+    except (ValueError, stripe.SignatureVerificationError):
+        current_app.logger.warning("Rejected a Stripe webhook with an invalid signature")
+        return jsonify(error="Invalid signature."), 400
+    if event["type"] in {"checkout.session.completed", "checkout.session.async_payment_succeeded"}:
+        try:
+            record_stripe_donation(event["data"]["object"])
+        except Exception:  # noqa: BLE001 - Stripe retries any non-2xx response
+            current_app.logger.exception("Stripe webhook could not record the donation")
+            return jsonify(error="Could not record the donation."), 500
+    return jsonify(received=True)
+
+
 def evidence_allowed(row):
     if row["user_id"] != g.account["user_id"]:
         raise NotFound("Donation not found.")
@@ -255,8 +432,7 @@ def decision_message(row):
 
 def deliver_decision(row):
     title, message = decision_message(row)
-    base = (os.getenv("SIGNREST_PUBLIC_URL") or os.getenv("RENDER_EXTERNAL_URL") or "http://127.0.0.1:5000").rstrip("/")
-    link = f"{base}/home?page=donation&donation={row['donation_id']}"
+    link = f"{public_base()}/home?page=donation&donation={row['donation_id']}"
     action = "Add evidence" if row["status"] == "awaiting_evidence" else "View donation"
     try:
         attachment = None
