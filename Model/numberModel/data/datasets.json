@@ -1,0 +1,123 @@
+[
+  {
+    "id": "numberscore",
+    "ref": "muhammadkhalid/sign-language-for-numbers",
+    "role": "primary",
+    "license": "CC0 - Public Domain",
+    "why": "11 balanced folders of 1500 images: 0-9 plus an `unknown` class of non-number gestures. One camera and one crop, so it is the volume the MLP learns from, not the accuracy claim.",
+    "status": "downloaded",
+    "path": "datasets/kagglehub/datasets/muhammadkhalid/sign-language-for-numbers/versions/1",
+    "n_images": 15000,
+    "n_bytes": 40999738,
+    "classes": {
+      "0": 1500,
+      "1": 1500,
+      "2": 1500,
+      "3": 1500,
+      "4": 1500,
+      "5": 1500,
+      "6": 1500,
+      "7": 1500,
+      "8": 1500,
+      "9": 1500
+    },
+    "note": "took 19s",
+    "roots": [
+      "datasets/kagglehub/datasets/muhammadkhalid/sign-language-for-numbers/versions/1/Sign Language for Numbers"
+    ]
+  },
+  {
+    "id": "combined",
+    "ref": "vignonantoine/combinedasldatasets",
+    "role": "cross_dataset",
+    "license": "ODbL (Database: Open Database, Contents: Database Contents)",
+    "why": "Real 400x400 photographs, ~95-120 per digit, shot on a different camera with a different background and crop from numberscore. Its 26 letter folders are skipped by the label mapper.",
+    "status": "downloaded",
+    "path": "datasets/kagglehub/datasets/vignonantoine/combinedasldatasets/versions/1",
+    "n_images": 1000,
+    "n_bytes": 43117292,
+    "classes": {
+      "0": 120,
+      "1": 120,
+      "2": 95,
+      "3": 95,
+      "4": 95,
+      "5": 95,
+      "6": 95,
+      "7": 95,
+      "8": 95,
+      "9": 95
+    },
+    "note": "took 786s",
+    "roots": [
+      "datasets/kagglehub/datasets/vignonantoine/combinedasldatasets/versions/1/combine_asl_dataset"
+    ]
+  },
+  {
+    "id": "deeppythonist",
+    "ref": "deeppythonist/american-sign-language-dataset",
+    "role": "holdout",
+    "license": "MIT",
+    "why": "A genuinely separate train/test split (56 train + 14 test images per class, 36 classes). The only source here with an official held-out set and the clearest licence, so it is the holdout.",
+    "status": "downloaded",
+    "path": "datasets/kagglehub/datasets/deeppythonist/american-sign-language-dataset/versions/1",
+    "n_images": 700,
+    "n_bytes": 9011748,
+    "classes": {
+      "0": 70,
+      "1": 70,
+      "2": 70,
+      "3": 70,
+      "4": 70,
+      "5": 70,
+      "6": 70,
+      "7": 70,
+      "8": 70,
+      "9": 70
+    },
+    "note": "took 13s",
+    "roots": [
+      "datasets/kagglehub/datasets/deeppythonist/american-sign-language-dataset/versions/1/ASL_Gestures_36_Classes"
+    ]
+  },
+  {
+    "id": "kabilan03",
+    "ref": "kabilan03/sign-language-dataset",
+    "role": "cross_dataset",
+    "license": "Unknown (no licence stated on the Kaggle page) - research use",
+    "why": "2062 images of 0-9 from 218 different students (Arda Mavi's set). 100x100, low resolution, but many real signers - the closest thing to a signer-independent check for the digits.",
+    "status": "downloaded",
+    "path": "datasets/kagglehub/datasets/kabilan03/sign-language-dataset/versions/1",
+    "n_images": 2062,
+    "n_bytes": 24241777,
+    "classes": {
+      "0": 205,
+      "1": 206,
+      "2": 206,
+      "3": 206,
+      "4": 207,
+      "5": 207,
+      "6": 207,
+      "7": 206,
+      "8": 208,
+      "9": 204
+    },
+    "note": "took 7s",
+    "roots": [
+      "datasets/kagglehub/datasets/kabilan03/sign-language-dataset/versions/1/Sign Language Dataset"
+    ]
+  },
+  {
+    "id": "ten",
+    "ref": null,
+    "role": "supplemental",
+    "license": "your own photos",
+    "why": "No public ASL set in this list ships the sign for 10; it is not a finger count and its own photographers drop it. Drop your own JPGs here (flat, no subfolders) and the extractor labels them `10`. Needs >= 50 images or the trainer drops the class as thin.",
+    "status": "missing_local",
+    "path": null,
+    "n_images": 0,
+    "n_bytes": 0,
+    "classes": {},
+    "note": "expected at data/number_10; create it and drop your own photos in"
+  }
+]

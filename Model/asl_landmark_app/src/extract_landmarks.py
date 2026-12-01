@@ -35,10 +35,15 @@ CHUNK = 64  # images per IPC message
 # config.CACHE_VERSION)
 HI_CONF = config.MIN_HAND_DETECTION_CONFIDENCE      # 0.5, the brief's value
 LO_CONF = 0.3                                       # retry threshold
-MIN_SIDE = 480                                      # upscale small images to this
-PAD_FRAC = 0.12                                     # symmetric border padding
-LADDER = ["direct_0.5", "direct_0.3", "upscale_pad_0.3", "flip_0.3",
-          "flip_upscale_pad_0.3"]
+MIN_SIDE = int(getattr(config, "EXTRACT_MIN_SIDE", 480))
+PAD_FRAC = float(getattr(config, "EXTRACT_PAD_FRAC", 0.12))
+CLAHE_RETRY = bool(getattr(config, "EXTRACT_CLAHE_RETRY", False))
+CLAHE_CLIP_LIMIT = float(getattr(config, "EXTRACT_CLAHE_CLIP_LIMIT", 2.0))
+BASE_LADDER = ["direct_0.5", "direct_0.3", "upscale_pad_0.3", "flip_0.3",
+               "flip_upscale_pad_0.3"]
+CLAHE_LADDER = (["clahe_0.3", "upscale_pad_clahe_0.3", "flip_clahe_0.3",
+                 "flip_upscale_pad_clahe_0.3"] if CLAHE_RETRY else [])
+LADDER = BASE_LADDER + CLAHE_LADDER
 
 _WL: list[tuple[str, str, str, str]] = []  # (path, dataset, letter, session)
 
@@ -117,14 +122,36 @@ def _variants(bgr):
               if pad else big)
     attempts = [("direct_0.5", bgr, w, h, 0, False, HI_CONF)]
     if not _RETRY:
-        return attempts
+        yield from attempts
+        return
     attempts += [
         ("direct_0.3", bgr, w, h, 0, False, LO_CONF),
         ("upscale_pad_0.3", padded, new_w, new_h, pad, False, LO_CONF),
         ("flip_0.3", cv2.flip(bgr, 1), w, h, 0, True, LO_CONF),
         ("flip_upscale_pad_0.3", cv2.flip(padded, 1), new_w, new_h, pad, True, LO_CONF),
     ]
-    return attempts
+    yield from attempts
+    if CLAHE_RETRY:
+        # Only spend time on local contrast after every standard attempt fails.
+        lab = cv2.cvtColor(bgr, cv2.COLOR_BGR2LAB)
+        light, a, b = cv2.split(lab)
+        clahe = cv2.createCLAHE(clipLimit=CLAHE_CLIP_LIMIT,
+                                tileGridSize=(8, 8))
+        enhanced = cv2.cvtColor(
+            cv2.merge((clahe.apply(light), a, b)), cv2.COLOR_LAB2BGR)
+        enhanced_big = (cv2.resize(enhanced, (new_w, new_h),
+                                    interpolation=cv2.INTER_CUBIC)
+                        if scale > 1.0 else enhanced)
+        enhanced_pad = (cv2.copyMakeBorder(
+            enhanced_big, pad, pad, pad, pad, cv2.BORDER_REPLICATE)
+            if pad else enhanced_big)
+        yield ("clahe_0.3", enhanced, w, h, 0, False, LO_CONF)
+        yield ("upscale_pad_clahe_0.3", enhanced_pad, new_w, new_h, pad,
+               False, LO_CONF)
+        yield ("flip_clahe_0.3", cv2.flip(enhanced, 1), w, h, 0, True,
+               LO_CONF)
+        yield ("flip_upscale_pad_clahe_0.3", cv2.flip(enhanced_pad, 1),
+               new_w, new_h, pad, True, LO_CONF)
 
 
 def _unmap(lm, new_w, new_h, pad, flipped) -> np.ndarray:
@@ -187,6 +214,8 @@ def settings(no_retry: bool) -> dict:
         "cache_version": config.CACHE_VERSION,
         "hi_conf": HI_CONF, "lo_conf": LO_CONF,
         "min_side": MIN_SIDE, "pad_frac": PAD_FRAC,
+        "clahe_retry": CLAHE_RETRY,
+        "clahe_clip_limit": CLAHE_CLIP_LIMIT,
         "retry": not no_retry,
         "num_hands": config.NUM_HANDS,
         "min_hand_presence_confidence": config.MIN_HAND_PRESENCE_CONFIDENCE,

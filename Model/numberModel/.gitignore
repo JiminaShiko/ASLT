@@ -1,0 +1,7 @@
+datasets/
+cache/
+__pycache__/
+.env
+.secrets/
+kaggle.json
+access_token
