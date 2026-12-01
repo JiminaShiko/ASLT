@@ -1327,7 +1327,10 @@ def main() -> int:
         cross, pooled_y, pooled_p = cross_dataset_folds(
             data, cfg, seed=args.seed, train_how=args.train_how)
         hs = headline_stats(cross, pooled_y, pooled_p)
-        r1 = round1_comparable(cross, data)
+        # "round 1" is a fact about this corpus' history; a model with no round
+        # 1 (the numbers model) says so in its config and skips the comparison.
+        r1 = round1_comparable(cross, data) if getattr(
+            config, "REPORT_ROUND1", True) else None
         print(f"\n  HEADLINE  pooled cross-dataset accuracy: "
               f"{100 * hs['pooled']:.1f}% "
               f"[{100 * hs['ci'][0]:.1f}-{100 * hs['ci'][1]:.1f}%] "
@@ -1452,8 +1455,11 @@ def main() -> int:
     if cross and args.no_save:
         print(f"  [--no-save] {out_md.name} and its confusion figure are NOT touched")
     elif cross:
-        write_report(cfg, cross, pooled_y, pooled_p, pairs, block, groups, final_info,
-                     data, config.CACHE_DIR / "skipped_stats.csv", out_md)
+        # a model whose classes are not this corpus' 24 letters (numberModel)
+        # brings its own report writer; the prose above is about A-Z.
+        writer = getattr(config, "WRITE_REPORT", None) or write_report
+        writer(cfg, cross, pooled_y, pooled_p, pairs, block, groups, final_info,
+               data, config.CACHE_DIR / "skipped_stats.csv", out_md)
     else:
         print("  (no cross-dataset folds run - REPORT.md not written)")
     return 0

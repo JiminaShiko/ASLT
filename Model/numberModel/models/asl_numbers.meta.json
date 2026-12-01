@@ -1,0 +1,127 @@
+{
+  "labels": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+  ],
+  "normalization": {
+    "origin_landmark": 0,
+    "scale_landmarks": [
+      0,
+      9
+    ],
+    "scale_eps": 1e-06,
+    "canonical_handedness": "Right",
+    "mirror_left_to_right": true
+  },
+  "features": {
+    "blocks": [
+      "xy",
+      "tip_dists",
+      "curl",
+      "thumb"
+    ],
+    "dim": 71,
+    "coord_space": "2d_image_plane",
+    "fingertips": [
+      4,
+      8,
+      12,
+      16,
+      20
+    ],
+    "finger_chains": [
+      [
+        1,
+        2,
+        3,
+        4
+      ],
+      [
+        5,
+        6,
+        7,
+        8
+      ],
+      [
+        9,
+        10,
+        11,
+        12
+      ],
+      [
+        13,
+        14,
+        15,
+        16
+      ],
+      [
+        17,
+        18,
+        19,
+        20
+      ]
+    ]
+  },
+  "mediapipe": {
+    "num_hands": 1,
+    "min_hand_detection_confidence": 0.5,
+    "min_hand_presence_confidence": 0.5,
+    "running_mode_static": "vision.RunningMode.IMAGE",
+    "running_mode_live": "vision.RunningMode.VIDEO",
+    "api": "mediapipe.tasks.python.vision.HandLandmarker"
+  },
+  "profile": "numbers",
+  "profile_note": "every dataset and signer weighted equally",
+  "model": {
+    "type": "mlp",
+    "in_dim": 71,
+    "hidden": [
+      128,
+      64
+    ],
+    "dropout": 0.25,
+    "n_classes": 10
+  },
+  "trained_at": "2026-12-01 21:53:09",
+  "cross_dataset_pooled_accuracy": 0.856561764076215,
+  "cross_dataset_macro_accuracy": 0.9313875021060743,
+  "cross_dataset_pooled_accuracy_round1_subset": null,
+  "cross_dataset_headline": "pooled",
+  "cross_dataset_small_holdouts": [],
+  "cross_dataset_per_holdout": {
+    "combined": 0.9805,
+    "deeppythonist": 0.9796,
+    "kabilan03": 0.946,
+    "numberscore": 0.8195
+  },
+  "optimistic_blocksplit_accuracy": {
+    "combined": 0.9574,
+    "deeppythonist": 1.0,
+    "kabilan03": 0.976,
+    "numberscore": 0.8956
+  },
+  "held_out_group_accuracy": {
+    "deeppythonist": 0.9799
+  },
+  "final_model_optimistic_val_accuracy": 0.9585,
+  "sample_counts_per_dataset": {
+    "combined": 976,
+    "deeppythonist": 685,
+    "kabilan03": 2000,
+    "numberscore": 10352
+  },
+  "landmark_cache_version": 3,
+  "n_training_rows": 14013,
+  "style_weight": 1.0,
+  "divergent_cells": [],
+  "seed": 0,
+  "reproduce_command": "python src/train.py --profile numbers"
+}
