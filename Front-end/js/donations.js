@@ -476,7 +476,7 @@
       head.setAttribute("aria-expanded",String(wasOpen));
       head.setAttribute("aria-controls",bodyId);
       head.append(el("span",n.title,"giving-notice-title"),el("span",null,"giving-notice-chevron"),
-        el("span",new Date(n.created_at).toLocaleString(),"giving-notice-date"));
+        el("span",new Date(n.created_at).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"}),"giving-notice-date"));
       const panel=el("div",null,"giving-notice-body");
       panel.id=bodyId;
       panel.hidden=!wasOpen;

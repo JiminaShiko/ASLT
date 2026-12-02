@@ -20,6 +20,10 @@ body.dark-mode .inform-card {background:#2b3f30;color:#eef4ec}
 body.dark-mode .inform-bars i {background:#b8ceb8}
 @media (prefers-reduced-motion:reduce) {.signrest-inform{transition:none}}
 @media (max-width:520px) {.signrest-inform{right:14px;top:68px}.inform-card{padding:22px 34px 18px 98px}.inform-mascot{left:-12px;top:-20px;width:100px;height:100px}}
+.signrest-inform.compact-art .inform-card {box-sizing:border-box;min-height:74px;padding:22px 40px 22px 82px}
+.signrest-inform.compact-art .inform-mascot {top:-37px;left:-26px;width:98px;height:98px;transform:rotate(-10deg);filter:drop-shadow(0 3px 5px #0f1c1633)}
+@media (max-width:520px) {.signrest-inform.compact-art .inform-mascot{left:-18px}}
+
 `;
 
   let host = null;
@@ -87,6 +91,7 @@ body.dark-mode .inform-bars i {background:#b8ceb8}
     ensure();
     const settings = options || {};
     const image = settings.image || DEFAULT_IMAGE;
+    host.classList.toggle("compact-art", Boolean(settings.compactArt));
     if (image !== textNode.dataset.image) {
       host.querySelector(".inform-mascot").src = image;
       textNode.dataset.image = image;

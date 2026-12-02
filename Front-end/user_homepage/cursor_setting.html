@@ -645,42 +645,6 @@
       padding-top: 2px;
     }
 
-    .cs-game-save-btn {
-      position: relative;
-      background: #28462c;
-      color: #fff;
-      border: 1px solid transparent;
-      border-radius: 9999px;
-      padding: 10px 38px;
-      font-family: 'Lora', Georgia, serif;
-      font-size: 0.98rem;
-      font-weight: 700;
-      letter-spacing: 0.02em;
-      cursor: pointer;
-      box-shadow: 0 4px 12px rgba(15, 28, 16, 0.18);
-      transition: transform .18s cubic-bezier(.22, 1.25, .36, 1), background-color .18s ease, box-shadow .18s ease;
-    }
-
-    .cs-game-save-btn:hover:not(:disabled) {
-      background: #3a5f3e;
-      transform: translateY(-3px) scale(1.04);
-      box-shadow: 0 6px 16px rgba(15, 28, 16, 0.25);
-    }
-
-    .cs-game-save-btn:active:not(:disabled) {
-      background: #1c3520;
-      transform: translateY(1px) scale(.97);
-    }
-
-    .cs-game-save-btn:disabled {
-      opacity: 0.7;
-      cursor: wait;
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .cs-game-save-btn { transition: none; }
-      .cs-game-save-btn:hover:not(:disabled), .cs-game-save-btn:active:not(:disabled) { transform: none; }
-    }
-
     .cs-delete-dialog { position: fixed; inset: 0; margin: auto; width: min(360px, calc(100vw - 48px)); height: fit-content; box-sizing: border-box; border: 1px solid #a9bca0; border-radius: 20px; padding: 26px; background: #f4f7ef; color: #1c311e; box-shadow: 0 20px 55px rgba(0,0,0,.3); font-family: 'Lora', Georgia, serif; }
     .cs-delete-dialog::backdrop { background: rgba(10, 20, 13, .55); }
     body.dark-mode .cs-delete-dialog { background: #263a2c; color: #eef4ec; border-color: #68836b; }
@@ -709,11 +673,15 @@
         font-size: 1.2rem;
       }
     }
+  
+    #trialPadBox {border:0;border-radius:16px;overflow:hidden;box-shadow:inset 0 2px 6px #213a292c, inset 0 -1px 2px #fffc, 0 1px 1px #fff6}
+    #trailPanel,#burstPanel {border-radius:14px;box-shadow:inset 0 1px 2px #fff7, inset 0 -2px 4px #1b342224, 0 5px 14px #192e231c}
   </style>
 </head>
 <body>
 
 <div id="cursorSettingRoot" class="cs-page-root">
+  <link rel="stylesheet" href="/css/action_button.css">
   <!-- Hidden File Input for Custom User Sticker Upload -->
   <input type="file" id="customStickerFileInput" accept="image/png,image/webp,image/gif" style="display:none;" />
 
@@ -818,7 +786,7 @@
 
       <!-- Centered Game-Style Pop-Up Save Button in the space under the 2 boxes -->
       <div class="cs-save-row">
-        <button type="button" id="csSaveBtn" class="cs-game-save-btn"><span class="cs-button-spinner" hidden aria-hidden="true"></span><span>Save</span></button>
+        <button type="button" id="csSaveBtn" class="signrest-action-button"><span class="cs-button-spinner" hidden aria-hidden="true"></span><span>Save</span></button>
       </div>
     </div>
   </div>

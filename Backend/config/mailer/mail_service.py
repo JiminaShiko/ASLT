@@ -1,6 +1,7 @@
 import os
 import smtplib
 from email.mime.application import MIMEApplication
+from email.message import EmailMessage
 from email.mime.image import MIMEImage
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
@@ -136,6 +137,8 @@ def send_email(
     plain_body: str = "",
     inline_images: dict[str, Path] | None = None,
     pdf_attachment: tuple[str, bytes] | None = None,
+    attachments: list[tuple[str, bytes, str]] | None = None,
+    reply_to: str | None = None,
 ) -> tuple[bool, str]:
     """Send one SMTP email using host/credential settings from the environment."""
     try:
@@ -150,10 +153,12 @@ def send_email(
         print(f"[Mailer Config Error]: {env_err}")
         return False, str(env_err)
 
-    msg_root = MIMEMultipart("mixed" if pdf_attachment else "related")
+    msg_root = MIMEMultipart("mixed" if pdf_attachment or attachments else "related")
     msg_root["Subject"] = subject
     msg_root["From"] = formataddr((sender_name, smtp_user))
     msg_root["To"] = to_email
+    if reply_to:
+        msg_root["Reply-To"] = reply_to
 
     msg_alternative = MIMEMultipart("alternative")
     msg_root.attach(msg_alternative)
@@ -170,6 +175,13 @@ def send_email(
                     img_part.add_header("Content-ID", f"<{cid_name}>")
                     img_part.add_header("Content-Disposition", "inline", filename=img_path.name)
                     msg_root.attach(img_part)
+
+    for filename, data, mime in attachments or []:
+        main, sub = mime.split("/", 1)
+        part = EmailMessage()
+        part.set_content(data, maintype=main, subtype=sub)
+        part.add_header("Content-Disposition", "attachment", filename=filename)
+        msg_root.attach(part)
 
     if pdf_attachment:
         filename, data = pdf_attachment

@@ -31,6 +31,7 @@ from agent_mail import agent_mail_bp  # noqa: E402
 from user.api import api_bp as translation_api_bp  # noqa: E402
 from user.text_to_sign import text_to_sign_bp  # noqa: E402
 from cursor_effects_process import cursor_bp  # noqa: E402
+from user.contact import contact_bp
 from user.donations import donations_bp, ensure_donation_schema, start_notification_cleanup
 from user.learning import learning_bp  # noqa: E402
 from user.profile_routes import user_profile_bp  # noqa: E402
@@ -80,6 +81,7 @@ app.register_blueprint(admin_materials_bp)
 app.register_blueprint(cursor_bp)
 app.register_blueprint(learning_bp)
 app.register_blueprint(donations_bp)
+app.register_blueprint(contact_bp)
 app.register_blueprint(user_profile_bp)
 app.register_blueprint(history_bp)
 
