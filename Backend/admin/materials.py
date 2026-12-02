@@ -8,7 +8,8 @@ from flask import Blueprint, current_app, jsonify, request
 from mysql.connector import Error
 from PIL import Image
 
-from config.cloudinary import upload_to_cloudinary
+from config import realtime
+from config.cloudinary import delete_from_cloudinary, upload_to_cloudinary
 from .user_management import _db, _paging, admin_required
 
 
@@ -184,11 +185,23 @@ def save_material(material_id=None):
                 (category, item_key, title, description, status, media_url, media_type),
             )
             connection.commit()
-            return jsonify(id=cursor.lastrowid, message="Material added."), 201
+            new_id = cursor.lastrowid
+            # After the commit, so a learner page that reloads on this event sees the row.
+            realtime.publish_materials_changed({
+                "action": "created", "id": new_id, "category": category,
+                "item_key": item_key, "title": title, "status": status,
+                "media_url": media_url, "media_type": media_type,
+            })
+            return jsonify(id=new_id, message="Material added."), 201
 
-        cursor.execute("SELECT material_id FROM sign_materials WHERE material_id = %s FOR UPDATE", (material_id,))
-        if cursor.fetchone() is None:
+        cursor.execute(
+            "SELECT image_path, media_type FROM sign_materials WHERE material_id = %s FOR UPDATE",
+            (material_id,),
+        )
+        current = cursor.fetchone()
+        if current is None:
             return jsonify(detail="Material no longer exists."), 404
+        previous_url, previous_type = current["image_path"], current["media_type"]
         if upload:
             cursor.execute(
                 "UPDATE sign_materials SET category = %s, sign_label = %s, explanation = %s, "
@@ -196,11 +209,22 @@ def save_material(material_id=None):
                 (category, title, description, status, media_url, media_type, material_id),
             )
         else:
+            media_url, media_type = previous_url, previous_type
             cursor.execute(
                 "UPDATE sign_materials SET category = %s, sign_label = %s, explanation = %s, "
                 "status = %s WHERE material_id = %s", (category, title, description, status, material_id),
             )
         connection.commit()
+
+    # The new file is already stored and the row points at it, so the replaced
+    # asset can go without leaving a broken link behind.
+    if upload and previous_url and previous_url != media_url:
+        delete_from_cloudinary(previous_url, previous_type)
+    realtime.publish_materials_changed({
+        "action": "updated", "id": material_id, "category": category,
+        "item_key": item_key, "title": title, "status": status,
+        "media_url": media_url, "media_type": media_type,
+    })
     return jsonify(message="Material updated.")
 
 
@@ -208,8 +232,23 @@ def save_material(material_id=None):
 @admin_required
 def delete_material(material_id):
     with _db() as (connection, cursor):
-        cursor.execute("DELETE FROM sign_materials WHERE material_id = %s", (material_id,))
-        if cursor.rowcount == 0:
+        cursor.execute(
+            "SELECT category, item_key, sign_label, image_path, media_type, status "
+            "FROM sign_materials WHERE material_id = %s FOR UPDATE",
+            (material_id,),
+        )
+        removed = cursor.fetchone()
+        if removed is None:
             return jsonify(detail="Material no longer exists."), 404
+        cursor.execute("DELETE FROM sign_materials WHERE material_id = %s", (material_id,))
         connection.commit()
+
+    # The row is gone, so its uploaded file would only take space from now on.
+    delete_from_cloudinary(removed["image_path"], removed["media_type"])
+    realtime.publish_materials_changed({
+        "action": "deleted", "id": material_id, "category": removed["category"],
+        "item_key": removed["item_key"], "title": removed["sign_label"],
+        "status": removed["status"], "media_url": None,
+        "media_type": removed["media_type"],
+    })
     return jsonify(message="Material deleted.")

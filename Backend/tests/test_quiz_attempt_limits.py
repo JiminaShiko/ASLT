@@ -123,7 +123,7 @@ class QuizAttemptLimitTests(unittest.TestCase):
             def execute(self, sql, params=None):
                 sql = " ".join(sql.split())
                 if sql.startswith("SELECT user_id,username,profile_photo"):
-                    self.rows = [(1,"A",None), (2,"B",None)]
+                    self.rows = [(1,"A",None,""), (2,"B",None,"")]
                 elif sql.startswith("SELECT user_id, SUM(amount_usd_equiv)"):
                     self.rows = []
                 elif sql.startswith("SELECT user_id, category, item_key"):

@@ -373,19 +373,23 @@
       background: rgba(45, 72, 42, 0.65);
     }
 
+    /* The shipped letter art is black line work on a transparent PNG, so the plate
+       behind it stays light in both themes or the drawing vanishes. */
     .tb-chart-thumb,
     .tb-chart-video-thumb {
       width: 68px;
       height: 62px;
       object-fit: contain;
+      border: 1px solid rgba(47, 61, 51, 0.08);
       border-radius: 8px;
-      background: #f5f8f1;
+      background: #fbfcf7;
       display: block;
     }
 
     body.dark-mode .tb-chart-thumb,
     body.dark-mode .tb-chart-video-thumb {
-      background: #142218;
+      background: #fbfcf7;
+      border-color: rgba(47, 61, 51, 0.16);
     }
 
     .tb-chart-label {
@@ -467,7 +471,7 @@
     }
 
     body.dark-mode .tb-media-frame {
-      background: #122017;
+      background: #f7faf2;
     }
 
     .tb-media-frame img,
@@ -686,7 +690,7 @@
     .quiz-round-state { display: block; margin-top: 2px; opacity: .8; }
     .quiz-detail-count, .quiz-stage-label { font: 600 .84rem 'Inter', sans-serif; margin: 10px 0; }
     .quiz-prompt { margin: clamp(18px, 4vh, 40px) 0; font: 700 clamp(1.5rem, 3.5vw, 2.65rem)/1.18 'Cormorant Garamond', Georgia, serif; overflow-wrap: anywhere; }
-    .quiz-prompt-media { display: block; max-width: 100%; max-height: 33vh; margin: 0 auto 18px; object-fit: contain; }
+    .quiz-prompt-media { display: block; max-width: 100%; max-height: 33vh; margin: 0 auto 18px; object-fit: contain; background: #fbfcf7; padding: 6px; border-radius: 10px; }
     .qp-options-list { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(7rem, 1fr); gap: clamp(6px, 1vw, 16px); overflow-x: auto; padding: 4px 4px 10px; }
     .qp-option { position: relative; display: flex; flex-direction: column; min-width: 0; }
     .qp-option-btn { flex: 1; width: 100%; min-height: 5rem; padding: 10px; overflow-wrap: anywhere; border: 2px solid #aebfa7; border-radius: 12px; background: white; color: #253c2a; font: 600 1rem 'Lora', Georgia, serif; cursor: pointer; }
@@ -1257,7 +1261,9 @@
     tbChartModeWrapper.style.display = "block";
     tbSpreadView.classList.remove("active");
 
-    tbTitle.textContent = activeCategory === "asl" ? "ASL Alphabet Chart (A – Z)" : "WLASL Vocabulary Chart (40 Words)";
+    tbTitle.textContent = activeCategory === "asl"
+      ? "ASL Alphabet Chart (A – Z)"
+      : `WLASL Vocabulary Chart (${items.length} Words)`;
     tbCounter.textContent = `${learnedSet.size} / ${items.length} Learned`;
 
     tbChartGrid.innerHTML = "";
@@ -1325,10 +1331,19 @@
     tbTitle.textContent = activeCategory === "asl" ? "ASL Fingerspelling Lesson" : "WLASL Word Lesson";
     tbCounter.textContent = `${currentIndex + 1} of ${items.length}`;
     tbSignWord.textContent = item.label;
-    tbSignHint.textContent = activeCategory === "asl"
+    const lessonHint = activeCategory === "asl"
       ? `Fingerspelling letter "${item.label}". Match the handshape shown, then prove it with the camera test.`
       : `Word sign for "${item.label}". Watch the movement and facial expression, then prove it with the camera test.`;
+    // The administrator's explanation, when the catalogue has one.
+    tbSignHint.textContent = item.description ? `${item.description} ${lessonHint}` : lessonHint;
     tbLearnedBadge.hidden = !new Set(track.completed).has(item.key);
+
+    // A sign the shipped model was not trained on cannot be verified, so the page
+    // says so rather than opening a camera test that can never pass.
+    const verifiable = item.verifiable !== false;
+    tbTestBtn.disabled = !verifiable;
+    tbTestBtn.textContent = verifiable ? "Test with camera" : "Camera test unavailable";
+    tbTestBtn.title = verifiable ? "" : "The sign model is not trained on this sign yet.";
 
     tbMediaFrame.innerHTML = "";
     if (item.media_type === "video") {
@@ -1957,7 +1972,7 @@
   function openSignTest() {
     const items = curriculum[activeCategory].items || [];
     const item = items[currentIndex];
-    if (!item) return;
+    if (!item || item.verifiable === false) return;
     testCategory = activeCategory;
     testItem = item;
     ltTarget.textContent = item.label;
@@ -2440,6 +2455,41 @@
       document.getElementById("wlaslProgressText").textContent = "Progress unavailable";
     }
   }
+
+  // An administrator added, replaced or removed a sign in the catalogue. Reload it in
+  // place so open learner pages show the new file without a manual refresh.
+  async function reloadCurriculum() {
+    try {
+      const res = await fetch("/api/learning/curriculum", {
+        cache: "no-store",
+        credentials: "same-origin"
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.asl && Array.isArray(data.asl.items) && data.asl.items.length) {
+        curriculum.asl = data.asl;
+      }
+      if (data.wlasl && Array.isArray(data.wlasl.items) && data.wlasl.items.length) {
+        curriculum.wlasl = data.wlasl;
+      }
+      updateProgressBars();
+      // Never pull the mat out from under a camera test in progress.
+      if (bookView.classList.contains("active") && !testBackdrop.classList.contains("open")) {
+        if (tbSpreadView.classList.contains("active")) openSingleSignLesson(currentIndex);
+        else renderChartView();
+      }
+    } catch (err) {
+      // Keep the catalogue already on screen; the next visit picks the change up.
+    }
+  }
+
+  window.addEventListener("signrest-materials-changed", reloadCurriculum);
+
+  // An administrator published, edited or removed a quiz: reload the learner list in
+  // place, so nobody has to refresh to see the new quiz set.
+  window.addEventListener("signrest-quizzes-changed", () => {
+    if (!document.hidden) refreshQuizList();
+  });
 
   initCurriculum();
 })();
