@@ -1,0 +1,26 @@
+/* The forest, sage and olive palette used on the Signrest home dashboard. */
+:root {
+  --bg: #e4ead9;
+  --surface: #f8faf3;
+  --shade: #d8e1ce;
+  --border: #c1cfb8;
+  --text: #1c311e;
+  --muted: #3c543e;
+  --sage: #3d5d3f;
+}
+
+:root[data-theme="dark"] {
+  --bg: #101c15;
+  --surface: #16241b;
+  --shade: #2b4232;
+  --border: #3d5342;
+  --text: #eef4ec;
+  --muted: #b8c9b8;
+  --sage: #9ec458;
+}
+
+#app #admin-header { background: var(--surface); }
+body:has(.giving[data-giving^="admin"]),
+html[data-theme="dark"] body:has(.giving[data-giving^="admin"]) {
+  background: var(--bg);
+}

@@ -103,13 +103,18 @@
       if (card.parentNode) card.parentNode.removeChild(card);
     }
     function open() {
-      // The dashboard opens the inbox in a modal; other surfaces still navigate.
-      if (window.location.pathname.indexOf("/admin-dashboard") !== 0
+      var inbox = document.getElementById("admin-inbox");
+      if (inbox) {
+        dismiss();
+        inbox.showPopover();
+        inbox.querySelector("button").focus();
+      } else if (window.location.pathname.indexOf("/admin-dashboard") !== 0
           && document.getElementById("notificationModal")) {
+        // The dashboard opens the inbox in a modal; other surfaces still navigate.
         window.dispatchEvent(new Event("signrest:open-notifications"));
-        return;
+      } else {
+        window.location.assign(inboxUrl());
       }
-      window.location.assign(inboxUrl());
     }
 
     timer = setTimeout(dismiss, ALERT_MS);

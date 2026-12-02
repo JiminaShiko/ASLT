@@ -8,13 +8,17 @@
   const donor = mode === "donor";
   const list = root.querySelector("[data-list]");
   const dialog = root.querySelector("dialog");
-  const dialogBody = dialog.querySelector("[data-dialog-body]");
+  const dialogBody = dialog?.querySelector("[data-dialog-body]");
   const feedback = root.querySelector("[data-feedback]");
-  const close = dialog.querySelector(".giving-close");
+  const close = dialog?.querySelector(".giving-close");
   const filter = root.querySelector("[data-filter]");
   const statusNames = {pending:"Pending review", confirmed:"Confirmed", rejected:"Rejected", awaiting_evidence:"Evidence requested", evidence_received:"Evidence received"};
   let account = {};
   let rows = [];
+  const noticesPerPage = 4;
+  let noticePage = 0;
+  let expiryTimer;
+  let inboxRequest = 0;
   let busy = false;
   let dialogVersion = 0;
   function el(tag, text, cls) {
@@ -50,9 +54,9 @@
     if (!dialog.open) dialog.showModal();
     return dialogVersion;
   }
-  close.onclick = () => dialog.close();
-  dialog.addEventListener("cancel", event => { if (busy) event.preventDefault(); });
-  dialog.addEventListener("close", () => { dialogVersion++; });
+  if (close) close.onclick = () => dialog.close();
+  dialog?.addEventListener("cancel", event => { if (busy) event.preventDefault(); });
+  dialog?.addEventListener("close", () => { dialogVersion++; });
   function say(message) {
     if (window.SignrestInform) window.SignrestInform.show(message);
     else if (feedback) feedback.textContent = message;
@@ -298,17 +302,27 @@
     return form;
   }
   async function detail(id) {
-    const version = open(`Donation #${id}`);
+    const version = open(admin ? "Donation details" : `Donation #${id}`);
     dialogBody.textContent = "Loading donation…";
     try {
       const row = await api(`/api/donations/${id}`);
       if (version !== dialogVersion || !dialog.open) return;
       const info = el("dl");
-      for (const [key,value] of [["Donor",row.username || row.email],["Amount",amount(row)],["Status",statusNames[row.status]],["Payment app",row.mm_provider],["Transaction ID",row.transaction_ref],["Donor note",row.donor_note],["Evidence requested",row.evidence_request_reason],["Donor response",row.evidence_note],["Final reason",row.review_note]]) {
+      const fields = [["Donor",row.username || row.email],["Amount",amount(row)],["Status",statusNames[row.status]],["Payment app",row.mm_provider],["Transaction ID",row.transaction_ref],["Donor note",row.donor_note],["Evidence requested",row.evidence_request_reason],["Donor response",row.evidence_note],["Final reason",row.review_note]];
+      if (admin) fields.push(["Voucher",row.voucher_no]);
+      for (const [key,value] of fields) {
+        if (!value) continue;
         if (!admin && (key === "Amount" || key === "Status")) continue;
-        if (value) info.append(el("dt",key),el("dd",value));
+        const label = el("dt",key);
+        const detailValue = el("dd",value);
+        if (admin) {
+          const field = el("div");
+          field.append(label, detailValue);
+          info.append(field);
+        } else {
+          info.append(label, detailValue);
+        }
       }
-      if (admin && row.voucher_no) info.append(el("dt","Voucher"),el("dd",row.voucher_no));
       if (admin) {
         dialogBody.replaceChildren(info);
       } else {
@@ -330,51 +344,124 @@
         dialogBody.replaceChildren(summary, layout);
       }
       const attachments = el("div",null,"giving-actions");
-      if (admin && row.receipt_image) attachments.append(link("Payment screenshot",`/api/donations/${id}/proof/0`,true));
-      row.evidence_files.forEach((f,i)=>attachments.append(link(f.name,`/api/donations/${id}/proof/${i+1}`,true)));
-      if (row.voucher_no) attachments.append(link("View voucher",`/api/donations/${id}/voucher`,true));
-      dialogBody.append(attachments);
-      if (!admin && row.status==="awaiting_evidence") dialogBody.append(evidenceForm(id));
-      if (admin && row.payment_method==="mm_qr" && ["pending","evidence_received"].includes(row.status)) dialogBody.append(reviewForm(row));
+      const primaryActions = admin ? el("div", null, "tag-actions") : attachments;
+      const voucher = row.voucher_no && link("View voucher", `/api/donations/${id}/voucher`, true);
+      if (admin && voucher) primaryActions.append(voucher);
       if (admin && ["confirmed","rejected","awaiting_evidence"].includes(row.status)) {
         const resend=button("Resend review email",()=>action(resend,async()=>{
           const data=await api(`/api/admin/donations/${id}/email`,{method:"POST"});
           if(!data.email_sent) throw Error("Email delivery failed. Please check the mail service and try again.");
           resend.textContent="Email sent";
         }));
-        dialogBody.append(resend);
+        primaryActions.append(resend);
       }
+      if (row.receipt_image) primaryActions.append(link("Payment screenshot", `/api/donations/${id}/proof/0`, true));
+      row.evidence_files.forEach((f,i)=>attachments.append(link(f.name,`/api/donations/${id}/proof/${i+1}`,true)));
+      if (!admin && voucher) attachments.append(voucher);
+      if (attachments.childElementCount) dialogBody.append(attachments);
+      if (admin && primaryActions.childElementCount) dialogBody.append(primaryActions);
+      if (!admin && row.status==="awaiting_evidence") dialogBody.append(evidenceForm(id));
+      if (admin && row.payment_method==="mm_qr" && ["pending","evidence_received"].includes(row.status)) dialogBody.append(reviewForm(row));
     } catch (err) { if (version === dialogVersion) dialogBody.replaceChildren(alertText(err.message)); }
+  }
+  const submittedAtFormat = new Intl.DateTimeFormat(undefined, {
+    year:"numeric", month:"short", day:"numeric", hour:"numeric", minute:"2-digit", timeZoneName:"short"
+  });
+  function donorIdentity(row) {
+    const name = row.username?.trim() || "Learner";
+    const identity = el("div", null, "donation-identity");
+    const initial = Array.from(name)[0].toLocaleUpperCase();
+    const avatar = el("span", initial, "donation-avatar");
+    avatar.setAttribute("aria-hidden", "true");
+    if (row.profile_photo) {
+      const photo = el("img");
+      photo.alt = "";
+      photo.width = photo.height = 42;
+      const url = URL.parse(row.profile_photo, location.origin);
+      if (url && (url.protocol === "https:" || url.origin === location.origin)) {
+        photo.addEventListener("error", () => avatar.replaceChildren(initial), {once:true});
+        photo.src = url.href;
+        avatar.replaceChildren(photo);
+      }
+    }
+    const text = el("div");
+    text.append(el("strong", name));
+    if (row.created_at) {
+      // SQL timestamps without an offset are stored in UTC.
+      const stamp = String(row.created_at).replace(/^(\d{4}-\d\d-\d\d)[ T](\d\d:\d\d:\d\d(?:\.\d+)?)$/, "$1T$2Z");
+      const submitted = new Date(stamp);
+      if (Number.isFinite(submitted.getTime())) {
+        const time = el("time", submittedAtFormat.format(submitted));
+        time.dateTime = submitted.toISOString();
+        text.append(time);
+      }
+    }
+    identity.append(avatar, text);
+    return identity;
   }
   function donations() {
     list.replaceChildren();
     for (const row of rows) {
       if (filter && filter.value !== "all" && !(filter.value === "review" ? ["pending","evidence_received"].includes(row.status) : row.status===filter.value)) continue;
       const line=el("article",null,"giving-row");
-      const main=el("div",null,"log-main");
-      main.append(el("strong",amount(row)),el("small",`${dateOf(row.created_at)}${admin?" · "+(row.username||"Learner"):""}`));
-      const open=el("button","details","log-open");
-      open.type="button";
-      open.addEventListener("click",()=>detail(row.donation_id));
-      line.append(main,el("span",statusNames[row.status],"giving-status"),open);
+      if (admin) {
+        line.append(donorIdentity(row), el("strong", amount(row), "donation-amount"));
+        line.append(el("span",statusNames[row.status],"giving-status"),button("Details",()=>detail(row.donation_id)));
+      } else {
+        const main=el("div",null,"log-main");
+        main.append(el("strong",amount(row)),el("small",`${dateOf(row.created_at)}`));
+        const open=el("button","details","log-open");
+        open.type="button";
+        open.addEventListener("click",()=>detail(row.donation_id));
+        line.append(main,el("span",statusNames[row.status],"giving-status"),open);
+      }
       list.append(line);
     }
     if (!list.children.length) list.textContent=admin?"No donations in this view.":"Your first donation will appear here.";
   }
   function notices() {
+    const pages = Math.ceil(rows.length / noticesPerPage);
+    noticePage = Math.max(0, Math.min(noticePage, pages - 1));
+    let pager = root.querySelector(".notice-pagination");
+    if (!pager) {
+      pager = el("nav", null, "notice-pagination");
+      pager.setAttribute("aria-label", "Notification pages");
+      function turnPage(delta) {
+        noticePage += delta;
+        notices();
+        list.scrollTop = 0;
+      }
+      pager.append(button("Previous", () => turnPage(-1)), el("span"), button("Next", () => turnPage(1)));
+      list.after(pager);
+    }
+    pager.hidden = pages <= 1;
+    pager.firstElementChild.disabled = noticePage === 0;
+    pager.lastElementChild.disabled = noticePage >= pages - 1;
+    pager.querySelector("span").textContent = `${noticePage + 1} / ${pages || 1}`;
+    const count = root.querySelector(".noti-count");
+    if (count) count.textContent = rows.length > 99 ? "99+" : rows.length || "";
+    const tags = root.classList.contains("hanging-inbox");
+    const previous = new Map();
+    if (tags) {
+      for (const head of list.querySelectorAll(".giving-notice-head")) {
+        previous.set(head.getAttribute("aria-controls"), head.getAttribute("aria-expanded") === "true");
+      }
+    }
     list.replaceChildren();
-    for (const n of rows) {
+    const start = noticePage * noticesPerPage;
+    for (const n of rows.slice(start, start + noticesPerPage)) {
       const line=el("article",null,n.is_read?"giving-notice":"giving-notice is-unread");
       const bodyId=`giving-notice-${n.notification_id}`;
+      const wasOpen = previous.get(bodyId) === true;
       const head=el("button",null,"giving-notice-head");
       head.type="button";
-      head.setAttribute("aria-expanded","false");
+      head.setAttribute("aria-expanded",String(wasOpen));
       head.setAttribute("aria-controls",bodyId);
       head.append(el("span",n.title,"giving-notice-title"),el("span",null,"giving-notice-chevron"),
         el("span",new Date(n.created_at).toLocaleString(),"giving-notice-date"));
       const panel=el("div",null,"giving-notice-body");
       panel.id=bodyId;
-      panel.hidden=true;
+      panel.hidden=!wasOpen;
       panel.append(el("p",n.message));
       function mark() {
         if (n.is_read) return;
@@ -402,11 +489,19 @@
       });
       line.append(head,panel);list.append(line);
     }
-    if (!rows.length) list.textContent="You’re all caught up.";
+    if (!rows.length) list.textContent = "You’re all caught up.";
   }
   async function load() {
     if (inbox) {
-      rows=(await api("/api/notifications")).notifications;notices();
+      const version = ++inboxRequest;
+      const data = await api("/api/notifications");
+      if (version !== inboxRequest || !root.isConnected) return;
+      rows = data.notifications;
+      clearTimeout(expiryTimer);
+      if (data.refresh_after_ms != null) {
+        expiryTimer = setTimeout(refreshInbox, data.refresh_after_ms);
+      }
+      notices();
     } else {
       account=await api(admin?"/api/admin/donations":"/api/donations");
       rows=account.donations;
@@ -416,7 +511,7 @@
   }
   if (filter) filter.onchange=donations;
   function refreshInbox() {
-    if (!inbox || dialog.open || document.hidden) return;
+    if (!inbox || !root.isConnected || dialog?.open || document.hidden || (root.hasAttribute("popover") && !root.matches(":popover-open"))) return;
     load().catch(()=>{});
   }
   window.addEventListener("signrest-notification", refreshInbox);
@@ -441,5 +536,15 @@
       target.replaceChildren(alertText(err.message),button("Retry",init));
     }
   }
-  init();
+  if (root.hasAttribute("popover")) {
+    root.addEventListener("toggle", event => {
+      if (event.newState === "open") {
+        noticePage = 0;
+        list.textContent = "Loading notifications…";
+        init();
+      }
+    });
+  } else {
+    init();
+  }
 })();

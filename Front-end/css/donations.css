@@ -22,6 +22,24 @@ body.dark-mode .giving, html[data-theme="dark"] .giving {
 .giving-row {flex-wrap:wrap;border-top:1px solid var(--line);padding:12px 0}
 .giving-row:first-child {border-top:0}
 .giving-row strong,.giving-row small {display:block}
+.giving[data-giving="admin"] .giving-row {
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(7rem,.4fr) minmax(8rem,.4fr) auto;
+  gap:12px 18px;align-items:center;padding:16px 4px;
+}
+.donation-identity {display:flex;align-items:center;gap:12px;min-width:0}
+.donation-identity > div {min-width:0;overflow-wrap:anywhere}
+.donation-identity time {display:block;margin-top:3px;color:var(--muted);font:400 .78rem/1.5 Inter,system-ui,sans-serif}
+.donation-avatar {
+  position:relative;flex:0 0 42px;height:42px;display:grid;place-items:center;
+  overflow:hidden;border-radius:50%;background:var(--tint);color:var(--ink);font-weight:600;
+}
+.donation-avatar img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.donation-amount {overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.giving[data-giving="admin"] .giving-row .giving-status {justify-self:start}
+@media(max-width:680px) {
+  .giving[data-giving="admin"] .giving-row {grid-template-columns:minmax(0,1fr) auto}
+  .donation-amount,.giving[data-giving="admin"] .giving-row button {justify-self:end}
+}
 .giving-status {border-radius:999px;background:var(--tint);padding:4px 10px;font:600 .78rem 'Inter',sans-serif}
 .giving-row .unread::before {content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:6px}
 .giving-dialog {inset:0;margin:auto;width:min(94vw,680px);max-height:90dvh;overflow:auto}
@@ -41,6 +59,79 @@ body.dark-mode .giving, html[data-theme="dark"] .giving {
 .giving dl {display:grid;grid-template-columns:max-content 1fr;gap:6px 12px;margin:12px 0}
 .giving dd {margin:0;overflow-wrap:anywhere}
 .giving dt {color:var(--muted)}
+.giving .donation-details {
+  width:min(400px,calc(100% - 24px));
+  max-height:calc(100dvh - 24px);
+  padding:0;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+  background:transparent;
+}
+.donation-details::backdrop {background:#12251ac4;backdrop-filter:blur(3px)}
+.donation-tag {
+  --tag-outline:polygon(0 100%,0 103px,13% 82px,16% 59px,24% 38px,15% 25px,15% 5px,21% 0,33% 0,44% 17px,57% 17px,71% 28px,81% 49px,88% 85px,100% 101px,100% 100%);
+  position:relative;
+  isolation:isolate;
+  padding:134px clamp(22px,7vw,42px) 38px;
+  min-height:530px;
+  display:flex;
+  flex-direction:column;
+  color:var(--ink);
+}
+.donation-tag::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  border-style:solid;
+  border-width:155px 12px 15px;
+  border-image:url("/assets/images/Donation_Details_Card.jpg") 295 15 20 fill / 155px 12px 15px stretch;
+  clip-path:var(--tag-outline);
+  filter:grayscale(.55);
+  opacity:.46;
+}
+.donation-tag::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-2;
+  background:var(--paper);
+  clip-path:var(--tag-outline);
+}
+.donation-tag .donation-tag-heading {
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  position:static;background:transparent;border:0;padding:0;margin:0 0 16px;
+}
+.donation-tag h2 {font-size:clamp(1.55rem,6vw,2rem);color:var(--ink)}
+.donation-tag-heading img {width:88px;height:72px;object-fit:contain}
+.donation-tag .giving-close {position:absolute;right:18px;top:104px;background:var(--paper)}
+.donation-tag [data-dialog-body] {flex:1;display:flex;flex-direction:column;gap:18px}
+.donation-tag dl {display:grid;grid-template-columns:minmax(0,1fr);gap:0;margin:0}
+.donation-tag dl > div {display:grid;grid-template-columns:35% minmax(0,1fr);gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
+.donation-tag dt {font:500 .81rem/1.5 Inter,system-ui,sans-serif;color:var(--ink)}
+.donation-tag dd {font:600 .88rem/1.45 Inter,system-ui,sans-serif}
+.donation-tag .giving-actions {margin:0;overflow-wrap:anywhere}
+.tag-actions {display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:14px}
+.donation-tag .tag-actions > * {
+  flex:1;display:grid;place-content:center;text-align:center;
+  border:0;border-radius:5px;padding:10px;min-height:44px;
+  background:var(--accent);color:var(--button-ink);cursor:pointer;
+  font:600 .8rem/1.25 Inter,system-ui,sans-serif;text-decoration:none;
+}
+.tag-actions > :is(:hover,:focus-visible) {text-decoration:underline;text-underline-offset:3px}
+@media(min-width:380px) {
+  .tag-actions:has(> :nth-child(3)) {display:grid;grid-template-columns:repeat(4,1fr);gap:0}
+  .tag-actions:has(> :nth-child(3)) > * {
+    grid-row:1;grid-column:1 / span 2;height:100px;border-radius:0;
+    clip-path:polygon(50% 0,100% 100%,0 100%);padding:44px 20% 4px;
+  }
+  .tag-actions:has(> :nth-child(3)) > :nth-child(2) {
+    grid-column:2 / span 2;clip-path:polygon(0 0,100% 0,50% 100%);
+    padding:4px 20% 44px;background:var(--tint);color:var(--ink);
+  }
+  .tag-actions:has(> :nth-child(3)) > :nth-child(3) {grid-column:3 / span 2}
+}
 .giving .giving-error {color:#8d3938}
 body.dark-mode .giving .giving-error, html[data-theme="dark"] .giving .giving-error {color:#ffbcb5}
 @media(max-width:560px){.giving-pair{grid-template-columns:1fr}.giving-panel > header{flex-wrap:wrap}}
@@ -64,6 +155,73 @@ body.dark-mode .giving .giving-error, html[data-theme="dark"] .giving .giving-er
 .giving-notice-body .giving-actions {margin:0}
 @media(max-width:560px) {.giving-notice-head {flex-wrap:wrap;row-gap:3px}.giving-notice-date {width:100%;margin-left:0;padding-left:0}}
 @media(prefers-reduced-motion:reduce) {.giving-notice-chevron {transition:none}}
+
+/* The cord crosses the tag shoulder and sits over the brass eyelet. */
+.notification-card {
+  position:relative;isolation:isolate;box-sizing:border-box;
+  width:min(292px,calc(100vw - 24px));max-width:100%;height:auto;
+  max-height:calc(100dvh - 86px);overflow:auto;
+  margin-inline:auto 0;padding:56px 16px 15px;border:0;color:#f3eddb;background:transparent;
+  transform-origin:50% 0;filter:drop-shadow(0 10px 12px #142a2040);
+}
+.notification-card::before {
+  content:"";position:absolute;inset:17px 0 0;z-index:-2;pointer-events:none;
+  border-radius:0 0 11px 11px;
+  clip-path:polygon(0 10px,16% 0,84% 0,100% 10px,100% 100%,0 100%);
+  background:radial-gradient(circle at 50% 19px,#15271c 0 4px,#af842c 5px,#deba5c 7px,#865f21 8px,transparent 9px),
+    linear-gradient(150deg,#305d44,#183a2a);
+}
+.notification-card::after {
+  content:"";position:absolute;inset:25px 6px 6px;z-index:-1;
+  border:1px dashed #e8e1c445;border-radius:6px;pointer-events:none;
+}
+.notice-cord {
+  position:absolute;top:2px;left:50%;width:19px;height:39px;
+  transform:translateX(-50%);border:3px solid #203f2c;
+  border-radius:50% 50% 48% 48% / 62% 62% 38% 38%;
+}
+.notification-card .inbox-heading {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding-bottom:8px;margin-bottom:10px;border-bottom:1px solid #edebd62b;
+}
+.notification-card .inbox-heading h2 {margin:0;color:inherit;font:600 1.25rem/1.1 Georgia,serif}
+.notification-card .inbox-heading button {background:transparent;border:0;color:inherit;font-size:22px;cursor:pointer;padding:0 6px}
+.notification-card [data-list] {
+  max-height:clamp(64px,calc(100dvh - 300px),340px);overflow:auto;
+  overscroll-behavior:contain;overflow-wrap:anywhere;color:#e4e9da;
+  font-size:.84rem;scrollbar-width:thin;scrollbar-color:#899779 transparent;
+}
+.notification-card .giving-notice {
+  margin:0 0 6px;width:100%;border:1px solid #bbc7ae;border-radius:0;background:#f5f7ef;
+}
+.notification-card .giving-notice-head {
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+  gap:4px 8px;min-height:52px;padding:8px 12px 8px 18px;color:#172d1a;
+  background:transparent;border-radius:0;
+}
+.notification-card .giving-notice-title {font:600 .86rem/1.2 Georgia,serif}
+.notification-card .giving-notice-date {
+  grid-column:1/-1;margin:0;padding:0;white-space:normal;color:#1f3523;font-size:.67rem;
+}
+.notification-card .is-unread .giving-notice-head::before {left:6px;background:#29462d}
+.notification-card .giving-notice-body {border-top:1px solid #d9e0d1;padding:8px 12px;font-size:.82rem;color:#263b27}
+.notification-card .giving-notice-body a {color:#285436}
+.notification-card .giving-notice-head:focus-visible {outline-color:#304f34;outline-offset:-2px}
+.notification-card .notice-pagination {
+  margin-top:8px;display:flex;align-items:center;justify-content:space-between;
+  font:600 .74rem/1.25 system-ui,sans-serif;color:#f3eddb;
+}
+.notification-card .notice-pagination[hidden] {display:none}
+.notification-card .notice-pagination button {min-height:26px;padding:3px 8px;font-size:.72rem;background:#edf1df;color:#263b27}
+@media(prefers-reduced-motion:no-preference) {
+  .notification-card:popover-open,.notification-card:not([popover]) {animation:notice-tag-drop 780ms ease-out both}
+  @keyframes notice-tag-drop {
+    0% {opacity:0;transform:translateY(-80px) rotate(-8deg)}
+    50% {opacity:1;transform:translateY(3px) rotate(4deg)}
+    75% {transform:translateY(-1px) rotate(-2deg)}
+    100% {transform:translateY(0) rotate(0)}
+  }
+}
 
 /* ---------- Donor page: the payment card (left, scrolls on its own) and the tree (right) ---------- */
 .giving[data-giving="donor"] {width:100%;max-width:none;margin:0;padding:0;color:#243620;font-family:'Lora',Georgia,serif}

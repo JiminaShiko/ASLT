@@ -29,24 +29,41 @@
     #admin-header .header-title { white-space: nowrap; }
     #admin-header .search { width: clamp(72px, 31vw, 130px); }
   }
-  #logout-dialog { width: 390px; text-align: center; }
-  #logout-dialog img { display: block; margin: 0 auto 14px; object-fit: contain; }
+  #logout-dialog {
+    width: min(390px, calc(100vw - 24px)); aspect-ratio: 375 / 264;
+    padding: 32px clamp(28px, 9vw, 48px); margin: auto; text-align: center;
+    border: 0; border-radius: 0; box-shadow: none; color: #141b0a;
+    /* Fit the painted portion of the transparent 675 × 1200 source. */
+    background: transparent url("/assets/images/logout_card_bg_remove.png") 46% 49.47% / 180% 454.55% no-repeat;
+    filter: drop-shadow(0 10px 16px #101b0c55);
+  }
+  #logout-dialog[open] { display: flex; flex-direction: column; justify-content: safe center; align-items: center; }
+  #logout-dialog img { display: block; width: 48px; height: 48px; margin: 0 auto 8px; object-fit: contain; }
   #logout-title {
     margin: 0;
-    font: 600 clamp(22px, 6vw, 26px)/1.25 var(--font-title), Georgia, serif;
+    font: 600 clamp(20px, 5vw, 25px)/1.2 'Playfair Display', Georgia, serif;
     text-wrap: balance;
   }
-  #logout-dialog .form-actions { justify-content: center; }
-  #logout-error { color: var(--coral); margin: 12px 0 0; }
-  #logout-error:empty { margin: 0; }
+  #logout-dialog .form-actions { justify-content: center; flex-wrap: wrap; margin-top: 17px; }
+  #logout-dialog .btn {
+    padding: 8px 16px; border: 1px solid #26371d; border-radius: 6px;
+    background: #26371d; color: #fff9e9; font: 600 .86rem/1.25 Georgia, serif;
+  }
+  #logout-dialog .btn.outline { background: #eee9ce; color: #26371d; }
+  #logout-dialog .btn:focus-visible { outline: 2px solid #fff9e9; outline-offset: 2px; }
+  #logout-error { background: #fff0dd; color: #672d21; border-radius: 4px; padding: 4px 8px; margin: 8px 0 0; overflow-wrap: anywhere; }
+  #logout-error:empty { display: none; }
   .app > .main { height: 100%; overflow: hidden; }
   #adminPageFrame { display: block; width: 100%; height: 100%; border: 0; background: var(--bg); }
   .logout-spinner { display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -2px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: logout-spin .7s linear infinite; }
   @keyframes logout-spin { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { .logout-spinner { animation: none; } }
 </style>
-<style>#admin-inbox-link{position:relative}#admin-inbox-link [data-unread-dot]:not([hidden]){position:absolute;right:6px;top:5px;width:8px;height:8px;background:#a43135;border:1px solid white;border-radius:50%}</style>
+<link rel="stylesheet" href="/css/donations.css">
+<link rel="stylesheet" href="/admin-dashboard/css/inbox.css">
+<script src="/js/donations.js" defer></script>
 <script src="/js/notification_badge.js" defer></script>
+<link rel="stylesheet" href="/admin-dashboard/css/portal-theme.css">
 </head>
 <body>
 <div class="app" id="app">
@@ -70,10 +87,18 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
         <input id="admin-search" type="search" placeholder="Search..." aria-label="Search admin page" readonly>
       </label>
-      <a href="/admin-dashboard/notifications.html" id="admin-inbox-link" class="icon-button notification-bell" aria-label="Notifications" title="Notifications">
+      <button type="button" popovertarget="admin-inbox" id="admin-inbox-link" class="icon-button notification-bell" aria-label="Notifications" title="Notifications">
         <span data-unread-dot hidden aria-hidden="true"></span>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
-      </a>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17.5c1.7-2.2 2-4.2 2-7a5 5 0 0 1 10 0c0 2.8.3 4.8 2 7zM10.5 21h3"/></svg>
+      </button>
+      <section id="admin-inbox" class="giving hanging-inbox notification-card" data-giving="admin-inbox" popover aria-labelledby="admin-inbox-title">
+    <span class="notice-cord" aria-hidden="true"></span>
+        <div class="inbox-heading">
+          <h2 id="admin-inbox-title">Notifications</h2>
+          <button type="button" popovertarget="admin-inbox" popovertargetaction="hide" aria-label="Close notifications">×</button>
+        </div>
+        <div data-list aria-live="polite">Loading notifications…</div>
+      </section>
       <a class="avatar header-avatar" id="admin-header-avatar" href="/admin-dashboard/profile.html" aria-label="Profile Settings" title="Profile Settings">A</a>
     </div>
   </header>
@@ -106,6 +131,14 @@
   "use strict";
 
   var frame = document.getElementById("adminPageFrame");
+  var inbox = document.getElementById("admin-inbox");
+  var bell = document.getElementById("admin-inbox-link");
+  function positionInbox() {
+    var rect = bell.getBoundingClientRect();
+    inbox.style.top = (rect.bottom + 10) + "px";
+  }
+  inbox.addEventListener("beforetoggle", positionInbox);
+  window.addEventListener("resize", positionInbox);
   var pageLoading = document.getElementById("adminPageLoading");
   var navigationId = 0;
   var requestedUrl;
@@ -316,13 +349,14 @@
 
   document.addEventListener("click", function (event) {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    var link = event.target && event.target.closest ? event.target.closest("#admin-sidebar a[href], #admin-header-avatar[href], #admin-inbox-link[href]") : null;
+    var link = event.target && event.target.closest ? event.target.closest("#admin-sidebar a[href], #admin-header-avatar[href], #admin-inbox a[href]") : null;
     if (!link) return;
     var url;
     try { url = new URL(link.href, location.origin); } catch (error) { return; }
     var page = PAGES[url.pathname];
     if (!page) return;
     event.preventDefault();
+    inbox.hidePopover();
     showPage(page, url.search, true);
   });
 
@@ -342,6 +376,7 @@
     }
     if (requestedUrl && pathname + win.location.search !== requestedUrl) return;
     var pageDocument = win.document;
+    pageDocument.addEventListener("pointerdown", function () { inbox.hidePopover(); }, true);
     pageDocument.documentElement.dataset.theme = document.documentElement.dataset.theme;
     try {
       await win.adminPageReady;

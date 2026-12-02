@@ -1,0 +1,28 @@
+#admin-inbox-link, .noti .noti-bell {
+  position:relative;display:inline-grid;place-items:center;
+  width:48px;height:48px;flex:none;padding:0;border:0;border-radius:50%;
+  color:#f4efe2;background:#24503a;box-shadow:0 4px 12px #16392840;cursor:pointer;
+}
+#admin-inbox-link svg, .noti .noti-bell svg {
+  width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;
+  stroke-linecap:round;stroke-linejoin:round;
+}
+#admin-inbox-link:hover, .noti .noti-bell:hover {background:#1d4431}
+#admin-inbox-link:focus-visible, .noti .noti-bell:focus-visible {outline:2px solid var(--sage,#456649);outline-offset:3px}
+#admin-inbox-link [data-unread-dot]:not([hidden]) {
+  position: absolute;
+  right: 5px;
+  top: 5px;
+  width: 9px;
+  height: 9px;
+  background: var(--coral);
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+}
+
+#admin-inbox {
+  position:fixed;
+  inset:auto 12px auto auto;
+  margin:0;
+  font:14px/1.5 var(--font-ui);
+}

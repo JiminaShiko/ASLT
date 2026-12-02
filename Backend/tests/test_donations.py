@@ -2,6 +2,7 @@
 import io
 import sqlite3
 import unittest
+from datetime import datetime, timedelta
 from decimal import Decimal
 from unittest.mock import patch
 
@@ -11,7 +12,7 @@ from PIL import Image
 from pypdf import PdfReader
 from reportlab.pdfgen.canvas import Canvas
 
-from user.donations import donations_bp
+from user.donations import delete_expired_notifications, donations_bp
 from user.learning import learning_bp
 from test_quiz_workflow import Connection, Cursor
 
@@ -152,6 +153,22 @@ class DonationWorkflowTests(unittest.TestCase):
         self.assertEqual(self.inbox()[0]["message"], "Receipt could not be verified.")
         self.assertEqual(self.client.post("/api/donations/1/evidence", data={"note":"again"}).status_code, 409)
         self.assertIsNone(self.client.get("/api/learning/rank").json["donation_rank"])
+
+    def test_week_old_notifications_expire_for_all_recipients(self):
+        current = datetime(2026, 12, 1, 12)
+        cutoff = current - timedelta(days=7)
+        self.patch("user.donations.now", return_value=current)
+        self.conn.db.executemany(
+            "INSERT INTO notifications(notification_id,recipient_id,is_read,created_at) VALUES (?,?,?,?)",
+            [(1, 1, 0, cutoff), (2, 1, 0, cutoff + timedelta(seconds=1)),
+             (3, 2, 1, cutoff - timedelta(seconds=1)), (4, 2, 0, current)],
+        )
+        self.login(1)
+        self.assertEqual([n["notification_id"] for n in self.inbox()], [2])
+        self.assertEqual(self.client.get("/api/notifications/unread").json["count"], 1)
+        delete_expired_notifications()
+        remaining = self.conn.db.execute("SELECT notification_id FROM notifications ORDER BY notification_id")
+        self.assertEqual([row[0] for row in remaining], [2, 4])
 
     def test_validation_permissions_and_duplicate_reference(self):
         self.assertEqual(self.client.get("/api/donations").status_code, 401)
