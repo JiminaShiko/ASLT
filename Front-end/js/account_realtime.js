@@ -108,6 +108,10 @@
         dismiss();
         inbox.showPopover();
         inbox.querySelector("button").focus();
+      } else if (window.location.pathname.indexOf("/admin-dashboard") !== 0
+          && document.getElementById("notificationModal")) {
+        // The dashboard opens the inbox in a modal; other surfaces still navigate.
+        window.dispatchEvent(new Event("signrest:open-notifications"));
       } else {
         window.location.assign(inboxUrl());
       }

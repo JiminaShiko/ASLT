@@ -180,7 +180,7 @@
       transform: scale(1.06);
     }
 
-    .right-floating-dock.collapsed > .dock-circle-btn:not(.dock-toggle-btn) {
+    .right-floating-dock.collapsed > .dock-circle-btn:not(.dock-toggle-btn):not(.dock-pinned) {
       display: none;
     }
 
@@ -325,48 +325,122 @@
     }
     .rank-modal-backdrop.open { display: flex; }
     .rank-modal-card {
+      position: relative;
       width: 100%;
-      max-width: 620px;
+      max-width: 880px;
+      max-height: 88dvh;
+      overflow: auto;
       background: #f4f7ef;
       color: #1c311e;
       border: 2px solid #597430;
-      border-radius: 22px;
-      padding: 24px 26px;
-      box-shadow: 0 22px 48px rgba(10, 20, 12, 0.34);
+      border-radius: 0;
+      padding: 22px 24px 18px;
+      box-shadow: 0 24px 52px rgba(10, 20, 12, 0.38);
     }
     .rank-modal-header {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       justify-content: space-between;
+      gap: 16px;
       padding-bottom: 12px;
       border-bottom: 1px solid rgba(44, 74, 44, 0.2);
       margin-bottom: 16px;
     }
     .rank-modal-header h3 {
       font-family: 'Cormorant Garamond', Georgia, serif;
-      font-size: 1.65rem;
+      font-size: 1.7rem;
       font-weight: 700;
     }
+    .rank-modal-sub { margin: 2px 0 0; font-size: .82rem; color: #4c5f43; }
     .rank-modal-close {
-      width: 30px;
-      height: 30px;
-      border-radius: 50%;
-      border: none;
-      background: #28462c;
-      color: #ffffff;
-      font-weight: 700;
+      flex: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 0;
+      border: 1px solid #597430;
+      background: transparent;
+      color: #28462c;
+      font: 600 1.1rem/1 'Inter', sans-serif;
       cursor: pointer;
     }
-    .rank-card { text-align:center; padding:20px 16px 24px; border-radius:18px; background:linear-gradient(145deg,#e8efdf,#c8d8b8); border:1px solid #a8c095; color:#1d3825; }
-    .rank-emblem { display:grid; place-items:center; width:86px; height:86px; margin:0 auto 12px; border-radius:50%; background:#e8c56a; color:#62480c; border:4px solid #fff3c4; box-shadow:0 6px 16px rgba(47,55,28,.18); font-size:2rem; }
-    .rank-caption { font:700 .75rem 'Inter',sans-serif; letter-spacing:.13em; text-transform:uppercase; }
-    .rank-position { font:700 2.4rem 'Cormorant Garamond',Georgia,serif; line-height:1.15; margin:6px 0; }
-    .rank-note { font-size:.88rem; line-height:1.45; margin:0; }
-    body.dark-mode .rank-card { background:linear-gradient(145deg,#304936,#203527); border-color:#668466; color:#eef4ec; }
+    .rank-modal-close:hover { background: #28462c; color: #f4f7ef; }
+    .rank-boards { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(16px, 3vw, 34px); }
+    .rank-board h4 { margin: 0; font: 700 1rem 'Lora', Georgia, serif; }
+    .rank-board-sub { margin: 1px 0 10px; font-size: .72rem; letter-spacing: .05em; text-transform: uppercase; color: #5c7250; }
+    .rank-rows { display: grid; }
+    .rank-row {
+      display: grid;
+      grid-template-columns: minmax(30px, auto) 26px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 9px;
+      padding: 6px 0;
+      border-top: 1px solid rgba(44, 74, 44, 0.14);
+      font-size: .86rem;
+    }
+    .rank-row:first-child { border-top: 0; }
+    .rank-row .num { text-align: right; font: 600 .9rem 'Inter', sans-serif; color: #4c6142; }
+    .rank-photo { width: 26px; height: 26px; border-radius: 50%; overflow: hidden; background: #dbe6d0; display: grid; place-items: center; font: 700 .72rem 'Inter', sans-serif; color: #33502f; }
+    .rank-photo img { width: 100%; height: 100%; object-fit: cover; }
+    .rank-name { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .rank-tag { justify-self: end; padding: 1px 8px; border: 1px solid rgba(90, 115, 60, 0.45); border-radius: 999px; font: 600 .62rem 'Inter', sans-serif; letter-spacing: .04em; text-transform: uppercase; color: #4d6b2c; white-space: nowrap; }
+    .rank-row.is-me { background: rgba(195, 215, 154, 0.4); }
+    .rank-row.is-out { margin-top: 6px; border-top: 1px solid rgba(44, 74, 44, 0.35); color: #8b968a; }
+    .rank-row.is-out .num { width: auto; font-size: .64rem; letter-spacing: .07em; text-transform: uppercase; color: #8b968a; }
+    .rank-row.is-out .rank-photo { background: #e2e6dd; color: #8b968a; }
+    .rank-row.is-out .rank-tag { border-color: #c3cbc0; color: #8b968a; }
+    .rank-empty { margin: 6px 0; font-size: .84rem; color: #7d8a79; }
     body.dark-mode .rank-modal-card {
       background: #1a2b20;
       color: #eef4ec;
       border-color: #88a445;
+    }
+    body.dark-mode .rank-modal-sub,
+    body.dark-mode .rank-board-sub { color: #a9bda3; }
+    body.dark-mode .rank-row { border-top-color: rgba(180, 204, 133, 0.16); }
+    body.dark-mode .rank-row.is-me { background: rgba(158, 196, 88, 0.16); }
+    body.dark-mode .rank-row .num { color: #b6c9ae; }
+    body.dark-mode .rank-photo { background: #2f4636; color: #dbead6; }
+    body.dark-mode .rank-tag { border-color: rgba(180, 204, 133, 0.4); color: #bfd79e; }
+    body.dark-mode .rank-modal-close { border-color: #88a445; color: #dcead6; }
+    body.dark-mode .rank-modal-close:hover { background: #88a445; color: #1a2b20; }
+    body.dark-mode .rank-row.is-out,
+    body.dark-mode .rank-row.is-out .num,
+    body.dark-mode .rank-row.is-out .rank-photo { color: #8e9c90; }
+    body.dark-mode .rank-row.is-out .rank-photo { background: #2a3b30; }
+
+    /* Notifications modal: the inbox design, opened from the dock bell */
+    .noti-modal { position: fixed; inset: 0; z-index: 9100; display: flex; align-items: center; justify-content: center; padding: 18px; background: rgba(12, 22, 14, 0.52); backdrop-filter: blur(6px); }
+    .noti-modal[hidden] { display: none; }
+    .noti-modal-panel { width: min(100%, 620px); max-height: 82dvh; overflow: auto; background: #f6f9f0; color: #22341f; border: 1.5px solid rgba(60, 90, 45, 0.4); border-radius: 20px; padding: 22px 24px; box-shadow: 0 22px 48px rgba(10, 20, 12, 0.34); }
+    .noti-modal-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 16px; }
+    .noti-modal-head h2 { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 1.85rem; font-weight: 700; }
+    .noti-modal-close { width: 30px; height: 30px; border: 1px solid rgba(60, 90, 45, 0.5); border-radius: 999px; background: none; color: #28462c; font: 600 1.05rem/1 'Inter', sans-serif; cursor: pointer; }
+    .noti-modal-close:hover { background: #28462c; color: #f6f9f0; }
+    .noti-item { border-top: 1px solid rgba(60, 90, 45, 0.26); }
+    .noti-item:first-child { border-top: 0; }
+    .noti-head { position: relative; display: flex; align-items: baseline; gap: 9px; width: 100%; padding: 14px 4px 14px 18px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+    .noti-item.is-unread .noti-head::before { content: ''; position: absolute; left: 2px; top: calc(50% - 4px); width: 7px; height: 7px; border-radius: 50%; background: #5d7a3f; }
+    .noti-head:hover .noti-title { text-decoration: underline; text-underline-offset: 3px; }
+    .noti-title { font-weight: 600; }
+    .noti-chevron { flex: none; align-self: center; width: 7px; height: 7px; margin-top: -3px; border-right: 1.8px solid currentColor; border-bottom: 1.8px solid currentColor; transform: rotate(45deg); transition: transform .18s ease; }
+    .noti-head[aria-expanded="true"] .noti-chevron { margin-top: 3px; transform: rotate(-135deg); }
+    .noti-date { margin-left: auto; padding-left: 12px; color: #5c7250; font: 400 .78rem/1.35 'Inter', sans-serif; white-space: nowrap; }
+    .noti-body { padding: 0 4px 16px 18px; }
+    .noti-body p { margin: 0 0 8px; max-width: 66ch; font-size: .92rem; line-height: 1.55; }
+    .noti-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .noti-link { color: #3d5d3f; font: 600 .84rem 'Inter', sans-serif; text-underline-offset: 3px; }
+    body.dark-mode .noti-modal-panel { background: #1a2b20; color: #eef4ec; border-color: rgba(160, 195, 140, 0.35); }
+    body.dark-mode .noti-item { border-top-color: rgba(180, 204, 133, 0.18); }
+    body.dark-mode .noti-modal-close { border-color: rgba(180, 204, 133, 0.4); color: #dcead6; }
+    body.dark-mode .noti-modal-close:hover { background: #88a445; color: #1a2b20; }
+    body.dark-mode .noti-date { color: #a9bda3; }
+    body.dark-mode .noti-link { color: #b9d79a; }
+    @media (max-width: 760px) {
+      .rank-boards { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .noti-head { flex-wrap: wrap; row-gap: 3px; }
+      .noti-date { width: 100%; margin-left: 0; padding-left: 0; }
     }
 
     .drawer-backdrop {
@@ -798,6 +872,193 @@
         gap: 11px;
       }
     }
+    /* Leaderboard: one board at a time, switch bar, scrolling rows, grey unranked row below */
+    .rank-modal-card {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow: hidden;
+      width: 100%;
+      max-width: 720px;
+      max-height: 86dvh;
+      padding: 22px 24px 20px;
+    }
+    .rank-modal-header { flex: none; margin-bottom: 2px; }
+    .rank-switch {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      width: min(100%, 320px);
+      margin: 0 auto;
+      padding: 4px;
+      border-radius: 999px;
+      background: rgba(63, 90, 45, 0.12);
+      border: 1px solid rgba(63, 90, 45, 0.26);
+    }
+    .rank-switch-thumb {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      width: calc(50% - 4px);
+      height: calc(100% - 8px);
+      border-radius: 999px;
+      background: linear-gradient(180deg, #4a6b3f, #31502b);
+      box-shadow: 0 4px 10px rgba(20, 40, 24, 0.26);
+      transition: transform 0.4s cubic-bezier(0.22, 1.2, 0.36, 1);
+    }
+    .rank-switch-thumb.right { transform: translateX(100%); }
+    .rank-switch-btn {
+      position: relative;
+      z-index: 1;
+      padding: 8px 6px;
+      border: 0;
+      border-radius: 999px;
+      background: none;
+      color: #2d4626;
+      font: 600 0.86rem 'Lora', Georgia, serif;
+      cursor: pointer;
+    }
+    .rank-switch-btn[aria-selected="true"] { color: #f4f9ec; }
+    .rank-switch-btn:focus-visible { outline: 2px solid #33512f; outline-offset: 2px; }
+    .rank-board-sub { flex: none; margin: 0; font-size: 0.73rem; letter-spacing: 0.05em; text-transform: uppercase; color: #5c7250; }
+    .rank-scroll {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      display: grid;
+      gap: 7px;
+      padding: 2px 4px 4px 2px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(76, 98, 60, 0.42) transparent;
+    }
+    .rank-scroll::-webkit-scrollbar { width: 6px; }
+    .rank-scroll::-webkit-scrollbar-thumb { background: rgba(76, 98, 60, 0.38); border-radius: 99px; }
+    .rank-row {
+      display: grid;
+      grid-template-columns: 34px 38px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 11px;
+      padding: 7px 7px 7px 0;
+      border: 1px solid rgba(60, 90, 45, 0.14);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.72);
+      box-shadow: 0 2px 8px rgba(30, 48, 24, 0.06);
+      font-size: 0.9rem;
+    }
+    .rank-pos {
+      display: grid;
+      place-items: center;
+      align-self: stretch;
+      border-radius: 10px 0 0 10px;
+      background: rgba(195, 215, 154, 0.34);
+      color: #3f5a2c;
+      font: 700 0.92rem 'Inter', sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    .rank-pos sup { margin-left: 1px; font-size: 0.56rem; font-weight: 600; }
+    .rank-photo { width: 38px; height: 38px; border: 1px solid rgba(60, 90, 45, 0.16); font-size: 0.82rem; }
+    .rank-id { display: grid; gap: 2px; min-width: 0; }
+    .rank-name-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .rank-tag {
+      flex: none;
+      padding: 1px 7px;
+      border: 1px solid rgba(90, 115, 60, 0.4);
+      border-radius: 4px;
+      background: rgba(195, 215, 154, 0.3);
+      font: 600 0.6rem 'Inter', sans-serif;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #43602a;
+      white-space: nowrap;
+    }
+    .rank-trees {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #46693c, #2f4c29);
+      color: #f1f8e8;
+      font: 700 0.86rem 'Inter', sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    .rank-trees svg { width: 14px; height: 14px; }
+    .rank-row.is-me { border-color: #6d8f45; box-shadow: inset 0 0 0 1px #6d8f45; }
+    .rank-empty { margin: 4px 0; font-size: 0.86rem; color: #7d8a79; }
+    .rank-footer {
+      flex: none;
+      padding: 9px;
+      border-radius: 12px;
+      border: 1px dashed rgba(90, 105, 86, 0.32);
+      background: rgba(120, 132, 116, 0.14);
+    }
+    .rank-footer[hidden] { display: none; }
+    .rank-footer .rank-row {
+      grid-template-columns: auto 38px minmax(0, 1fr) auto;
+      background: #e5e8e1;
+      border-color: rgba(120, 132, 116, 0.28);
+      color: #79816f;
+      box-shadow: none;
+    }
+    .rank-footer .rank-pos {
+      padding: 0 9px;
+      background: rgba(120, 132, 116, 0.16);
+      color: #79816f;
+      font: 600 0.64rem 'Inter', sans-serif;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .rank-footer .rank-photo { background: #dde1d8; color: #79816f; }
+    .rank-footer .rank-tag { border-color: #c6ccc0; background: rgba(255, 255, 255, 0.5); color: #79816f; }
+    .rank-footer .rank-trees { background: #cfd5c8; color: #6c7566; }
+    body.dark-mode .rank-switch { background: rgba(255, 255, 255, 0.08); border-color: rgba(190, 215, 180, 0.26); }
+    body.dark-mode .rank-switch-btn { color: #dbe7d1; }
+    body.dark-mode .rank-switch-btn[aria-selected="true"] { color: #17271a; }
+    body.dark-mode .rank-switch-thumb { background: linear-gradient(180deg, #a8cc72, #86ad54); }
+    body.dark-mode .rank-scroll { scrollbar-color: rgba(190, 215, 180, 0.4) transparent; }
+    body.dark-mode .rank-row { background: rgba(38, 56, 42, 0.74); border-color: rgba(180, 204, 133, 0.16); }
+    body.dark-mode .rank-pos { background: rgba(158, 196, 88, 0.18); color: #d5e9bd; }
+    body.dark-mode .rank-tag { border-color: rgba(180, 204, 133, 0.4); background: rgba(158, 196, 88, 0.14); color: #c4dca4; }
+    body.dark-mode .rank-trees { background: linear-gradient(180deg, #6f9147, #4d6c36); color: #f3f9ea; }
+    body.dark-mode .rank-footer .rank-row { background: rgba(84, 96, 84, 0.5); color: #b9c4b4; }
+    body.dark-mode .rank-footer .rank-trees { background: rgba(60, 74, 60, 0.8); color: #b9c4b4; }
+    @media (max-width: 620px) {
+      .rank-row { grid-template-columns: 30px 34px minmax(0, 1fr) auto; gap: 8px; }
+      .rank-photo { width: 34px; height: 34px; }
+      .rank-trees { padding: 5px 9px; font-size: 0.8rem; }
+    }
+
+    /* Notifications: skeleton rows while the inbox loads */
+    .noti-skeleton { display: grid; }
+    .noti-skel-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 92px;
+      align-items: center;
+      gap: 18px;
+      padding: 17px 4px;
+      border-top: 1px solid rgba(60, 90, 45, 0.16);
+    }
+    .noti-skel-row:first-child { border-top: 0; }
+    .noti-skel-bar {
+      height: 12px;
+      border-radius: 99px;
+      background: linear-gradient(105deg, #d3dfc6 24%, #e9efdf 48%, #d3dfc6 72%);
+      background-size: 220% 100%;
+      animation: skeletonDrift 3.8s ease-in-out infinite;
+    }
+    .noti-skel-bar.title { width: 72%; }
+    .noti-skel-bar.date { width: 100%; height: 10px; }
+    body.dark-mode .noti-skel-row { border-top-color: rgba(180, 204, 133, 0.16); }
+    body.dark-mode .noti-skel-bar {
+      background: linear-gradient(105deg, #3a4f3c 24%, #4d6650 48%, #3a4f3c 72%);
+      background-size: 220% 100%;
+    }
+    @media (prefers-reduced-motion: reduce) { .noti-skel-bar { animation: none; } }
+
+    .dock-more-circle { letter-spacing: 0; }
+    .dock-more-circle svg { width: 17px; height: 17px; opacity: 0.92; }
   </style>
 </head>
 <body>
@@ -830,17 +1091,6 @@
     <div class="right-floating-dock collapsed" aria-label="Quick Actions">
       <button
         type="button"
-        id="dockToggleBtn"
-        class="dock-circle-btn dock-more-circle dock-toggle-btn"
-        aria-label="Quick Actions"
-        aria-expanded="false"
-        title="Quick Actions"
-      >
-        &hellip;
-      </button>
-
-      <button
-        type="button"
         class="dock-circle-btn dock-translation-circle"
         data-page-link="translation"
         aria-label="Translation"
@@ -864,18 +1114,6 @@
         <img id="themeIconImg" alt="Theme Toggle" />
       </button>
 
-      <button
-        type="button"
-        class="dock-circle-btn dock-noti-circle"
-        data-page-link="notification"
-        aria-label="Notifications"
-        title="Notifications"
-      >
-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M12 22c1.1 0 2-.9 2-2h-4a2 2 0 0 0 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z" />
-        </svg>
-        <span class="noti-badge-dot" data-unread-dot hidden aria-hidden="true"></span>
-      </button>
 
       <button
         type="button"
@@ -899,6 +1137,34 @@
           <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
         </svg>
       </button>
+
+      <button
+        type="button"
+        id="notificationBellBtn"
+        class="dock-circle-btn dock-noti-circle dock-pinned"
+        aria-label="Notifications"
+        title="Notifications"
+      >
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 22c1.1 0 2-.9 2-2h-4a2 2 0 0 0 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z" />
+        </svg>
+        <span class="noti-badge-dot" data-unread-dot hidden aria-hidden="true"></span>
+      </button>
+
+      <button
+        type="button"
+        id="dockToggleBtn"
+        class="dock-circle-btn dock-more-circle dock-toggle-btn"
+        aria-label="Quick Actions"
+        aria-expanded="false"
+        title="Quick Actions"
+      >
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <circle cx="5" cy="12" r="2.2" />
+          <circle cx="12" cy="12" r="2.2" />
+          <circle cx="19" cy="12" r="2.2" />
+        </svg>
+      </button>
     </div>
 
     <button type="button" id="quizSproutWalker" class="quiz-rank-walker" aria-label="View your ranking">
@@ -907,12 +1173,32 @@
     </button>
 
     <div id="rankModalBackdrop" class="rank-modal-backdrop">
-      <div class="rank-modal-card">
-        <div class="rank-modal-header">
-          <h3>Your ranking</h3>
-          <button type="button" id="rankModalCloseBtn" class="rank-modal-close" aria-label="Close">X</button>
+      <div class="rank-modal-card" role="dialog" aria-modal="true" aria-labelledby="rankModalTitle">
+        <header class="rank-modal-header">
+          <div>
+            <h3 id="rankModalTitle">Leaderboard</h3>
+            <p class="rank-modal-sub">Switch boards with the bar below.</p>
+          </div>
+          <button type="button" id="rankModalCloseBtn" class="rank-modal-close" aria-label="Close ranking">×</button>
+        </header>
+        <div class="rank-switch" role="tablist" aria-label="Leaderboard">
+          <span class="rank-switch-thumb" id="rankSwitchThumb" aria-hidden="true"></span>
+          <button type="button" role="tab" class="rank-switch-btn" data-rank-board="learning" aria-selected="true">Learning</button>
+          <button type="button" role="tab" class="rank-switch-btn" data-rank-board="donation" aria-selected="false">Donation</button>
         </div>
-        <div id="rankModalBody"></div>
+        <p class="rank-board-sub" id="rankBoardSub"></p>
+        <div class="rank-scroll" id="rankScroll"></div>
+        <div class="rank-footer" id="rankFooter" hidden></div>
+      </div>
+    </div>
+
+    <div id="notificationModal" class="noti-modal" hidden>
+      <div class="noti-modal-panel" role="dialog" aria-modal="true" aria-labelledby="notiModalTitle">
+        <header class="noti-modal-head">
+          <h2 id="notiModalTitle">Notifications</h2>
+          <button type="button" id="notificationCloseBtn" class="noti-modal-close" aria-label="Close notifications">×</button>
+        </header>
+        <div id="notificationList" aria-live="polite">Loading notifications…</div>
       </div>
     </div>
 
@@ -1006,7 +1292,6 @@
     const PAGE_ROUTES = {
       translation:  "/user_homepage/translation.html",
       learning:     "/user_homepage/learning.html",
-      notification: "/user_homepage/notification.html",
       donation:     "/user_homepage/donation.html",
       profile:      "/user_homepage/profile.html",
       cursor:       "/user_homepage/cursor_setting.html",
@@ -1321,54 +1606,160 @@
        WALKING SPROUT MASCOT & RANKING MODAL (ALL USER PAGES)
        ========================================================= */
     const rankModalBackdrop = document.getElementById("rankModalBackdrop");
-    const rankModalBody = document.getElementById("rankModalBody");
+    const rankScroll = document.getElementById("rankScroll");
+    const rankFooter = document.getElementById("rankFooter");
+    const rankBoardSub = document.getElementById("rankBoardSub");
+    const rankSwitchThumb = document.getElementById("rankSwitchThumb");
+    const rankSwitchBtns = Array.from(document.querySelectorAll("[data-rank-board]"));
     const rankBubble = document.getElementById("learningRankBubble");
     let latestRank = null;
+    let leaderboard = null;
+    let activeBoard = "learning";
 
     async function refreshLearningRank() {
       try {
         const response = await fetch("/api/learning/rank", { cache: "no-store" });
         if (!response.ok) throw new Error("Rank unavailable");
         latestRank = await response.json();
-        rankBubble.textContent = `Your rank: #${latestRank.rank}`;
+        rankBubble.textContent = latestRank.learning_rank
+          ? `Your rank: #${latestRank.learning_rank}`
+          : "Not ranked yet";
       } catch (_) {
         latestRank = null;
         rankBubble.textContent = "Rank unavailable";
       }
     }
 
-    async function showLearningRank() {
-      rankModalBody.textContent = "Loading your rank…";
+    function rankInitials(name) {
+      return (name || "?").trim().charAt(0).toUpperCase();
+    }
+
+    function rankPhoto(person) {
+      const photo = document.createElement("span");
+      photo.className = "rank-photo";
+      photo.textContent = rankInitials(person.username);
+      const url = person.photo;
+      if (url && (/^https:\/\//i.test(url) || /^\/assets\//.test(url))) {
+        const image = new Image(38, 38);
+        image.alt = "";
+        image.onload = () => photo.replaceChildren(image);
+        image.src = url;
+      }
+      return photo;
+    }
+
+    const RANK_TREE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21v-4"/><path d="M12 17c-3.6 0-6.4-2.4-6.4-5.6 0-2.4 1.6-4.2 3.6-4.7C9.6 4.4 10.7 3 12 3s2.4 1.4 2.8 3.7c2 .5 3.6 2.3 3.6 4.7C18.4 14.6 15.6 17 12 17Z"/></svg>';
+
+    function rankSuffix(place) {
+      const rest = place % 100;
+      if (rest >= 11 && rest <= 13) return "th";
+      return ["th", "st", "nd", "rd"][place % 10] || "th";
+    }
+
+    function rankLine(person, options) {
+      const line = document.createElement("div");
+      line.className = "rank-row" + (options.out ? " is-out" : "")
+        + (options.me && person.rank === options.me.rank ? " is-me" : "");
+      const place = document.createElement("span");
+      place.className = "rank-pos";
+      if (options.out) {
+        place.textContent = "no rank";
+      } else {
+        place.innerHTML = `${person.rank}<sup>${rankSuffix(person.rank)}</sup>`;
+      }
+      const identity = document.createElement("span");
+      identity.className = "rank-id";
+      const nameRow = document.createElement("span");
+      nameRow.className = "rank-name-row";
+      const name = document.createElement("span");
+      name.className = "rank-name";
+      name.textContent = person.username || "You";
+      nameRow.append(name);
+      if (person.special_tag) {
+        const tag = document.createElement("span");
+        tag.className = "rank-tag";
+        tag.textContent = person.special_tag;
+        nameRow.append(tag);
+      }
+      identity.append(nameRow);
+      const trees = document.createElement("span");
+      const count = Number(person.trees) || 0;
+      trees.className = "rank-trees";
+      trees.innerHTML = RANK_TREE_ICON;
+      trees.append(document.createTextNode(String(count)));
+      trees.title = `${count} collected tree${count === 1 ? "" : "s"}`;
+      line.append(place, rankPhoto(person), identity, trees);
+      return line;
+    }
+
+    function renderRankBoard() {
+      const board = leaderboard && leaderboard[activeBoard];
+      if (!board) return;
+      rankBoardSub.textContent = activeBoard === "learning"
+        ? "50% learning completion · 50% quiz results"
+        : "100% confirmed giving";
+      rankScroll.replaceChildren();
+      if (!board.top.length) {
+        const empty = document.createElement("p");
+        empty.className = "rank-empty";
+        empty.textContent = activeBoard === "learning"
+          ? "No learners ranked yet."
+          : "No donations on the board yet.";
+        rankScroll.append(empty);
+      } else {
+        board.top.forEach(person => rankScroll.append(rankLine(person, {me: board.me})));
+      }
+      const unplaced = !board.me || !board.me.in_top;
+      rankFooter.hidden = !unplaced;
+      if (!unplaced) {
+        rankFooter.replaceChildren();
+        return;
+      }
+      const mine = board.me || {
+        username: currentUserData.username || "You",
+        photo: currentUserData.profile_photo || null,
+        special_tag: "",
+        trees: 0
+      };
+      rankFooter.replaceChildren(rankLine(mine, {out: true}));
+    }
+
+    function selectRankBoard(name) {
+      activeBoard = name === "donation" ? "donation" : "learning";
+      rankSwitchBtns.forEach(btn => btn.setAttribute("aria-selected", String(btn.dataset.rankBoard === activeBoard)));
+      rankSwitchThumb.classList.toggle("right", activeBoard === "donation");
+      renderRankBoard();
+    }
+
+    async function showRanking() {
       rankModalBackdrop.classList.add("open");
-      await refreshLearningRank();
-      if (!latestRank) { rankModalBody.textContent = "Your rank is unavailable right now."; return; }
-      rankModalBody.replaceChildren();
-      const card = document.createElement("div");
-      card.className = "rank-card";
-      const emblem = document.createElement("div");
-      emblem.className = "rank-emblem";
-      emblem.setAttribute("aria-hidden", "true");
-      emblem.textContent = "★";
-      const caption = document.createElement("div");
-      caption.className = "rank-caption";
-      caption.textContent = "Your position";
-      const rank = document.createElement("div");
-      rank.className = "rank-position";
-      rank.textContent = `#${latestRank.rank}`;
-      const note = document.createElement("p");
-      note.className = "rank-note";
-      note.textContent = `Among ${latestRank.learner_count} learners · Learn signs and complete quizzes to climb the ranks.`;
-      const fullRanking = document.createElement("a");
-      fullRanking.href = "/ranking.html";
-      fullRanking.textContent = "View top 20";
-      card.append(emblem, caption, rank, note, fullRanking);
-      rankModalBody.appendChild(card);
+      selectRankBoard(activeBoard);
+      if (!leaderboard) {
+        const loading = document.createElement("p");
+        loading.className = "rank-empty";
+        loading.textContent = "Loading leaderboard…";
+        rankScroll.replaceChildren(loading);
+        rankFooter.hidden = true;
+      }
+      try {
+        const response = await fetch("/api/leaderboard", { cache: "no-store" });
+        if (!response.ok) throw new Error("Ranking unavailable");
+        leaderboard = await response.json();
+        renderRankBoard();
+      } catch (_) {
+        const failed = document.createElement("p");
+        failed.className = "rank-empty";
+        failed.textContent = "Ranking is unavailable right now. Please try again.";
+        rankScroll.replaceChildren(failed);
+        rankFooter.hidden = true;
+      }
     }
 
     // Learning page refreshes the shared bubble after progress/quiz updates.
     window.refreshSignrestRank = refreshLearningRank;
 
-    document.getElementById("quizSproutWalker").addEventListener("click", showLearningRank);
+    document.getElementById("quizSproutWalker").addEventListener("click", showRanking);
+    rankSwitchBtns.forEach(btn => btn.addEventListener("click", () => selectRankBoard(btn.dataset.rankBoard)));
     document.getElementById("rankModalCloseBtn").addEventListener("click", () => rankModalBackdrop.classList.remove("open"));
 
     const sproutImg = document.getElementById("sproutMascotImg");
@@ -1377,6 +1768,117 @@
       sproutImg.src = "../assets/images/green_element_5.jpg";
     };
     refreshLearningRank();
+
+    /* Notifications now open in a modal from the dock bell, on every page. */
+    const notificationModal = document.getElementById("notificationModal");
+    const notificationList = document.getElementById("notificationList");
+
+    function markNotification(item, line) {
+      if (item.is_read) return;
+      item.is_read = 1;
+      line.classList.remove("is-unread");
+      fetch(`/api/notifications/${item.notification_id}/read`, { method: "POST", keepalive: true })
+        .catch(() => {})
+        .finally(() => window.dispatchEvent(new Event("signrest-inbox-updated")));
+    }
+
+    function notificationLine(item) {
+      const line = document.createElement("article");
+      line.className = "noti-item" + (item.is_read ? "" : " is-unread");
+      const head = document.createElement("button");
+      head.type = "button";
+      head.className = "noti-head";
+      head.setAttribute("aria-expanded", "false");
+      const title = document.createElement("span");
+      title.className = "noti-title";
+      title.textContent = item.title || "Notification";
+      const chevron = document.createElement("span");
+      chevron.className = "noti-chevron";
+      const when = document.createElement("span");
+      when.className = "noti-date";
+      const moment = new Date(String(item.created_at || "").replace(" ", "T"));
+      when.textContent = Number.isNaN(moment.getTime()) ? "" : moment.toLocaleString();
+      head.append(title, chevron, when);
+
+      const body = document.createElement("div");
+      body.className = "noti-body";
+      body.hidden = true;
+      const text = document.createElement("p");
+      text.textContent = item.message || "";
+      body.append(text);
+
+      if (item.reference_id && String(item.type || "").startsWith("donation_")) {
+        const action = document.createElement("a");
+        action.className = "noti-link";
+        action.textContent = item.has_voucher ? "View voucher" : "View donation";
+        action.href = item.has_voucher
+          ? `/api/donations/${item.reference_id}/voucher`
+          : `/home?page=donation&donation=${item.reference_id}`;
+        if (item.has_voucher) { action.target = "_blank"; action.rel = "noopener"; }
+        const actions = document.createElement("div");
+        actions.className = "noti-actions";
+        actions.append(action);
+        body.append(actions);
+      }
+
+      head.addEventListener("click", () => {
+        const expanded = head.getAttribute("aria-expanded") === "true";
+        head.setAttribute("aria-expanded", String(!expanded));
+        body.hidden = expanded;
+        if (!expanded) markNotification(item, line);
+      });
+      line.append(head, body);
+      return line;
+    }
+
+    function notificationSkeleton() {
+      const block = document.createElement("div");
+      block.className = "noti-skeleton";
+      block.setAttribute("aria-hidden", "true");
+      for (let index = 0; index < 6; index += 1) {
+        const row = document.createElement("div");
+        row.className = "noti-skel-row";
+        const title = document.createElement("div");
+        title.className = "noti-skel-bar title";
+        const date = document.createElement("div");
+        date.className = "noti-skel-bar date";
+        row.append(title, date);
+        block.append(row);
+      }
+      return block;
+    }
+
+    async function openNotifications() {
+      notificationModal.hidden = false;
+      notificationList.setAttribute("aria-busy", "true");
+      notificationList.replaceChildren(notificationSkeleton());
+      try {
+        const response = await fetch("/api/notifications", { cache: "no-store" });
+        if (!response.ok) throw new Error("Notifications unavailable");
+        const data = await response.json();
+        const items = data.notifications || [];
+        if (!items.length) { notificationList.textContent = "You’re all caught up."; return; }
+        notificationList.replaceChildren(...items.map(notificationLine));
+      } catch (_) {
+        notificationList.textContent = "Notifications are unavailable right now.";
+      } finally {
+        notificationList.removeAttribute("aria-busy");
+      }
+    }
+
+    function closeNotifications() {
+      notificationModal.hidden = true;
+    }
+
+    document.getElementById("notificationBellBtn").addEventListener("click", openNotifications);
+    document.getElementById("notificationCloseBtn").addEventListener("click", closeNotifications);
+    notificationModal.addEventListener("click", event => {
+      if (event.target === notificationModal) closeNotifications();
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && !notificationModal.hidden) closeNotifications();
+    });
+    window.addEventListener("signrest:open-notifications", openNotifications);
 
     function getCurrentPageKey() {
       const params = new URLSearchParams(window.location.search);
@@ -1548,6 +2050,7 @@
       await loadUserCursorEffects();
       await loadProfileDrawer();
       if (latestPageRequest === 0) await loadPage(getCurrentPageKey(), false);
+      if (new URLSearchParams(location.search).get("page") === "notification") openNotifications();
     })();
   </script>
 <script src="/js/notification_badge.js" defer></script>

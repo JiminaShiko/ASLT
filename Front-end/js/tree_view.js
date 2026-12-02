@@ -1,0 +1,126 @@
+/* Donation tree: draws the 10 growth stages, or the supplied frame art when it exists. */
+(function () {
+  "use strict";
+  var STAGES = 10;
+  /* Leaf clusters, in growth order; stage N shows the first N of them. */
+  var LEAVES = [
+    [100, 196, 24], [80, 180, 21], [121, 176, 22], [99, 158, 23],
+    [74, 146, 19], [126, 142, 20], [100, 124, 21], [82, 110, 17],
+    [120, 106, 18], [101, 88, 19]
+  ];
+  var SHADES = ["#8fae5f", "#a9c47e", "#7c9b4d"];
+
+  /* The theme lives on <html data-theme>, with a body.dark-mode fallback. */
+  function isDark() {
+    var root = document.documentElement;
+    if (root.getAttribute("data-theme") === "dark") return true;
+    if (document.body && document.body.classList.contains("dark-mode")) return true;
+    return !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  }
+
+  function framePath(stage, dark) {
+    return "/assets/images/tree/tree_stage_" + stage + (dark ? "_night" : "") + ".png";
+  }
+
+  /* Newest stage first: a missing picture falls back to the stage below it. */
+  function sources(stage, dark) {
+    var list = [];
+    for (var s = stage; s >= 1; s -= 1) list.push(framePath(s, dark));
+    return list;
+  }
+
+  function leaves(stage) {
+    var markup = "";
+    for (var index = 0; index < LEAVES.length; index += 1) {
+      if (index >= stage) break;
+      var leaf = LEAVES[index];
+      markup += '<circle cx="' + leaf[0] + '" cy="' + leaf[1] + '" r="' + leaf[2]
+        + '" fill="' + SHADES[index % SHADES.length] + '"/>';
+    }
+    return markup;
+  }
+
+  function markup(stage) {
+    var grow = (0.34 + stage * 0.066).toFixed(3);
+    return '<svg viewBox="0 0 200 250" role="img" aria-label="Donation tree at stage ' + stage + ' of ' + STAGES + '">'
+      + '<ellipse cx="100" cy="233" rx="56" ry="7" fill="#38502b" opacity=".18"/>'
+      + '<g transform="translate(100 233) scale(' + grow + ') translate(-100 -233)">'
+      + '<path d="M96 233c3-30 1-58-2-84-2-16-6-30-12-44 9 12 14 25 17 40 1-20 0-38-4-56 6 17 9 35 9 56 3-14 8-27 16-40-6 16-9 31-10 47-2 27-3 54 0 81z" fill="#6a5b41"/>'
+      + '<path d="M99 168c-9-10-22-16-36-19-8-2-15-6-21-12 8 5 16 7 24 8-5-6-8-12-10-19 5 9 11 15 18 19 10 5 19 12 25 23z" fill="#6a5b41"/>'
+      + '<path d="M101 152c7-11 18-19 31-23 8-3 14-8 19-15-5 8-12 13-19 16 6-1 13-4 20-8-7 6-15 10-23 12-13 5-22 12-28 18z" fill="#6a5b41"/>'
+      + leaves(stage)
+      + "</g></svg>";
+  }
+
+  function paint(container) {
+    var stage = Math.max(0, Math.min(STAGES, parseInt(container.dataset.stage, 10) || 0));
+    container.dataset.stage = String(stage);
+
+    var holder = container.querySelector("[data-tree-svg]");
+    if (!holder) {
+      holder = document.createElement("span");
+      holder.className = "tree-svg-holder";
+      holder.setAttribute("data-tree-svg", "");
+      container.insertBefore(holder, container.firstChild);
+    }
+    holder.innerHTML = markup(stage);
+    holder.hidden = false;
+
+    var frame = container.querySelector("[data-tree-frame]");
+    if (!frame) return;
+    /* Stage 0 is the seed; stage 1 art (the sprout) stands in for it. */
+    var list = sources(Math.max(1, stage), isDark());
+    /* Nothing to picture yet: the seed drawing stands in. */
+    if (!list.length) {
+      frame.hidden = true;
+      frame.removeAttribute("src");
+      return;
+    }
+    frame.hidden = true;
+    var attempt = 0;
+    frame.onload = function () {
+      frame.hidden = false;
+      holder.hidden = true;
+      container.dataset.frame = frame.getAttribute("src");
+    };
+    frame.onerror = function () {
+      attempt += 1;
+      if (attempt < list.length) frame.src = list[attempt];
+      else {
+        frame.hidden = true;
+        holder.hidden = false;
+        delete container.dataset.frame;
+      }
+    };
+    frame.src = list[0];
+  }
+
+  function render(container, stage) {
+    if (!container) return;
+    container.dataset.stage = String(Math.max(0, Math.min(STAGES, parseInt(stage, 10) || 0)));
+    paint(container);
+  }
+
+  /* Swap the art when the theme flips, without waiting for the next donation. */
+  function repaintAll() {
+    var trees = document.querySelectorAll("[data-tree]");
+    for (var i = 0; i < trees.length; i += 1) paint(trees[i]);
+  }
+
+  function watchTheme() {
+    if (window.MutationObserver) {
+      var observer = new MutationObserver(repaintAll);
+      observer.observe(document.documentElement, {attributes: true, attributeFilter: ["data-theme"]});
+      if (document.body) observer.observe(document.body, {attributes: true, attributeFilter: ["class"]});
+    }
+    if (window.matchMedia) {
+      var query = window.matchMedia("(prefers-color-scheme: dark)");
+      if (query.addEventListener) query.addEventListener("change", repaintAll);
+    }
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", watchTheme);
+  else watchTheme();
+
+  window.SignrestTree = {render: render, framePath: framePath, stages: STAGES};
+})();
