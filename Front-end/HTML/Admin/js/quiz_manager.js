@@ -200,6 +200,8 @@
       }
     };
     $("delCancel").onclick = () => $("delDialog").close();
+    $("qDialog").addEventListener("mousedown", (event) => { if (event.target === $("qDialog")) $("qDialog").close(); });
+    $("delDialog").addEventListener("mousedown", (event) => { if (event.target === $("delDialog")) $("delDialog").close(); });
     $("delOk").onclick = async () => { try { await api.remove(deleting); $("delDialog").close(); toast("Question deleted."); load(); } catch (x) { toast(x.message); } };
 
     // The legacy question bank remains available in the code for migration,

@@ -1,3 +1,5 @@
+/* signrest: hide every scrollbar (admin + user) */
+*{scrollbar-width:none!important;-ms-overflow-style:none!important}*::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}*::-webkit-scrollbar-thumb,*::-webkit-scrollbar-track{display:none!important;background:transparent!important}
 .brand .sidebar-collapse {
   flex: 0 0 28px;
   width: 28px;

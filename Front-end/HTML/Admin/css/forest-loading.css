@@ -1,3 +1,5 @@
+/* signrest: hide every scrollbar (admin + user) */
+*{scrollbar-width:none!important;-ms-overflow-style:none!important}*::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}*::-webkit-scrollbar-thumb,*::-webkit-scrollbar-track{display:none!important;background:transparent!important}
 .page-skeleton span, .quiz-skeleton-row span {
   --skeleton-tint: color-mix(in oklab, var(--sage) 14%, var(--surface));
   background: linear-gradient(105deg, var(--skeleton-tint) 30%, color-mix(in oklab, var(--sage) 30%, var(--surface)) 50%, var(--skeleton-tint) 70%);

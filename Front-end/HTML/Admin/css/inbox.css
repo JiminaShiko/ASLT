@@ -1,3 +1,5 @@
+/* signrest: hide every scrollbar (admin + user) */
+*{scrollbar-width:none!important;-ms-overflow-style:none!important}*::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}*::-webkit-scrollbar-thumb,*::-webkit-scrollbar-track{display:none!important;background:transparent!important}
 #admin-inbox-link, .noti .noti-bell {
   position:relative;display:inline-grid;place-items:center;
   width:48px;height:48px;flex:none;padding:0;border:0;border-radius:50%;

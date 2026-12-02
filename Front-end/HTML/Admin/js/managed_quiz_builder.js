@@ -180,6 +180,9 @@
     } catch (error) { message.textContent = error.message; }
     finally { save.disabled = false; publish.disabled = false; button.removeAttribute("aria-busy"); save.textContent = "Save draft"; publish.textContent = "Publish quiz"; }
   }
+  dialog.addEventListener("mousedown", (event) => {
+    if (event.target === dialog && !save.disabled && !publish.disabled) dialog.close();
+  });
   save.addEventListener("click", () => saveQuiz("draft", save));
   publish.addEventListener("click", () => saveQuiz("active", publish));
   window.adminPageReady = loadList();
