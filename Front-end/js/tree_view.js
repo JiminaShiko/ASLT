@@ -52,9 +52,59 @@
       + "</g></svg>";
   }
 
+  const groveRequests = new WeakMap();
+
+  async function paintGrove(container, stage) {
+    const locked = container.classList.contains("locked-preview");
+    const paths = sources(Math.max(1, stage), isDark());
+    const key = paths[0] + ":" + stage + ":" + locked;
+    const request = {key};
+    if (groveRequests.get(container)?.key === key) return;
+    groveRequests.set(container, request);
+    container.setAttribute("aria-busy", "true");
+    let next;
+    for (const path of paths) {
+      const image = new Image();
+      image.alt = "";
+      image.className = "giving-tree-frame";
+      image.src = path;
+      try {
+        await image.decode();
+        next = image;
+      } catch { /* Try the preceding stage artwork. */ }
+      if (groveRequests.get(container) !== request) return;
+      if (next) break;
+    }
+    if (!next) {
+      next = document.createElement("span");
+      next.className = "tree-svg-holder";
+      next.innerHTML = markup(stage);
+    }
+    next.toggleAttribute("data-blurred", locked);
+    const old = container.querySelector("[data-tree-frame]");
+    next.setAttribute("data-tree-frame", "");
+    if (old) old.removeAttribute("data-tree-frame");
+    container.append(next);
+    container.setAttribute("aria-busy", "false");
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      old?.remove();
+      return;
+    }
+    const timing = {duration: 220, easing: "ease-out"};
+    next.animate([{opacity: 0}, {opacity: 1}], timing);
+    if (old) {
+      const fade = old.animate([{opacity: getComputedStyle(old).opacity}, {opacity: 0}], timing);
+      fade.onfinish = () => old.remove();
+    }
+  }
+
   function paint(container) {
     var stage = Math.max(0, Math.min(STAGES, parseInt(container.dataset.stage, 10) || 0));
     container.dataset.stage = String(stage);
+    if (container.classList.contains("giving-tree")) {
+      paintGrove(container, stage);
+      return;
+    }
 
     var holder = container.querySelector("[data-tree-svg]");
     if (!holder) {
@@ -77,8 +127,10 @@
       return;
     }
     frame.hidden = true;
+    container.setAttribute("aria-busy","true");
     var attempt = 0;
     frame.onload = function () {
+      container.setAttribute("aria-busy","false");
       frame.hidden = false;
       holder.hidden = true;
       container.dataset.frame = frame.getAttribute("src");
@@ -89,6 +141,7 @@
       else {
         frame.hidden = true;
         holder.hidden = false;
+        container.setAttribute("aria-busy","false");
         delete container.dataset.frame;
       }
     };

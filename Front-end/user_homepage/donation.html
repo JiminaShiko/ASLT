@@ -63,14 +63,24 @@
       <section class="giving-grove" aria-label="Your donation tree">
         <div class="giving-grove-body">
           <div class="giving-tree-column">
-            <div class="giving-tree" data-tree data-stage="0">
+            <div class="giving-tree" data-tree data-stage="0" aria-busy="true">
               <img class="giving-tree-frame" data-tree-frame alt="" hidden>
+              <span data-tree-lock hidden role="img" aria-label="Locked stage">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M8 10V7a4 4 0 0 1 8 0v3"/>
+                  <rect x="5" y="10" width="14" height="11" rx="3"/>
+                  <path d="M12 14v3"/>
+                </svg>
+              </span>
             </div>
 
             <div class="giving-tree-progress">
-              <div class="giving-tree-dots" data-tree-dots aria-hidden="true"></div>
-              <p class="giving-tree-count"><strong data-tree-count>0</strong> <span data-tree-to-next>of 10 donations until your tree is complete</span></p>
-              <p class="giving-tree-level" data-tree-level>Seed</p>
+              <div class="tree-stage-nav">
+                <button type="button" data-stage-prev aria-label="Previous tree stage" disabled></button>
+                <div class="giving-tree-dots" data-tree-dots aria-hidden="true"></div>
+                <button type="button" data-stage-next aria-label="Next tree stage" disabled></button>
+              </div>
+              <p class="giving-tree-level" data-tree-level aria-live="polite"></p>
               <button type="button" class="giving-claim" data-tree-claim hidden>claim your special tag</button>
             </div>
           </div>

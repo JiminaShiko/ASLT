@@ -1,12 +1,12 @@
 import os
 import re
 import time
-import uuid
 import secrets
 from datetime import datetime
 from flask import Blueprint, request, jsonify, session, send_from_directory
 from werkzeug.utils import secure_filename
 
+from config.cloudinary import upload_to_cloudinary
 from config.database import get_db_connection
 from config.mailer import send_otp_email
 
@@ -133,10 +133,11 @@ def update_profile():
                 ext = os.path.splitext(safe_name)[1].lower()
                 if ext not in ALLOWED_IMAGE_EXTS:
                     return jsonify({"error": "Unsupported image format. Use PNG, JPG, WEBP, or GIF."}), 400
-                unique_name = f"user_{user_id}_{uuid.uuid4().hex[:10]}{ext}"
-                save_path = os.path.join(_upload_folder(), unique_name)
-                photo_file.save(save_path)
-                photo_url = f"/assets/uploads/profiles/{unique_name}"
+                try:
+                    photo_url = upload_to_cloudinary(photo_file.stream, folder="profiles", filename=safe_name,
+                                                     resource_type="image")
+                except (OSError, RuntimeError, ValueError):
+                    return jsonify({"error": "Could not upload your profile photo. Please try again."}), 503
 
             now = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
             cur.execute(
