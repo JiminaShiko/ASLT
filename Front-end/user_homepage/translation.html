@@ -565,6 +565,10 @@
       color: inherit;
     }
 
+    #model-numbers .mode-t-glyph {
+      font-size: 0.82rem;
+    }
+
     .flow-panel {
       animation: waterFadeIn 0.42s cubic-bezier(0.22, 1, 0.36, 1);
       transition: filter 0.25s ease;
@@ -1494,6 +1498,10 @@
             <path d="M8 10.5h.01M12 10.5h.01M16 10.5h.01" />
           </svg>
         </button>
+        <button type="button" role="tab" id="model-numbers" class="model-mode-btn"
+                data-model="numbers" aria-selected="false" aria-label="Numbers" title="Digits (0-9)" disabled>
+          <span class="mode-t-glyph">123</span>
+        </button>
       </div>
     </div>
 
@@ -1632,6 +1640,15 @@
           Switching modes resets only the selected model; the camera stream stays open.
         </p>
       </div>
+      <div id="numbers-settings" style="display:none; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px; margin-top:8px; padding:10px; border-radius:12px; background:var(--sage-bar);">
+        <div>Conf: <input id="number-conf-live" type="number" step="0.05" value="0.70" style="width:60px;" /></div>
+        <div>Margin: <input id="number-margin-live" type="number" step="0.05" value="0.10" style="width:60px;" /></div>
+        <div>Vote: <input id="number-vote-live" type="number" value="7" style="width:50px;" /></div>
+        <div>Hold (s): <input id="number-hold-live" type="number" step="0.1" value="0.5" style="width:50px;" /></div>
+        <p style="grid-column:1 / -1; margin:0; font-size:0.72rem; line-height:1.35; opacity:0.82;">
+          Digits 0–9, one hand. Hold the shape until the vote window agrees; it is typed like a letter.
+        </p>
+      </div>
     </details>
   </div>
 
@@ -1678,6 +1695,12 @@
   <div id="panel-upload" class="flow-panel" role="tabpanel" aria-labelledby="tab-upload" hidden>
     <div class="mode-switcher-slot"></div>
     <div class="botanical-card">
+      <div style="text-align:center; margin-bottom:10px; font-size:0.85rem;">
+        Model: <select id="upload-model">
+          <option value="letters">Letters (A–Z)</option>
+          <option value="numbers">Digits (0–9)</option>
+        </select>
+      </div>
       <div class="drop-zone" id="drop">
         <p style="font-size:1.05rem; font-weight:600; margin-bottom:4px;">Upload a photo or video of a sign</p>
         <p style="font-size:0.85rem; opacity:0.78; margin-bottom:16px;">Drag a file here, or choose one below.</p>
@@ -1778,7 +1801,7 @@
   // clips and their segmenter counts frames, so the declared rate, the send
   // rate and the capture rate are all 30. The in-flight cap below stops a slow
   // round trip from piling frames up instead of letting it lower the rate.
-  const LIVE_GAP_MS = { letters: 33, words: 33 };
+  const LIVE_GAP_MS = { letters: 33, words: 33, numbers: 33 };
   const TRACK_FRAME_MS = 33;   // 30 fps for tracking, drawing and landmark sends
   const LIVE_MAX_IN_FLIGHT = 2;
   // Declared to the word model, which counts frames for its onset/rest
@@ -1803,6 +1826,12 @@
       frame: "/api/words/live/frame",
       action: "/api/words/live/action",
       stop: "/api/words/live/stop"
+    },
+    numbers: {
+      start: "/api/numbers/live/start",
+      frame: "/api/numbers/live/frame",
+      action: "/api/numbers/live/action",
+      stop: "/api/numbers/live/stop"
     }
   };
 
@@ -1869,6 +1898,7 @@
     if (type === "text") return "Text to Sign";
     if (type === "upload") return "Upload";
     if (type === "webcam_words") return "Webcam · Words";
+    if (type === "webcam_numbers") return "Webcam · Numbers";
     return "Webcam · Letters";
   }
 
@@ -2289,6 +2319,28 @@
         }
       });
 
+      const numberInfo = info.number_model || {};
+      numberModelAvailable = Boolean(numberInfo.available);
+      const numbersButton = document.getElementById("model-numbers");
+      if (numbersButton) {
+        numbersButton.disabled = !numberModelAvailable;
+        numbersButton.title = numberModelAvailable
+          ? "Digits 0-9 (" + (numberInfo.weights || "numbers model") + ")"
+          : "Number model weights are not installed in Model/numberModel/models.";
+      }
+      const numberDefaults = numberInfo.default_settings || {};
+      [
+        ["conf", "number-conf-live"],
+        ["margin", "number-margin-live"],
+        ["vote", "number-vote-live"],
+        ["hold", "number-hold-live"]
+      ].forEach(([key, id]) => {
+        const control = document.getElementById(id);
+        if (control && numberDefaults[key] !== undefined && numberDefaults[key] !== null) {
+          control.value = numberDefaults[key];
+        }
+      });
+
       syncMirrorState(mirrorCheckbox.checked);
       return info;
     } catch (err) {
@@ -2331,8 +2383,19 @@
     };
   }
 
+  function numberSettings() {
+    return {
+      conf: Number(document.getElementById("number-conf-live").value),
+      margin: Number(document.getElementById("number-margin-live").value),
+      vote: Number(document.getElementById("number-vote-live").value),
+      hold: Number(document.getElementById("number-hold-live").value)
+    };
+  }
+
   function activeSettings() {
-    return liveMode === "words" ? wordSettings() : liveSettings();
+    if (liveMode === "words") return wordSettings();
+    if (liveMode === "numbers") return numberSettings();
+    return liveSettings();
   }
 
   const camBox = document.getElementById("cam-box");
@@ -2370,10 +2433,12 @@
   let liveMode = "letters";
   let liveTextRevision = 0;
   let wordModelAvailable = false;
+  let numberModelAvailable = false;
 
   const modelModeButtons = Array.from(document.querySelectorAll(".model-mode-btn"));
   const lettersSettings = document.getElementById("letters-settings");
   const wordsSettings = document.getElementById("words-settings");
+  const numbersSettings = document.getElementById("numbers-settings");
   const lettersOnlyControls = Array.from(document.querySelectorAll(".letters-only"));
 
   function liveEndpoint(kind, mode) {
@@ -2383,6 +2448,8 @@
   function renderIdleResult() {
     if (liveMode === "words") {
       renderTagResult("Word", "—", "Raise both hands, sign one word, then lower them to commit it.");
+    } else if (liveMode === "numbers") {
+      renderTagResult("Digit", "—", "Show one hand making a digit 0–9, and hold it steady.");
     } else {
       renderTagResult("Result......", "—",
         "Show one hand clearly in view. Whole-word signs (hello, thank you…) need the Words model above.");
@@ -2391,20 +2458,24 @@
 
   function applyLiveModeUI() {
     const isWords = liveMode === "words";
+    const isNumbers = liveMode === "numbers";
     modelModeButtons.forEach((button) => {
       const selected = button.dataset.model === liveMode;
       button.classList.toggle("active", selected);
       button.setAttribute("aria-selected", selected ? "true" : "false");
     });
-    lettersSettings.style.display = isWords ? "none" : "grid";
+    lettersSettings.style.display = isWords || isNumbers ? "none" : "grid";
     wordsSettings.style.display = isWords ? "grid" : "none";
+    numbersSettings.style.display = isNumbers ? "grid" : "none";
     lettersOnlyControls.forEach((control) => {
-      control.hidden = isWords || control === cancelCalibrationBtn;
+      control.hidden = isWords || control === cancelCalibrationBtn ||
+        (isNumbers && (control === calibrateBtn || control === cancelCalibrationBtn));
     });
     if (camPh) {
-      camPh.innerHTML = isWords
-        ? '<p style="font-weight:600; margin-bottom:4px;">Camera is off</p><p style="font-size:0.84rem;">Tap the bottom circle to start the camera and live word recognition.</p>'
-        : '<p style="font-weight:600; margin-bottom:4px;">Camera is off</p><p style="font-size:0.84rem;">Tap the bottom circle to start camera and live translation.</p>';
+      const hint = isWords
+        ? "live word recognition"
+        : (isNumbers ? "live digit recognition" : "live translation");
+      camPh.innerHTML = '<p style="font-weight:600; margin-bottom:4px;">Camera is off</p><p style="font-size:0.84rem;">Tap the bottom circle to start camera and ' + hint + '.</p>';
     }
     if (!liveActive) {
       renderIdleResult();
@@ -2671,7 +2742,8 @@
       cancelCalibrationBtn.hidden = true;
     }
 
-    calibrateBtn.disabled = !liveActive || !document.getElementById("motion-live").checked;
+    calibrateBtn.disabled = !liveActive || liveMode !== "letters" ||
+      !document.getElementById("motion-live").checked;
     clearLiveBtn.disabled = !liveActive;
     commitBtn.disabled = !liveActive;
     spaceBtn.disabled = !liveActive;
@@ -2821,7 +2893,7 @@
 
   function trackTick(runId) {
     if (runId !== trackRunId || !stream) return;
-    if (liveMode !== "letters" || !tracker) {
+    if ((liveMode !== "letters" && liveMode !== "numbers") || !tracker) {
       trackNextAt = 0;
       trackTimer = setTimeout(() => trackTick(runId), 200);
       return;
@@ -2870,11 +2942,11 @@
     // timer racing it with duplicates.
     // 20 ms floor (not 33): the tick itself is the 30 fps clock, and comparing
     // against a full 33 ms would skip every other frame after timer rounding.
-    if (liveActive && liveMode === "letters" &&
+    if (liveActive && (liveMode === "letters" || liveMode === "numbers") &&
         liveInFlight < LIVE_MAX_IN_FLIGHT &&
         tickAt - lastLandmarkSendAt >= 20) {
       lastLandmarkSendAt = tickAt;
-      sendLiveFrame(runId, "letters");
+      sendLiveFrame(runId, liveMode);
     }
     trackTimer = setTimeout(
       () => trackTick(runId),
@@ -2921,7 +2993,7 @@
     // With the local tracker the letters frames go out from trackTick, on the
     // same 30 fps pass that produced them. This loop stays as the watchdog and
     // still carries the JPEG path when the tracker is unavailable.
-    if (mode === "letters" && tracker) {
+    if ((mode === "letters" || mode === "numbers") && tracker) {
       liveNextAt = 0;
       setTimeout(() => captureLiveFrame(runId), 100);
       return;
@@ -3044,14 +3116,15 @@
     let payload;
     let blob = null;
     let encodeMs = 0;
-    if (mode === "letters" && tracker) {
+    if ((mode === "letters" || mode === "numbers") && tracker) {
       payload = {
         session_id: liveSession,
         landmarks: localHands.length ? localHands[0] : null
       };
       // The body/face trace still runs server-side, so an image goes out a few
       // times a second while that overlay is switched on.
-      if (drawLandmarksToggle.checked && performance.now() - lastPoseAt >= 250) {
+      if (mode === "letters" && drawLandmarksToggle.checked &&
+          performance.now() - lastPoseAt >= 250) {
         lastPoseAt = performance.now();
         const poseImage = drawLiveFrame();
         if (poseImage) payload.image = poseImage;
@@ -3133,11 +3206,13 @@
       commitBtn.disabled = mode === "words";
       spaceBtn.disabled = mode === "words";
       backspaceBtn.disabled = mode === "words";
-      calibrateBtn.disabled = mode === "words";
+      calibrateBtn.disabled = mode !== "letters";
       setCamStatus(
         mode === "words"
           ? "Word mode running. Sign one word, then lower your hands to commit it."
-          : "Live translation running. Hold a sign steady to type.",
+          : (mode === "numbers"
+              ? "Number mode running. Hold one digit steady to type it."
+              : "Live translation running. Hold a sign steady to type."),
         false
       );
       captureLiveFrame(runId);
@@ -3224,7 +3299,8 @@
     if (persist && finalText.trim()) {
       try {
         await saveSearchHistory({
-          type: mode === "words" ? "webcam_words" : "webcam_letters",
+          type: mode === "words" ? "webcam_words"
+            : (mode === "numbers" ? "webcam_numbers" : "webcam_letters"),
           keyword: "",
           result: finalText.trim(),
           notes
@@ -3265,6 +3341,7 @@
   async function switchLiveMode(nextMode) {
     if (nextMode === liveMode) return;
     if (nextMode === "words" && !wordModelAvailable) return;
+    if (nextMode === "numbers" && !numberModelAvailable) return;
     const previousMode = liveMode;
     const wasLive = liveActive || Boolean(liveSession);
     liveMode = nextMode;
@@ -3273,7 +3350,9 @@
       setCamStatus(
         liveMode === "words"
           ? "Word mode selected. Start the camera to recognise whole signs."
-          : "",
+          : (liveMode === "numbers"
+              ? "Number mode selected. Start the camera to recognise digits."
+              : ""),
         false
       );
       return;
@@ -3757,7 +3836,12 @@
       canvas.getContext("2d").drawImage(el, 0, 0, canvas.width, canvas.height);
       const dataUrl = canvas.toDataURL("image/jpeg", 0.88);
 
-      const res = await modelRequest("/api/predict-photo", { image: dataUrl, settings: liveSettings() });
+      const uploadModel = document.getElementById("upload-model").value;
+      const res = await modelRequest("/api/predict-photo", {
+        image: dataUrl,
+        model: uploadModel,
+        settings: uploadModel === "numbers" ? numberSettings() : liveSettings()
+      });
       let output;
       if (res.hand_found === false || res.text === "nothing") {
         output = "No hand sign detected.";
