@@ -227,37 +227,39 @@ def save_user_cursor_effects():
     click_size = max(14, min(72, int(data.get("click_effect_size") or 26)))
 
     conn = get_db_connection()
-    cur = conn.cursor()
-    user_id = resolve_user_id(cur)
-    if not user_id:
-        cur.close()
+    try:
+        with conn.cursor() as cur:
+            user_id = resolve_user_id(cur)
+            if not user_id:
+                return jsonify({"error": "User record not found."}), 404
+
+            # Keep the validated effects locked until the user preferences are saved.
+            selections = ((trail_id, "trail"), (click_id, "click"))
+            for effect_id, effect_type in sorted(selections, key=lambda selection: str(selection[0])):
+                if effect_id:
+                    cur.execute("""
+                        SELECT effect_id FROM cursor_effects WHERE effect_id = %s AND status = 'active'
+                          AND (created_by_user_id IS NULL OR created_by_user_id = %s)
+                          AND (effect_type = %s OR effect_type = 'both')
+                        FOR UPDATE
+                    """, (effect_id, user_id, effect_type))
+                    if not cur.fetchone():
+                        return jsonify({"error": "A selected cursor effect is no longer available."}), 400
+
+            cur.execute(
+                """
+                UPDATE users
+                SET trail_effect_id = %s,
+                    click_effect_id = %s,
+                    trail_effect_size = %s,
+                    click_effect_size = %s
+                WHERE user_id = %s
+                """,
+                (trail_id, click_id, trail_size, click_size, user_id),
+            )
+            conn.commit()
+    finally:
         conn.close()
-        return jsonify({"error": "User record not found."}), 404
-
-    for effect_id, effect_type in ((trail_id, "trail"), (click_id, "click")):
-        if effect_id:
-            cur.execute("""SELECT effect_id FROM cursor_effects WHERE effect_id = %s AND status = 'active'
-                           AND (created_by_user_id IS NULL OR created_by_user_id = %s)
-                           AND (effect_type = %s OR effect_type = 'both')""", (effect_id, user_id, effect_type))
-            if not cur.fetchone():
-                cur.close()
-                conn.close()
-                return jsonify({"error": "A selected cursor effect is no longer available."}), 400
-
-    cur.execute(
-        """
-        UPDATE users
-        SET trail_effect_id = %s,
-            click_effect_id = %s,
-            trail_effect_size = %s,
-            click_effect_size = %s
-        WHERE user_id = %s
-        """,
-        (trail_id, click_id, trail_size, click_size, user_id),
-    )
-    conn.commit()
-    cur.close()
-    conn.close()
 
     return jsonify(
         {

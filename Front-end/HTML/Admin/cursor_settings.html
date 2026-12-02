@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cursor Settings | Signrest Admin</title>
+  <link rel="icon" type="image/png" href="/assets/images/signrest-favicon.png">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/portal-theme.css">
+  <link rel="stylesheet" href="css/cursor_settings.css">
+  <script src="js/cursor_settings.js" defer></script>
+</head>
+<body data-page="effects">
+  <main class="cursor-settings" aria-labelledby="cursor-settings-heading">
+    <div class="cursor-settings-heading">
+      <h1 id="cursor-settings-heading" class="cursor-settings-title">Cursor Settings</h1>
+      <p>Manage the cursor effects users can choose and the cover video shown on user profiles.</p>
+    </div>
+
+    <div class="cursor-settings-grid">
+      <section class="card settings-panel cover-panel" aria-labelledby="cover-heading">
+        <div class="settings-panel-head">
+          <h2 id="cover-heading">Profile cover video</h2>
+        </div>
+        <video id="cover-preview" class="cover-preview" aria-label="Currently published profile cover video" controls muted playsinline preload="metadata" hidden></video>
+        <p id="cover-state" class="cover-state">Loading the current cover…</p>
+        <button id="change-cover" class="settings-button" type="button" disabled>Upload cover video</button>
+        <p id="cover-message" class="settings-message" role="status"></p>
+        <button id="retry-cover" class="settings-button" type="button" hidden>Retry</button>
+      </section>
+
+      <section class="card settings-panel effects-panel" aria-labelledby="effects-heading">
+        <div class="settings-panel-head">
+          <h2 id="effects-heading">Cursor effects</h2>
+          <button id="add-effect" class="settings-button primary add-effect-button" type="button" disabled>Add effect</button>
+        </div>
+        <div class="effect-toolbar">
+          <div class="effect-filters" role="group" aria-label="Filter cursor effects by status">
+            <button class="effect-filter" type="button" data-status="" aria-pressed="true" aria-controls="effect-list">
+              <span class="effect-filter-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span>
+              All effects
+            </button>
+            <button class="effect-filter" type="button" data-status="active" aria-pressed="false" aria-controls="effect-list">
+              <span class="effect-filter-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg></span>
+              Active
+            </button>
+            <button class="effect-filter" type="button" data-status="inactive" aria-pressed="false" aria-controls="effect-list">
+              <span class="effect-filter-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></span>
+              Inactive
+            </button>
+          </div>
+          <input id="search" class="effect-search" type="search" aria-label="Search cursor effects" placeholder="Search cursor effects">
+        </div>
+        <p id="effects-message" class="settings-message" role="status">Loading cursor effects…</p>
+        <button id="retry-effects" class="settings-button" type="button" hidden>Retry</button>
+        <ul id="effect-list" class="effect-list" aria-label="Cursor effect catalog"></ul>
+      </section>
+    </div>
+  </main>
+
+  <template id="effect-template">
+    <li class="effect-tile">
+      <div class="effect-art">
+        <img alt="" decoding="async" hidden>
+        <span class="effect-art-fallback" hidden>Preview unavailable</span>
+      </div>
+      <div class="effect-details">
+        <h3></h3>
+        <span class="effect-status"></span>
+        <span class="effect-type"></span>
+      </div>
+      <div class="effect-actions">
+        <button type="button" class="settings-button edit-effect">Edit</button>
+        <button type="button" class="settings-button effect-status-action"></button>
+        <button type="button" class="settings-button delete-effect">Delete</button>
+      </div>
+    </li>
+  </template>
+
+  <dialog id="effect-dialog" class="settings-dialog" aria-labelledby="effect-dialog-title">
+    <form id="effect-form">
+      <h2 id="effect-dialog-title">Add effect</h2>
+      <label for="effect-name">Effect name</label>
+      <input id="effect-name" name="effect_name" maxlength="100" required>
+      <label for="effect-type">Available for</label>
+      <select id="effect-type" name="effect_type">
+        <option value="both">Trail and click burst</option>
+        <option value="trail">Trail</option>
+        <option value="click">Click burst</option>
+      </select>
+      <label id="effect-file-label" for="effect-file">Sticker image</label>
+      <input id="effect-file" name="sticker" type="file" accept=".png,.webp,.gif" aria-describedby="effect-file-help">
+      <small id="effect-file-help">PNG, WebP, or GIF · Up to 5 MB</small>
+      <img id="effect-preview" class="effect-preview" alt="Sticker preview" hidden>
+      <p class="settings-message" role="alert"></p>
+      <div class="dialog-actions">
+        <button class="settings-button cancel" type="button">Cancel</button>
+        <button class="settings-button primary" type="submit">Save effect</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="effect-status-dialog" class="settings-dialog" aria-labelledby="effect-status-title" aria-describedby="effect-status-description">
+    <form id="effect-status-form">
+      <h2 id="effect-status-title"></h2>
+      <p id="effect-status-description"></p>
+      <p class="settings-message" role="alert"></p>
+      <div class="dialog-actions">
+        <button class="settings-button cancel" type="button" autofocus>Cancel</button>
+        <button id="effect-status-submit" class="settings-button" type="submit"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="delete-dialog" class="settings-dialog" aria-labelledby="delete-title" aria-describedby="delete-description">
+    <form id="delete-form">
+      <h2 id="delete-title">Delete cursor effect?</h2>
+      <p id="delete-description"></p>
+      <p class="settings-message" role="alert"></p>
+      <div class="dialog-actions">
+        <button class="settings-button cancel" type="button" autofocus>Cancel</button>
+        <button class="settings-button danger" type="submit">Delete effect</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="cover-dialog" class="settings-dialog" aria-labelledby="cover-dialog-title">
+    <form id="cover-form">
+      <h2 id="cover-dialog-title">Upload profile cover video</h2>
+      <p>This video appears on all user profiles.</p>
+      <label for="cover-file">Cover video</label>
+      <input id="cover-file" name="video" type="file" accept=".mp4,video/mp4" aria-describedby="cover-file-help" required>
+      <small id="cover-file-help">MP4 · Up to 25 MB</small>
+      <video id="draft-cover-preview" class="cover-preview" aria-label="Replacement cover video preview" controls muted playsinline preload="metadata" hidden></video>
+      <p class="settings-message" role="alert"></p>
+      <div class="dialog-actions">
+        <button class="settings-button cancel" type="button">Cancel</button>
+        <button class="settings-button primary" type="submit">Publish cover video</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
