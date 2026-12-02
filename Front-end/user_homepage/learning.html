@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
+<head><style id="signrest-no-scrollbar">*{scrollbar-width:none!important;-ms-overflow-style:none!important}*::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}*::-webkit-scrollbar-thumb,*::-webkit-scrollbar-track{display:none!important;background:transparent!important}</style>
   <link rel="icon" type="image/png" href="/assets/images/signrest-favicon.png" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -1975,6 +1975,9 @@
 
   tbTestBtn.addEventListener("click", openSignTest);
   document.getElementById("ltCloseBtn").addEventListener("click", closeSignTest);
+  testBackdrop.addEventListener("click", (event) => {
+    if (event.target === testBackdrop) closeSignTest();
+  });
   ltRetryBtn.addEventListener("click", startSignTest);
   ltStopBtn.addEventListener("click", () => {
     stopSignTest();
@@ -1998,6 +2001,9 @@
   const qmBody = document.getElementById("qmBody");
 
   document.getElementById("qmCloseBtn").addEventListener("click", () => quizModalBackdrop.classList.remove("open"));
+  quizModalBackdrop.addEventListener("click", (event) => {
+    if (event.target === quizModalBackdrop) quizModalBackdrop.classList.remove("open");
+  });
 
   const workspace = document.getElementById("quizWorkspace");
   const workspaceTitle = document.getElementById("workspaceTitle");
@@ -2027,6 +2033,11 @@
   }
 
   workspaceClose.addEventListener("click", () => workspace.close());
+  // The dialog element is the backdrop around the workspace card; not while an
+  // attempt is still saving.
+  workspace.addEventListener("mousedown", (event) => {
+    if (event.target === workspace && !workspaceClose.disabled) workspace.close();
+  });
   workspace.addEventListener("cancel", event => {
     if (workspaceClose.disabled) event.preventDefault();
   });

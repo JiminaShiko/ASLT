@@ -5,6 +5,8 @@
  *   - "account-blocked": an administrator banned or deactivated the account, so sign out.
  *   - "notification-created": a new in-app notification, so alert the tab, refresh the bell
  *     badge and let an open inbox reload.
+ *   - "donations-changed": a donation was submitted, given evidence or reviewed, so the
+ *     admin review list and the donor's own donation log reload with the new status.
  * Without Pusher nothing is lost: the badge polls, the inbox loads when opened, and the
  * session guard still ends a banned account on its next request.
  */
@@ -149,6 +151,18 @@
     } catch (error) { /* a frame that cannot be reached simply misses the refresh */ }
   }
 
+  function donationsChanged(donation) {
+    // The donation pages reload their own lists; an admin page lives in the shell's frame.
+    window.dispatchEvent(new CustomEvent("signrest-donations-changed", { detail: donation }));
+    var frame = document.getElementById("adminPageFrame");
+    try {
+      if (frame && frame.contentWindow) {
+        frame.contentWindow.postMessage({ type: "signrest-admin-donation", donation: donation },
+          window.location.origin);
+      }
+    } catch (error) { /* a frame that cannot be reached simply misses the refresh */ }
+  }
+
   async function start() {
     var config;
     try {
@@ -174,6 +188,7 @@
     if (config.notificationEvent) {
       channel.bind(config.notificationEvent, function (notification) { announce(notification); });
     }
+    if (config.donationEvent) channel.bind(config.donationEvent, donationsChanged);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);

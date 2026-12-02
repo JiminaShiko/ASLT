@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
+<head><style id="signrest-no-scrollbar">*{scrollbar-width:none!important;-ms-overflow-style:none!important}*::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}*::-webkit-scrollbar-thumb,*::-webkit-scrollbar-track{display:none!important;background:transparent!important}</style>
   <link rel="icon" type="image/png" href="/assets/images/signrest-favicon.png" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -1761,6 +1761,9 @@
     document.getElementById("quizSproutWalker").addEventListener("click", showRanking);
     rankSwitchBtns.forEach(btn => btn.addEventListener("click", () => selectRankBoard(btn.dataset.rankBoard)));
     document.getElementById("rankModalCloseBtn").addEventListener("click", () => rankModalBackdrop.classList.remove("open"));
+    rankModalBackdrop.addEventListener("click", event => {
+      if (event.target === rankModalBackdrop) rankModalBackdrop.classList.remove("open");
+    });
 
     const sproutImg = document.getElementById("sproutMascotImg");
     sproutImg.onerror = () => {

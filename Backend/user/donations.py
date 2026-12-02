@@ -8,6 +8,7 @@ import logging
 import threading
 import time
 from contextlib import contextmanager
+from functools import partial
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal, ROUND_HALF_UP
 from html import escape
@@ -34,17 +35,26 @@ STRIPE_MAX_USD = Decimal("10000.00")
 STRIPE_RETURN_PATH = "/donation/stripe/return"
 STRIPE_WEBHOOK_PATH = "/api/stripe/webhook"
 
-# notify() queues its live alerts here instead of sending them straight away, so
-# they leave only once the transaction that inserted the rows has committed.
-_AFTER_COMMIT_ALERTS = contextvars.ContextVar("donation_after_commit_alerts", default=None)
+# notify() and announce_donation() queue their live updates here instead of sending
+# them straight away, so they leave only once the transaction has committed.
+_AFTER_COMMIT_PUSHES = contextvars.ContextVar("donation_after_commit_pushes", default=None)
+
+
+def _after_commit(push):
+    """Run a live update now, or queue it when a transaction is open."""
+    pushes = _AFTER_COMMIT_PUSHES.get()
+    if pushes is None:
+        push()
+    else:
+        pushes.append(push)
 
 
 @contextmanager
 def database():
     conn = get_db_connection()
     cur = conn.cursor(dictionary=True)
-    alerts = []
-    token = _AFTER_COMMIT_ALERTS.set(alerts)
+    pushes = []
+    token = _AFTER_COMMIT_PUSHES.set(pushes)
     try:
         yield cur
         conn.commit()
@@ -54,10 +64,14 @@ def database():
     finally:
         cur.close()
         conn.close()
-        _AFTER_COMMIT_ALERTS.reset(token)
-    # An inbox that reloads when the alert arrives must find the committed row.
-    for recipients, payload in alerts:
-        realtime.publish_notification(recipients, payload)
+        _AFTER_COMMIT_PUSHES.reset(token)
+    # A tab that reloads on a live update must find the committed rows, so nothing
+    # leaves here until the transaction above has been committed.
+    for push in pushes:
+        try:
+            push()
+        except Exception:  # noqa: BLE001 - a live alert must never fail the request
+            current_app.logger.exception("A live update could not be sent after commit")
 
 
 @donations_bp.before_request
@@ -171,7 +185,6 @@ def notify(cur, ident, kind, title, message, recipient=None, voucher=False):
         recipients = [row["user_id"] for row in cur.fetchall()]
     else:
         recipients = [recipient]
-    queued = _AFTER_COMMIT_ALERTS.get()
     for user_id in recipients:
         cur.execute(f"INSERT INTO {fields} VALUES (%s,%s,%s,%s,%s,%s,0,%s)", (user_id, *values))
         payload = {
@@ -179,11 +192,8 @@ def notify(cur, ident, kind, title, message, recipient=None, voucher=False):
             "reference_id": ident, "has_voucher": int(voucher), "is_read": 0,
             "created_at": when.isoformat(),
         }
-        if queued is None:
-            # Called outside database(): nothing to wait for.
-            realtime.publish_notification([user_id], payload)
-        else:
-            queued.append(([user_id], payload))
+        # Outside database() there is no transaction to wait for, so this sends at once.
+        _after_commit(partial(realtime.publish_notification, [user_id], payload))
 
 
 # One donation grows one stage; ten stages fill a tree that can be claimed as a tag.
@@ -236,6 +246,15 @@ def claim_tree():
         cur.execute("UPDATE users SET trees_claimed=trees_claimed+1, special_tag=%s WHERE user_id=%s",
                     (state["next_tag"], g.account["user_id"]))
         return jsonify(tree=tree_state(cur, g.account["user_id"]), claimed_tag=state["next_tag"])
+
+
+def announce_donation(cur, ident, donor_id, status, voucher=False):
+    """Queue the live donation refresh for every admin and the donor after the commit."""
+    cur.execute("SELECT user_id FROM users WHERE role='admin' AND status='active'")
+    recipients = [row["user_id"] for row in cur.fetchall()] + [donor_id]
+    payload = {"donation_id": ident, "user_id": donor_id, "status": status,
+               "has_voucher": int(voucher), "at": now().isoformat()}
+    _after_commit(partial(realtime.publish_donation_changed, recipients, payload))
 
 
 @donations_bp.get("/api/donations")
@@ -310,6 +329,7 @@ def submit():
             ident = cur.lastrowid
             notify(cur, ident, "donation_pending", "MM QR payment awaiting review",
                    f"{amount:,} MMK from {g.account['username'] or 'a learner'}.")
+            announce_donation(cur, ident, g.account["user_id"], "pending")
     return jsonify(donation_id=ident, status="pending"), 201
 
 
@@ -398,6 +418,7 @@ def record_stripe_donation(checkout):
             raise
         notify(cur, ident, "donation_confirmed", "Donation confirmed", VOUCHER_DEFAULT_MESSAGE,
                donor_id, True)
+        announce_donation(cur, ident, donor_id, "confirmed", True)
     with database() as cur:
         cur.execute("SELECT d.*, u.email, u.username FROM donations d JOIN users u ON u.user_id=d.user_id "
                     "WHERE d.donation_id=%s", (ident,))
@@ -478,6 +499,7 @@ def add_evidence(ident):
                         evidence_files=%s,evidence_submitted_at=%s WHERE donation_id=%s""",
                         (message, json.dumps(records), now(), ident))
             notify(cur, ident, "donation_evidence", "New payment evidence", f"Donation #{ident} is ready for final review.")
+            announce_donation(cur, ident, g.account["user_id"], "evidence_received")
     return jsonify(status="evidence_received")
 
 
@@ -561,6 +583,7 @@ def review(ident):
         row = donation(cur, ident)
         title, message = decision_message(row)
         notify(cur, ident, "donation_" + row["status"], title, message, row["user_id"], action == "confirm")
+        announce_donation(cur, ident, row["user_id"], row["status"], action == "confirm")
     return jsonify(status=row["status"], email_sent=deliver_decision(row))
 
 

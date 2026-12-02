@@ -1,3 +1,5 @@
+/* signrest: hide every scrollbar (admin + user) */
+*{scrollbar-width:none!important;-ms-overflow-style:none!important}*::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}*::-webkit-scrollbar-thumb,*::-webkit-scrollbar-track{display:none!important;background:transparent!important}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--q-bg);color:var(--q-text);font-family:Inter,system-ui,sans-serif}

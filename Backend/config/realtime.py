@@ -30,6 +30,10 @@ USER_AUTH_ENDPOINT = "/api/realtime/auth/user"
 # A new row in the notifications table, delivered on the recipient's own channel.
 NOTIFICATION_EVENT = "notification-created"
 
+# A donation was submitted, given evidence or reviewed. The admin review list and
+# the donor's own log reload on the accounts that care, so nobody has to refresh.
+DONATION_EVENT = "donations-changed"
+
 _client = None
 _client_loaded = False
 _client_lock = threading.Lock()
@@ -115,6 +119,7 @@ def public_config_for_user(user_id) -> dict:
         "channel": user_channel(user_id),
         "event": USER_EVENT,
         "notificationEvent": NOTIFICATION_EVENT,
+        "donationEvent": DONATION_EVENT,
         "authEndpoint": USER_AUTH_ENDPOINT,
     }
 
@@ -158,6 +163,30 @@ def publish_notification(recipients, notification: dict) -> None:
                 log.warning("Pusher notification event could not be delivered", exc_info=True)
 
     threading.Thread(target=_send, name="pusher-notification", daemon=True).start()
+
+
+def publish_donation_changed(recipients, donation: dict) -> None:
+    """Tell the admins and the donor that a donation changed. Fire-and-forget.
+
+    Only called after the INSERT/UPDATE is committed, so a list that reloads on this
+    event shows the new status instead of the one it had before the review.
+    """
+    client = _get_client()
+    if client is None:
+        return
+    channels = [user_channel(user_id) for user_id in dict.fromkeys(recipients) if user_id]
+    if not channels:
+        return
+    payload = dict(donation)
+
+    def _send():
+        for channel in channels:
+            try:
+                client.trigger(channel, DONATION_EVENT, payload)
+            except Exception:  # noqa: BLE001 - a missed event only means the list waits for its next load
+                log.warning("Pusher donation event could not be delivered", exc_info=True)
+
+    threading.Thread(target=_send, name="pusher-donation", daemon=True).start()
 
 
 def publish_sessions_changed(reason: str) -> None:
