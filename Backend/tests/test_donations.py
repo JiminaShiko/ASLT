@@ -249,3 +249,23 @@ class DonationWorkflowTests(unittest.TestCase):
             self.assertEqual(self.submit().status_code, 201)
         self.assertEqual(events[0], "commit")
         self.assertEqual(events[-1], ("publish", [99], "donation_pending"))
+
+    def test_donation_event_reaches_admins_and_donor_after_commit(self):
+        events = []
+        commit = self.conn.commit
+
+        def record_commit():
+            commit()
+            events.append("commit")
+
+        self.conn.commit = record_commit
+        with patch("user.donations.realtime.publish_notification"), \
+                patch("user.donations.realtime.publish_donation_changed",
+                      side_effect=lambda recipients, donation: events.append(
+                          ("donation", recipients, donation["status"]))):
+            self.assertEqual(self.submit().status_code, 201)
+            self.review("request_evidence", "Please show the transaction date.")
+        self.assertEqual(events[0], "commit")
+        self.assertIn(("donation", [99, 1], "pending"), events)
+        self.assertEqual(events[-1], ("donation", [99, 1], "awaiting_evidence"),
+                         "the donor and every admin must hear about the review after it commits")

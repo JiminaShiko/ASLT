@@ -124,7 +124,8 @@ function showLogDetails(id){
  document.getElementById('modal').showModal();
 }
 
-document.getElementById('modal-close').innerHTML=icon('close');document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMobile()});loadState();if(['logs','materials','overview'].includes(state.page)){state.logs=[];state.materials=[];state.profile={name:'Administrator',email:''}}updateProfile();render();loadSidebar().catch(error=>toast(error.message||'Unable to load the admin sidebar.'));loadAdminProfile();
+document.getElementById('modal-close').innerHTML=icon('close');
+(function(){var detailModal=document.getElementById('modal');if(detailModal)detailModal.addEventListener('mousedown',function(event){if(event.target===detailModal)detailModal.close()})})();document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMobile()});loadState();if(['logs','materials','overview'].includes(state.page)){state.logs=[];state.materials=[];state.profile={name:'Administrator',email:''}}updateProfile();render();loadSidebar().catch(error=>toast(error.message||'Unable to load the admin sidebar.'));loadAdminProfile();
 if (state.page === 'overview') {
   window.adminPageReady = loadOverview();
 }

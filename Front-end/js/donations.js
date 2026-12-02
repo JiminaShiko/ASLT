@@ -55,6 +55,11 @@
     return dialogVersion;
   }
   if (close) close.onclick = () => dialog.close();
+  // The dimmed area is part of the dialog element, so a press that starts there
+  // (never on the card) dismisses it unless a request is in flight.
+  dialog?.addEventListener("mousedown", event => {
+    if (event.target === dialog && !busy) dialog.close();
+  });
   dialog?.addEventListener("cancel", event => { if (busy) event.preventDefault(); });
   dialog?.addEventListener("close", () => { dialogVersion++; });
   function say(message) {
@@ -523,6 +528,13 @@
     }
   }
   if (filter) filter.onchange=donations;
+  // account_realtime.js announces a submitted or reviewed donation; reload the list
+  // (never under an open dialog, which may hold a form the reader is filling in).
+  function refreshDonations() {
+    if (inbox || busy || !root.isConnected || dialog?.open) return;
+    load().catch(()=>{});
+  }
+  window.addEventListener("signrest-donations-changed", refreshDonations);
   function refreshInbox() {
     if (!inbox || !root.isConnected || dialog?.open || document.hidden || (root.hasAttribute("popover") && !root.matches(":popover-open"))) return;
     load().catch(()=>{});
@@ -532,6 +544,7 @@
   window.addEventListener("message", event => {
     if (event.origin !== location.origin || event.source !== window.parent) return;
     if (event.data && event.data.type === "signrest-admin-notification") refreshInbox();
+    if (event.data && event.data.type === "signrest-admin-donation") refreshDonations();
   });
   async function init() {
     if (donor) { showView("cabinet"); showPayPanel("mmqr"); }

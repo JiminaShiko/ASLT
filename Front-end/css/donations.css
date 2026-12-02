@@ -1,3 +1,5 @@
+/* signrest: hide every scrollbar (admin + user) */
+*{scrollbar-width:none!important;-ms-overflow-style:none!important}*::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}*::-webkit-scrollbar-thumb,*::-webkit-scrollbar-track{display:none!important;background:transparent!important}
 body:has(.giving[data-giving^="admin"]) {margin:0;background:#f5f8f0}
 html[data-theme="dark"] body:has(.giving[data-giving^="admin"]) {background:#17271d}
 .giving {
