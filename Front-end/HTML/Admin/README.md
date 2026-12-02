@@ -9,6 +9,7 @@ does not provide its API endpoint.
 - accuracy.html — AI Accuracy & Logs, read-only model evaluations and predictions
 - materials.html — Sign Materials, API-backed library with search, categories, details, add/edit/delete
 - quiz_manager.html — Quiz Manager for questions built from the sign materials library
+- cursor_settings.html — shared cursor effect catalog and user profile cover video
 - profile.html — Profile Settings and account details
 - css/style.css — shared styles and light/dark theme tokens
 - css/profile.css — Profile Settings styles
@@ -31,7 +32,7 @@ the on-screen rendering.
 ## Scope
 Overview and Quiz Manager are connected to the Flask API. AI Accuracy & Logs and
 Sign Materials have API-backed frontends but need their documented endpoints;
-Feedbacks and Cursor Effects still show a coming-soon message.
+Feedbacks still shows a coming-soon message.
 Light mode uses sage and parchment; dark mode uses the original deep forest palette.
 Theme choice is saved only in this browser's localStorage. Overview data comes
 from the Flask `/api/admin/overview` endpoint and the configured MySQL database.

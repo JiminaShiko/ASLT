@@ -1,0 +1,274 @@
+(() => {
+  const byId = (id) => document.getElementById(id);
+  const effectsUrl = "/api/admin/cursor-effects";
+  const coverUrl = "/api/admin/profile-cover-video";
+  const types = { trail: "Trail", click: "Click burst", both: "Trail and click burst" };
+  const addEffect = byId("add-effect");
+  const changeCover = byId("change-cover");
+  const search = byId("search");
+  const filters = document.querySelectorAll(".effect-filter");
+  const effectList = byId("effect-list");
+  const effectsMessage = byId("effects-message");
+  const coverMessage = byId("cover-message");
+  const effectDialog = byId("effect-dialog");
+  const effectStatusDialog = byId("effect-status-dialog");
+  const deleteDialog = byId("delete-dialog");
+  const coverDialog = byId("cover-dialog");
+  const effectForm = byId("effect-form");
+  const coverForm = byId("cover-form");
+  const effectFile = byId("effect-file");
+  const coverFile = byId("cover-file");
+  const effectPreview = byId("effect-preview");
+  const coverPreview = byId("cover-preview");
+  const draftCoverPreview = byId("draft-cover-preview");
+  const draftUrls = new Map();
+  let effects = [];
+  let statusFilter = "";
+  let catalogLoaded = false;
+  let editingEffect = null;
+  let effectStatusChange = null;
+  let deletingEffect = null;
+  let hasCustomCover = false;
+
+  async function request(path, method = "GET", body) {
+    const response = await fetch(path, {
+      method,
+      body,
+      cache: "no-store",
+      headers: { "X-Signrest-Request": "admin" }
+    });
+    const result = await response.json().catch(() => ({}));
+    if (response.status === 401) {
+      window.top.location.assign("/login");
+      throw new Error("Your session has ended. Please sign in again.");
+    }
+    if (!response.ok) throw new Error(result.message || "The request failed. Please try again.");
+    return result;
+  }
+
+  function message(element, text = "", isError = false) {
+    element.textContent = text;
+    element.classList.toggle("error", isError);
+  }
+
+  function renderEffects() {
+    const term = search.value.trim().toLowerCase();
+    const matches = effects.filter((effect) =>
+      (!statusFilter || statusFilter === effect.status) &&
+      effect.effect_name.toLowerCase().includes(term)
+    );
+    effectList.replaceChildren(...matches.map((effect) => {
+      const tile = byId("effect-template").content.firstElementChild.cloneNode(true);
+      const image = tile.querySelector("img");
+      const fallback = tile.querySelector(".effect-art-fallback");
+      const showFallback = () => {
+        image.hidden = true;
+        fallback.hidden = false;
+      };
+      if (effect.effect_path) {
+        image.addEventListener("error", showFallback, { once: true });
+        image.src = effect.effect_path;
+        image.hidden = false;
+      } else {
+        showFallback();
+      }
+      tile.querySelector("h3").textContent = effect.effect_name;
+      tile.querySelector(".effect-type").textContent = types[effect.effect_type];
+      const status = tile.querySelector(".effect-status");
+      const active = effect.status === "active";
+      status.textContent = active ? "Active" : "Inactive";
+      status.classList.toggle("active", active);
+      const edit = tile.querySelector(".edit-effect");
+      edit.setAttribute("aria-label", `Edit ${effect.effect_name}`);
+      edit.addEventListener("click", () => openEffect(effect));
+      const statusAction = tile.querySelector(".effect-status-action");
+      const actionLabel = active ? "Inactivate" : "Activate";
+      statusAction.textContent = actionLabel;
+      statusAction.setAttribute("aria-label", `${actionLabel} ${effect.effect_name}`);
+      statusAction.addEventListener("click", () => {
+        effectStatusChange = { id: effect.effect_id, action: actionLabel.toLowerCase() };
+        byId("effect-status-title").textContent = `${actionLabel} cursor effect?`;
+        byId("effect-status-description").textContent = active
+          ? `“${effect.effect_name}” will be removed from the cursor options and cleared from users’ selections.`
+          : `“${effect.effect_name}” will be available for users to select again.`;
+        const submit = byId("effect-status-submit");
+        submit.textContent = `${actionLabel} effect`;
+        submit.classList.toggle("danger", active);
+        submit.classList.toggle("primary", !active);
+        effectStatusDialog.showModal();
+      });
+      const remove = tile.querySelector(".delete-effect");
+      remove.setAttribute("aria-label", `Delete ${effect.effect_name}`);
+      remove.addEventListener("click", () => {
+        deletingEffect = effect;
+        byId("delete-description").textContent =
+          `“${effect.effect_name}” will be deleted from the catalog and cleared from users’ selections.`;
+        deleteDialog.showModal();
+      });
+      return tile;
+    }));
+    return matches.length;
+  }
+
+  function filterEffects() {
+    if (!catalogLoaded) return;
+    message(effectsMessage, renderEffects() ? "" : "No matching cursor effects.");
+  }
+
+  async function loadEffects(successMessage) {
+    const retry = byId("retry-effects");
+    retry.hidden = true;
+    catalogLoaded = false;
+    addEffect.disabled = true;
+    effectList.inert = true;
+    message(effectsMessage, successMessage || "Loading cursor effects…");
+    try {
+      const result = await request(effectsUrl);
+      effects = result.items;
+      const count = renderEffects();
+      catalogLoaded = true;
+      addEffect.disabled = false;
+      effectList.inert = false;
+      const empty = effects.length ? "No matching cursor effects." : "No cursor effects have been added yet.";
+      message(effectsMessage, [successMessage, count ? "" : empty].filter(Boolean).join(" "));
+    } catch (error) {
+      effectList.replaceChildren();
+      message(effectsMessage, [successMessage, error.message].filter(Boolean).join(" "), true);
+      retry.hidden = false;
+    }
+  }
+
+  function openEffect(effect = null) {
+    editingEffect = effect;
+    effectForm.reset();
+    byId("effect-dialog-title").textContent = effect ? "Edit cursor effect" : "Add cursor effect";
+    byId("effect-name").value = effect?.effect_name || "";
+    byId("effect-type").value = effect?.effect_type || "both";
+    effectFile.required = !effect;
+    byId("effect-file-label").textContent = effect ? "Replace sticker image (optional)" : "Sticker image";
+    previewFile(effectFile, effectPreview, effect?.effect_path);
+    effectDialog.showModal();
+  }
+
+  function showCover(cover) {
+    hasCustomCover = cover.is_custom;
+    coverPreview.src = cover.url;
+    coverPreview.hidden = false;
+    byId("cover-state").textContent = hasCustomCover ? "Published cover" : "Default cover";
+    changeCover.textContent = hasCustomCover ? "Replace cover video" : "Upload cover video";
+    changeCover.disabled = false;
+  }
+
+  async function loadCover() {
+    const retry = byId("retry-cover");
+    retry.hidden = true;
+    message(coverMessage);
+    byId("cover-state").textContent = "Loading the current cover…";
+    try {
+      showCover(await request(coverUrl));
+    } catch (error) {
+      byId("cover-state").textContent = "";
+      message(coverMessage, error.message, true);
+      retry.hidden = false;
+    }
+  }
+
+  function previewFile(input, preview, fallback) {
+    const oldUrl = draftUrls.get(preview);
+    if (oldUrl) URL.revokeObjectURL(oldUrl);
+    draftUrls.delete(preview);
+    const file = input.files[0];
+    let url = fallback;
+    if (file) {
+      url = URL.createObjectURL(file);
+      draftUrls.set(preview, url);
+    }
+    if (url) preview.src = url;
+    else preview.removeAttribute("src");
+    preview.hidden = !url;
+    if (preview instanceof HTMLVideoElement) preview.load();
+  }
+
+  function handleForm(form, save, onSaved) {
+    const dialog = form.closest("dialog");
+    const status = form.querySelector("[role=alert]");
+    const buttons = Array.from(form.querySelectorAll("button"));
+    let pending = false;
+    form.querySelector(".cancel").addEventListener("click", () => dialog.close());
+    dialog.addEventListener("cancel", (event) => {
+      if (pending) event.preventDefault();
+    });
+    dialog.addEventListener("close", () => message(status));
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (pending) return;
+      const data = new FormData(form);
+      pending = true;
+      form.setAttribute("aria-busy", "true");
+      buttons.forEach((button) => { button.disabled = true; });
+      message(status, "Saving…");
+      try {
+        const result = await save(data);
+        dialog.close();
+        onSaved(result);
+      } catch (error) {
+        message(status, error.message, true);
+      } finally {
+        pending = false;
+        form.removeAttribute("aria-busy");
+        buttons.forEach((button) => { button.disabled = false; });
+      }
+    });
+  }
+
+  effectFile.addEventListener("change", () => previewFile(effectFile, effectPreview, editingEffect?.effect_path));
+  coverFile.addEventListener("change", () => previewFile(coverFile, draftCoverPreview));
+  effectDialog.addEventListener("close", () => {
+    effectForm.reset();
+    previewFile(effectFile, effectPreview);
+  });
+  coverDialog.addEventListener("close", () => {
+    coverForm.reset();
+    previewFile(coverFile, draftCoverPreview);
+  });
+  coverPreview.addEventListener("error", () => {
+    message(coverMessage, "The current video preview could not be played.", true);
+  });
+  addEffect.addEventListener("click", () => openEffect());
+  changeCover.addEventListener("click", () => {
+    byId("cover-dialog-title").textContent = hasCustomCover ? "Replace profile cover video" : "Upload profile cover video";
+    coverDialog.showModal();
+  });
+  search.addEventListener("input", filterEffects);
+  filters.forEach((filter) => {
+    filter.addEventListener("click", () => {
+      statusFilter = filter.dataset.status;
+      filters.forEach((button) => button.setAttribute("aria-pressed", String(button === filter)));
+      filterEffects();
+    });
+  });
+  byId("retry-effects").addEventListener("click", () => loadEffects());
+  byId("retry-cover").addEventListener("click", loadCover);
+
+  handleForm(effectForm, (data) => editingEffect
+    ? request(`${effectsUrl}/${editingEffect.effect_id}`, "PATCH", data)
+    : request(effectsUrl, "POST", data), () => loadEffects(editingEffect ? "Effect updated." : "Effect added."));
+  handleForm(byId("effect-status-form"),
+    () => request(`${effectsUrl}/${effectStatusChange.id}/${effectStatusChange.action}`, "POST"),
+    ({ status }) => {
+      search.focus();
+      return loadEffects(status === "active" ? "Effect activated." : "Effect inactivated.");
+    });
+  handleForm(byId("delete-form"),
+    () => request(`${effectsUrl}/${deletingEffect.effect_id}`, "DELETE"),
+    () => {
+      search.focus();
+      return loadEffects("Effect deleted.");
+    });
+  handleForm(coverForm, (data) => request(coverUrl, "PUT", data), (cover) => {
+    showCover(cover);
+    message(coverMessage, "Profile cover video published.");
+  });
+
+  window.adminPageReady = Promise.all([loadEffects(), loadCover()]);
+})();

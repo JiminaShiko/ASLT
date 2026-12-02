@@ -1,0 +1,263 @@
+from pathlib import Path
+
+from flask import Blueprint, current_app, jsonify, redirect, request, send_from_directory
+from werkzeug.utils import secure_filename
+
+from admin.user_management import _db, _err, admin_required
+from config.cloudinary import upload_to_cloudinary
+
+
+admin_cursor_settings_bp = Blueprint("admin_cursor_settings", __name__)
+
+EFFECT_TYPES = {"trail", "click", "both"}
+EFFECT_EXTENSIONS = {".png", ".webp", ".gif"}
+COVER_EXTENSIONS = {".mp4"}
+EFFECT_LIMIT = 5 * 1024 * 1024
+COVER_LIMIT = 25 * 1024 * 1024
+COVER_FILENAME = "cover_video.mp4"
+COVER_PATH = f"/assets/images/{COVER_FILENAME}"
+COVER_DIRECTORY = Path(__file__).resolve().parents[2] / "Front-end" / "assets" / "images"
+
+
+def ensure_profile_cover_schema():
+    with _db() as (conn, cursor):
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS profile_cover_video (
+                settings_id TINYINT UNSIGNED NOT NULL PRIMARY KEY,
+                video_url VARCHAR(2048) NOT NULL
+            )
+        """)
+        conn.commit()
+
+
+def _media_file(field, extensions, size_limit):
+    # Check the request before parsing multipart data and the exact size afterward.
+    if request.content_length and request.content_length > size_limit + 64 * 1024:
+        raise ValueError(f"Choose a file up to {size_limit // (1024 * 1024)} MB.")
+    file = request.files.get(field)
+    if not file or not file.filename:
+        return None
+    extension = Path(file.filename).suffix.lower()
+    if extension not in extensions:
+        formats = ", ".join(sorted(ext[1:].upper() for ext in extensions))
+        raise ValueError(f"Choose a file in one of these formats: {formats}.")
+    filename = secure_filename(file.filename)
+    if Path(filename).suffix.lower() != extension:
+        filename = f"upload{extension}"
+
+    file.stream.seek(0, 2)
+    size = file.stream.tell()
+    file.stream.seek(0)
+    header = file.stream.read(12)
+    file.stream.seek(0)
+    if size > size_limit:
+        raise ValueError(f"Choose a file up to {size_limit // (1024 * 1024)} MB.")
+    signatures = {
+        ".png": header.startswith(b"\x89PNG\r\n\x1a\n"),
+        ".gif": header.startswith((b"GIF87a", b"GIF89a")),
+        ".webp": header.startswith(b"RIFF") and header[8:12] == b"WEBP",
+        ".mp4": header[4:8] == b"ftyp",
+    }
+    if not signatures[extension]:
+        raise ValueError("The file contents do not match the selected file format.")
+    return file.stream, filename
+
+
+def _clear_effect_selections(cursor, effect_id, keep_trail=False, keep_click=False):
+    # Preserve user sizing and any selection that still supports its slot.
+    cursor.execute("""
+        UPDATE users
+        SET trail_effect_id = IF(%s AND trail_effect_id = %s, NULL, trail_effect_id),
+            click_effect_id = IF(%s AND click_effect_id = %s, NULL, click_effect_id)
+        WHERE (%s AND trail_effect_id = %s) OR (%s AND click_effect_id = %s)
+    """, (not keep_trail, effect_id, not keep_click, effect_id,
+          not keep_trail, effect_id, not keep_click, effect_id))
+
+
+@admin_cursor_settings_bp.get("/api/admin/cursor-effects")
+@admin_required
+def list_effects():
+    try:
+        with _db() as (_, cursor):
+            cursor.execute("""
+                SELECT effect_id, effect_name, effect_path,
+                       COALESCE(effect_type, 'both') AS effect_type,
+                       COALESCE(status, 'inactive') AS status
+                FROM cursor_effects
+                WHERE created_by_user_id IS NULL
+                  AND (status IS NULL OR status <> 'deleted')
+                ORDER BY effect_id DESC
+            """)
+            return jsonify({"items": cursor.fetchall()})
+    except Exception:
+        current_app.logger.exception("Could not load the cursor effect catalog")
+        return _err("Could not load cursor effects.", 500)
+
+
+@admin_cursor_settings_bp.post("/api/admin/cursor-effects")
+@admin_cursor_settings_bp.patch("/api/admin/cursor-effects/<int:effect_id>")
+@admin_required
+def save_effect(effect_id=None):
+    try:
+        asset = _media_file("sticker", EFFECT_EXTENSIONS, EFFECT_LIMIT)
+    except ValueError as error:
+        return _err(str(error), 400)
+
+    name = request.form.get("effect_name", "").strip()
+    effect_type = request.form.get("effect_type")
+    if not 1 <= len(name) <= 100:
+        return _err("Enter an effect name between 1 and 100 characters.", 400)
+    if effect_type not in EFFECT_TYPES:
+        return _err("Choose Trail, Click burst, or Both.", 400)
+    if effect_id is None and asset is None:
+        return _err("Choose a sticker image.", 400)
+
+    try:
+        with _db() as (conn, cursor):
+            if effect_id is not None:
+                cursor.execute("""
+                    SELECT effect_type, status FROM cursor_effects
+                    WHERE effect_id = %s AND created_by_user_id IS NULL
+                      AND (status IS NULL OR status <> 'deleted')
+                    FOR UPDATE
+                """, (effect_id,))
+                existing = cursor.fetchone()
+                if existing is None:
+                    return _err("Cursor effect not found.", 404)
+
+            path = upload_to_cloudinary(asset[0], "cursor_effects", asset[1], "image") if asset else None
+            if effect_id is None:
+                cursor.execute("""
+                    INSERT INTO cursor_effects (effect_name, effect_path, effect_type,
+                                                created_by_user_id, status, created_at)
+                    VALUES (%s, %s, %s, NULL, 'active', UTC_TIMESTAMP())
+                """, (name, path, effect_type))
+                effect_id = cursor.lastrowid
+                response_status = 201
+            else:
+                cursor.execute("""
+                    UPDATE cursor_effects
+                    SET effect_name = %s, effect_type = %s, effect_path = COALESCE(%s, effect_path)
+                    WHERE effect_id = %s AND created_by_user_id IS NULL
+                """, (name, effect_type, path, effect_id))
+                if (existing["status"] == "active" and effect_type != "both"
+                        and effect_type != existing["effect_type"]):
+                    _clear_effect_selections(cursor, effect_id, effect_type == "trail", effect_type == "click")
+                response_status = 200
+            conn.commit()
+        return jsonify({"effect_id": effect_id}), response_status
+    except Exception:
+        current_app.logger.exception("Could not save the cursor effect")
+        return _err("Could not save the cursor effect. Please try again.", 500)
+
+
+@admin_cursor_settings_bp.post("/api/admin/cursor-effects/<int:effect_id>/inactivate", defaults={"status": "inactive"})
+@admin_cursor_settings_bp.post("/api/admin/cursor-effects/<int:effect_id>/activate", defaults={"status": "active"})
+@admin_required
+def set_effect_status(effect_id, status):
+    action = "activate" if status == "active" else "inactivate"
+    try:
+        with _db() as (conn, cursor):
+            cursor.execute("""
+                SELECT status FROM cursor_effects
+                WHERE effect_id = %s AND created_by_user_id IS NULL
+                FOR UPDATE
+            """, (effect_id,))
+            effect = cursor.fetchone()
+            if effect is None or effect["status"] not in (None, "active", "inactive"):
+                return _err("Cursor effect not found.", 404)
+            if effect["status"] != status:
+                cursor.execute("""
+                    UPDATE cursor_effects SET status = %s
+                    WHERE effect_id = %s AND created_by_user_id IS NULL
+                """, (status, effect_id))
+            if status == "inactive":
+                _clear_effect_selections(cursor, effect_id)
+            conn.commit()
+        return jsonify({"effect_id": effect_id, "status": status})
+    except Exception:
+        current_app.logger.exception("Could not %s the cursor effect", action)
+        return _err(f"Could not {action} the cursor effect. Please try again.", 500)
+
+
+@admin_cursor_settings_bp.delete("/api/admin/cursor-effects/<int:effect_id>")
+@admin_required
+def delete_effect(effect_id):
+    try:
+        with _db() as (conn, cursor):
+            cursor.execute("""
+                SELECT status FROM cursor_effects
+                WHERE effect_id = %s AND created_by_user_id IS NULL
+                FOR UPDATE
+            """, (effect_id,))
+            effect = cursor.fetchone()
+            if effect is None:
+                return _err("Cursor effect not found.", 404)
+            if effect["status"] != "deleted":
+                cursor.execute("""
+                    UPDATE cursor_effects SET status = 'deleted'
+                    WHERE effect_id = %s AND created_by_user_id IS NULL
+                """, (effect_id,))
+                _clear_effect_selections(cursor, effect_id)
+            conn.commit()
+        return jsonify({"effect_id": effect_id, "message": "Effect deleted."})
+    except Exception:
+        current_app.logger.exception("Could not delete the cursor effect")
+        return _err("Could not delete the cursor effect. Please try again.", 500)
+
+
+def _get_cover_url():
+    with _db() as (_, cursor):
+        cursor.execute("SELECT video_url FROM profile_cover_video WHERE settings_id = 1")
+        row = cursor.fetchone()
+    return row["video_url"] if row else None
+
+
+@admin_cursor_settings_bp.get("/api/admin/profile-cover-video")
+@admin_required
+def get_cover_video():
+    try:
+        url = _get_cover_url()
+        return jsonify({"url": url or COVER_PATH, "is_custom": bool(url)})
+    except Exception:
+        current_app.logger.exception("Could not load the profile cover video setting")
+        return _err("Could not load the profile cover video.", 500)
+
+
+@admin_cursor_settings_bp.put("/api/admin/profile-cover-video")
+@admin_required
+def save_cover_video():
+    try:
+        asset = _media_file("video", COVER_EXTENSIONS, COVER_LIMIT)
+    except ValueError as error:
+        return _err(str(error), 400)
+    if asset is None:
+        return _err("Choose an MP4 cover video.", 400)
+
+    try:
+        url = upload_to_cloudinary(asset[0], "profile_cover_video", asset[1], "video")
+        with _db() as (conn, cursor):
+            cursor.execute("""
+                INSERT INTO profile_cover_video (settings_id, video_url)
+                VALUES (1, %s)
+                ON DUPLICATE KEY UPDATE video_url = VALUES(video_url)
+            """, (url,))
+            conn.commit()
+        return jsonify({"url": url, "is_custom": True})
+    except Exception:
+        current_app.logger.exception("Could not save the profile cover video")
+        return _err("Could not save the cover video. Please try again.", 500)
+
+
+@admin_cursor_settings_bp.get(COVER_PATH)
+def serve_profile_cover_video():
+    # The existing profile already requests this asset URL.
+    try:
+        url = _get_cover_url()
+        if url:
+            response = redirect(url)
+            response.cache_control.no_store = True
+            return response
+    except Exception:
+        current_app.logger.exception("Could not resolve the profile cover video")
+    return send_from_directory(COVER_DIRECTORY, COVER_FILENAME)
