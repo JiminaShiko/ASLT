@@ -147,30 +147,43 @@
 
   /* The tree: one confirmed donation is one stage, ten stages make one tree. */
   let tree = null;
+  let previewStage = 0;
+  const previousStage = root.querySelector("[data-stage-prev]");
+  const nextStage = root.querySelector("[data-stage-next]");
+  previousStage?.addEventListener("click", () => showStage(previewStage - 1));
+  nextStage?.addEventListener("click", () => showStage(previewStage + 1));
+
+  function showStage(requested) {
+    if (!tree) return;
+    const earned = Number(tree.stage) || 0;
+    const total = Number(tree.stages) || 10;
+    previewStage = Math.max(0, Math.min(requested, total));
+    const locked = previewStage > earned;
+    const holder = root.querySelector("[data-tree]");
+    holder.classList.toggle("locked-preview", locked);
+    holder.setAttribute("aria-label", `Tree stage ${previewStage} of ${total}${locked ? ", locked" : ""}`);
+    window.SignrestTree?.render(holder, previewStage);
+    previousStage.disabled = previewStage === 0;
+    nextStage.disabled = previewStage === total;
+    root.querySelector("[data-tree-lock]").hidden = !locked;
+    const dots = root.querySelector("[data-tree-dots]");
+    while (dots.children.length < total) dots.append(el("i"));
+    Array.from(dots.children).forEach((dot, i) => {
+      dot.classList.toggle("is-grown", i < earned);
+      dot.classList.toggle("is-preview", i + 1 === previewStage);
+    });
+    root.querySelector("[data-tree-level]").textContent = locked
+      ? "Sorry, youu need to help us first to unlock this level."
+      : `${tree.donations_to_next} more to grow a full tree, Fighting!`;
+    const claim = root.querySelector("[data-tree-claim]");
+    claim.hidden = !tree.claimable || previewStage !== earned;
+    claim.textContent = `claim the ${tree.next_tag} tag`;
+  }
+
   function renderTree(state) {
     if (!state) return;
     tree = state;
-    const stage = Number(state.stage) || 0;
-    const holder = root.querySelector("[data-tree]");
-    if (holder && window.SignrestTree) window.SignrestTree.render(holder, stage);
-    const dots = root.querySelector("[data-tree-dots]");
-    if (dots) {
-      while (dots.children.length < (Number(state.stages) || 10)) dots.append(el("i"));
-      Array.from(dots.children).forEach((dot, index) => dot.classList.toggle("is-grown", index < stage));
-    }
-    const count = root.querySelector("[data-tree-count]");
-    if (count) count.textContent = String(stage);
-    const toNext = root.querySelector("[data-tree-to-next]");
-    if (toNext) toNext.textContent = state.claimable
-      ? "of 10 — your tree is complete and ready to claim"
-      : `of 10 donations until your next tree · ${state.donations_to_next} to go`;
-    const level = root.querySelector("[data-tree-level]");
-    if (level) level.textContent = state.level_title || "";
-    const claim = root.querySelector("[data-tree-claim]");
-    if (claim) {
-      claim.hidden = !state.claimable;
-      claim.textContent = `claim the ${state.next_tag} tag`;
-    }
+    showStage(Number(state.stage) || 0);
     const caption = root.querySelector("[data-tree-caption]");
     const collectedTrees = Number(state.trees_collected) || 0;
     if (caption) { caption.hidden = !collectedTrees; caption.textContent = collectedTrees
@@ -545,6 +558,7 @@
       const id=params.get("donation");
       if (!inbox && id && /^\d+$/.test(id)) await detail(id);
     } catch(err) {
+      root.querySelector(".giving-tree")?.setAttribute("aria-busy","false");
       const target = donor ? feedback : list;
       target.replaceChildren(alertText(err.message),button("Retry",init));
     }

@@ -352,7 +352,9 @@
       letter-spacing: 0;
     }
 
-    .stat-rank b { font-weight: 700; }
+    #statRankingValue {display:grid;justify-items:stretch;gap:4px}
+    #statRankingValue .stat-rank {border-radius:8px;padding:4px 8px;gap:6px}
+    .stat-rank b {margin-left:auto; font-weight: 700; }
 
     .stat-rank-of {
       font-weight: 500;
@@ -1220,13 +1222,13 @@
   const treeContainer = document.getElementById("donationTreeContainer");
   let donationTree = null;
 
-  const ICON_LEARNING = '<svg class="stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21V9"/><path d="M12 13c-2.4-3.6-5.6-3.6-7.5-2.7 0 2.9 3 5.4 7.5 5.4"/><path d="M12 13c2.4-3.6 5.6-3.6 7.5-2.7 0 2.9-3 5.4-7.5 5.4"/></svg>';
+  const ICON_LEARNING = '<svg class="stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1zm0 0v14"/></svg>';
   const ICON_GIVING = '<svg class="stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-9a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 4.6-7 9-7 9z"/></svg>';
 
-  function rankPart(icon, rank, total) {
+  function rankPart(icon, label, rank, total) {
     const place = rank ? `#${rank}` : "—";
     const of = total ? `<span class="stat-rank-of">of ${total}</span>` : "";
-    return `<span class="stat-rank">${icon}<b>${place}</b>${of}</span>`;
+    return `<span class="stat-rank">${icon}<span>${label}</span><b>${place}</b>${of}</span>`;
   }
 
   function renderDonationTree() {
@@ -1279,8 +1281,8 @@
     ]).catch(() => []);
     if (rankRes && rankRes.ok) {
       const ranks = await rankRes.json();
-      statRanking.innerHTML = rankPart(ICON_LEARNING, ranks.learning_rank, ranks.learner_count)
-        + rankPart(ICON_GIVING, ranks.donation_rank, ranks.donor_count);
+      statRanking.innerHTML = rankPart(ICON_LEARNING, "Learning", ranks.learning_rank, ranks.learner_count)
+        + rankPart(ICON_GIVING, "Donation", ranks.donation_rank, ranks.donor_count);
       statRanking.title = `Learning #${ranks.learning_rank || "—"} · Donation #${ranks.donation_rank || "—"}`;
     }
     if (treeRes && treeRes.ok) {

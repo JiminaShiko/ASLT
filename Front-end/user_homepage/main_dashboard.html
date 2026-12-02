@@ -927,6 +927,9 @@
       overflow-y: auto;
       overscroll-behavior: contain;
       display: grid;
+      grid-auto-rows: max-content;
+      align-content: start;
+      scrollbar-gutter: stable;
       gap: 7px;
       padding: 2px 4px 4px 2px;
       scrollbar-width: thin;
@@ -978,8 +981,8 @@
       gap: 5px;
       padding: 6px 12px;
       border-radius: 999px;
-      background: linear-gradient(180deg, #46693c, #2f4c29);
-      color: #f1f8e8;
+      background: #faf1da;
+      color: #34482c;
       font: 700 0.86rem 'Inter', sans-serif;
       font-variant-numeric: tabular-nums;
     }
@@ -1021,7 +1024,7 @@
     body.dark-mode .rank-row { background: rgba(38, 56, 42, 0.74); border-color: rgba(180, 204, 133, 0.16); }
     body.dark-mode .rank-pos { background: rgba(158, 196, 88, 0.18); color: #d5e9bd; }
     body.dark-mode .rank-tag { border-color: rgba(180, 204, 133, 0.4); background: rgba(158, 196, 88, 0.14); color: #c4dca4; }
-    body.dark-mode .rank-trees { background: linear-gradient(180deg, #6f9147, #4d6c36); color: #f3f9ea; }
+    body.dark-mode .rank-trees { background: #e3d8b9; color: #273920; }
     body.dark-mode .rank-footer .rank-row { background: rgba(84, 96, 84, 0.5); color: #b9c4b4; }
     body.dark-mode .rank-footer .rank-trees { background: rgba(60, 74, 60, 0.8); color: #b9c4b4; }
     @media (max-width: 620px) {
@@ -1059,7 +1062,23 @@
 
     .dock-more-circle { letter-spacing: 0; }
     .dock-more-circle svg { width: 17px; height: 17px; opacity: 0.92; }
-  </style>
+  .rank-modal-card {border-radius:24px}
+    #rankModalTitle {display:flex;align-items:center;gap:10px}
+    .rank-modal-close {border-radius:50%}
+    .rank-row {overflow:hidden}
+    .rank-skeleton {--placeholder:#e1e8d9;pointer-events:none;animation:rank-pulse 1.6s ease-in-out infinite alternate}
+    body.dark-mode .rank-skeleton {--placeholder:#4b6050}
+    .rank-skeleton span {display:block;background:var(--placeholder);border-radius:5px}
+    .rank-skeleton .place {align-self:stretch;margin-block:-7px;border-radius:0}
+    .rank-skeleton .avatar {width:100%;aspect-ratio:1;border-radius:50%}
+    .rank-skeleton .name {height:11px;width:min(48%,9rem)}
+    .rank-skeleton:nth-child(even) .name {width:min(60%,12rem)}
+    .rank-skeleton .count {width:48px;height:23px;border-radius:99px}
+    @keyframes rank-pulse {to{opacity:.62}}
+    @media(prefers-reduced-motion:reduce){.rank-skeleton{animation:none}}
+    .rank-row .rank-pos {margin-block:-7px;border-radius:0;display:flex;align-items:center;justify-content:center;background:#496641;color:white}
+    .rank-pos sup {align-self:center;transform:translateY(-2px)}
+    </style>
 </head>
 <body>
 
@@ -1176,8 +1195,7 @@
       <div class="rank-modal-card" role="dialog" aria-modal="true" aria-labelledby="rankModalTitle">
         <header class="rank-modal-header">
           <div>
-            <h3 id="rankModalTitle">Leaderboard</h3>
-            <p class="rank-modal-sub">Switch boards with the bar below.</p>
+            <h3 id="rankModalTitle"><img src="/assets/images/signrest-favicon.png" width="32" height="32" alt="">Leaderboard</h3>
           </div>
           <button type="button" id="rankModalCloseBtn" class="rank-modal-close" aria-label="Close ranking">×</button>
         </header>
@@ -1186,8 +1204,7 @@
           <button type="button" role="tab" class="rank-switch-btn" data-rank-board="learning" aria-selected="true">Learning</button>
           <button type="button" role="tab" class="rank-switch-btn" data-rank-board="donation" aria-selected="false">Donation</button>
         </div>
-        <p class="rank-board-sub" id="rankBoardSub"></p>
-        <div class="rank-scroll" id="rankScroll"></div>
+        <div class="rank-scroll" id="rankScroll" role="region" aria-label="Leaderboard standings" tabindex="0"></div>
         <div class="rank-footer" id="rankFooter" hidden></div>
       </div>
     </div>
@@ -1608,7 +1625,6 @@
     const rankModalBackdrop = document.getElementById("rankModalBackdrop");
     const rankScroll = document.getElementById("rankScroll");
     const rankFooter = document.getElementById("rankFooter");
-    const rankBoardSub = document.getElementById("rankBoardSub");
     const rankSwitchThumb = document.getElementById("rankSwitchThumb");
     const rankSwitchBtns = Array.from(document.querySelectorAll("[data-rank-board]"));
     const rankBubble = document.getElementById("learningRankBubble");
@@ -1648,7 +1664,7 @@
       return photo;
     }
 
-    const RANK_TREE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21v-4"/><path d="M12 17c-3.6 0-6.4-2.4-6.4-5.6 0-2.4 1.6-4.2 3.6-4.7C9.6 4.4 10.7 3 12 3s2.4 1.4 2.8 3.7c2 .5 3.6 2.3 3.6 4.7C18.4 14.6 15.6 17 12 17Z"/></svg>';
+    const RANK_TREE_ICON = '<span aria-hidden="true">&#127795;</span>';
 
     function rankSuffix(place) {
       const rest = place % 100;
@@ -1695,9 +1711,6 @@
     function renderRankBoard() {
       const board = leaderboard && leaderboard[activeBoard];
       if (!board) return;
-      rankBoardSub.textContent = activeBoard === "learning"
-        ? "50% learning completion · 50% quiz results"
-        : "100% confirmed giving";
       rankScroll.replaceChildren();
       if (!board.top.length) {
         const empty = document.createElement("p");
@@ -1735,10 +1748,12 @@
       rankModalBackdrop.classList.add("open");
       selectRankBoard(activeBoard);
       if (!leaderboard) {
-        const loading = document.createElement("p");
-        loading.className = "rank-empty";
-        loading.textContent = "Loading leaderboard…";
-        rankScroll.replaceChildren(loading);
+        const skeleton = document.createElement("div");
+        skeleton.className = "rank-row rank-skeleton";
+        skeleton.setAttribute("aria-hidden", "true");
+        skeleton.innerHTML = '<span class="place"></span><span class="avatar"></span><span class="name"></span><span class="count"></span>';
+        rankScroll.setAttribute("aria-busy", "true");
+        rankScroll.replaceChildren(...Array.from({length: 6}, () => skeleton.cloneNode(true)));
         rankFooter.hidden = true;
       }
       try {
@@ -1752,6 +1767,8 @@
         failed.textContent = "Ranking is unavailable right now. Please try again.";
         rankScroll.replaceChildren(failed);
         rankFooter.hidden = true;
+      } finally {
+        rankScroll.removeAttribute("aria-busy");
       }
     }
 
