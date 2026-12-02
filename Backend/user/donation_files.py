@@ -71,9 +71,9 @@ def discard_proof(key):
     cloudinary.uploader.destroy(key, **cloud_options())
 
 
-def proof_download(key):
+def proof_download(key, *, attachment=True):
     return cloudinary.utils.private_download_url(
-        key, None, attachment=True, expires_at=int(time.time()) + 90, **cloud_options()
+        key, None, attachment=attachment, expires_at=int(time.time()) + 90, **cloud_options()
     )
 
 

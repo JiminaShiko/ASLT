@@ -105,7 +105,7 @@ class DonationWorkflowTests(unittest.TestCase):
     def test_evidence_confirmation_and_voucher(self):
         self.assertEqual(self.submit().status_code, 201)
         self.assertEqual(self.client.get("/api/donations/1/voucher").status_code, 404)
-        self.assertEqual(self.client.get("/api/learning/rank").json["score"], 0)
+        self.assertIsNone(self.client.get("/api/learning/rank").json["donation_rank"])
         self.assertEqual(self.review("request_evidence", "Please show the transaction date.").status_code, 200)
         self.assertEqual(self.inbox()[0]["type"], "donation_pending")
         self.assertIn("donation=1", self.mail.call_args.args[3])
@@ -134,7 +134,7 @@ class DonationWorkflowTests(unittest.TestCase):
         self.assertIn("15,000 MMK", PdfReader(io.BytesIO(emailed)).pages[0].extract_text())
         self.assertEqual(self.inbox()[0]["message"], "Thanks for supporting Signrest!")
         self.assertEqual(self.inbox()[0]["has_voucher"], 1)
-        self.assertEqual(self.client.get("/api/learning/rank").json["score"], 1)
+        self.assertEqual(self.client.get("/api/learning/rank").json["donation_rank"], 1)
 
     def test_rejection_is_final_email_can_retry(self):
         self.submit()
@@ -152,7 +152,7 @@ class DonationWorkflowTests(unittest.TestCase):
         self.login(1)
         self.assertEqual(self.inbox()[0]["message"], "Receipt could not be verified.")
         self.assertEqual(self.client.post("/api/donations/1/evidence", data={"note":"again"}).status_code, 409)
-        self.assertEqual(self.client.get("/api/learning/rank").json["score"], 0)
+        self.assertIsNone(self.client.get("/api/learning/rank").json["donation_rank"])
 
     def test_week_old_notifications_expire_for_all_recipients(self):
         current = datetime(2026, 12, 1, 12)
@@ -198,12 +198,41 @@ class DonationWorkflowTests(unittest.TestCase):
         self.submit(amount="900000")
         self.review("confirm")
         self.login(1)
-        self.assertEqual(self.client.get("/api/learning/rank").json["score"], 20)
+        self.assertEqual(self.client.get("/api/learning/rank").json["donation_rank"], 1)
         self.login(24)
         result = self.client.get("/api/leaderboard").json
         self.assertEqual(len(result["leaders"]), 20)
         self.assertEqual(result["personal_rank"], 23)
         self.assertNotIn("Banned", [row["username"] for row in result["leaders"]])
+        self.assertEqual(result["learning"]["me"], {"rank": 23, "in_top": False,
+                                                      "username": "Learner 24", "photo": None,
+                                                      "special_tag": "", "trees": 0})
+        self.assertIsNone(result["donation"]["me"])
+        self.assertEqual(len(result["donation"]["top"]), 1)
+        # The boards carry the collected-tree count that the leaderboard shows instead of points.
+        self.assertIn("trees", result["learning"]["top"][0])
+        self.assertEqual(result["donation"]["top"][0]["trees"], 0)
+
+    def test_tree_grows_with_confirmed_donations_and_claim_resets_it(self):
+        self.submit()
+        tree = self.client.get("/api/donations").get_json()["tree"]
+        self.assertEqual(tree["stage"], 0)
+        self.assertFalse(tree["claimable"])
+        self.review("confirm")
+        self.login(1)
+        self.assertEqual(self.client.get("/api/donations/tree").get_json()["tree"]["stage"], 1)
+        self.assertEqual(self.client.post("/api/donations/tree/claim").status_code, 400)
+        self.conn.db.execute("INSERT INTO donations (user_id, status) VALUES (1, 'confirmed')")
+        self.conn.db.executemany("INSERT INTO donations (user_id, status) VALUES (1, 'confirmed')",
+                                 [() for _ in range(8)])
+        self.assertTrue(self.client.get("/api/donations/tree").get_json()["tree"]["claimable"])
+        claimed = self.client.post("/api/donations/tree/claim")
+        self.assertEqual(claimed.status_code, 200)
+        self.assertEqual(claimed.get_json()["claimed_tag"], "Seedling Patron")
+        after = claimed.get_json()["tree"]
+        self.assertEqual(after["stage"], 0)
+        self.assertEqual(after["trees_collected"], 1)
+        self.assertEqual(after["special_tag"], "Seedling Patron")
 
     def test_alert_is_sent_only_after_commit(self):
         events = []
