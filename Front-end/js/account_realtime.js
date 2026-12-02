@@ -7,8 +7,11 @@
  *     badge and let an open inbox reload.
  *   - "donations-changed": a donation was submitted, given evidence or reviewed, so the
  *     admin review list and the donor's own donation log reload with the new status.
- * Without Pusher nothing is lost: the badge polls, the inbox loads when opened, and the
- * session guard still ends a banned account on its next request.
+ * Its second subscription joins the shared sign-catalogue channel, so an administrator
+ * adding, replacing or deleting a sign reaches every admin and learner tab.
+ * Without Pusher nothing is lost: the badge polls, the inbox loads when opened, the
+ * catalogue reloads on its next visit, and the session guard still ends a banned
+ * account on its next request.
  */
 (function () {
   "use strict";
@@ -163,6 +166,43 @@
     } catch (error) { /* a frame that cannot be reached simply misses the refresh */ }
   }
 
+  function materialsChanged(material) {
+    // Learning reloads its catalogue; the admin Sign Materials page lives in the shell's frame.
+    window.dispatchEvent(new CustomEvent("signrest-materials-changed", { detail: material }));
+    var frame = document.getElementById("adminPageFrame");
+    try {
+      if (frame && frame.contentWindow) {
+        frame.contentWindow.postMessage({ type: "signrest-admin-materials", material: material },
+          window.location.origin);
+      }
+    } catch (error) { /* a frame that cannot be reached simply misses the refresh */ }
+  }
+
+  function rankingChanged(payload) {
+    // The dashboard's rank bubble and open leaderboard reload; an admin page lives in the
+    // shell's frame, so hand the refresh down to it too.
+    window.dispatchEvent(new CustomEvent("signrest-ranking-changed", { detail: payload }));
+    var frame = document.getElementById("adminPageFrame");
+    try {
+      if (frame && frame.contentWindow) {
+        frame.contentWindow.postMessage({ type: "signrest-admin-ranking", payload: payload },
+          window.location.origin);
+      }
+    } catch (error) { /* a frame that cannot be reached simply misses the refresh */ }
+  }
+
+  function quizzesChanged(payload) {
+    // Learner quiz lists and the admin quiz library reload with the new set.
+    window.dispatchEvent(new CustomEvent("signrest-quizzes-changed", { detail: payload }));
+    var frame = document.getElementById("adminPageFrame");
+    try {
+      if (frame && frame.contentWindow) {
+        frame.contentWindow.postMessage({ type: "signrest-admin-quiz", payload: payload },
+          window.location.origin);
+      }
+    } catch (error) { /* a frame that cannot be reached simply misses the refresh */ }
+  }
+
   async function start() {
     var config;
     try {
@@ -189,6 +229,16 @@
       channel.bind(config.notificationEvent, function (notification) { announce(notification); });
     }
     if (config.donationEvent) channel.bind(config.donationEvent, donationsChanged);
+    if (config.materialsChannel && config.materialsEvent) {
+      // A shared channel: every signed-in tab sees an administrator's catalogue change.
+      client.subscribe(config.materialsChannel).bind(config.materialsEvent, materialsChanged);
+    }
+    if (config.liveChannel) {
+      // Shared too: a finished attempt moves the ranking, a published quiz changes the list.
+      var live = client.subscribe(config.liveChannel);
+      if (config.rankingEvent) live.bind(config.rankingEvent, rankingChanged);
+      if (config.quizEvent) live.bind(config.quizEvent, quizzesChanged);
+    }
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);

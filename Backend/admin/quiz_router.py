@@ -7,6 +7,7 @@ from pathlib import Path
 
 from flask import Blueprint, g, jsonify, request, session
 
+from config import realtime
 from config.database import get_db_connection
 from config.cloudinary import upload_to_cloudinary
 from .user_management import admin_required
@@ -290,6 +291,8 @@ def create_managed_quiz():
             quiz_id = cursor.lastrowid
             _insert_managed_questions(cursor, quiz_id, quiz["questions"])
         connection.commit()
+        # After the commit: a learner list that reloads on this event sees the quiz.
+        realtime.publish_quizzes_changed("created", quiz_id=quiz_id, status=quiz["status"])
         return jsonify({"quiz_id": quiz_id}), 201
     except Exception:
         connection.rollback()
@@ -324,6 +327,10 @@ def update_managed_quiz(quiz_id):
             cursor.execute("DELETE FROM quiz_questions WHERE quiz_id=%s", (quiz_id,))
             _insert_managed_questions(cursor, quiz_id, quiz["questions"])
         connection.commit()
+        # Publishing or editing a quiz changes every learner's list and the ranking.
+        realtime.publish_quizzes_changed("updated", quiz_id=quiz_id, status=quiz["status"])
+        if quiz["status"] == "active":
+            realtime.publish_ranking_changed("quiz-library")
         return jsonify({"quiz_id": quiz_id})
     except Exception:
         connection.rollback()

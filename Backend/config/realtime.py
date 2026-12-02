@@ -34,6 +34,19 @@ NOTIFICATION_EVENT = "notification-created"
 # the donor's own log reload on the accounts that care, so nobody has to refresh.
 DONATION_EVENT = "donations-changed"
 
+# The sign catalogue (sign_materials) changed. One shared private channel is joined
+# by every signed-in account, so an administrator adding, replacing or deleting a
+# sign reaches every open admin dashboard and learner page without a refresh.
+MATERIALS_EVENT = "materials-changed"
+MATERIALS_CHANNEL = "private-signrest-materials"
+
+# The leaderboard and the quiz library change while people are looking at them: a
+# finished attempt moves the ranking, and an administrator publishing a quiz changes
+# every learner's list. Both ride one shared channel, joined like the catalogue.
+LIVE_CHANNEL = "private-signrest-live"
+RANKING_EVENT = "ranking-changed"
+QUIZ_EVENT = "quizzes-changed"
+
 _client = None
 _client_loaded = False
 _client_lock = threading.Lock()
@@ -120,8 +133,23 @@ def public_config_for_user(user_id) -> dict:
         "event": USER_EVENT,
         "notificationEvent": NOTIFICATION_EVENT,
         "donationEvent": DONATION_EVENT,
+        "materialsChannel": MATERIALS_CHANNEL,
+        "materialsEvent": MATERIALS_EVENT,
+        "liveChannel": LIVE_CHANNEL,
+        "rankingEvent": RANKING_EVENT,
+        "quizEvent": QUIZ_EVENT,
         "authEndpoint": USER_AUTH_ENDPOINT,
     }
+
+
+def materials_channel() -> str:
+    """The shared channel that carries sign-catalogue changes to every signed-in tab."""
+    return MATERIALS_CHANNEL
+
+
+def live_channel() -> str:
+    """The shared channel that carries ranking and quiz changes to every signed-in tab."""
+    return LIVE_CHANNEL
 
 
 def publish_user_status(user_id, status: str) -> None:
@@ -187,6 +215,55 @@ def publish_donation_changed(recipients, donation: dict) -> None:
                 log.warning("Pusher donation event could not be delivered", exc_info=True)
 
     threading.Thread(target=_send, name="pusher-donation", daemon=True).start()
+
+
+def publish_materials_changed(material: dict) -> None:
+    """Tell every signed-in tab that the sign catalogue changed. Fire-and-forget.
+
+    Only called after the INSERT/UPDATE/DELETE is committed, so a page that reloads
+    on this event already reads the new rows instead of the old ones.
+    """
+    client = _get_client()
+    if client is None:
+        return
+    payload = dict(material)
+
+    def _send():
+        try:
+            client.trigger(MATERIALS_CHANNEL, MATERIALS_EVENT, payload)
+        except Exception:  # noqa: BLE001 - a missed event only means the page waits for its next load
+            log.warning("Pusher materials event could not be delivered", exc_info=True)
+
+    threading.Thread(target=_send, name="pusher-materials", daemon=True).start()
+
+
+def _publish_live(event: str, payload: dict, thread_name: str) -> None:
+    """Fire-and-forget on the shared live channel; never blocks the request."""
+    client = _get_client()
+    if client is None:
+        return
+
+    def _send():
+        try:
+            client.trigger(LIVE_CHANNEL, event, payload)
+        except Exception:  # noqa: BLE001 - a missed event only means the page waits for its next load
+            log.warning("Pusher %s event could not be delivered", event, exc_info=True)
+
+    threading.Thread(target=_send, name=thread_name, daemon=True).start()
+
+
+def publish_ranking_changed(reason: str, **detail) -> None:
+    """The leaderboard moved: learning progress, a finished quiz or confirmed giving."""
+    payload = {"reason": reason, "at": datetime.now(timezone.utc).isoformat()}
+    payload.update(detail)
+    _publish_live(RANKING_EVENT, payload, "pusher-ranking")
+
+
+def publish_quizzes_changed(action: str, **detail) -> None:
+    """The quiz library changed, so open quiz lists and admin managers reload."""
+    payload = {"action": action, "at": datetime.now(timezone.utc).isoformat()}
+    payload.update(detail)
+    _publish_live(QUIZ_EVENT, payload, "pusher-quiz")
 
 
 def publish_sessions_changed(reason: str) -> None:

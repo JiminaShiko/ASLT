@@ -2950,7 +2950,9 @@
         liveInFlight < LIVE_MAX_IN_FLIGHT &&
         tickAt - lastLandmarkSendAt >= 20) {
       lastLandmarkSendAt = tickAt;
-      sendLiveFrame(runId, liveMode);
+      // sendLiveFrame validates against liveRunId, which the tracker's own
+      // runId stops matching after the first model switch.
+      sendLiveFrame(liveRunId, liveMode);
     }
     trackTimer = setTimeout(
       () => trackTick(runId),

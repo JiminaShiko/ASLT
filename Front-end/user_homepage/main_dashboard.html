@@ -1793,6 +1793,13 @@
     };
     refreshLearningRank();
 
+    // A finished quiz (yours or another learner's) moved the leaderboard; a new quiz or
+    // completed sign does too. Keep the rank bubble and an open board current.
+    window.addEventListener("signrest-ranking-changed", () => {
+      refreshLearningRank();
+      if (rankModalBackdrop.classList.contains("open")) showRanking();
+    });
+
     /* Notifications now open in a modal from the dock bell, on every page. */
     const notificationModal = document.getElementById("notificationModal");
     const notificationList = document.getElementById("notificationList");
