@@ -57,6 +57,9 @@ WLASL_WORDS = [
     "sleep", "bathroom", "hungry", "thirsty", "when", "why", "how",
 ]
 
+# The digit lessons the numbers model can read (Model/numberModel labels 0-9).
+NUMBER_SIGNS = [str(i) for i in range(10)]
+
 
 def ensure_learning_progress_table() -> None:
     try:
@@ -204,11 +207,14 @@ def learning_rank():
         user_ids = profiles.keys()
         if not public and user_id not in user_ids:
             return jsonify({"error": "Ranking is available for active learners."}), 403
-        progress = {uid: {"asl": set(), "wlasl": set()} for uid in user_ids}
+        progress = {uid: {"asl": set(), "wlasl": set(), "numbers": set()}
+                    for uid in user_ids}
         cur.execute("SELECT user_id, category, item_key FROM user_learning_progress")
         for uid, category, key in cur.fetchall():
-            if uid in progress and ((category == "asl" and key in ASL_LETTERS) or
-                                    (category == "wlasl" and key in WLASL_WORDS)):
+            if uid in progress and (
+                    (category == "asl" and key in ASL_LETTERS)
+                    or (category == "wlasl" and key in WLASL_WORDS)
+                    or (category == "numbers" and key in NUMBER_SIGNS)):
                 progress[uid][category].add(key)
         cur.execute("SELECT quiz_id FROM quizzes WHERE status = 'active'")
         quiz_ids = {row[0] for row in cur.fetchall()}
@@ -228,7 +234,8 @@ def learning_rank():
         parts = {}
         for uid in user_ids:
             completion = (len(progress[uid]["asl"]) / len(ASL_LETTERS) +
-                          len(progress[uid]["wlasl"]) / len(WLASL_WORDS)) / 2
+                          len(progress[uid]["wlasl"]) / len(WLASL_WORDS) +
+                          len(progress[uid]["numbers"]) / len(NUMBER_SIGNS)) / 3
             quiz_score = sum(best[uid].values()) / len(quiz_ids) if quiz_ids else 0.0
             parts[uid] = (completion, quiz_score, 50 * completion + 50 * quiz_score)
         learners = sorted(user_ids, key=lambda uid: (-parts[uid][2], uid))

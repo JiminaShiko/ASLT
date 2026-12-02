@@ -14,7 +14,7 @@ BACKEND_DIR = Path(__file__).resolve().parents[1]
 MEDIA_DIR = BACKEND_DIR / "uploads" / "search_history"
 MAX_MEDIA_BYTES = 25 * 1024 * 1024
 MAX_RESULT_CHARS = 500_000
-HISTORY_TYPES = {"webcam_letters", "webcam_words", "text", "upload"}
+HISTORY_TYPES = {"webcam_letters", "webcam_words", "webcam_numbers", "text", "upload"}
 MEDIA_EXTENSIONS = {
     ".gif": "image/gif",
     ".jpeg": "image/jpeg",

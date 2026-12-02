@@ -8,6 +8,7 @@ Backend/app.py.
 
 import base64
 import io
+import json
 import math
 import os
 import re
@@ -81,6 +82,21 @@ WORD_DEFAULT_SETTINGS = {
     "conf": float(words_config.LIVE_CONFIDENCE_MIN),
     "margin": float(words_config.MARGIN_MIN),
 }
+# The number model owns its weights but shares this feature code and the letter
+# pipeline. Digits are static handshapes, so there is no motion/J-Z stage.
+NUMBER_MODEL_DIR = MODEL_DIR / "numberModel" / "models"
+NUMBER_WEIGHTS = NUMBER_MODEL_DIR / "asl_numbers.pt"
+NUMBER_META = NUMBER_MODEL_DIR / "asl_numbers.meta.json"
+NUMBER_DEFAULT_SETTINGS = {
+    "conf": 0.70,
+    "margin": 0.10,
+    "vote": 7,
+    "hold": 0.5,
+    "recover": 2,
+    "recover_every": 5,
+    "recover_conf": 0.3,
+    "recover_flip": True,
+}
 
 api_bp = Blueprint("asl_translation_api", __name__)
 
@@ -88,6 +104,8 @@ SESSIONS = {}
 SESSIONS_LOCK = threading.Lock()
 WORD_SESSIONS = {}
 WORD_SESSIONS_LOCK = threading.Lock()
+NUMBER_SESSIONS = {}
+NUMBER_SESSIONS_LOCK = threading.Lock()
 STATIC_DETECTOR_LOCK = threading.Lock()
 STATIC_DETECTOR = None
 STATIC_RECOVERY = None
@@ -96,6 +114,65 @@ STATIC_RECOVERY = None
 @lru_cache(maxsize=8)
 def get_backend(name, profile):
     return landmark_live.build_backend(name, profile=profile)
+
+
+class _NumberTorchBackend:
+    """The numbers MLP; TorchBackend reads the letter config, so it cannot load this one."""
+
+    name = "torch"
+
+    def __init__(self, weights, meta):
+        import torch
+        from asl_landmark_app.src import model as landmark_model
+
+        self.torch = torch
+        self.net = landmark_model.load_model(
+            weights, int(meta["model"]["in_dim"]), len(meta["labels"]),
+            tuple(meta["model"]["hidden"]), float(meta["model"]["dropout"]),
+        )
+
+    def __call__(self, feats):
+        with self.torch.no_grad():
+            logits = self.net(self.torch.from_numpy(feats[None, :]))
+            return self.torch.softmax(logits, 1).numpy()[0]
+
+
+@lru_cache(maxsize=1)
+def get_number_backend():
+    """Load the trained 0-9 model; fails before the first frame on feature drift."""
+    if not (NUMBER_WEIGHTS.is_file() and NUMBER_META.is_file()):
+        raise ValueError(
+            "The number model is not installed: "
+            f"{NUMBER_WEIGHTS} and {NUMBER_META}")
+    meta = json.loads(NUMBER_META.read_text(encoding="utf-8"))
+    want, have = normalize.feature_dim(), int(meta["model"]["in_dim"])
+    if want != have:
+        raise ValueError(
+            f"Feature mismatch: the number model takes {have} inputs, but "
+            f"normalize.features() returns {want}. Retrain it: "
+            "python src/train.py --profile numbers (in Model/numberModel).")
+    return _NumberTorchBackend(NUMBER_WEIGHTS, meta), meta["labels"]
+
+
+def validate_number_settings(payload):
+    settings = dict(NUMBER_DEFAULT_SETTINGS)
+    if payload:
+        settings.update(payload)
+    for key in ("conf", "margin", "recover_conf"):
+        settings[key] = float(settings[key])
+        if not 0.0 <= settings[key] <= 1.0:
+            raise ValueError(f"{key} must be between 0 and 1")
+    settings["vote"] = int(settings["vote"])
+    settings["hold"] = float(settings["hold"])
+    settings["recover"] = int(settings["recover"])
+    settings["recover_every"] = int(settings["recover_every"])
+    if not 1 <= settings["vote"] <= 60:
+        raise ValueError("vote must be between 1 and 60")
+    if not 0.0 <= settings["hold"] <= 10.0:
+        raise ValueError("hold must be between 0 and 10 seconds")
+    if settings["recover"] < 0 or settings["recover_every"] < 1:
+        raise ValueError("recovery frame counts are invalid")
+    return settings
 
 
 def available_profiles():
@@ -518,6 +595,163 @@ class LiveSession:
                 self.pose.close()
 
 
+class NumberLiveSession:
+    """One live digit session: the letter pipeline without motion, J/Z or pose."""
+
+    def __init__(self, raw_settings):
+        self.lock = threading.RLock()
+        self.owner = None
+        self.settings = validate_number_settings(raw_settings)
+        self.backend, self.labels = get_number_backend()
+        self.detector = None
+        self.filter = smoothing.LandmarkFilter() if smoothing.smoothing_enabled() else None
+        self.recovery = (
+            hand_backend.Recovery(
+                conf=self.settings["recover_conf"],
+                after=self.settings["recover"],
+                every=self.settings["recover_every"],
+                flip=self.settings["recover_flip"],
+            ) if self.settings["recover"] else None
+        )
+        self.smoother = landmark_live.Smoother(
+            conf=self.settings["conf"],
+            vote=self.settings["vote"],
+            hold=self.settings["hold"],
+        )
+        self.text = ""
+        self.text_version = 0
+        self.landmarks = None
+        self.held = None
+        self.held_conf = 0.0
+        self.call = landmark_live.blank_call()
+        self.fps = 0.0
+        self.frames = 0
+        self.hands = 0
+        self.started_at = time.monotonic()
+        self.last_activity = self.started_at
+        self.last_frame_ms = 0.0
+        self._last_frame_mono = 0.0
+        self.streak = 0
+        self.force_next = False
+        self.overlay = {"hands": []}
+
+    def process_frame(self, image=None, landmarks=None, browser=False):
+        with self.lock:
+            started = time.perf_counter()
+            now_mono = time.monotonic()
+            self.last_activity = now_mono
+            self.frames += 1
+            if self._last_frame_mono:
+                interval = now_mono - self._last_frame_mono
+                if interval > 0:
+                    instant = 1.0 / interval
+                    self.fps = (instant if self.fps <= 0 else
+                                self.fps * 0.85 + instant * 0.15)
+            self._last_frame_mono = now_mono
+            if browser:
+                result = hand_backend.HandResult(landmarks, None, 0.0)
+                self.streak = 0 if landmarks is not None else self.streak + 1
+            else:
+                if self.detector is None:
+                    self.detector = hand_backend.create_detector(static=False)
+                frame = image_to_bgr(reduce_image(image))
+                timestamp_ms = int((now_mono - self.started_at) * 1000)
+                result, _how = hand_backend.detect_frame(
+                    self.detector, frame, timestamp_ms, self.recovery,
+                    empty_streak=self.streak + 1,
+                )
+                self.streak = self.streak + 1 if result.landmarks is None else 0
+            lms = result.landmarks
+            if lms is None:
+                if self.filter is not None:
+                    self.filter.reset()
+                self.landmarks = None
+            elif self.filter is not None:
+                self.landmarks = self.filter(lms, now_mono)
+            else:
+                self.landmarks = lms
+            call = landmark_live.blank_call()
+            now = time.time()
+            if lms is not None:
+                self.hands += 1
+                probabilities = self.backend(normalize.features(lms))
+                call = landmark_live.frame_call(
+                    probabilities, self.labels, self.settings["conf"],
+                    self.settings["margin"], pairs={},
+                )
+            top_letter = call["top3"][0][0] if call["top3"] else None
+            force, self.force_next = self.force_next, False
+            held, typed, held_conf = self.smoother.step(
+                top_letter, call["conf"], now, force=force,
+                hand_present=lms is not None, gate=0.0,
+            )
+            if typed:
+                self.text += typed
+                self.text_version += 1
+            self.held = held
+            self.held_conf = held_conf or call["conf"]
+            self.call = call
+            self.last_frame_ms = (time.perf_counter() - started) * 1000.0
+            self.overlay = {
+                "hands": ([hand_points(self.landmarks)]
+                          if self.landmarks is not None else []),
+            }
+            return self.response()
+
+    def response(self):
+        call = self.call
+        return {
+            "letter": call["top3"][0][0] if call["top3"] else "-",
+            "confidence": float(call["conf"]),
+            "hand_found": self.landmarks is not None,
+            "held": self.held,
+            "held_confidence": float(self.held_conf),
+            "text": self.text,
+            "text_version": self.text_version,
+            "top_predictions": [
+                {"text": label, "confidence": float(probability)}
+                for label, probability in call["top3"]
+            ],
+            "uncertain": bool(call["uncertain"]),
+            "low_conf": bool(call["low_conf"]),
+            "margin": float(call["margin"]),
+            "required_margin": float(call["need"]),
+            "progress": float(self.smoother.hold_progress(time.time())),
+            "fps": float(self.fps),
+            "frame_ms": float(self.last_frame_ms),
+            "frames": self.frames,
+            "hands": self.hands,
+            "backend": getattr(self.backend, "name", "torch"),
+            "model_profile": "numbers",
+            "overlay": self.overlay,
+        }
+
+    def action(self, name):
+        with self.lock:
+            if name == "commit":
+                self.force_next = True
+            elif name == "space":
+                self.text += " "
+                self.text_version += 1
+            elif name == "backspace":
+                self.text = self.text[:-1]
+                self.text_version += 1
+            elif name == "clear":
+                self.text = ""
+                self.text_version += 1
+            else:
+                raise ValueError(f"Unknown number live action: {name}")
+            self.last_activity = time.monotonic()
+            return self.response()
+
+    def close(self):
+        with self.lock:
+            if self.detector is not None:
+                self.detector.close()
+            if self.recovery is not None:
+                self.recovery.close()
+
+
 def _static_recovery():
     """One shared retry detector.
 
@@ -530,7 +764,7 @@ def _static_recovery():
     return STATIC_RECOVERY
 
 
-def predict_photo(image, settings):
+def predict_photo(image, settings, model="letters"):
     global STATIC_DETECTOR
     image = reduce_image(image)
     frame = image_to_bgr(image)
@@ -545,11 +779,16 @@ def predict_photo(image, settings):
             "text": "nothing", "confidence": 1.0, "hand_found": False,
             "top_predictions": [], "uncertain": False, "low_conf": False,
         }
-    backend, labels = get_backend(settings["backend"], settings["profile"])
+    if model == "numbers":
+        backend, labels = get_number_backend()
+        pairs = {}
+    else:
+        backend, labels = get_backend(settings["backend"], settings["profile"])
+        pairs = settings["pairs"]
     probabilities = backend(normalize.features(hand.landmarks))
     call = landmark_live.frame_call(
         probabilities, labels, settings["conf"], settings["margin"],
-        pairs=settings["pairs"],
+        pairs=pairs,
     )
     return {
         "text": call["top3"][0][0], "confidence": call["conf"],
@@ -594,6 +833,14 @@ def word_model_info():
         "available": weights.is_file(),
         "weights": weights.name,
         "default_settings": WORD_DEFAULT_SETTINGS,
+    }
+
+
+def number_model_info():
+    return {
+        "available": NUMBER_WEIGHTS.is_file() and NUMBER_META.is_file(),
+        "weights": NUMBER_WEIGHTS.name,
+        "default_settings": NUMBER_DEFAULT_SETTINGS,
     }
 
 
@@ -785,6 +1032,7 @@ def health():
         "pair_margins": landmark_live.PAIR_MARGINS,
         "default_settings": DEFAULT_SETTINGS,
         "word_model": word_model_info(),
+        "number_model": number_model_info(),
     })
 
 
@@ -794,8 +1042,13 @@ def predict_photo_route():
         data = request.get_json(silent=True) or {}
         if "image" not in data:
             return jsonify({"error": "No image provided."}), 400
-        settings = validate_settings(data.get("settings"))
-        result = predict_photo(decode_image(data["image"]), settings)
+        model = str(data.get("model") or "letters")
+        if model not in ("letters", "numbers"):
+            return jsonify({"error": "model must be 'letters' or 'numbers'"}), 400
+        settings = (validate_number_settings(data.get("settings"))
+                    if model == "numbers" else
+                    validate_settings(data.get("settings")))
+        result = predict_photo(decode_image(data["image"]), settings, model)
         return jsonify(result)
     except Exception as error:
         return jsonify({"error": str(error)}), 500
@@ -966,5 +1219,89 @@ def words_live_stop():
     if session is None:
         return jsonify({"error": "Session not found"}), 404
     text = session.last_result.get("text", "")
+    session.close()
+    return jsonify({"text": text})
+
+
+@api_bp.post("/api/numbers/live/start")
+def numbers_live_start():
+    try:
+        data = request.get_json(silent=True) or {}
+        session = NumberLiveSession(data.get("settings"))
+        session.owner = flask_session.get("user_id")
+        session_id = uuid.uuid4().hex
+        with NUMBER_SESSIONS_LOCK:
+            now = time.monotonic()
+            expired = [
+                key for key, value in NUMBER_SESSIONS.items()
+                if now - value.last_activity > 600
+            ]
+            for key in expired:
+                NUMBER_SESSIONS.pop(key).close()
+            NUMBER_SESSIONS[session_id] = session
+        return jsonify({"session_id": session_id, "state": session.response()})
+    except Exception as error:
+        return jsonify({"error": str(error)}), 400
+
+
+@api_bp.post("/api/numbers/live/frame")
+def numbers_live_frame():
+    data = request.get_json(silent=True) or {}
+    session_id = data.get("session_id")
+    if not session_id:
+        return jsonify({"error": "session_id required"}), 400
+    with NUMBER_SESSIONS_LOCK:
+        session = NUMBER_SESSIONS.get(session_id)
+    if session is None:
+        return jsonify(
+            {"error": "Number session expired. Start live translation again."}
+        ), 404
+    if session.owner != flask_session.get("user_id"):
+        return jsonify({"error": "This live session belongs to another user."}), 403
+    if "landmarks" in data:
+        landmarks = data.get("landmarks")
+        if landmarks is not None:
+            try:
+                landmarks = np.asarray(landmarks, dtype=np.float32)
+            except (TypeError, ValueError):
+                landmarks = None
+            if (landmarks is None or landmarks.shape != (21, 3)
+                    or not np.isfinite(landmarks).all()):
+                return jsonify({"error": "landmarks must be 21 [x, y, z] points"}), 400
+        image = decode_image(data["image"]) if "image" in data else None
+        try:
+            return jsonify(session.process_frame(
+                image=image, landmarks=landmarks, browser=True))
+        except Exception as error:
+            return jsonify({"error": str(error)}), 500
+    if "image" not in data:
+        return jsonify({"error": "image or landmarks required"}), 400
+    try:
+        return jsonify(session.process_frame(decode_image(data["image"])))
+    except Exception as error:
+        return jsonify({"error": str(error)}), 500
+
+
+@api_bp.post("/api/numbers/live/action")
+def numbers_live_action():
+    data = request.get_json(silent=True) or {}
+    with NUMBER_SESSIONS_LOCK:
+        session = NUMBER_SESSIONS.get(data.get("session_id"))
+    if session is None:
+        return jsonify({"error": "Session not found"}), 404
+    try:
+        return jsonify(session.action(data.get("action", "")))
+    except ValueError as error:
+        return jsonify({"error": str(error)}), 400
+
+
+@api_bp.post("/api/numbers/live/stop")
+def numbers_live_stop():
+    data = request.get_json(silent=True) or {}
+    with NUMBER_SESSIONS_LOCK:
+        session = NUMBER_SESSIONS.pop(data.get("session_id"), None)
+    if session is None:
+        return jsonify({"error": "Session not found"}), 404
+    text = session.text
     session.close()
     return jsonify({"text": text})

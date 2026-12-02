@@ -454,7 +454,8 @@ def _validate_server_session():
 # The live camera posts several frames per second, and the hosted-database
 # lookup below costs ~150 ms per call, so these two routes are validated once
 # when their live session opens instead (see user/api.py).
-LIVE_FRAME_PATHS = {"/api/live/frame", "/api/words/live/frame"}
+LIVE_FRAME_PATHS = {"/api/live/frame", "/api/words/live/frame",
+                    "/api/numbers/live/frame"}
 
 
 def session_guard():
