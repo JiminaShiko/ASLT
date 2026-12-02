@@ -8,6 +8,7 @@ from pathlib import Path
 
 import numpy as np
 from flask import Blueprint, jsonify, request, session
+from config import realtime
 from config.database.db_connection import get_db_connection
 from auth_utils import resolve_user_id
 from .api import (
@@ -60,6 +61,12 @@ WLASL_WORDS = [
 # The digit lessons the numbers model can read (Model/numberModel labels 0-9).
 NUMBER_SIGNS = [str(i) for i in range(10)]
 
+# sign_materials.category -> learning track. The admin catalogue writes these names.
+MATERIAL_TRACKS = {
+    "asl": "asl", "alphabet": "asl", "alphabets": "asl",
+    "wlasl": "wlasl", "word": "wlasl", "words": "wlasl",
+}
+
 
 def ensure_learning_progress_table() -> None:
     try:
@@ -99,6 +106,8 @@ def _save_progress(user_id: int, category: str, item_key: str) -> None:
     conn.commit()
     cur.close()
     conn.close()
+    # The completion half of the leaderboard just moved for this learner.
+    realtime.publish_ranking_changed("progress", user_id=user_id)
 
 
 def _resolve_alphabet_url(letter: str) -> tuple[str, str]:
@@ -120,6 +129,66 @@ def _resolve_word_url(word: str) -> str:
         if (WORD_DIR / f"{name}.mp4").is_file():
             return f"/text_to_sign_demo/word/{name}.mp4"
     return f"/text_to_sign_demo/word/{word}.mp4"
+
+
+def _published_curriculum() -> dict:
+    """Both learning tracks as administrators published them in sign_materials.
+
+    The admin Sign Materials page writes these rows, so an added, replaced or hidden
+    sign reaches Learning without any code change. A track with no published rows
+    stays empty and the caller keeps its shipped demo files.
+    """
+    tracks = {"asl": [], "wlasl": []}
+    seen = {"asl": set(), "wlasl": set()}
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        try:
+            cur.execute(
+                "SELECT category, item_key, sign_label, image_path, media_type, explanation "
+                "FROM sign_materials WHERE status = 'published' "
+                "ORDER BY sign_label ASC, material_id ASC"
+            )
+            rows = cur.fetchall()
+        finally:
+            cur.close()
+            conn.close()
+    except Exception:
+        return tracks
+
+    for raw_category, item_key, label, image_path, media_type, explanation in rows:
+        track = MATERIAL_TRACKS.get((raw_category or "").strip().lower())
+        key = (item_key or "").strip()
+        if not track or not key:
+            continue
+        key = key.upper() if track == "asl" else key.lower()
+        if key in seen[track]:
+            continue
+        seen[track].add(key)
+        kind = "video" if (media_type or "").lower() == "video" else "image"
+        path = (image_path or "").strip()
+        if path:
+            url = path
+        elif track == "asl":
+            url, kind = _resolve_alphabet_url(key)
+        else:
+            url, kind = _resolve_word_url(key), "video"
+        tracks[track].append({
+            "key": key,
+            "label": (label or "").strip() or key,
+            "media_url": url,
+            "media_type": kind,
+            "description": (explanation or "").strip(),
+            # The shipped models only read the alphabet and their own word list, so
+            # the page hides the camera test for a sign they cannot verify yet.
+            "verifiable": key in ASL_LETTERS if track == "asl" else key in WLASL_WORDS,
+        })
+
+    # Labels come from the admin form ("Letter A" next to "B"), so order the tracks
+    # by what they teach rather than by label: A-Z, then the words alphabetically.
+    tracks["asl"].sort(key=lambda item: item["key"].upper())
+    tracks["wlasl"].sort(key=lambda item: item["label"].lower())
+    return tracks
 
 
 @learning_bp.route("/api/learning/curriculum", methods=["GET"])
@@ -148,6 +217,8 @@ def get_learning_curriculum():
     cur.close()
     conn.close()
 
+    published = _published_curriculum()
+
     asl_items = []
     for letter in ASL_LETTERS:
         url, mtype = _resolve_alphabet_url(letter)
@@ -157,6 +228,8 @@ def get_learning_curriculum():
                 "label": letter,
                 "media_url": url,
                 "media_type": mtype,
+                "description": "",
+                "verifiable": True,
             }
         )
 
@@ -166,9 +239,18 @@ def get_learning_curriculum():
             "label": word.capitalize(),
             "media_url": _resolve_word_url(word),
             "media_type": "video",
+            "description": "",
+            "verifiable": True,
         }
         for word in WLASL_WORDS
     ]
+
+    # The published catalogue is the source of truth: the demo files above only
+    # stand in for a track that has nothing published in sign_materials yet.
+    if published["asl"]:
+        asl_items = published["asl"]
+    if published["wlasl"]:
+        wlasl_items = published["wlasl"]
 
     response = jsonify(
         {
@@ -501,6 +583,9 @@ def finish_quiz_attempt(attempt_id):
                         (row[0], user_id, score, len(snapshot), now))
             cur.execute("UPDATE quiz_attempts SET status='completed', completed_at=%s WHERE attempt_id=%s", (now, attempt_id))
             conn.commit()
+            # Committed first, so a page that reloads on the event reads the new result.
+            realtime.publish_quizzes_changed("attempt-finished", quiz_id=row[0], user_id=user_id)
+            realtime.publish_ranking_changed("quiz", user_id=user_id)
         elif row[1] != "completed":
             return jsonify({"error": "This attempt cannot be submitted."}), 409
         return jsonify({"quiz_id": row[0], "score": score, "total_questions": len(snapshot)})

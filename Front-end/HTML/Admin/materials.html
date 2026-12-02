@@ -384,8 +384,10 @@
       overflow: hidden;
       border: 1px solid var(--ms-border);
       border-radius: 10px;
-      background: var(--ms-accent-soft);
-      color: var(--ms-accent-strong);
+      /* The sign art is black line work on a transparent PNG, so the plate stays light
+         in both themes; a dark plate would erase the drawing. */
+      background: #f6f9f0;
+      color: #365640;
       font-family: var(--ms-font-title);
       font-size: 22px;
       font-weight: 600;
@@ -408,6 +410,10 @@
     }
 
     .ms-thumb .ms-type-badge svg { width: 10px; height: 10px; fill: currentColor; stroke: none; }
+
+    button.ms-thumb { padding: 0; font-family: var(--ms-font-title); cursor: zoom-in; }
+    button.ms-thumb:hover { border-color: var(--ms-accent); }
+    button.ms-thumb:focus-visible { outline: 2px solid var(--ms-accent); outline-offset: 2px; }
 
     .ms-item-title { margin: 0; font-weight: 600; line-height: 1.3; }
 
@@ -544,6 +550,42 @@
 
     dialog.ms-dialog.is-small { width: min(440px, calc(100% - 32px)); }
     dialog.ms-dialog::backdrop { background: rgb(15 22 17 / 55%); }
+
+    /* Media preview: the same panel language as the table, opened in place */
+    dialog.ms-media-dialog { width: min(880px, calc(100% - 32px)); }
+
+    .ms-media-body { display: grid; gap: 16px; padding: 22px; }
+
+    .ms-media-stage {
+      display: grid;
+      place-items: center;
+      min-height: 200px;
+      overflow: hidden;
+      border: 1px solid var(--ms-border);
+      border-radius: var(--ms-radius-sm);
+      background: var(--ms-surface-tint);
+    }
+
+    .ms-media-stage img,
+    .ms-media-stage video {
+      display: block;
+      max-width: 100%;
+      max-height: min(58vh, 480px);
+      object-fit: contain;
+      background: #0b120e;
+    }
+
+    .ms-media-stage .ms-media-empty { margin: 0; padding: 44px 20px; color: var(--ms-muted); font-size: 14px; }
+
+    .ms-media-meta { margin: 6px 0 10px; color: var(--ms-muted); font-size: 12.5px; letter-spacing: .01em; }
+
+    .ms-media-dialog .ms-dialog-title { font-size: 21px; }
+    .ms-media-dialog .ms-dialog-actions { margin-top: 0; padding-top: 18px; }
+
+    @media (max-width: 560px) {
+      .ms-media-body { padding: 18px; }
+      .ms-media-stage img, .ms-media-stage video { max-height: 46vh; }
+    }
 
     .ms-dialog form { padding: 26px; margin: 0; }
 
@@ -816,6 +858,22 @@
     </form>
   </dialog>
 
+  <!-- Media preview dialog -->
+  <dialog class="ms-dialog ms-media-dialog" id="mediaDialog" aria-labelledby="mediaDialogTitle">
+    <div class="ms-media-body">
+      <div class="ms-media-stage" id="mediaStage"></div>
+      <div>
+        <h2 class="ms-dialog-title" id="mediaDialogTitle"></h2>
+        <p class="ms-media-meta" id="mediaDialogMeta"></p>
+        <p class="ms-dialog-desc" id="mediaDialogDesc" style="margin-bottom:0"></p>
+      </div>
+      <div class="ms-dialog-actions">
+        <button class="ms-button ms-button-secondary" id="mediaClose" type="button">Close</button>
+        <button class="ms-button ms-button-primary" id="mediaEdit" type="button">Edit material</button>
+      </div>
+    </div>
+  </dialog>
+
   <div class="ms-toast" id="toast" role="status" aria-live="polite"></div>
 
   <script>
@@ -934,7 +992,7 @@
       const badge = item.media_type === "video" ? `<span class="ms-type-badge" title="Video">${ICON.play}</span>` : "";
       const inner = url && item.media_type === "image" ? `<img src="${esc(url)}" alt="" loading="lazy">` : esc((item.title || "?").trim().charAt(0).toUpperCase());
       if (!url) return `<div class="ms-thumb" aria-hidden="true">${inner}${badge}</div>`;
-      return `<a class="ms-thumb" href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="Open media for ${esc(item.title)}">${inner}${badge}</a>`;
+      return `<button class="ms-thumb" type="button" data-action="preview" aria-label="Preview media for ${esc(item.title)}" title="Preview">${inner}${badge}</button>`;
     }
 
     function rowHtml(item) {
@@ -1108,6 +1166,7 @@
       const item = state.items.find((i) => String(i.id) === id);
       if (!item) return;
       if (button.dataset.action === "edit") openMaterialDialog(item);
+      else if (button.dataset.action === "preview") openMediaDialog(item);
       else openDeleteDialog(item);
     });
 
@@ -1221,6 +1280,60 @@
       }
     });
 
+    /* ---------------- Media preview dialog ---------------- */
+    // The thumbnail opens the file inside the page instead of a new tab, using the
+    // same surface, title and actions as the rest of the materials panel.
+    const mediaDialog = byId("mediaDialog");
+    let mediaItem = null;
+
+    function openMediaDialog(item) {
+      mediaItem = item;
+      const url = safeUrl(item.media_url);
+      const stage = byId("mediaStage");
+      stage.replaceChildren();
+      if (url && item.media_type === "video") {
+        const video = document.createElement("video");
+        video.src = url;
+        video.controls = true;
+        video.playsInline = true;
+        video.preload = "metadata";
+        stage.append(video);
+      } else if (url) {
+        const image = document.createElement("img");
+        image.src = url;
+        image.alt = item.title || "Sign material";
+        stage.append(image);
+      } else {
+        const empty = document.createElement("p");
+        empty.className = "ms-media-empty";
+        empty.textContent = "No media file is attached to this material.";
+        stage.append(empty);
+      }
+      byId("mediaDialogTitle").textContent = item.title || "Sign material";
+      byId("mediaDialogMeta").textContent = [
+        normalizeCategory(item.category) || item.category,
+        item.media_type === "video" ? "Video" : "Image",
+        item.status === "published" ? "Published" : "Draft",
+        formatDate(item.created_at)
+      ].filter(Boolean).join(" · ");
+      byId("mediaDialogDesc").textContent = item.description || "No description added yet.";
+      mediaDialog.showModal();
+      byId("mediaClose").focus();
+    }
+
+    byId("mediaClose").addEventListener("click", () => mediaDialog.close());
+    byId("mediaEdit").addEventListener("click", () => {
+      if (!mediaItem) return;
+      const item = mediaItem;
+      mediaDialog.close();
+      openMaterialDialog(item);
+    });
+    mediaDialog.addEventListener("close", () => {
+      // Removing the element stops a playing video and releases the file.
+      byId("mediaStage").replaceChildren();
+      mediaItem = null;
+    });
+
     /* ---------------- Delete dialog ---------------- */
     const deleteDialog = byId("deleteDialog");
 
@@ -1253,7 +1366,7 @@
     });
 
     // Close dialogs when clicking the backdrop
-    [materialDialog, deleteDialog].forEach((dialog) => {
+    [materialDialog, deleteDialog, mediaDialog].forEach((dialog) => {
       dialog.addEventListener("mousedown", (event) => { if (event.target === dialog) dialog.close(); });
     });
 
@@ -1370,6 +1483,14 @@
     loadSidebar().catch((error) => toast(error.message, "error"));
     loadAdmin();
     window.adminPageReady = loadMaterials();
+
+    // Another administrator changed the catalogue: this table reloads on its own,
+    // so two admin windows never disagree about what is published.
+    window.addEventListener("signrest-materials-changed", () => loadMaterials());
+    window.addEventListener("message", (event) => {
+      if (event.origin !== window.location.origin) return;
+      if (event.data && event.data.type === "signrest-admin-materials") loadMaterials();
+    });
   })();
   </script>
 </body>

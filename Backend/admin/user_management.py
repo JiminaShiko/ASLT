@@ -966,7 +966,11 @@ def realtime_user_auth():
         return _err("Real-time updates are not configured.", 503)
     socket_id = (request.form.get("socket_id") or "").strip()
     channel = (request.form.get("channel_name") or "").strip()
-    if not socket_id or channel != realtime.user_channel(user_id):
+    # A signed-in account may join its own channel and the shared sign-catalogue
+    # channel, and nothing else.
+    if not socket_id or channel not in (
+        realtime.user_channel(user_id), realtime.materials_channel(), realtime.live_channel()
+    ):
         return _err("Invalid subscription request.", 422)
     try:
         auth = realtime.authenticate(channel, socket_id)

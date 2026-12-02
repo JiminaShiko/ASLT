@@ -121,3 +121,60 @@ def upload_to_cloudinary(
         raise RuntimeError(f"Cloudinary upload failed: {result}")
 
     return secure_url
+
+
+def delete_from_cloudinary(url: str, resource_type: str = "image") -> bool:
+    """Remove an asset this app uploaded, so a replaced file leaves no orphan.
+
+    Only URLs on this account's Cloudinary cloud are touched, so a demo file path
+    such as /text_to_sign_demo/alphabet/A.png is never deleted. Failure is reported
+    as False: a leftover asset must not fail the catalogue write that already
+    committed.
+    """
+    existing = (url or "").strip()
+    if not existing:
+        return False
+    try:
+        cloud_name, api_key, api_secret = _get_cloudinary_config()
+    except RuntimeError:
+        return False
+    parsed = urllib.parse.urlparse(existing)
+    if parsed.hostname != "res.cloudinary.com" or not parsed.path.startswith(f"/{cloud_name}/"):
+        return False
+    parts = [part for part in parsed.path.split("/") if part]
+    try:
+        # /<cloud>/<image|video>/upload/v1234/signrest/sign_materials/name.png
+        upload_at = parts.index("upload")
+    except ValueError:
+        return False
+    asset = parts[upload_at + 1:]
+    if asset and asset[0].startswith("v") and asset[0][1:].isdigit():
+        asset = asset[1:]
+    public_id = "/".join(asset)
+    if "." in public_id.rsplit("/", 1)[-1]:
+        public_id = public_id.rsplit(".", 1)[0]
+    if not public_id:
+        return False
+
+    timestamp = str(int(time.time()))
+    signature = hashlib.sha1(
+        f"public_id={public_id}&timestamp={timestamp}{api_secret}".encode("utf-8")
+    ).hexdigest()
+    body = urllib.parse.urlencode({
+        "api_key": api_key,
+        "timestamp": timestamp,
+        "public_id": public_id,
+        "signature": signature,
+    }).encode("utf-8")
+    resource = "video" if resource_type == "video" else "image"
+    request = urllib.request.Request(
+        f"https://api.cloudinary.com/v1_1/{cloud_name}/{resource}/destroy",
+        data=body,
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=15) as response:
+            result = json.loads(response.read().decode("utf-8"))
+    except Exception:  # noqa: BLE001 - an orphaned asset is not worth failing the request
+        return False
+    return result.get("result") == "ok"

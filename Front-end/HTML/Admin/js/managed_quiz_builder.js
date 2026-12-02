@@ -185,5 +185,16 @@
   });
   save.addEventListener("click", () => saveQuiz("draft", save));
   publish.addEventListener("click", () => saveQuiz("active", publish));
+  // Another administrator published, edited or removed a quiz: reload the library here
+  // too, but never wipe an editor that is open on this screen.
+  function reloadFromServer() {
+    if (!dialog.open) loadList();
+  }
+  window.addEventListener("signrest-quizzes-changed", reloadFromServer);
+  window.addEventListener("message", (event) => {
+    if (event.origin !== window.location.origin) return;
+    if (event.data && event.data.type === "signrest-admin-quiz") reloadFromServer();
+  });
+
   window.adminPageReady = loadList();
 })();
