@@ -308,7 +308,7 @@ body.dark-mode .giving .giving-error, html[data-theme="dark"] .giving .giving-er
 .rail-icon {width:17px;height:17px;color:#4f7034}
 .rail-label {position:relative;z-index:1}
 .rail-arrow {justify-self:end;font-size:1.05rem;line-height:1;color:#5b7a3c;opacity:.72;transition:transform .2s ease}
-.rail-pill:hover {translate:-7px 0;filter:brightness(1.04)}
+.rail-pill:hover {filter:brightness(1.04)}
 .rail-pill:hover .rail-arrow {transform:translateX(2px)}
 .rail-pill:focus-visible {outline:2px solid #33512f;outline-offset:-2px}
 .rail-pill:nth-child(1) {width:clamp(198px,15.5vw,224px)}
@@ -460,4 +460,12 @@ html[data-theme="dark"] .giving-empty, body.dark-mode .giving-empty {color:#b3c5
 .giving-tree [data-tree-lock] {position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:1;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:#294333ed;color:#fffdf5;box-shadow:0 3px 12px #203b2b33;pointer-events:none}
 .giving-tree [data-tree-lock] svg {width:25px;height:25px}
 @media(prefers-reduced-motion:reduce){.giving-tree[aria-busy="true"]::after {animation:none;opacity:1}}
+.giving .giving-pay-card {box-shadow:inset 0 1px 2px #fff7, inset 0 -2px 4px #1b342224, 0 5px 14px #192e231c,0 14px 32px #22362120}
+.giving .giving-pay-tabs,.giving-pay-card :is(input:not([type=hidden]),select,textarea) {box-shadow:inset 0 2px 6px #213a292c, inset 0 -1px 2px #fffc, 0 1px 1px #fff6}
+.giving[data-giving="donor"] .giving-pay-card .pay-field :is(input:not([type=hidden]),select,textarea) {border-radius:8px;padding:8px 10px}
+.giving[data-giving="donor"] .giving-pay-card select {background-position:right 8px center}
+.giving .giving-pay-tabs button.is-on {box-shadow:inset 0 1px 2px #fff7, inset 0 -2px 4px #1b342224, 0 5px 14px #192e231c}
+.notification-card .giving-notice {border-radius:8px;box-shadow:inset 0 1px 2px #fff7, inset 0 -2px 4px #1b342224, 0 5px 14px #192e231c;overflow:hidden}
+.notification-card .giving-notice-head {grid-template-columns:minmax(0,1fr) auto auto}
+.notification-card .giving-notice-date {grid-column:3;grid-row:1;align-self:center;text-align:right;width:auto;white-space:nowrap}
 .rail-pill[data-open-view="trees"] .rail-arrow {position:relative;left:7px}
