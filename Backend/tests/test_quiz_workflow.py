@@ -112,6 +112,43 @@ class QuizWorkflowTests(unittest.TestCase):
         self.assertEqual(response.status_code, 201, response.get_json())
         return response.get_json()["quiz_id"]
 
+    def test_review_unlocks_after_third_submission_and_aggregates_matching_questions(self):
+        quiz_id = self.create_quiz()
+        review_url = f"/api/quizzes/{quiz_id}/review"
+        self.sign_in(1, "user")
+        with patch("config.realtime.publish_quizzes_changed"), patch("config.realtime.publish_ranking_changed"):
+            for turn in range(1, 4):
+                attempt = self.client.post(f"/api/quizzes/{quiz_id}/attempts").json
+                self.assertEqual(self.client.get(review_url).status_code, 403)
+                for index, question in enumerate(attempt["questions"]):
+                    self.client.post(f"/api/quiz-attempts/{attempt['attempt_id']}/answer",
+                                     json={"question_id": question["question_id"],
+                                           "answer": "1" if turn == 3 and index == 0 else "0"})
+                self.assertEqual(self.client.get(review_url).status_code, 403)
+                self.assertEqual(self.client.post(f"/api/quiz-attempts/{attempt['attempt_id']}/finish").status_code, 200)
+        attempt_id = attempt["attempt_id"]
+        with self.connection.db:
+            self.connection.db.execute(
+                "INSERT INTO quiz_attempts (quiz_id,user_id,attempt_number,status,question_snapshot,answer_state) "
+                "SELECT quiz_id,2,1,status,question_snapshot,answer_state FROM quiz_attempts WHERE attempt_id=?", (attempt_id,))
+            self.connection.db.execute("UPDATE quiz_questions SET correct_answer='2' WHERE quiz_id=?", (quiz_id,))
+        listing = self.client.get("/api/quizzes").json["quizzes"][0]
+        self.assertTrue(listing["review_available"])
+        review = self.client.get(review_url)
+        self.assertEqual(review.status_code, 200)
+        self.assertEqual(len(review.json["missed"]), 1)
+        own = review.json["missed"][0]
+        community = review.json["frequent"][0]
+        for question in (own, community):
+            self.assertEqual([choice["value"] for choice in question["options"]], ["A", "B", "C", "D"])
+            self.assertEqual(question["correct_key"], "0")
+        self.assertEqual(own["your_key"], "1")
+        self.assertEqual(community["missed"], 2)
+        self.assertEqual(community["top_wrong_keys"], ["1"])
+        self.assertEqual(community["top_wrong_count"], 2)
+        self.sign_in(2, "user")
+        self.assertEqual(self.client.get(review_url).status_code, 403)
+
     def test_publish_resume_finish_and_three_attempt_limit(self):
         quiz_id = self.create_quiz()
         self.sign_in(1, "user")
