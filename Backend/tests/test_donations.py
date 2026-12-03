@@ -170,6 +170,22 @@ class DonationWorkflowTests(unittest.TestCase):
         remaining = self.conn.db.execute("SELECT notification_id FROM notifications ORDER BY notification_id")
         self.assertEqual([row[0] for row in remaining], [2, 4])
 
+    def test_notification_deletion_only_affects_signed_in_recipients_inbox(self):
+        self.assertEqual(self.client.post("/api/notifications/delete", json={"ids":[1]}).status_code, 401)
+        self.assertEqual(self.submit().status_code, 201)
+        self.review("confirm")
+        admin_notice = self.inbox()[0]["notification_id"]
+        self.login(1)
+        donor_notice = self.inbox()[0]["notification_id"]
+        self.assertEqual(self.client.post("/api/notifications/delete", json={"ids":[True]}).status_code, 400)
+        response = self.client.post("/api/notifications/delete", json={"ids":[donor_notice, admin_notice]})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.inbox(), [])
+        self.assertEqual(self.client.get("/api/notifications/unread").json["count"], 0)
+        self.assertEqual(self.client.get("/api/donations/1/voucher").status_code, 200)
+        self.login(99)
+        self.assertEqual(self.inbox()[0]["notification_id"], admin_notice)
+
     def test_validation_permissions_and_duplicate_reference(self):
         self.assertEqual(self.client.get("/api/donations").status_code, 401)
         self.assertEqual(self.submit(amount="0").status_code, 400)

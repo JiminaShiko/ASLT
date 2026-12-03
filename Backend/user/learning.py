@@ -3,6 +3,7 @@ import re
 import threading
 import time
 import uuid
+from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -431,6 +432,7 @@ def list_active_quizzes():
     attempt_counts = {}
     attempt_history = {}
     in_progress = {}
+    review_snapshots = set()
     if user_id:
         cur.execute(
             """
@@ -453,8 +455,10 @@ def list_active_quizzes():
             if current is None or score / total > current["best_score"] / current["total_questions"]:
                 best_scores[qid] = {"best_score": score, "total_questions": total}
         # Completed runs also have a quiz_results row; count them only once.
-        cur.execute("SELECT quiz_id, status, answer_state, question_snapshot FROM quiz_attempts WHERE user_id = %s", (user_id,))
-        for qid, status, raw_answers, raw_snapshot in cur.fetchall():
+        cur.execute("SELECT quiz_id, status, answer_state, question_snapshot, attempt_number FROM quiz_attempts WHERE user_id = %s", (user_id,))
+        for qid, status, raw_answers, raw_snapshot, number in cur.fetchall():
+            if status == "completed" and number == 3:
+                review_snapshots.add(qid)
             if status == "in_progress":
                 in_progress[qid] = {"answered": len(_quiz_json(raw_answers, {})), "total": len(_quiz_json(raw_snapshot, []))}
                 attempt_counts[qid] = attempt_counts.get(qid, 0) + 1
@@ -476,6 +480,7 @@ def list_active_quizzes():
                 "in_progress": qid in in_progress,
                 "progress": in_progress.get(qid),
                 "results": attempt_history.get(qid, []),
+                "review_available": qid in review_snapshots and len(attempt_history.get(qid, [])) >= 3,
             }
         )
 
@@ -489,6 +494,89 @@ def _quiz_json(value, default):
         except (TypeError, ValueError):
             return default
     return value if value is not None else default
+
+
+def _answer_key(value):
+    return str(value).strip().lower()
+
+
+def _review_options(question):
+    return [
+        {**(option if isinstance(option, dict) else {"type": "text", "value": str(option)}),
+         "key": _answer_key(index if isinstance(option, dict) else option)}
+        for index, option in enumerate(question["options"])
+    ]
+
+
+@learning_bp.get("/api/quizzes/<int:quiz_id>/review")
+def quiz_review(quiz_id):
+    if not (session.get("user_email") or session.get("user_id")):
+        return jsonify(error="Authentication required."), 401
+    conn = get_db_connection()
+    cur = conn.cursor()
+    try:
+        user_id = resolve_user_id(cur)
+        if not user_id:
+            return jsonify(error="User not found."), 404
+        cur.execute("""SELECT a.question_snapshot, a.answer_state
+                       FROM quiz_attempts a JOIN quizzes q ON q.quiz_id=a.quiz_id
+                       WHERE a.quiz_id=%s AND a.user_id=%s AND a.attempt_number=3
+                       AND a.status='completed' AND q.status='active'
+                       AND (SELECT COUNT(*) FROM quiz_results r
+                            WHERE r.quiz_id=a.quiz_id AND r.user_id=a.user_id) >= 3""",
+                    (quiz_id, user_id))
+        row = cur.fetchone()
+        if not row:
+            return jsonify(error="Review is available after three completed attempts with a saved final attempt."), 403
+
+        snapshot = _quiz_json(row[0], [])
+        answers = _quiz_json(row[1], {})
+        questions = {q["question_id"]: q for q in snapshot}
+        prompts = {
+            q["question_id"]: {"number": index, "question_text": q["question_text"],
+                               "image_path": q["image_path"], "prompt_media_type": q["prompt_media_type"],
+                               "options": _review_options(q), "correct_key": _answer_key(q["correct_answer"])}
+            for index, q in enumerate(snapshot, 1)
+        }
+        missed = []
+        for qid, question in questions.items():
+            answer = answers.get(str(qid))
+            if answer is not None and _answer_key(answer) != _answer_key(question["correct_answer"]):
+                missed.append({**prompts[qid], "your_key": _answer_key(answer)})
+
+        cur.execute("""SELECT a.question_snapshot, a.answer_state FROM quiz_attempts a
+                       JOIN (SELECT user_id, MAX(attempt_number) AS latest
+                             FROM quiz_attempts WHERE quiz_id=%s AND status='completed'
+                             GROUP BY user_id) recent
+                         ON recent.user_id=a.user_id AND recent.latest=a.attempt_number
+                       WHERE a.quiz_id=%s AND a.status='completed'""", (quiz_id, quiz_id))
+        counts = {qid: Counter() for qid in questions}
+        while (peer := cur.fetchone()) is not None:
+            selections = _quiz_json(peer[1], {})
+            for question in _quiz_json(peer[0], []):
+                qid = question["question_id"]
+                answer = selections.get(str(qid))
+                # Count one completed attempt per learner, and only identical versions of a question.
+                if question == questions.get(qid) and answer is not None:
+                    counts[qid][_answer_key(answer)] += 1
+        frequent = []
+        for qid, answers in counts.items():
+            correct = prompts[qid]["correct_key"]
+            wrong = {key: count for key, count in answers.items() if key != correct}
+            missed_count = sum(wrong.values())
+            if missed_count < 2:
+                continue
+            top_count = max(wrong.values())
+            frequent.append({**prompts[qid], "missed": missed_count, "learners": sum(answers.values()),
+                             "top_wrong_keys": sorted(key for key, count in wrong.items() if count == top_count),
+                             "top_wrong_count": top_count})
+        frequent.sort(key=lambda item: (-item["missed"], -item["missed"] / item["learners"], item["number"]))
+        response = jsonify(missed=missed, frequent=frequent[:5])
+        response.headers["Cache-Control"] = "private, no-store"
+        return response
+    finally:
+        cur.close()
+        conn.close()
 
 
 def _quiz_attempt_payload(attempt_id, quiz_id, title, snapshot, answers, attempt_number):
@@ -610,7 +698,7 @@ def finish_quiz_attempt(attempt_id):
         snapshot, answers = _quiz_json(row[2], []), _quiz_json(row[3], {})
         if not snapshot or any(str(q["question_id"]) not in answers for q in snapshot):
             return jsonify({"error": "Please answer every question before submitting."}), 400
-        score = sum(1 for q in snapshot if str(answers[str(q["question_id"])]).strip().lower() == str(q["correct_answer"]).strip().lower())
+        score = sum(1 for q in snapshot if _answer_key(answers[str(q["question_id"])]) == _answer_key(q["correct_answer"]))
         if row[1] == "in_progress":
             now = datetime.now(timezone.utc)
             cur.execute("INSERT INTO quiz_results (quiz_id,user_id,score,total_questions,completed_at) VALUES (%s,%s,%s,%s,%s)",
@@ -780,7 +868,6 @@ def submit_quiz_attempt(quiz_id: int):
 
     total_questions = len(qrows)
     score = 0
-    breakdown = []
 
     for qid, correct_ans, _kind, raw_options in qrows:
         user_choice = str(answers.get(str(qid), "")).strip()
@@ -799,15 +886,6 @@ def submit_quiz_attempt(quiz_id: int):
             is_correct = user_choice.lower() == str(correct_ans).strip().lower()
         if is_correct:
             score += 1
-        breakdown.append(
-            {
-                "question_id": qid,
-                "user_answer": user_choice,
-                "correct_answer": correct_ans,
-                "is_correct": is_correct,
-            }
-        )
-
     cur.execute(
         """
         INSERT INTO quiz_results (quiz_id, user_id, score, total_questions, completed_at)
@@ -824,7 +902,6 @@ def submit_quiz_attempt(quiz_id: int):
             "quiz_id": quiz_id,
             "score": score,
             "total_questions": total_questions,
-            "breakdown": breakdown,
         }
     ), 200
 

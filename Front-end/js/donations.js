@@ -219,7 +219,18 @@
     for (let index = 0; index < collected; index += 1) {
       const card = el("div", null, "giving-collected");
       const art = el("div", null, "giving-collected-tree");
+      art.dataset.tree = "";
+      const frame = el("img");
+      frame.dataset.treeFrame = "";
+      frame.alt = "";
+      frame.hidden = true;
+      frame.decoding = "async";
+      art.append(frame);
       if (window.SignrestTree) window.SignrestTree.render(art, 10);
+      else {
+        frame.src = "/assets/images/tree/tree_stage_10.png";
+        frame.hidden = false;
+      }
       card.append(art, el("span", `tree ${index + 1}`));
       cards.push(card);
     }
@@ -319,53 +330,76 @@
     };
     return form;
   }
-  async function detail(id) {
-    const version = open(admin ? "Donation details" : `Donation #${id}`);
+  function donorReceipt(id, row) {
+    const receipt = el("div", null, "checkout-receipt");
+    const donorName = el("dl", null, "checkout-donor");
+    donorName.append(el("dt", "Donor"), el("dd", row.username || account.name || row.email));
+    receipt.append(
+      el("strong", amount(row), "checkout-amount"),
+      el("span", statusNames[row.status] || row.status, "giving-status"),
+      donorName
+    );
+    if (row.receipt_image) {
+      const proofUrl = `/api/donations/${id}/proof/0`;
+      const figure = el("figure", null, "receipt-preview");
+      const image = el("img");
+      image.alt = "Payment screenshot";
+      image.hidden = true;
+      const state = el("p", "Loading screenshot…");
+      image.addEventListener("load", () => {
+        image.hidden = false;
+        state.remove();
+      }, {once:true});
+      image.addEventListener("error", () => {
+        image.remove();
+        state.textContent = "Preview unavailable.";
+      }, {once:true});
+      image.src = proofUrl + "?preview=1";
+      figure.append(el("figcaption", "Payment screenshot"), state, image,
+                    link("Open payment screenshot", proofUrl, true));
+      receipt.append(figure);
+    }
+    if (row.voucher_no && row.status === "confirmed") {
+      const voucher = link("View voucher", `/api/donations/${id}/voucher`, true);
+      voucher.className = "checkout-voucher";
+      receipt.append(voucher);
+    }
+    dialogBody.replaceChildren(receipt);
+
+    // Keep review reasons and the evidence form accessible from the donation inbox link.
+    const notes = el("div", null, "giving-receipt-notes");
+    if (row.evidence_request_reason) notes.append(el("h3", "Evidence requested"), el("p", row.evidence_request_reason));
+    if (row.review_note) notes.append(el("h3", "Review decision"), el("p", row.review_note));
+    if (row.evidence_note) notes.append(el("h3", "Your evidence note"), el("p", row.evidence_note));
+    if (notes.childElementCount) dialogBody.append(notes);
+    const attachments = el("div", null, "giving-actions");
+    row.evidence_files.forEach((file, i) => attachments.append(link(file.name, `/api/donations/${id}/proof/${i+1}`, true)));
+    if (attachments.childElementCount) dialogBody.append(attachments);
+    if (row.status === "awaiting_evidence") dialogBody.append(evidenceForm(id));
+  }
+
+  async function detail(id, {checkout = false} = {}) {
+    const version = open(checkout ? "Donation confirmation" : "Donation details");
     dialogBody.textContent = "Loading donation…";
     try {
       const row = await api(`/api/donations/${id}`);
       if (version !== dialogVersion || !dialog.open) return;
+      if (!admin) {
+        donorReceipt(id, row);
+        return;
+      }
       const info = el("dl");
-      const fields = [["Donor",row.username || row.email],["Amount",amount(row)],["Status",statusNames[row.status]],["Payment app",row.mm_provider],["Transaction ID",row.transaction_ref],["Donor note",row.donor_note],["Evidence requested",row.evidence_request_reason],["Donor response",row.evidence_note],["Final reason",row.review_note]];
-      if (admin) fields.push(["Voucher",row.voucher_no]);
+      const fields = [["Donor",row.username || row.email],["Amount",amount(row)],["Status",statusNames[row.status]],["Payment app",row.mm_provider],["Transaction ID",row.transaction_ref],["Donor note",row.donor_note],["Evidence requested",row.evidence_request_reason],["Donor response",row.evidence_note],["Final reason",row.review_note],["Voucher",row.voucher_no]];
       for (const [key,value] of fields) {
         if (!value) continue;
-        if (!admin && (key === "Amount" || key === "Status")) continue;
-        const label = el("dt",key);
-        const detailValue = el("dd",value);
-        if (admin) {
-          const field = el("div");
-          field.append(label, detailValue);
-          info.append(field);
-        } else {
-          info.append(label, detailValue);
-        }
+        const field = el("div");
+        field.append(el("dt", key), el("dd", value));
+        info.append(field);
       }
-      if (admin) {
-        dialogBody.replaceChildren(info);
-      } else {
-        const summary = el("div", null, "receipt-summary");
-        summary.append(el("strong", amount(row)), el("span", statusNames[row.status], "giving-status"));
-        const layout = el("div", null, "receipt-layout");
-        layout.append(info);
-        if (row.receipt_image) {
-          const figure = el("figure", null, "receipt-preview");
-          const image = el("img");
-          image.alt = "Payment screenshot for donation #" + id;
-          image.addEventListener("error", () => {
-            image.replaceWith(el("p", "The payment screenshot could not be loaded."));
-          }, {once:true});
-          image.src = `/api/donations/${id}/proof/0?preview=1`;
-          figure.append(el("figcaption", "Payment screenshot"), image);
-          layout.append(figure);
-        }
-        dialogBody.replaceChildren(summary, layout);
-      }
-      const attachments = el("div",null,"giving-actions");
-      const primaryActions = admin ? el("div", null, "tag-actions") : attachments;
-      const voucher = row.voucher_no && link("View voucher", `/api/donations/${id}/voucher`, true);
-      if (admin && voucher) primaryActions.append(voucher);
-      if (admin && ["confirmed","rejected","awaiting_evidence"].includes(row.status)) {
+      dialogBody.replaceChildren(info);
+      const primaryActions = el("div", null, "tag-actions");
+      if (row.voucher_no) primaryActions.append(link("View voucher", `/api/donations/${id}/voucher`, true));
+      if (["confirmed","rejected","awaiting_evidence"].includes(row.status)) {
         const resend=button("Resend review email",()=>action(resend,async()=>{
           const data=await api(`/api/admin/donations/${id}/email`,{method:"POST"});
           if(!data.email_sent) throw Error("Email delivery failed. Please check the mail service and try again.");
@@ -374,12 +408,11 @@
         primaryActions.append(resend);
       }
       if (row.receipt_image) primaryActions.append(link("Payment screenshot", `/api/donations/${id}/proof/0`, true));
+      const attachments = el("div",null,"giving-actions");
       row.evidence_files.forEach((f,i)=>attachments.append(link(f.name,`/api/donations/${id}/proof/${i+1}`,true)));
-      if (!admin && voucher) attachments.append(voucher);
       if (attachments.childElementCount) dialogBody.append(attachments);
-      if (admin && primaryActions.childElementCount) dialogBody.append(primaryActions);
-      if (!admin && row.status==="awaiting_evidence") dialogBody.append(evidenceForm(id));
-      if (admin && row.payment_method==="mm_qr" && ["pending","evidence_received"].includes(row.status)) dialogBody.append(reviewForm(row));
+      if (primaryActions.childElementCount) dialogBody.append(primaryActions);
+      if (row.payment_method==="mm_qr" && ["pending","evidence_received"].includes(row.status)) dialogBody.append(reviewForm(row));
     } catch (err) { if (version === dialogVersion) dialogBody.replaceChildren(alertText(err.message)); }
   }
   const submittedAtFormat = new Intl.DateTimeFormat(undefined, {
@@ -559,13 +592,26 @@
     if (donor) { showView("cabinet"); showPayPanel("mmqr"); }
     try {
       await load();
-      const params=new URLSearchParams(location.search);
-      const outcome=params.get("stripe");
-      if (donor && outcome==="success") say("Payment received. Your donation is confirmed and the voucher is ready.");
-      else if (donor && outcome==="cancelled") say("Stripe checkout was cancelled. Nothing was charged.");
-      else if (donor && outcome==="error") say("The Stripe payment could not be confirmed yet. Refresh this page in a moment.");
-      const id=params.get("donation");
-      if (!inbox && id && /^\d+$/.test(id)) await detail(id);
+      if (!root.isConnected) return;
+      const url = new URL(location.href);
+      const outcome = url.searchParams.get("stripe");
+      const id = url.searchParams.get("donation");
+      if (donor && outcome) {
+        url.searchParams.delete("stripe");
+        url.searchParams.delete("donation");
+        history.replaceState(history.state, "", url);
+        if (outcome === "success" && id && /^\d+$/.test(id)) {
+          await detail(id, {checkout:true});
+        } else if (outcome === "success") {
+          say("Payment received. You can find your voucher in Certificates.");
+        } else if (outcome === "cancelled") {
+          say("Stripe checkout was cancelled. Nothing was charged.");
+        } else if (outcome === "error") {
+          say("The Stripe payment could not be confirmed yet. Check your donations log in a moment.");
+        }
+      } else if (!inbox && id && /^\d+$/.test(id)) {
+        await detail(id);
+      }
     } catch(err) {
       root.querySelector(".giving-tree")?.setAttribute("aria-busy","false");
       const target = donor ? feedback : list;

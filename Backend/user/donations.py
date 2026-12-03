@@ -648,3 +648,21 @@ def mark_read(ident):
         cur.execute("UPDATE notifications SET is_read=1 WHERE notification_id=%s AND recipient_id=%s",
                     (ident, g.account["user_id"]))
     return jsonify(ok=True)
+
+
+@donations_bp.post("/api/notifications/delete")
+def delete_notifications():
+    payload = request.get_json(silent=True)
+    ids = payload.get("ids") if isinstance(payload, dict) else None
+    if not isinstance(ids, list) or not ids or any(
+        type(ident) is not int or not 0 < ident <= 2_147_483_647 for ident in ids
+    ):
+        raise BadRequest("Choose valid notifications to delete.")
+    ids = list(dict.fromkeys(ids))
+    with database() as cur:
+        for start in range(0, len(ids), 500):
+            batch = ids[start:start + 500]
+            placeholders = ",".join(["%s"] * len(batch))
+            cur.execute(f"DELETE FROM notifications WHERE recipient_id=%s AND notification_id IN ({placeholders})",
+                        (g.account["user_id"], *batch))
+    return jsonify(ok=True)

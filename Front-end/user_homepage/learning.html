@@ -21,7 +21,7 @@
       display: flex;
       align-items: flex-start;
       gap: 12px;
-      margin: 0 0 64px 0;
+      margin: 0 0 16px;
       padding: 0 4px;
     }
 
@@ -162,8 +162,8 @@
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       gap: 22px;
-      align-items: start;
-      margin-top: 46px;
+      align-items: stretch;
+      margin-top: 0;
     }
 
     .learn-quiz-panel {
@@ -182,7 +182,7 @@
       border-color: rgba(175, 212, 175, 0.25);
     }
 
-    /* The textbooks float on the page; only the quiz panel is boxed. */
+    /* Each textbook fills one of three equal rows. */
     .learn-books-panel {
       min-width: 0;
       padding: 0;
@@ -733,7 +733,32 @@
     }
 
     #learnQuizHeading { margin: 0; }
-    #learnQuizList { overflow: auto; max-height: min(48vh, 25rem); overscroll-behavior: contain; }
+    .learn-assessments {
+      display: grid;
+      min-width: 0;
+      min-height: 0;
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .learn-assessments .learn-quiz-panel {display:flex;flex-direction:column;min-height:0}
+    .learn-cards-grid {height:100%;grid-template-rows:repeat(3,minmax(0,1fr))}
+    .learn-board-card {display:flex;flex-direction:column;justify-content:center}
+    .learn-board-card :is(.board-main-title,.progress-label-row,.progress-track) {width:100%}
+    .learn-board-card .board-main-title {box-sizing:border-box}
+    .learn-table-pane {overflow:auto;min-height:0;overscroll-behavior:contain;scrollbar-width:thin!important}
+    .learn-table-pane::-webkit-scrollbar {display:block!important;width:6px!important;height:6px!important}
+    .learn-table-pane::-webkit-scrollbar-thumb {display:block!important;background:#778e6f!important;border-radius:6px}
+    .quiz-review-item {padding:12px 0;border-bottom:1px solid #80957260}
+    .quiz-review-item h4 {margin:0 0 7px}
+    .quiz-review-item p {margin:6px 0}
+    .quiz-review-media {display:block;max-width:100%;max-height:168px;margin:6px 0;object-fit:contain}
+    @media (min-width:901px) {
+      .learn-split {height:clamp(490px,calc(100dvh - 175px),760px)}
+    }
+    @media (max-width:900px) {
+      .learn-assessments {grid-template-rows:auto auto}
+      .learn-table-pane {max-height:18rem}
+    }
     .learn-quiz-table { width: 100%; border-spacing: 0; font: 500 .83rem 'Inter', sans-serif; }
     .learn-quiz-table th, .learn-quiz-table td { padding: 8px; text-align: left; vertical-align: middle; }
     .learn-quiz-table th { position: sticky; top: 0; z-index: 1; background: #e8efdf; color: #385038; font-size: .73rem; }
@@ -782,6 +807,52 @@
     #quizWorkspace:not(.taking) .quiz-workspace-inner { padding: 0; }
     #quizWorkspace:not(.taking) .quiz-workspace-header { background: #88a44522; padding: 22px 24px; margin: 0; align-items: flex-start; }
     #quizWorkspace:not(.taking) #workspaceContent { padding: 18px 24px 24px; }
+    #quizWorkspace.reviewing {width:min(67rem,94vw);max-height:85dvh}
+    #quizWorkspace.reviewing .quiz-workspace-header {
+      position:sticky;top:0;z-index:2;
+      padding:14px clamp(14px,3vw,26px);
+      align-items:center;background:#e7eedc;
+    }
+    body.dark-mode #quizWorkspace.reviewing .quiz-workspace-header {background:#273d2e}
+    #quizWorkspace.reviewing #workspaceContent {padding:18px clamp(14px,3vw,26px)}
+    .quiz-review-switch {
+      display:flex;flex-wrap:wrap;gap:6px;padding:5px;margin-bottom:18px;
+      border:1px solid #879d8055;border-radius:14px;background:#849e641a;
+    }
+    .quiz-review-switch button {
+      flex:1 1 10rem;padding:9px 12px;border:0;border-radius:10px;background:transparent;
+      color:inherit;font:600 .84rem Inter,sans-serif;cursor:pointer;
+    }
+    .quiz-review-switch button[aria-pressed="true"] {background:#37573b;color:#f8faef;box-shadow:0 2px 6px #1634203d}
+    body.dark-mode .quiz-review-switch button[aria-pressed="true"] {background:#c2d7a7;color:#213625}
+    .quiz-review-section h3 {margin:0;font:700 1.4rem 'Cormorant Garamond',Georgia,serif}
+    .quiz-review-intro {margin:5px 0 12px;font:.83rem/1.5 Inter,sans-serif}
+    .quiz-review-choice-head strong {padding:3px 7px;border-radius:6px}
+    .is-correct .quiz-review-choice-head strong {background:#496539;color:#fff}
+    .is-picked .quiz-review-choice-head strong {background:#795335;color:#fff}
+    .quiz-review-question-number {
+      display:inline-block;margin-right:7px;padding:3px 7px;border-radius:6px;
+      background:#849e6425;font:700 .72rem Inter,sans-serif;
+    }
+    .quiz-review-options {
+      display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;
+      list-style:none;margin:8px 0 2px;padding:0;
+    }
+    .quiz-review-choice {
+      display:grid;align-content:start;gap:6px;min-width:0;min-height:64px;padding:9px;
+      border:1px solid #96a98c80;border-radius:10px;background:#80957212;
+      overflow-wrap:anywhere;
+    }
+    .quiz-review-choice.is-correct {border-color:#688749;background:#9aba5830}
+    .quiz-review-choice.is-picked {border-color:#b08558;background:#b68c5b20}
+    .quiz-review-choice-head {display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;font:600 .74rem/1.35 'Inter',sans-serif}
+    .quiz-review-choice-name {display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#82967633}
+    .quiz-review-choice .quiz-review-media {width:100%;max-height:110px;margin:0}
+    #quizWorkspace.reviewing {scrollbar-width:thin!important}
+    #quizWorkspace.reviewing::-webkit-scrollbar {display:block!important;width:6px!important}
+    #quizWorkspace.reviewing::-webkit-scrollbar-thumb {display:block!important;background:#778e6f!important;border-radius:6px}
+    @media (max-width:560px) {.quiz-review-options {grid-template-columns:repeat(2,minmax(0,1fr))}}
+
     .quiz-description { overflow-wrap: anywhere; margin: 0 0 16px; }
     .quiz-facts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 0 0 18px; }
     .quiz-facts div { background: #839b6220; padding: 10px 14px; border-radius: 12px; }
@@ -1088,13 +1159,16 @@
       </div>
     </section>
 
-    <section id="learnQuizSection" class="learn-quiz-panel" aria-labelledby="learnQuizHeading">
-      <div class="learn-panel-head">
-        <h3 id="learnQuizHeading">Quizzes &amp; Results</h3>
-        <span>Table</span>
-      </div>
-      <div id="learnQuizList" tabindex="0" role="region" aria-labelledby="learnQuizHeading">Loading quizzes…</div>
-    </section>
+    <div class="learn-assessments">
+      <section id="learnQuizSection" class="learn-quiz-panel" aria-labelledby="learnQuizHeading">
+        <div class="learn-panel-head"><h3 id="learnQuizHeading">Quizzes &amp; Results</h3></div>
+        <div id="learnQuizList" class="learn-table-pane" tabindex="0" role="region" aria-labelledby="learnQuizHeading">Loading quizzes…</div>
+      </section>
+      <section class="learn-quiz-panel" aria-labelledby="learnReviewHeading">
+        <div class="learn-panel-head"><h3 id="learnReviewHeading">Quiz Reviews</h3></div>
+        <div id="learnReviewList" class="learn-table-pane" tabindex="0" role="region" aria-labelledby="learnReviewHeading">Loading reviews…</div>
+      </section>
+    </div>
   </div>
 
   <!-- =========================================================
@@ -1204,6 +1278,7 @@
   const hubView = document.getElementById("learnHubView");
   const quizSection = document.getElementById("learnQuizSection");
   const quizList = document.getElementById("learnQuizList");
+  const reviewList = document.getElementById("learnReviewList");
   const bookView = document.getElementById("digitalTextbookView");
 
   const tbTitle = document.getElementById("tbBookTitle");
@@ -2196,13 +2271,14 @@
     return el;
   }
 
-  function openWorkspace(quiz, taking) {
+  function openWorkspace(quiz, taking, reviewing = false) {
     activeQuizId = quiz.quiz_id;
     refreshOnClose = taking;
     workspace.classList.toggle("taking", taking);
+    workspace.classList.toggle("reviewing", reviewing);
     workspaceTitle.textContent = quiz.title;
     workspaceClose.textContent = taking ? "← Leave quiz" : "×";
-    workspaceClose.setAttribute("aria-label", taking ? "Leave quiz" : "Close quiz details");
+    workspaceClose.setAttribute("aria-label", taking ? "Leave quiz" : reviewing ? "Close quiz review" : "Close quiz details");
     document.querySelector(".quiz-clock").hidden = true;
     workspaceContent.replaceChildren();
     workspace.showModal();
@@ -2258,11 +2334,129 @@
     workspaceContent.append(list.children.length ? list : quizElement("p", "", "You haven’t started this quiz yet."));
   }
 
+  function renderReviewTable(quizzes) {
+    const available = quizzes.filter(quiz => quiz.review_available);
+    if (!available.length) {
+      reviewList.textContent = "Review unlocks after you submit all 3 attempts for a quiz.";
+      return;
+    }
+    const table = quizElement("table", "learn-quiz-table");
+    table.setAttribute("aria-labelledby", "learnReviewHeading");
+    table.innerHTML = "<thead><tr><th scope='col'>Quiz</th><th scope='col'>Final score</th><th scope='col' aria-label='Review'></th></tr></thead>";
+    const body = table.createTBody();
+    for (const quiz of available) {
+      const row = body.insertRow();
+      row.insertCell().append(quizElement("strong", "quiz-title", quiz.title));
+      const final = quiz.results[0];
+      row.insertCell().textContent = final ? `${final.score} / ${final.total_questions}` : "—";
+      const button = quizElement("button", "quiz-start-pill", "Review");
+      button.setAttribute("aria-label", `Review ${quiz.title}`);
+      button.addEventListener("click", () => showQuizReview(quiz));
+      row.insertCell().append(button);
+    }
+    reviewList.replaceChildren(table);
+  }
+
+  function reviewPrompt(question) {
+    const item = quizElement("div", "quiz-review-item");
+    const title = quizElement("h4");
+    title.append(quizElement("span", "quiz-review-question-number", `Q${question.number}`),
+                 document.createTextNode(question.question_text || "Choose the matching answer."));
+    item.append(title);
+    if (question.image_path) {
+      const type = question.prompt_media_type === "video" || /\.(mp4|webm)(?:\?|$)/i.test(question.image_path) ? "video" : "image";
+      const media = quizMedia(type, question.image_path, "Question media", true);
+      media.classList.add("quiz-review-media");
+      item.append(media);
+    }
+    return item;
+  }
+
+  function reviewChoices(question) {
+    const choices = quizElement("ol", "quiz-review-options");
+    choices.setAttribute("aria-label", "Answer options");
+    question.options.forEach((option, index) => {
+      const correct = option.key === question.correct_key;
+      const personalPick = option.key === question.your_key;
+      const commonPick = question.top_wrong_keys?.includes(option.key) ?? false;
+      const card = quizElement("li", "quiz-review-choice");
+      card.classList.toggle("is-correct", correct);
+      card.classList.toggle("is-picked", personalPick || commonPick);
+      const head = quizElement("div", "quiz-review-choice-head");
+      const letter = String.fromCharCode(65 + index);
+      head.append(quizElement("span", "quiz-review-choice-name", letter));
+      if (correct) head.append(quizElement("strong", "", "Correct answer"));
+      if (personalPick) head.append(quizElement("strong", "", "Your answer"));
+      if (commonPick) {
+        const learners = question.top_wrong_count === 1 ? "learner" : "learners";
+        head.append(quizElement("strong", "", `Most chosen wrong answer · ${question.top_wrong_count} ${learners}`));
+      }
+      card.append(head);
+      if (option.type === "image" || option.type === "video") {
+        const media = quizMedia(option.type, option.value, `Option ${letter}`, true);
+        media.classList.add("quiz-review-media");
+        card.append(media);
+      } else card.append(quizElement("span", "", option.value));
+      choices.append(card);
+    });
+    return choices;
+  }
+
+  async function showQuizReview(quiz) {
+    openWorkspace({...quiz, title: `${quiz.title} · Review`}, false, true);
+    const panel = quizElement("div", "", "Loading review…");
+    workspaceContent.append(panel);
+    try {
+      const response = await fetch(`/api/quizzes/${quiz.quiz_id}/review`, {cache:"no-store"});
+      if (!response.ok) throw new Error("Could not load this quiz review.");
+      const {missed, frequent} = await response.json();
+      const selector = quizElement("div", "quiz-review-switch");
+      selector.setAttribute("role", "group");
+      selector.setAttribute("aria-label", "Review sections");
+      panel.replaceChildren(selector);
+      const sections = [];
+      for (const [index, label, title, description, questions, empty] of [
+        [0, "Your answers", "Your third attempt", "See what you chose and the correct option for every question you missed.", missed, "You answered every question correctly."],
+        [1, "Community patterns", "Questions learners often miss", "Based on each learner’s latest completed attempt. Options are marked with the correct answer and the most common wrong pick.", frequent, "No question has been missed by multiple learners yet."],
+      ]) {
+        const section = quizElement("section", "quiz-review-section");
+        section.id = `quizReviewSection${index}`;
+        section.hidden = index !== 0;
+        const select = quizElement("button", "", `${label} (${questions.length})`);
+        select.type = "button";
+        select.setAttribute("aria-controls", section.id);
+        select.setAttribute("aria-pressed", String(index === 0));
+        select.addEventListener("click", () => {
+          sections.forEach(({section, button}) => {
+            section.hidden = button !== select;
+            button.setAttribute("aria-pressed", String(button === select));
+          });
+        });
+        sections.push({section, button: select});
+        selector.append(select);
+        section.append(quizElement("h3", "", title), quizElement("p", "quiz-review-intro", description));
+        if (!questions.length) section.append(quizElement("p", "", empty));
+        for (const question of questions) {
+          const item = reviewPrompt(question);
+          if (question.learners) {
+            item.append(quizElement("p", "", `${question.missed} of ${question.learners} learners missed this question.`));
+          }
+          item.append(reviewChoices(question));
+          section.append(item);
+        }
+        panel.append(section);
+      }
+    } catch (error) {
+      panel.textContent = error.message;
+    }
+  }
+
   async function refreshQuizList() {
     try {
       const response = await fetch("/api/quizzes", {cache:"no-store"});
       if (!response.ok) throw new Error("Could not load quizzes.");
       const {quizzes} = await response.json();
+      renderReviewTable(quizzes);
       if (!quizzes.length) {
         quizList.textContent = "No quizzes are published yet.";
         return;
@@ -2310,6 +2504,7 @@
       quizList.replaceChildren(table);
     } catch (error) {
       quizList.textContent = error.message;
+      reviewList.textContent = "Could not load reviews.";
     }
   }
 
@@ -2600,16 +2795,6 @@
 
       updateProgressBars();
 
-      // If user opens the Learning page already over 50% or at 100%, show the milestone noti
-      if (aslPct === 100) {
-        showMilestoneNoti("100% of ASL Fingerspelling is completed!<br>Congratulations on mastering all 26 letters!");
-      } else if (wlaslPct === 100) {
-        showMilestoneNoti("100% of WLASL Vocabulary is completed!<br>Congratulations on mastering all 56 words!");
-      } else if (aslPct > 50) {
-        showMilestoneNoti("Over 50% of ASL Fingerspelling completed!<br>Keep going — you're more than halfway!");
-      } else if (wlaslPct > 50) {
-        showMilestoneNoti("Over 50% of WLASL Vocabulary completed!<br>Keep going — you're more than halfway!");
-      }
     } catch (err) {
       // One quick retry, then say so rather than showing a false 0%.
       if (attempt < 1) {
