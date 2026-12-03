@@ -107,6 +107,11 @@ html:has(#admin-embed-style) .q-header { display: none; }
   color: var(--q-on);
   background: var(--q-accent);
 }
+:root[data-theme="dark"] .quiz-intro {
+  color: var(--q-text);
+  background: var(--q-bg);
+  box-shadow: inset 0 0 0 1px var(--q-border);
+}
 .quiz-intro-copy { position: relative; z-index: 1; max-width: 65%; }
 .quiz-intro h1, .library-heading h2 {
   margin: 0;
