@@ -1283,13 +1283,13 @@
     media_type: "video"
   }));
 
-  // Digits 0-9 are what the numbers model reads. There is no digit artwork yet,
-  // so the chart and lesson draw the digit itself.
+  // Digits 0-9 are what the numbers model reads; their photos sit beside the
+  // alphabet and word media in `text_to_sign_demo/number/`.
   const DEFAULT_NUMBERS = Array.from({ length: 10 }, (_, i) => ({
     key: String(i),
     label: String(i),
-    media_url: "",
-    media_type: "text"
+    media_url: `/text_to_sign_demo/number/${i}.png`,
+    media_type: "image"
   }));
 
   let curriculum = {
@@ -1363,11 +1363,14 @@
   function attachFallbackMediaHandlers(el, item) {
     if (item.media_type === "image") {
       const exts = [".png", ".jpg", ".jpeg", ".webp"];
+      // Number photos live in their own folder; letters stay in `alphabet/`.
+      const folder = /^\/text_to_sign_demo\/number\//.test(item.media_url || "")
+        ? "number" : "alphabet";
       let idx = 0;
       el.onerror = () => {
         idx += 1;
         if (idx < exts.length) {
-          el.src = `/text_to_sign_demo/alphabet/${item.key}${exts[idx]}`;
+          el.src = `/text_to_sign_demo/${folder}/${item.key}${exts[idx]}`;
         } else {
           el.onerror = null;
         }
