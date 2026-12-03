@@ -2,7 +2,8 @@
 
 The shared `feedbacks` table also holds Contact Us mail (kind='contact'), which
 is still emailed to the official inbox and also listed in the admin inbox with a
-kind filter. A reply reaches the author as an in-app notification.
+kind filter. A reply reaches the author as an in-app notification and is listed
+on the author's feedback page, contact messages included.
 """
 from datetime import datetime, timezone
 from uuid import UUID, uuid4
@@ -48,6 +49,11 @@ def ensure_feedback_schema():
             # Contact Us filled this table before the split; its rows have a subject and no stars.
             cursor.execute("UPDATE feedbacks SET kind='contact' "
                            "WHERE rating_score IS NULL AND subject IS NOT NULL")
+        # Who wrote the single reply: rows answered before this column existed keep NULL.
+        cursor.execute("SHOW COLUMNS FROM feedbacks LIKE 'replied_by_user_id'")
+        if cursor.fetchone() is None:
+            cursor.execute("ALTER TABLE feedbacks ADD COLUMN replied_by_user_id INT NULL "
+                           "AFTER admin_reply")
         conn.commit()
         cursor.close()
     except Exception as err:  # noqa: BLE001 - mirrors the other schema helpers: warn, don't crash
@@ -113,6 +119,11 @@ def deliver(pushes):
         realtime.publish_notification([user_id], notification)
 
 
+def reply_author(username, email):
+    """A readable name for the administrator who wrote the reply."""
+    return (username or "").strip() or (email or "").partition("@")[0]
+
+
 def admin_ids(cur):
     cur.execute("SELECT user_id FROM users WHERE role='admin' AND status='active'")
     return [row["user_id"] for row in cur.fetchall()]
@@ -120,18 +131,27 @@ def admin_ids(cur):
 
 @feedback_bp.get("/api/feedback")
 def mine():
-    """The signed-in account's own feedback, with any reply from the team."""
+    """Everything this account sent the team, with any reply from the team.
+
+    Star feedback and Contact Us messages share the table, and the Contact Us page
+    promises that an answer also appears on the feedback page, so both are listed.
+    A reply is the team's, so the administrator who wrote it is not identified here.
+    """
     connection = get_db_connection()
     try:
         with connection.cursor(dictionary=True) as cur:
-            cur.execute("""SELECT feedback_id,message,rating_score,status,admin_reply,created_at,updated_at
-                        FROM feedbacks WHERE user_id=%s AND kind='feedback' AND status<>'sending'
-                        ORDER BY created_at DESC, feedback_id DESC LIMIT 30""", (g.account["user_id"],))
+            cur.execute("""SELECT f.feedback_id,f.kind,f.subject,f.message,f.rating_score,f.status,
+                        f.admin_reply,f.created_at,f.updated_at
+                        FROM feedbacks f
+                        WHERE f.user_id=%s AND f.status<>'sending'
+                        ORDER BY f.created_at DESC, f.feedback_id DESC LIMIT 30""", (g.account["user_id"],))
             rows = cur.fetchall()
     finally:
         connection.close()
     return jsonify(feedback=[{
         "feedback_id": row["feedback_id"],
+        "kind": row["kind"] or "feedback",
+        "subject": row["subject"] or "",
         "message": row["message"] or "",
         "rating": row["rating_score"],
         "status": row["status"] or "pending",
@@ -160,7 +180,7 @@ def submit():
         token = str(uuid4())
 
     connection = get_db_connection()
-    pushes, ident = [], None
+    pushes, ident, admins = [], None, []
     try:
         with connection.cursor(dictionary=True) as cur:
             # A retry after a dropped response reuses its token instead of posting twice.
@@ -174,8 +194,9 @@ def submit():
                         VALUES (%s,'feedback',%s,%s,'pending',%s,UTC_TIMESTAMP(),UTC_TIMESTAMP())""",
                         (g.account["user_id"], message, rating, token))
             ident = cur.lastrowid
+            admins = admin_ids(cur)
             pushes = announce(cur, "feedback_new", "New feedback received",
-                              f"{rating} out of 5 · {message[:140]}", ident, admin_ids(cur))
+                              f"{rating} out of 5 · {message[:140]}", ident, admins)
         connection.commit()
     except Exception:
         connection.rollback()
@@ -183,6 +204,9 @@ def submit():
     finally:
         connection.close()
     deliver(pushes)
+    # Admins only: another administrator's open review list reloads on this event.
+    realtime.publish_feedback_changed(admins, {"feedback_id": ident, "kind": "feedback",
+                                               "action": "created"})
     return jsonify(feedback_id=ident, created=True), 201
 
 
@@ -196,9 +220,11 @@ def review_list():
     try:
         with connection.cursor(dictionary=True) as cur:
             cur.execute(f"""SELECT f.feedback_id,f.user_id,f.kind,f.subject,f.message,f.rating_score,f.status,
-                        f.admin_reply,f.created_at,f.updated_at,
-                        u.username,u.email,u.profile_photo
+                        f.admin_reply,f.replied_by_user_id,f.created_at,f.updated_at,
+                        u.username,u.email,u.profile_photo,
+                        r.username AS reply_by_name,r.email AS reply_by_email
                         FROM feedbacks f LEFT JOIN users u ON u.user_id=f.user_id
+                        LEFT JOIN users r ON r.user_id=f.replied_by_user_id
                         WHERE f.status<>'sending' {where} {kind_where}
                         ORDER BY f.created_at DESC, f.feedback_id DESC LIMIT 100""")
             rows = cur.fetchall()
@@ -216,6 +242,8 @@ def review_list():
         "rating": row["rating_score"],
         "status": row["status"] or "pending",
         "reply": row["admin_reply"] or "",
+        "reply_by": reply_author(row["reply_by_name"], row["reply_by_email"]) if row["admin_reply"] else "",
+        "reply_by_me": bool(row["admin_reply"] and row["replied_by_user_id"] == g.account["user_id"]),
         "user_name": row["username"] or (row["email"] or "Supporter").partition("@")[0],
         "user_email": row["email"] or "",
         "user_photo": row["profile_photo"] or "",
@@ -237,19 +265,25 @@ def reply(ident):
         return jsonify(error=f"Write a reply of up to {REPLY_MAX} characters."), 400
 
     connection = get_db_connection()
-    pushes = []
+    pushes, admins = [], []
     try:
         with connection.cursor(dictionary=True) as cur:
-            cur.execute("SELECT feedback_id,user_id,kind,admin_reply FROM feedbacks WHERE feedback_id=%s", (ident,))
+            # FOR UPDATE so two administrators replying at once cannot both win.
+            cur.execute("SELECT feedback_id,user_id,kind,admin_reply FROM feedbacks "
+                        "WHERE feedback_id=%s FOR UPDATE", (ident,))
             row = cur.fetchone()
             if not row:
                 return jsonify(error="This message no longer exists."), 404
-            cur.execute("""UPDATE feedbacks SET admin_reply=%s,status='answered',updated_at=UTC_TIMESTAMP()
-                        WHERE feedback_id=%s""", (text, ident))
-            if row["admin_reply"] != text:
-                title = ("Signrest replied to your message" if row["kind"] == "contact"
-                         else "Signrest replied to your feedback")
-                pushes = announce(cur, "feedback_reply", title, text, ident, [row["user_id"]])
+            if (row["admin_reply"] or "").strip():
+                # A reply is final: the learner already has it in their notifications.
+                return jsonify(error="This message has already been answered. A reply can't be changed."), 409
+            cur.execute("""UPDATE feedbacks
+                        SET admin_reply=%s,replied_by_user_id=%s,status='answered',updated_at=UTC_TIMESTAMP()
+                        WHERE feedback_id=%s""", (text, g.account["user_id"], ident))
+            title = ("Signrest replied to your message" if row["kind"] == "contact"
+                     else "Signrest replied to your feedback")
+            pushes = announce(cur, "feedback_reply", title, text, ident, [row["user_id"]])
+            admins = admin_ids(cur)
         connection.commit()
     except Exception:
         connection.rollback()
@@ -257,4 +291,8 @@ def reply(ident):
     finally:
         connection.close()
     deliver(pushes)
+    # The learner hears about the reply through their own notification; this event only
+    # refreshes the admin lists, so it never reaches a learner's channel.
+    realtime.publish_feedback_changed(admins, {"feedback_id": ident, "kind": row["kind"],
+                                               "action": "answered"})
     return jsonify(feedback_id=ident, status="answered", admin_reply=text)

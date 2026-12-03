@@ -8,6 +8,7 @@ from mysql.connector import Error, errorcode
 from werkzeug.utils import secure_filename
 
 from admin.user_management import _db, _err, admin_required
+from config import realtime
 from config.cloudinary import upload_to_cloudinary
 
 
@@ -181,6 +182,8 @@ def save_effect(effect_id=None):
                     _clear_effect_selections(cursor, effect_id, effect_type == "trail", effect_type == "click")
                 response_status = 200
             conn.commit()
+        realtime.publish_cursor_changed("created" if response_status == 201 else "updated",
+                                        effect_id=effect_id, effect_type=effect_type)
         return jsonify({"effect_id": effect_id}), response_status
     except Exception:
         current_app.logger.exception("Could not save the cursor effect")
@@ -210,6 +213,8 @@ def set_effect_status(effect_id, status):
             if status == "inactive":
                 _clear_effect_selections(cursor, effect_id)
             conn.commit()
+        realtime.publish_cursor_changed("activated" if status == "active" else "inactivated",
+                                        effect_id=effect_id)
         return jsonify({"effect_id": effect_id, "status": status})
     except Exception:
         current_app.logger.exception("Could not %s the cursor effect", action)
@@ -236,6 +241,7 @@ def delete_effect(effect_id):
                 """, (effect_id,))
                 _clear_effect_selections(cursor, effect_id)
             conn.commit()
+        realtime.publish_cursor_changed("deleted", effect_id=effect_id)
         return jsonify({"effect_id": effect_id, "message": "Effect deleted."})
     except Exception:
         current_app.logger.exception("Could not delete the cursor effect")
@@ -371,4 +377,6 @@ def serve_profile_cover_video():
             return response
     except Exception:
         current_app.logger.exception("Could not resolve the profile cover video")
-    return send_from_directory(COVER_DIRECTORY, COVER_FILENAME)
+    if (COVER_DIRECTORY / COVER_FILENAME).is_file():
+        return send_from_directory(COVER_DIRECTORY, COVER_FILENAME)
+    return send_from_directory(DEFAULT_COVER_DIRECTORY, COVER_FILENAME)

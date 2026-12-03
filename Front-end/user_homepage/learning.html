@@ -474,6 +474,21 @@
       border-color: rgba(47, 61, 51, 0.16);
     }
 
+    /* Digits have no shipped artwork, so the chart card draws the digit itself. */
+    .tb-chart-glyph {
+      width: 68px;
+      height: 62px;
+      display: grid;
+      place-items: center;
+      font-family: 'Lora', Georgia, serif;
+      font-size: 1.9rem;
+      font-weight: 700;
+      border: 1px solid rgba(47, 61, 51, 0.08);
+      border-radius: 8px;
+      background: #fbfcf7;
+      color: #23301f;
+    }
+
     .tb-chart-label {
       font-family: 'Lora', Georgia, serif;
       font-size: 0.88rem;
@@ -562,6 +577,14 @@
       max-height: 100%;
       object-fit: contain;
       border-radius: 10px;
+    }
+
+    .tb-media-glyph {
+      font-family: 'Lora', Georgia, serif;
+      font-size: 7rem;
+      font-weight: 700;
+      line-height: 1;
+      color: #23301f;
     }
 
     .tb-lesson-side {
@@ -1260,9 +1283,19 @@
     media_type: "video"
   }));
 
+  // Digits 0-9 are what the numbers model reads; their photos sit beside the
+  // alphabet and word media in `text_to_sign_demo/number/`.
+  const DEFAULT_NUMBERS = Array.from({ length: 10 }, (_, i) => ({
+    key: String(i),
+    label: String(i),
+    media_url: `/text_to_sign_demo/number/${i}.png`,
+    media_type: "image"
+  }));
+
   let curriculum = {
     asl: { total: 26, completed: [], items: DEFAULT_LETTERS },
-    wlasl: { total: 48, completed: [], items: DEFAULT_WORDS }
+    wlasl: { total: 48, completed: [], items: DEFAULT_WORDS },
+    numbers: { total: 10, completed: [], items: DEFAULT_NUMBERS }
   };
 
   // Tracks whether the 50% or 100% milestone toast was already shown this session
@@ -1288,6 +1321,12 @@
     const wlaslPct = Math.round((wlaslDone / wlaslTotal) * 100);
     document.getElementById("wlaslProgressText").textContent = `${wlaslDone} / ${wlaslTotal} (${wlaslPct}%)`;
     document.getElementById("wlaslProgressFill").style.width = `${wlaslPct}%`;
+
+    const numbersDone = new Set(curriculum.numbers.completed).size;
+    const numbersTotal = curriculum.numbers.total || 10;
+    const numbersPct = Math.round((numbersDone / numbersTotal) * 100);
+    document.getElementById("numbersProgressText").textContent = `${numbersDone} / ${numbersTotal} (${numbersPct}%)`;
+    document.getElementById("numbersProgressFill").style.width = `${numbersPct}%`;
 
     if (checkMilestoneForCategory === "asl") {
       if (aslPct >= 100 && !announcedMilestones.asl_100) {
@@ -1324,11 +1363,14 @@
   function attachFallbackMediaHandlers(el, item) {
     if (item.media_type === "image") {
       const exts = [".png", ".jpg", ".jpeg", ".webp"];
+      // Number photos live in their own folder; letters stay in `alphabet/`.
+      const folder = /^\/text_to_sign_demo\/number\//.test(item.media_url || "")
+        ? "number" : "alphabet";
       let idx = 0;
       el.onerror = () => {
         idx += 1;
         if (idx < exts.length) {
-          el.src = `/text_to_sign_demo/alphabet/${item.key}${exts[idx]}`;
+          el.src = `/text_to_sign_demo/${folder}/${item.key}${exts[idx]}`;
         } else {
           el.onerror = null;
         }
@@ -1360,7 +1402,9 @@
 
     tbTitle.textContent = activeCategory === "asl"
       ? "ASL Alphabet Chart (A – Z)"
-      : `WLASL Vocabulary Chart (${items.length} Words)`;
+      : activeCategory === "numbers"
+        ? "Numbers Chart (0 – 9)"
+        : `WLASL Vocabulary Chart (${items.length} Words)`;
     tbCounter.textContent = `${learnedSet.size} / ${items.length} Learned`;
 
     tbChartGrid.innerHTML = "";
@@ -1376,7 +1420,12 @@
         card.appendChild(chk);
       }
 
-      if (item.media_type === "image") {
+      if (item.media_type === "text") {
+        const glyph = document.createElement("div");
+        glyph.className = "tb-chart-glyph";
+        glyph.textContent = item.label;
+        card.appendChild(glyph);
+      } else if (item.media_type === "image") {
         const img = document.createElement("img");
         img.className = "tb-chart-thumb";
         img.src = item.media_url;
@@ -1425,12 +1474,16 @@
     tbChartModeWrapper.style.display = "none";
     tbSpreadView.classList.add("active");
 
-    tbTitle.textContent = activeCategory === "asl" ? "ASL Fingerspelling Lesson" : "WLASL Word Lesson";
+    tbTitle.textContent = activeCategory === "asl"
+      ? "ASL Fingerspelling Lesson"
+      : activeCategory === "numbers" ? "Numbers Lesson" : "WLASL Word Lesson";
     tbCounter.textContent = `${currentIndex + 1} of ${items.length}`;
     tbSignWord.textContent = item.label;
     const lessonHint = activeCategory === "asl"
       ? `Fingerspelling letter "${item.label}". Match the handshape shown, then prove it with the camera test.`
-      : `Word sign for "${item.label}". Watch the movement and facial expression, then prove it with the camera test.`;
+      : activeCategory === "numbers"
+        ? `Number sign for "${item.label}". Shape the digit with your hand, then prove it with the camera test.`
+        : `Word sign for "${item.label}". Watch the movement and facial expression, then prove it with the camera test.`;
     // The administrator's explanation, when the catalogue has one.
     tbSignHint.textContent = item.description ? `${item.description} ${lessonHint}` : lessonHint;
     tbLearnedBadge.hidden = !new Set(track.completed).has(item.key);
@@ -1443,7 +1496,12 @@
     tbTestBtn.title = verifiable ? "" : "The sign model is not trained on this sign yet.";
 
     tbMediaFrame.innerHTML = "";
-    if (item.media_type === "video") {
+    if (item.media_type === "text") {
+      const glyph = document.createElement("div");
+      glyph.className = "tb-media-glyph";
+      glyph.textContent = item.label;
+      tbMediaFrame.appendChild(glyph);
+    } else if (item.media_type === "video") {
       const vid = document.createElement("video");
       vid.src = item.media_url;
       vid.controls = true;
@@ -1477,6 +1535,7 @@
 
   document.getElementById("openAslBookCard").addEventListener("click", () => openDigitalTextbook("asl"));
   document.getElementById("openWlaslBookCard").addEventListener("click", () => openDigitalTextbook("wlasl"));
+  document.getElementById("openNumbersBookCard").addEventListener("click", () => openDigitalTextbook("numbers"));
 
   document.getElementById("tbBackToHubBtn").addEventListener("click", () => {
     closeSignTest();
@@ -1534,14 +1593,21 @@
   // Both models are trained on 30 fps clips and the word model counts frames
   // for its onset/rest debounce, so both paths post on the same 30 fps grid as
   // the translator instead of the old 15 fps words / 10 fps letters.
-  const TEST_FRAME_MS = { asl: 33, wlasl: 33 };
+  const TEST_FRAME_MS = { asl: 33, numbers: 33, wlasl: 33 };
   const TEST_MAX_SIDE = 560;
+  // Words are read from a whole sign by Holistic, which loses small hands; the
+  // sign test posts its frames larger so the fingers keep enough pixels.
+  const TEST_WORD_MAX_SIDE = 960;
+  const TEST_WORD_JPEG = 0.85;
   // Both categories stream through the same live endpoints as the translation
   // page; the pass/fail check runs separately, on a slower verify tick.
   const TEST_LIVE = {
     asl: { start: "/api/live/start", frame: "/api/live/frame", stop: "/api/live/stop" },
+    numbers: { start: "/api/numbers/live/start", frame: "/api/numbers/live/frame", stop: "/api/numbers/live/stop" },
     wlasl: { start: "/api/words/live/start", frame: "/api/words/live/frame", stop: "/api/words/live/stop" }
   };
+  // Letters and digits are read from hand landmarks; words need the whole frame.
+  const STATIC_TEST_CATEGORIES = new Set(["asl", "numbers"]);
   const TEST_MAX_IN_FLIGHT = 2;
   // Letters run the same in-page hand tracker as the translation page, so the
   // server classifies the landmarks it already trusts there. Words still send
@@ -1565,7 +1631,16 @@
   let testVerifyTimer = null;
   let testPassed = false;
   let testSessionCategory = null;
-  let testBlobCanvas = null;
+  // toBlob() snapshots asynchronously, and one canvas serves one encode at a
+  // time: with a frame in flight already encoding, redrawing the same canvas
+  // can send that frame twice. The translation page rotates two for this.
+  const testBlobCanvases = [null, null];
+  let testBlobSlot = 0;
+  let testSeq = 0;
+  // Last overlay drawn and when: the lag compensation below measures the
+  // motion between two of them, and the frame's age is its round trip.
+  let testOverlayPrev = null;
+  let testOverlayAt = 0;
 
   function testReadout(message, kind) {
     ltReadout.textContent = message;
@@ -1690,12 +1765,57 @@
   }
 
   function clearTestSkeleton() {
+    testOverlayPrev = null;
+    testOverlayAt = 0;
     if (!ltSkeletonCtx) return;
     ltSkeletonCtx.clearRect(0, 0, ltSkeleton.width, ltSkeleton.height);
     ltSkeleton.style.display = "none";
   }
 
-  function drawTestSkeleton(hands, head, body) {
+  // LAG COMPENSATION
+  // The overlay describes a frame the page captured one round trip ago, so
+  // drawn as-is the skeleton trails the hand on the video. Each point is moved
+  // forward along the motion measured between the two most recent overlays,
+  // for the age of the frame, capped so a hand that stops cannot overshoot.
+  const SKELETON_LEAD_MAX = 0.06;   // frame side; max correction, normalised
+  const SKELETON_LEAD_FRAMES = 2;   // never guess more than two frames ahead
+
+  function leadPoint(point, prev, dtMs, ageMs) {
+    if (!isSketchPoint(point) || !isSketchPoint(prev)) return point;
+    if (ageMs <= 0 || dtMs < 16 || dtMs > 200) return point;
+    const frames = Math.min(ageMs / dtMs, SKELETON_LEAD_FRAMES);
+    const dx = (point[0] - prev[0]) * frames;
+    const dy = (point[1] - prev[1]) * frames;
+    const step = Math.hypot(dx, dy);
+    const shrink = step > SKELETON_LEAD_MAX ? SKELETON_LEAD_MAX / step : 1;
+    return [point[0] + dx * shrink, point[1] + dy * shrink, point[2]];
+  }
+
+  function leadList(points, prev, dtMs, ageMs) {
+    if (!Array.isArray(points) || !Array.isArray(prev)) return points;
+    return points.map((point, i) => leadPoint(point, prev[i], dtMs, ageMs));
+  }
+
+  function leadHands(hands, prev, dtMs, ageMs) {
+    // The server leaves out a hand it did not see, so the index only names the
+    // same hand when both frames saw the same number; otherwise extrapolating
+    // from the other hand throws this one sideways.
+    if (!Array.isArray(hands) || !Array.isArray(prev) ||
+        hands.length !== prev.length) return hands;
+    return hands.map((hand, i) => leadList(hand, prev[i], dtMs, ageMs));
+  }
+
+  function leadHead(head, prev, dtMs, ageMs) {
+    if (!head) return head;
+    const prevHead = prev || {};
+    return {
+      lines: (head.lines || []).map((line, i) =>
+        leadList(line, (prevHead.lines || [])[i], dtMs, ageMs)),
+      dots: leadList(head.dots || [], prevHead.dots, dtMs, ageMs)
+    };
+  }
+
+  function drawTestSkeleton(hands, head, body, ageMs = 0) {
     if (!ltSkeletonCtx) return;
     const hasHands = Array.isArray(hands) && hands.length > 0;
     const hasBody = Array.isArray(body) && body.length > 0;
@@ -1705,6 +1825,18 @@
       clearTestSkeleton();
       return;
     }
+    const leadNow = performance.now();
+    const leadDt = testOverlayAt ? leadNow - testOverlayAt : 0;
+    const prevOverlay = testOverlayPrev;
+    testOverlayPrev = {
+      hands: Array.isArray(hands) ? hands : [],
+      head: head || { lines: [], dots: [] },
+      body: Array.isArray(body) ? body : []
+    };
+    testOverlayAt = leadNow;
+    hands = leadHands(hands, prevOverlay && prevOverlay.hands, leadDt, ageMs);
+    head = leadHead(head, prevOverlay && prevOverlay.head, leadDt, ageMs);
+    body = leadList(body, prevOverlay && prevOverlay.body, leadDt, ageMs);
     ltSkeleton.style.display = "block";
     const boxW = ltSkeleton.clientWidth;
     const boxH = ltSkeleton.clientHeight;
@@ -1833,7 +1965,7 @@
   }
 
   function testReading(state) {
-    if (testCategory === "asl") {
+    if (STATIC_TEST_CATEGORIES.has(testCategory)) {
       const letter = state.letter && state.letter !== "-" ? state.letter : "";
       return {
         predicted: state.held || letter,
@@ -1850,9 +1982,9 @@
     };
   }
 
-  function renderTestState(state) {
+  function renderTestState(state, ageMs = 0) {
     const overlay = testOverlay(state);
-    drawTestSkeleton(overlay.hands, overlay.head, overlay.body);
+    drawTestSkeleton(overlay.hands, overlay.head, overlay.body, ageMs);
     const reading = testReading(state);
     if (reading.predicted) {
       const pct = Math.round((reading.confidence || 0) * 100);
@@ -1871,9 +2003,12 @@
     const width = ltVideo.videoWidth;
     const height = ltVideo.videoHeight;
     if (!width || !height) return Promise.resolve(null);
-    const scale = Math.min(1, TEST_MAX_SIDE / Math.max(width, height));
-    if (!testBlobCanvas) testBlobCanvas = document.createElement("canvas");
-    const canvas = testBlobCanvas;
+    const scale = Math.min(1, TEST_WORD_MAX_SIDE / Math.max(width, height));
+    const slot = testBlobSlot++ % testBlobCanvases.length;
+    if (!testBlobCanvases[slot]) {
+      testBlobCanvases[slot] = document.createElement("canvas");
+    }
+    const canvas = testBlobCanvases[slot];
     const frameW = Math.max(1, Math.round(width * scale));
     const frameH = Math.max(1, Math.round(height * scale));
     if (canvas.width !== frameW || canvas.height !== frameH) {
@@ -1883,7 +2018,7 @@
     canvas.getContext("2d").drawImage(ltVideo, 0, 0, frameW, frameH);
     return new Promise((resolve) => {
       if (!canvas.toBlob) { resolve(null); return; }
-      canvas.toBlob((blob) => resolve(blob || null), "image/jpeg", 0.72);
+      canvas.toBlob((blob) => resolve(blob || null), "image/jpeg", TEST_WORD_JPEG);
     });
   }
 
@@ -1902,7 +2037,8 @@
     testInFlight += 1;
     try {
       let state;
-      if (testCategory === "asl" && testTracker) {
+      let capturedAt = 0;
+      if (STATIC_TEST_CATEGORIES.has(testCategory) && testTracker) {
         if (!drawTestCanvas()) return;
         let hands = [];
         try {
@@ -1920,19 +2056,24 @@
           payload.image = testCanvas.toDataURL("image/jpeg", 0.72);
         }
         state = await postTestJson(endpoint.frame, payload);
-      } else if (testCategory === "asl") {
+      } else if (STATIC_TEST_CATEGORIES.has(testCategory)) {
         const image = captureTestFrame();
         if (!image) return;
         state = await postTestJson(endpoint.frame, { session_id: sessionId, image });
       } else {
+        capturedAt = performance.now();
         const blob = await captureTestBlob();
         if (!blob) {
           const image = captureTestFrame();
           if (!image) return;
           state = await postTestJson(endpoint.frame, { session_id: sessionId, image });
         } else {
+          // seq lets the server drop a frame that reaches it after a newer one
+          // (two requests can be in flight), which would otherwise enter the
+          // landmark buffer out of time order.
           const res = await fetch(
-            endpoint.frame + "?session_id=" + encodeURIComponent(sessionId),
+            endpoint.frame + "?session_id=" + encodeURIComponent(sessionId) +
+              "&seq=" + (++testSeq),
             { method: "POST", headers: { "Content-Type": "image/jpeg" }, body: blob }
           );
           state = await res.json().catch(() => ({}));
@@ -1940,7 +2081,7 @@
         }
       }
       if (runId !== testRunId || sessionId !== testSessionId) return;
-      renderTestState(state);
+      renderTestState(state, capturedAt ? performance.now() - capturedAt : 0);
     } catch (err) {
       if (runId !== testRunId) return;
       testReadout(err.message, "err");
@@ -2027,7 +2168,7 @@
       ltVideo.srcObject = stream;
       ltPlaceholder.hidden = true;
 
-      if (testCategory === "asl") {
+      if (STATIC_TEST_CATEGORIES.has(testCategory)) {
         // Load in the background; frames use the JPEG path until it is ready.
         ensureTestTracker();
       }
@@ -2036,6 +2177,9 @@
       testInFlight = 0;
       testNextAt = 0;
       testLastPoseAt = 0;
+      testSeq = 0;
+      testOverlayPrev = null;
+      testOverlayAt = 0;
       const endpoint = TEST_LIVE[testCategory] || TEST_LIVE.asl;
       const started = await postTestJson(endpoint.start, {});
       if (runId !== testRunId) {
@@ -2052,7 +2196,9 @@
       testReadout(
         testCategory === "asl"
           ? `Show the letter \u201c${testItem.label}\u201d to the camera and hold it steady.`
-          : `Sign \u201c${testItem.label}\u201d once, then lower your hands so the word is read.`
+          : testCategory === "numbers"
+            ? `Show the number \u201c${testItem.label}\u201d to the camera and hold it steady.`
+            : `Sign \u201c${testItem.label}\u201d once, then lower your hands so the word is read.`
       );
       runTestFrame(runId);
       testVerifyTimer = setInterval(() => verifyTestFrame(runId), 250);
@@ -2073,14 +2219,18 @@
     testCategory = activeCategory;
     testItem = item;
     ltTarget.textContent = item.label;
-    ltTitle.textContent = testCategory === "asl" ? "Alphabet sign test" : "Word sign test";
+    ltTitle.textContent = testCategory === "asl"
+      ? "Alphabet sign test"
+      : testCategory === "numbers" ? "Number sign test" : "Word sign test";
     ltInstruction.textContent = testCategory === "asl"
       ? (item.label === "J"
           ? "Keep your hand steady and trace the J with your pinky in one continuous motion."
           : item.label === "Z"
             ? "Trace a clear Z-shaped zigzag in one continuous motion, with your hand centered in the frame."
             : `Make the ASL handshape for \u201c${item.label}\u201d. Hold it in the middle of the frame, clearly visible, until the model reads it.`)
-      : `Show the sign for \u201c${item.label}\u201d facing the camera. The word model needs the whole movement, so sign it once and then lower your hands.`;
+      : testCategory === "numbers"
+        ? `Make the ASL handshape for the number \u201c${item.label}\u201d. Hold it in the middle of the frame, clearly visible, until the model reads it.`
+        : `Show the sign for \u201c${item.label}\u201d facing the camera. The word model needs the whole movement, so sign it once and then lower your hands.`;
     testBackdrop.classList.add("open");
     startSignTest();
   }
@@ -2520,6 +2670,9 @@
       if (data.wlasl && Array.isArray(data.wlasl.items) && data.wlasl.items.length) {
         curriculum.wlasl = data.wlasl;
       }
+      if (data.numbers && Array.isArray(data.numbers.items) && data.numbers.items.length) {
+        curriculum.numbers = data.numbers;
+      }
 
       // Mark milestones already achieved in DB so they don't re-fire unnecessarily
       const aslPct = Math.round((new Set(curriculum.asl.completed).size / (curriculum.asl.total || 26)) * 100);
@@ -2550,6 +2703,7 @@
       }
       document.getElementById("aslProgressText").textContent = "Progress unavailable";
       document.getElementById("wlaslProgressText").textContent = "Progress unavailable";
+      document.getElementById("numbersProgressText").textContent = "Progress unavailable";
     }
   }
 
@@ -2568,6 +2722,9 @@
       }
       if (data.wlasl && Array.isArray(data.wlasl.items) && data.wlasl.items.length) {
         curriculum.wlasl = data.wlasl;
+      }
+      if (data.numbers && Array.isArray(data.numbers.items) && data.numbers.items.length) {
+        curriculum.numbers = data.numbers;
       }
       updateProgressBars();
       // Never pull the mat out from under a camera test in progress.

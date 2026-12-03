@@ -47,6 +47,15 @@ LIVE_CHANNEL = "private-signrest-live"
 RANKING_EVENT = "ranking-changed"
 QUIZ_EVENT = "quizzes-changed"
 
+# Cursor effects and the profile cover video are shared decoration: an administrator
+# adding, editing, disabling or deleting an effect (or replacing the cover) reaches
+# every open settings page, dashboard trail and profile without a refresh.
+CURSOR_EVENT = "cursor-changed"
+
+# A feedback or Contact Us message arrived, or an administrator answered one. Sent on
+# the admins' own channels only, so a learner never sees another person's activity.
+FEEDBACK_EVENT = "feedback-changed"
+
 _client = None
 _client_loaded = False
 _client_lock = threading.Lock()
@@ -138,6 +147,8 @@ def public_config_for_user(user_id) -> dict:
         "liveChannel": LIVE_CHANNEL,
         "rankingEvent": RANKING_EVENT,
         "quizEvent": QUIZ_EVENT,
+        "cursorEvent": CURSOR_EVENT,
+        "feedbackEvent": FEEDBACK_EVENT,
         "authEndpoint": USER_AUTH_ENDPOINT,
     }
 
@@ -264,6 +275,42 @@ def publish_quizzes_changed(action: str, **detail) -> None:
     payload = {"action": action, "at": datetime.now(timezone.utc).isoformat()}
     payload.update(detail)
     _publish_live(QUIZ_EVENT, payload, "pusher-quiz")
+
+
+def publish_cursor_changed(action: str, **detail) -> None:
+    """The cursor catalogue or the profile cover changed, so every tab refreshes.
+
+    Only called after the commit, so a page that reloads on this event already reads
+    the new rows instead of the ones it had before the administrator's change.
+    """
+    payload = {"action": action, "at": datetime.now(timezone.utc).isoformat()}
+    payload.update(detail)
+    _publish_live(CURSOR_EVENT, payload, "pusher-cursor")
+
+
+def publish_feedback_changed(recipients, feedback: dict) -> None:
+    """Tell the administrators' open feedback lists that a message changed.
+
+    Recipients are admin account ids only; learners get their own reply alert as an
+    ordinary notification on their personal channel. Fire-and-forget.
+    """
+    client = _get_client()
+    if client is None:
+        return
+    channels = [user_channel(user_id) for user_id in dict.fromkeys(recipients) if user_id]
+    if not channels:
+        return
+    payload = dict(feedback)
+    payload["at"] = datetime.now(timezone.utc).isoformat()
+
+    def _send():
+        for channel in channels:
+            try:
+                client.trigger(channel, FEEDBACK_EVENT, payload)
+            except Exception:  # noqa: BLE001 - a missed event only means the list waits for its next load
+                log.warning("Pusher feedback event could not be delivered", exc_info=True)
+
+    threading.Thread(target=_send, name="pusher-feedback", daemon=True).start()
 
 
 def publish_sessions_changed(reason: str) -> None:

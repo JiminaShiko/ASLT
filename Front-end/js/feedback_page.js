@@ -149,19 +149,30 @@
   }
 
   function entry(item) {
-    const box = el("article", null, "feedback-entry" + (item.reply ? " is-answered" : ""));
+    // Contact Us mail shares this history: it has a subject instead of a star rating.
+    const contact = item.kind === "contact";
+    const box = el("article", null, "feedback-entry" + (item.reply ? " is-answered" : "")
+      + (contact ? " is-contact" : ""));
     const head = el("div", null, "feedback-entry-head");
-    const starsText = "★".repeat(item.rating) + "☆".repeat(5 - item.rating);
-    const score = el("span", starsText, "feedback-entry-stars");
-    score.setAttribute("aria-label", `${item.rating} out of 5 stars`);
+    if (contact) {
+      head.append(el("span", "Contact message", "feedback-entry-kind"));
+    } else {
+      const starsText = "★".repeat(item.rating) + "☆".repeat(5 - item.rating);
+      const score = el("span", starsText, "feedback-entry-stars");
+      score.setAttribute("aria-label", `${item.rating} out of 5 stars`);
+      head.append(score);
+    }
     const when = el("time", day(item.created_at));
     if (item.created_at) when.dateTime = String(item.created_at);
-    head.append(score, when);
-    box.append(head, el("p", item.message, "feedback-entry-body"));
+    head.append(when);
+    box.append(head);
+    if (contact && item.subject) box.append(el("p", item.subject, "feedback-entry-subject"));
+    box.append(el("p", item.message, "feedback-entry-body"));
     box.append(el("span", item.reply ? "Answered" : "Waiting for reply", "feedback-entry-state"));
     if (item.reply) {
       const reply = el("div", null, "feedback-reply");
-      reply.append(el("strong", "Signrest team"), document.createTextNode(item.reply));
+      // Replies are attributed to the team, never to an individual administrator.
+      reply.append(el("strong", "Reply from Signrest team"), document.createTextNode(item.reply));
       box.append(reply);
     }
     return box;
@@ -169,7 +180,7 @@
 
   function render(items) {
     if (!items.length) {
-      history.replaceChildren(el("p", "You haven’t sent anything yet. Your first note starts above.", "feedback-empty"));
+      history.replaceChildren(el("p", "You haven’t sent feedback or a contact message yet.", "feedback-empty"));
       return;
     }
     history.replaceChildren(...items.map(entry));
@@ -222,6 +233,17 @@
       submit.removeAttribute("aria-busy");
     }
   });
+
+  // An administrator replying notifies this account, which also refreshes the history
+  // so the answer appears without a reload. feedback.html is re-mounted on every
+  // dashboard navigation, so replace the previous handler instead of stacking them.
+  if (window.signrestFeedbackLiveHandler) {
+    window.removeEventListener("signrest-notification", window.signrestFeedbackLiveHandler);
+  }
+  window.signrestFeedbackLiveHandler = (event) => {
+    if (String((event.detail || {}).type || "").indexOf("feedback_") === 0) loadHistory();
+  };
+  window.addEventListener("signrest-notification", window.signrestFeedbackLiveHandler);
 
   paint(rating);
   count();

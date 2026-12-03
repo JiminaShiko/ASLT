@@ -112,6 +112,7 @@ CREATE TABLE `feedbacks` (
   UNIQUE KEY `uq_feedback_contact_token` (`user_id`, `contact_token`),
   `status` varchar(20) DEFAULT 'pending',
   `admin_reply` text,
+  `replied_by_user_id` int DEFAULT NULL,
   `created_at` datetime,
   `updated_at` datetime
 );

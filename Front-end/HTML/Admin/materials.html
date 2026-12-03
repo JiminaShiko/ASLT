@@ -397,7 +397,9 @@
       font-weight: 600;
     }
 
-    .ms-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    /* contain, not cover: the letter art is tall (up to 500x1134), so cropping to a
+       square cut the top and bottom off the hand. */
+    .ms-thumb img { width: 100%; height: 100%; object-fit: contain; }
 
     .ms-thumb .ms-type-badge {
       position: absolute;
@@ -576,8 +578,17 @@
       max-width: 100%;
       max-height: min(58vh, 480px);
       object-fit: contain;
-      background: #0b120e;
     }
+
+    /* Images carry a light plate: the sign art is black line work on a transparent
+       PNG, so the dark video backing erased the drawing completely. */
+    .ms-media-stage img {
+      padding: 10px;
+      border-radius: 12px;
+      background: #fbfcf7;
+    }
+
+    .ms-media-stage video { background: #0b120e; }
 
     .ms-media-stage .ms-media-empty { margin: 0; padding: 44px 20px; color: var(--ms-muted); font-size: 14px; }
 

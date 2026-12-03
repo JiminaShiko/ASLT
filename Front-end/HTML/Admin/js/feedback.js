@@ -71,6 +71,7 @@
     line.append(isContact ? el("span", "Contact", "feedback-kind-tag") : stars(item.rating));
     if (isContact && item.subject) line.append(el("p", item.subject, "feedback-subject"));
     const excerpt = el("p", item.message, "feedback-excerpt");
+    // No administrator is named: replies belong to the Signrest team.
     const state = el("span", item.reply ? "Answered" : "Waiting for reply", "giving-status");
     const open = el("button", item.reply ? "Read" : "Reply", "giving-btn");
     open.type = "button";
@@ -133,24 +134,29 @@
     if (isContact && item.subject) dialogBody.append(el("h3", item.subject, "feedback-detail-subject"));
     dialogBody.append(el("p", item.message, "feedback-detail-message"));
 
-    let sent = null;
     if (item.reply) {
-      sent = el("div", null, "feedback-sent");
-      sent.append(el("strong", "Your reply"), document.createTextNode(item.reply));
+      // A reply is final, so this is read-only. It is the team's reply, not a
+      // named administrator's; only the author sees "Your reply".
+      const sent = el("div", null, "feedback-sent");
+      const author = item.reply_by_me ? "Your reply" : "Reply from Signrest team";
+      sent.append(el("strong", author), document.createTextNode(item.reply));
       dialogBody.append(sent);
+      if (!dialog.open) dialog.showModal();
+      close.focus();
+      return;
     }
 
     const form = el("form", null, "feedback-reply-form");
-    const label = el("label", item.reply ? "Update your reply" : "Write a reply");
+    const label = el("label", "Write a reply");
     const textarea = el("textarea");
     textarea.name = "reply";
     textarea.rows = 5;
     textarea.maxLength = 3000;
-    textarea.value = item.reply || "";
+    textarea.value = "";
     textarea.placeholder = `Reply to ${item.user_name} — it appears in their notifications.`;
     label.append(textarea);
     const actions = el("div", null, "giving-actions");
-    const send = el("button", item.reply ? "Update reply" : "Send reply", "giving-btn primary");
+    const send = el("button", "Send reply", "giving-btn primary");
     send.type = "submit";
     actions.append(send);
     const note = el("p", null, "feedback-form-note");
@@ -170,7 +176,6 @@
       send.disabled = true;
       send.setAttribute("aria-busy", "true");
       note.textContent = "";
-      const update = Boolean(item.reply);
       try {
         const data = await api(`/api/admin/feedback/${item.feedback_id}/reply`, {
           method: "POST",
@@ -179,20 +184,13 @@
         });
         item.reply = data.admin_reply;
         item.status = "answered";
-        if (sent) {
-          sent.replaceChildren(el("strong", "Your reply"), document.createTextNode(item.reply));
-        } else {
-          sent = el("div", null, "feedback-sent");
-          sent.append(el("strong", "Your reply"), document.createTextNode(item.reply));
-          dialogBody.insertBefore(sent, form);
-        }
-        note.textContent = update
-          ? "Reply updated. The team member was notified in Signrest."
-          : `${item.user_name} was notified in Signrest.`;
-        status.textContent = update
-          ? `Reply to ${item.user_name} updated.`
-          : `Reply sent to ${item.user_name}.`;
+        item.reply_by_me = true;
+        status.textContent = `Reply sent to ${item.user_name}.`;
         await load();
+        // Re-render in place as a finished reply, so the form cannot send a second one.
+        const fresh = rows.find(candidate => candidate.feedback_id === item.feedback_id);
+        if (fresh) detail(fresh);
+        else dialog.close();
       } catch (error) {
         note.textContent = error.message;
       } finally {
@@ -243,7 +241,14 @@
   window.addEventListener("message", event => {
     if (event.origin !== location.origin || event.source !== window.parent) return;
     const data = event.data || {};
-    if (data.type === "signrest-admin-notification" && String(data.notification?.type || "").startsWith("feedback_")) {
+    // An administrator's open list follows new feedback, contact mail and replies,
+    // including the ones another administrator handled.
+    if (data.type === "signrest-admin-feedback") {
+      load();
+      return;
+    }
+    const type = String(data.notification?.type || "");
+    if (data.type === "signrest-admin-notification" && (type.startsWith("feedback_") || type.startsWith("contact_"))) {
       load();
     }
   });

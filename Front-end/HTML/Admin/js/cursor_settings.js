@@ -36,7 +36,11 @@
   let hasCustomCover = false;
   let selectedCoverId;
 
+  let lastSelfChange = 0;
+
   async function request(path, method = "GET", body) {
+    // A change made here already reloads the catalog; skip the echo of our own event.
+    if (method !== "GET") lastSelfChange = Date.now();
     const response = await fetch(path, {
       method,
       body,
@@ -323,6 +327,21 @@
       await loadCover("Saved cover video published.");
       (changeCover.disabled ? byId("retry-cover") : changeCover).focus();
     });
+
+  // Another administrator editing the catalog reaches this open page too, unless a
+  // dialog is being filled in or this page is the one that just saved the change.
+  function liveRefresh() {
+    if (Date.now() - lastSelfChange < 3000) return;
+    if (effectDialog.open || effectStatusDialog.open || deleteDialog.open || coverDialog.open) return;
+    loadEffects();
+    loadCover();
+  }
+  window.addEventListener("message", (event) => {
+    if (event.origin !== location.origin) return;
+    const data = event.data || {};
+    if (data.type === "signrest-admin-cursor") liveRefresh();
+  });
+  window.addEventListener("signrest-cursor-changed", liveRefresh);
 
   window.adminPageReady = Promise.all([loadEffects(), loadCover()]);
 })();
