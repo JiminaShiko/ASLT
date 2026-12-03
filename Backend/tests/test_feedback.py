@@ -1,0 +1,152 @@
+"""Exercise star feedback, admin review and the reply notification flow."""
+import unittest
+from unittest.mock import patch
+
+from flask import Flask
+
+from user.feedback import feedback_bp
+from test_quiz_workflow import Connection
+
+
+class FeedbackConnection(Connection):
+    def __init__(self):
+        super().__init__()
+        self.db.executescript("""
+            ALTER TABLE users ADD COLUMN email TEXT;
+            UPDATE users SET email='learner@example.test' WHERE user_id=1;
+            UPDATE users SET email='admin@example.test' WHERE user_id=99;
+            CREATE TABLE feedbacks (
+                feedback_id INTEGER PRIMARY KEY, user_id INTEGER, kind TEXT NOT NULL DEFAULT 'feedback',
+                message TEXT, rating_score INTEGER, status TEXT DEFAULT 'pending', admin_reply TEXT,
+                created_at TEXT, updated_at TEXT, subject TEXT, attachment_names TEXT, contact_token TEXT,
+                UNIQUE(user_id, contact_token));
+            CREATE TABLE notifications (notification_id INTEGER PRIMARY KEY, recipient_id INTEGER,
+                type TEXT, title TEXT, message TEXT, reference_id INTEGER, has_voucher INTEGER,
+                is_read INTEGER, created_at TEXT);
+        """)
+
+
+class FeedbackTests(unittest.TestCase):
+    def setUp(self):
+        self.connection = FeedbackConnection()
+        self.addCleanup(self.connection.db.close)
+        patch("user.feedback.get_db_connection", return_value=self.connection).start()
+        self.addCleanup(patch.stopall)
+        self.publish = patch("user.feedback.realtime.publish_notification").start()
+        app = Flask(__name__)
+        app.secret_key = "test"
+        app.register_blueprint(feedback_bp)
+        self.client = app.test_client()
+
+    def login(self, uid):
+        with self.client.session_transaction() as sess:
+            sess.clear()
+            sess["user_id"] = uid
+
+    def send(self, message="The lessons are lovely", rating=5, token="6e2f7c24-1f5f-4b6e-9d20-2f9f1b6c8a11", uid=1):
+        self.login(uid)
+        return self.client.post("/api/feedback", json=dict(message=message, rating=rating, token=token),
+                                headers={"X-Signrest-Request": "feedback"})
+
+    def rows(self, sql, params=()):
+        return self.connection.db.execute(sql, params).fetchall()
+
+    def test_requires_sign_in_and_the_form_header(self):
+        anonymous = self.client.post("/api/feedback", json=dict(message="Hi", rating=4))
+        self.assertEqual(anonymous.status_code, 401)
+        self.login(1)
+        response = self.client.post("/api/feedback", json=dict(message="Hi", rating=4))
+        self.assertEqual(response.status_code, 403)
+
+    def test_validates_rating_and_message(self):
+        self.assertEqual(self.send(rating=0).status_code, 400)
+        self.assertEqual(self.send(rating=6).status_code, 400)
+        self.assertEqual(self.send(message="   ").status_code, 400)
+        self.assertEqual(self.rows("SELECT COUNT(*) FROM feedbacks")[0][0], 0)
+
+    def test_submission_reaches_the_admin_inbox(self):
+        response = self.send()
+        self.assertEqual(response.status_code, 201)
+        self.assertTrue(response.json["created"])
+        stored = self.rows("SELECT kind,message,rating_score,status FROM feedbacks")[0]
+        self.assertEqual(tuple(stored), ("feedback", "The lessons are lovely", 5, "pending"))
+        notices = self.rows("SELECT recipient_id,type,reference_id FROM notifications")
+        self.assertEqual([tuple(row) for row in notices], [(99, "feedback_new", 1)])
+        self.publish.assert_called_once()
+        self.assertEqual(self.publish.call_args.args[0], [99])
+
+    def test_retry_with_the_same_token_posts_once(self):
+        first = self.send()
+        second = self.send()
+        self.assertEqual(second.json["feedback_id"], first.json["feedback_id"])
+        self.assertFalse(second.json["created"])
+        self.assertEqual(self.rows("SELECT COUNT(*) FROM feedbacks")[0][0], 1)
+        self.assertEqual(self.rows("SELECT COUNT(*) FROM notifications")[0][0], 1)
+
+    def test_admin_lists_pending_feedback(self):
+        self.send(message="Please add dark mode to quizzes", rating=4)
+        self.login(99)
+        response = self.client.get("/api/admin/feedback?status=pending")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.json["items"]), 1)
+        item = response.json["items"][0]
+        self.assertEqual((item["rating"], item["user_name"]), (4, "learner"))
+        self.assertEqual(response.json["counts"], {"pending": 1, "answered": 0, "all": 1})
+
+    def test_reply_notifies_the_author_and_moves_the_row(self):
+        ident = self.send().json["feedback_id"]
+        self.login(99)
+        response = self.client.post(f"/api/admin/feedback/{ident}/reply", json=dict(reply="Thank you, noted!"),
+                                    headers={"X-Signrest-Request": "admin"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(tuple(self.rows("SELECT status,admin_reply FROM feedbacks")[0]),
+                         ("answered", "Thank you, noted!"))
+        notice = self.rows("SELECT recipient_id,type,message FROM notifications ORDER BY notification_id DESC")[0]
+        self.assertEqual(tuple(notice), (1, "feedback_reply", "Thank you, noted!"))
+        self.login(1)
+        mine = self.client.get("/api/feedback").json["feedback"][0]
+        self.assertEqual((mine["status"], mine["reply"]), ("answered", "Thank you, noted!"))
+
+    def test_admin_lists_contact_messages_with_a_kind_filter(self):
+        self.send()
+        self.connection.db.execute(
+            """INSERT INTO feedbacks (user_id,kind,subject,message,rating_score,status,created_at,updated_at)
+               VALUES (1,'contact','QR help','The code expired',NULL,'pending','2026-12-01 09:00:00','2026-12-01 09:00:00')""")
+        self.connection.db.commit()
+        self.login(99)
+        everything = self.client.get("/api/admin/feedback?status=all").json
+        self.assertEqual(len(everything["items"]), 2)
+        self.assertEqual({item["kind"] for item in everything["items"]}, {"feedback", "contact"})
+        self.assertEqual(everything["counts"], {"pending": 2, "answered": 0, "all": 2})
+        contacts = self.client.get("/api/admin/feedback?status=all&kind=contact").json
+        self.assertEqual(len(contacts["items"]), 1)
+        self.assertEqual((contacts["items"][0]["kind"], contacts["items"][0]["subject"]),
+                         ("contact", "QR help"))
+        self.assertEqual(contacts["counts"], {"pending": 1, "answered": 0, "all": 1})
+        feedback = self.client.get("/api/admin/feedback?status=all&kind=feedback").json
+        self.assertEqual([item["kind"] for item in feedback["items"]], ["feedback"])
+        reply = self.client.post(f"/api/admin/feedback/{contacts['items'][0]['feedback_id']}/reply",
+                                 json=dict(reply="A fresh code is on its way"),
+                                 headers={"X-Signrest-Request": "admin"})
+        self.assertEqual(reply.status_code, 200)
+        notice = self.rows("SELECT type,title FROM notifications ORDER BY notification_id DESC")[0]
+        self.assertEqual(tuple(notice), ("feedback_reply", "Signrest replied to your message"))
+        # The learner's own feedback page still shows only star feedback.
+        self.login(1)
+        mine = self.client.get("/api/feedback").json["feedback"]
+        self.assertEqual([item["rating"] for item in mine], [5])
+
+    def test_only_admins_reply(self):
+        ident = self.send().json["feedback_id"]
+        self.login(1)
+        response = self.client.post(f"/api/admin/feedback/{ident}/reply", json=dict(reply="Mine"),
+                                    headers={"X-Signrest-Request": "admin"})
+        self.assertEqual(response.status_code, 403)
+        self.login(99)
+        empty = self.client.post(f"/api/admin/feedback/{ident}/reply", json=dict(reply="  "),
+                                 headers={"X-Signrest-Request": "admin"})
+        self.assertEqual(empty.status_code, 400)
+
+
+if __name__ == "__main__":
+    unittest.main()

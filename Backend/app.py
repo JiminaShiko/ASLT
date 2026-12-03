@@ -34,6 +34,7 @@ from user.text_to_sign import text_to_sign_bp  # noqa: E402
 from cursor_effects_process import cursor_bp  # noqa: E402
 from user.contact import contact_bp
 from user.donations import donations_bp, ensure_donation_schema, start_notification_cleanup
+from user.feedback import ensure_feedback_schema, feedback_bp
 from user.learning import learning_bp  # noqa: E402
 from user.profile_routes import user_profile_bp  # noqa: E402
 from user.search_history import history_bp  # noqa: E402
@@ -84,6 +85,7 @@ app.register_blueprint(cursor_bp)
 app.register_blueprint(learning_bp)
 app.register_blueprint(donations_bp)
 app.register_blueprint(contact_bp)
+app.register_blueprint(feedback_bp)
 app.register_blueprint(user_profile_bp)
 app.register_blueprint(history_bp)
 
@@ -123,6 +125,7 @@ ensure_user_management_schema()
 ensure_admin_quiz_schema()
 ensure_profile_cover_schema()
 ensure_donation_schema()
+ensure_feedback_schema()
 start_notification_cleanup()
 
 
@@ -318,7 +321,7 @@ ADMIN_EMBED_SCRIPT = """<script id="admin-embed-script">
 (function () {
   if (window.parent === window) return;
   var origin = location.origin;
-  var files = {overview: 'admin_dashboard', logs: 'accuracy', materials: 'materials', quiz: 'quiz_manager', users: 'user_management', profile: 'profile'};
+  var files = {overview: 'admin_dashboard', logs: 'accuracy', materials: 'materials', quiz: 'quiz_manager', donations: 'donations', feedback: 'feedback', users: 'user_management', profile: 'profile'};
   function post(message) { try { parent.postMessage(message, origin); } catch (error) {} }
   function navigateInside(href) {
     var url;

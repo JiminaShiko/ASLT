@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><head><style id="signrest-no-scrollbar">*{scrollbar-width:none!important;-ms-overflow-style:none!important}*::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}*::-webkit-scrollbar-thumb,*::-webkit-scrollbar-track{display:none!important;background:transparent!important}</style><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Feedback · Signrest</title>
+<link rel="stylesheet" href="/admin-dashboard/css/portal-theme.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/admin-dashboard/css/feedback.css">
+</head>
+<body><section class="giving feedback-admin" data-feedback-admin>
+  <link rel="stylesheet" href="/css/donations.css">
+
+  <header class="giving-title">
+    <h1>Feedback</h1>
+    <p>Star ratings and messages from learners, plus Contact Us mail from the official inbox.</p>
+  </header>
+
+  <nav class="giving-tabs" role="tablist" aria-label="Feedback status">
+    <button class="giving-tab" role="tab" data-tab="pending" data-tone="amber" aria-selected="true">
+      <span class="ring"><svg viewBox="0 0 24 24"><path d="M21 4H3v13h4v4l5-4h9z M7 8h10 M7 12h6"/></svg></span>
+      Needs reply</button>
+    <button class="giving-tab" role="tab" data-tab="answered" data-tone="green" aria-selected="false">
+      <span class="ring"><svg viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></svg></span>
+      Answered</button>
+    <button class="giving-tab" role="tab" data-tab="all" data-tone="sage" aria-selected="false">
+      <span class="ring"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span>
+      All messages</button>
+  </nav>
+
+  <section class="giving-panel">
+    <header>
+      <h2>Messages <span class="feedback-total" data-total></span></h2>
+      <div class="feedback-tools">
+        <label class="feedback-kind">
+          <select id="kindFilter" aria-label="Filter messages by type">
+            <option value="all">All messages</option>
+            <option value="feedback">Feedback</option>
+            <option value="contact">Contact messages</option>
+          </select>
+        </label>
+        <label class="feedback-search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+          <input id="search" type="search" placeholder="Search messages" aria-label="Search messages" autocomplete="off">
+        </label>
+      </div>
+    </header>
+    <div data-list aria-live="polite">Loading feedback…</div>
+  </section>
+
+  <p class="giving-feedback" data-status role="status"></p>
+
+  <dialog class="giving-dialog feedback-detail" aria-labelledby="feedback-detail-title">
+    <header>
+      <h2 id="feedback-detail-title" data-dialog-title>Feedback</h2>
+      <button class="giving-close" type="button" data-close aria-label="Close feedback">×</button>
+    </header>
+    <div data-dialog-body></div>
+  </dialog>
+</section>
+<script src="/admin-dashboard/js/feedback.js"></script>
+</body></html>

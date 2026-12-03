@@ -30,9 +30,9 @@ redrawing them. Each file is a 24x24 stroke icon using `currentColor`, matching
 the on-screen rendering.
 
 ## Scope
-Overview and Quiz Manager are connected to the Flask API. AI Accuracy & Logs and
-Sign Materials have API-backed frontends but need their documented endpoints;
-Feedbacks still shows a coming-soon message.
+Overview, Quiz Manager and Feedbacks are connected to the Flask API. AI Accuracy
+& Logs and Sign Materials have API-backed frontends but need their documented
+endpoints; Cursor Effects still shows a coming-soon message.
 Light mode uses sage and parchment; dark mode uses the original deep forest palette.
 Theme choice is saved only in this browser's localStorage. Overview data comes
 from the Flask `/api/admin/overview` endpoint and the configured MySQL database.
