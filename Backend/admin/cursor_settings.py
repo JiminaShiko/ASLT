@@ -4,6 +4,7 @@ from flask import Blueprint, current_app, jsonify, redirect, request, send_from_
 from werkzeug.utils import secure_filename
 
 from admin.user_management import _db, _err, admin_required
+from config import realtime
 from config.cloudinary import upload_to_cloudinary
 
 
@@ -17,6 +18,9 @@ COVER_LIMIT = 25 * 1024 * 1024
 COVER_FILENAME = "cover_video.mp4"
 COVER_PATH = f"/assets/images/{COVER_FILENAME}"
 COVER_DIRECTORY = Path(__file__).resolve().parents[2] / "Front-end" / "assets" / "images"
+# The video shipped with the app lives under assets/videos; the route falls back to it
+# so a profile always resolves a cover even before an administrator replaces it.
+DEFAULT_COVER_DIRECTORY = Path(__file__).resolve().parents[2] / "Front-end" / "assets" / "videos"
 
 
 def ensure_profile_cover_schema():
@@ -145,6 +149,8 @@ def save_effect(effect_id=None):
                     _clear_effect_selections(cursor, effect_id, effect_type == "trail", effect_type == "click")
                 response_status = 200
             conn.commit()
+        realtime.publish_cursor_changed("created" if response_status == 201 else "updated",
+                                        effect_id=effect_id, effect_type=effect_type)
         return jsonify({"effect_id": effect_id}), response_status
     except Exception:
         current_app.logger.exception("Could not save the cursor effect")
@@ -174,6 +180,8 @@ def set_effect_status(effect_id, status):
             if status == "inactive":
                 _clear_effect_selections(cursor, effect_id)
             conn.commit()
+        realtime.publish_cursor_changed("activated" if status == "active" else "inactivated",
+                                        effect_id=effect_id)
         return jsonify({"effect_id": effect_id, "status": status})
     except Exception:
         current_app.logger.exception("Could not %s the cursor effect", action)
@@ -200,6 +208,7 @@ def delete_effect(effect_id):
                 """, (effect_id,))
                 _clear_effect_selections(cursor, effect_id)
             conn.commit()
+        realtime.publish_cursor_changed("deleted", effect_id=effect_id)
         return jsonify({"effect_id": effect_id, "message": "Effect deleted."})
     except Exception:
         current_app.logger.exception("Could not delete the cursor effect")
@@ -243,6 +252,7 @@ def save_cover_video():
                 ON DUPLICATE KEY UPDATE video_url = VALUES(video_url)
             """, (url,))
             conn.commit()
+        realtime.publish_cursor_changed("cover", url=url)
         return jsonify({"url": url, "is_custom": True})
     except Exception:
         current_app.logger.exception("Could not save the profile cover video")
@@ -260,4 +270,6 @@ def serve_profile_cover_video():
             return response
     except Exception:
         current_app.logger.exception("Could not resolve the profile cover video")
-    return send_from_directory(COVER_DIRECTORY, COVER_FILENAME)
+    if (COVER_DIRECTORY / COVER_FILENAME).is_file():
+        return send_from_directory(COVER_DIRECTORY, COVER_FILENAME)
+    return send_from_directory(DEFAULT_COVER_DIRECTORY, COVER_FILENAME)

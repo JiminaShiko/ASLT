@@ -1058,11 +1058,13 @@
   /* Force-start cover sky video with fallback paths */
   function startCoverVideo() {
     if (!coverVideo) return;
+    // The server route resolves the administrator's uploaded cover first and falls
+    // back to the bundled video, so it leads; a cached file must not win over it.
     const candidates = [
-      "../assets/videos/cover_video.mp4",
-      "../assets/images/cover_video.mp4",
+      "/assets/images/cover_video.mp4",
       "/assets/videos/cover_video.mp4",
-      "/assets/images/cover_video.mp4"
+      "../assets/images/cover_video.mp4",
+      "../assets/videos/cover_video.mp4"
     ];
     let idx = 0;
     coverVideo.muted = true;
@@ -1083,6 +1085,25 @@
     coverVideo.addEventListener("error", tryNextSource);
     tryNextSource();
   }
+
+  /* An administrator replacing the cover reaches every open profile in place. */
+  function reloadCoverVideo() {
+    if (!coverVideo) return;
+    coverVideo.src = "/assets/images/cover_video.mp4?v=" + Date.now();
+    coverVideo.load();
+    const playPromise = coverVideo.play();
+    if (playPromise && typeof playPromise.catch === "function") playPromise.catch(() => {});
+  }
+
+  // profile.html is re-mounted on each dashboard navigation; replace the old handler
+  // instead of leaving one behind that writes into a detached video element.
+  if (window.signrestCoverLiveHandler) {
+    window.removeEventListener("signrest-cursor-changed", window.signrestCoverLiveHandler);
+  }
+  window.signrestCoverLiveHandler = (event) => {
+    if ((event.detail || {}).action === "cover") reloadCoverVideo();
+  };
+  window.addEventListener("signrest-cursor-changed", window.signrestCoverLiveHandler);
 
   if (backBtn) {
     backBtn.addEventListener("click", () => {

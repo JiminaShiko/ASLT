@@ -6,9 +6,11 @@ from flask import Blueprint, jsonify, render_template_string, request, session
 from werkzeug.exceptions import BadRequest, RequestEntityTooLarge
 from werkzeug.utils import secure_filename
 
+from config import realtime
 from config.database import get_db_connection
 from config.mailer.mail_service import send_email
 from user.donation_files import read_proof
+from user.feedback import admin_ids, announce, deliver
 
 contact_bp = Blueprint("contact", __name__)
 
@@ -78,6 +80,7 @@ def contact():
         return jsonify(error="Please reopen the form and try again."), 400
 
     connection = get_db_connection()
+    pushes, admins, feedback_id = [], [], None
     try:
         with connection.cursor(dictionary=True) as cur:
             cur.execute("SELECT email FROM users WHERE user_id=%s AND status='active'", (uid,))
@@ -106,10 +109,19 @@ def contact():
                     return jsonify(error="Email delivery failed. Your draft is ready to retry."), 503
                 cur.execute("UPDATE feedbacks SET status='pending',updated_at=UTC_TIMESTAMP() WHERE feedback_id=%s",
                             (row["feedback_id"],))
+                # Contact mail used to reach the team by email only; the admin inbox and
+                # its live list need the same row the star feedback path creates.
+                admins = admin_ids(cur)
+                pushes = announce(cur, "contact_new", "New contact message",
+                                  f"{email} · {subject}"[:180], row["feedback_id"], admins)
             connection.commit()
-            return jsonify(feedback_id=row["feedback_id"])
+            feedback_id = row["feedback_id"]
     except Exception:
         connection.rollback()
         raise
     finally:
         connection.close()
+    deliver(pushes)
+    realtime.publish_feedback_changed(admins, {"feedback_id": feedback_id, "kind": "contact",
+                                               "action": "created"})
+    return jsonify(feedback_id=feedback_id)
