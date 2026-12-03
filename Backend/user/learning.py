@@ -41,6 +41,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEMO_ROOT_DIR = PROJECT_ROOT / "Front-end" / "text_to_sign_demo"
 ALPHABET_DIR = DEMO_ROOT_DIR / "alphabet"
 WORD_DIR = DEMO_ROOT_DIR / "word"
+NUMBER_DIR = DEMO_ROOT_DIR / "number"
 
 ASL_LETTERS = [chr(c) for c in range(ord("A"), ord("Z") + 1)]
 ASL_VIDEO_LETTERS = {"J", "Z"}  # J and Z are .mp4 videos; all other letters are .png
@@ -128,6 +129,14 @@ def _resolve_alphabet_url(letter: str) -> tuple[str, str]:
     return f"/text_to_sign_demo/alphabet/{letter}.png", "image"
 
 
+def _resolve_number_url(number: str) -> tuple[str, str]:
+    """The shipped digit photo beside the alphabet and word media."""
+    for ext in (".png", ".jpg", ".jpeg", ".webp"):
+        if (NUMBER_DIR / f"{number}{ext}").is_file():
+            return f"/text_to_sign_demo/number/{number}{ext}", "image"
+    return f"/text_to_sign_demo/number/{number}.png", "image"
+
+
 def _resolve_word_url(word: str) -> str:
     for name in (word, word.lower(), word.capitalize()):
         if (WORD_DIR / f"{name}.mp4").is_file():
@@ -179,8 +188,7 @@ def _published_curriculum() -> dict:
         elif track == "asl":
             url, kind = _resolve_alphabet_url(key)
         elif track == "numbers":
-            # No shipped digit art yet; the page draws the digit itself.
-            url, kind = "", "text"
+            url, kind = _resolve_number_url(key)
         else:
             url, kind = _resolve_word_url(key), "video"
         tracks[track].append({
@@ -261,17 +269,19 @@ def get_learning_curriculum():
         for word in WLASL_WORDS
     ]
 
-    numbers_items = [
-        {
-            "key": number,
-            "label": number,
-            "media_url": "",
-            "media_type": "text",
-            "description": "",
-            "verifiable": True,
-        }
-        for number in NUMBER_SIGNS
-    ]
+    numbers_items = []
+    for number in NUMBER_SIGNS:
+        url, mtype = _resolve_number_url(number)
+        numbers_items.append(
+            {
+                "key": number,
+                "label": number,
+                "media_url": url,
+                "media_type": mtype,
+                "description": "",
+                "verifiable": True,
+            }
+        )
 
     # The published catalogue is the source of truth: the demo files above only
     # stand in for a track that has nothing published in sign_materials yet.
@@ -1367,6 +1377,15 @@ def verify_learning_practice():
         matched = committed == item_key or item_key in said or item_key in raw_words
         top3 = state.get("top3") or []
         predicted = top3[0][0] if top3 else ""
+        # A hedged pair (good/thanks, sorry/me, now/today) is never typed, but
+        # the model's top word is still the practised one. Only hedge hints end
+        # with "?", and decide() emits them only after confidence and margin
+        # already passed, so this accepts that reading for the practice check
+        # without touching the model or its thresholds.
+        reason = str(state.get("reason") or "")
+        if (not matched and predicted == item_key
+                and reason.endswith("?") and "/" in reason):
+            matched = True
         confidence = float(top3[0][1] or 0.0) if top3 else 0.0
 
     saved = False

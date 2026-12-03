@@ -179,6 +179,11 @@ html[data-theme="dark"] .feedback-status, body.dark-mode .feedback-status {color
 .feedback-entry:last-child {border-bottom: 0; padding-bottom: 4px}
 .feedback-entry-head {display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; color: var(--fb-muted); font-size: .76rem}
 .feedback-entry-stars {color: var(--fb-gold); letter-spacing: .08em; font-size: .9rem}
+.feedback-entry-kind {
+  padding: 2px 9px; border-radius: 999px; background: var(--fb-chip);
+  font-size: .64rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase;
+}
+.feedback-entry-subject {margin: 0; font: 600 1.05rem/1.5 'Lora', Georgia, serif; overflow-wrap: anywhere}
 .feedback-entry-head time {margin-left: auto; white-space: nowrap}
 .feedback-entry-body {margin: 0; font: 1rem/1.68 'Lora', Georgia, serif; overflow-wrap: anywhere; white-space: pre-line}
 .feedback-entry-state {justify-self: start; padding: 3px 10px; border-radius: 999px; background: var(--fb-chip); font-size: .72rem; font-weight: 600}

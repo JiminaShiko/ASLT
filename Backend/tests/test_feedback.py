@@ -18,6 +18,7 @@ class FeedbackConnection(Connection):
             CREATE TABLE feedbacks (
                 feedback_id INTEGER PRIMARY KEY, user_id INTEGER, kind TEXT NOT NULL DEFAULT 'feedback',
                 message TEXT, rating_score INTEGER, status TEXT DEFAULT 'pending', admin_reply TEXT,
+                replied_by_user_id INTEGER,
                 created_at TEXT, updated_at TEXT, subject TEXT, attachment_names TEXT, contact_token TEXT,
                 UNIQUE(user_id, contact_token));
             CREATE TABLE notifications (notification_id INTEGER PRIMARY KEY, recipient_id INTEGER,
@@ -33,6 +34,7 @@ class FeedbackTests(unittest.TestCase):
         patch("user.feedback.get_db_connection", return_value=self.connection).start()
         self.addCleanup(patch.stopall)
         self.publish = patch("user.feedback.realtime.publish_notification").start()
+        self.publish_feedback = patch("user.feedback.realtime.publish_feedback_changed").start()
         app = Flask(__name__)
         app.secret_key = "test"
         app.register_blueprint(feedback_bp)
@@ -107,6 +109,42 @@ class FeedbackTests(unittest.TestCase):
         mine = self.client.get("/api/feedback").json["feedback"][0]
         self.assertEqual((mine["status"], mine["reply"]), ("answered", "Thank you, noted!"))
 
+    def test_a_reply_can_only_be_sent_once(self):
+        ident = self.send().json["feedback_id"]
+        self.login(99)
+        first = self.client.post(f"/api/admin/feedback/{ident}/reply",
+                                 json=dict(reply="First and final"),
+                                 headers={"X-Signrest-Request": "admin"})
+        self.assertEqual(first.status_code, 200)
+        second = self.client.post(f"/api/admin/feedback/{ident}/reply", json=dict(reply="Edited later"),
+                                  headers={"X-Signrest-Request": "admin"})
+        self.assertEqual(second.status_code, 409)
+        self.assertEqual(tuple(self.rows("SELECT status,admin_reply FROM feedbacks")[0]),
+                         ("answered", "First and final"))
+        # The author is told exactly once.
+        self.assertEqual(self.rows("SELECT COUNT(*) FROM notifications WHERE type='feedback_reply'")[0][0], 1)
+
+    def test_reply_attribution_stays_admin_only(self):
+        ident = self.send().json["feedback_id"]
+        self.login(99)
+        self.client.post(f"/api/admin/feedback/{ident}/reply", json=dict(reply="Answered"),
+                         headers={"X-Signrest-Request": "admin"})
+        self.assertEqual(self.rows("SELECT replied_by_user_id FROM feedbacks")[0][0], 99)
+        mine = self.client.get("/api/admin/feedback?status=answered").json["items"][0]
+        self.assertEqual((mine["reply_by"], mine["reply_by_me"]), ("admin", True))
+
+        self.connection.db.execute("INSERT INTO users (user_id,role,status,email) "
+                                   "VALUES (98,'admin','active','second@example.test')")
+        self.connection.db.commit()
+        self.login(98)
+        other = self.client.get("/api/admin/feedback?status=answered").json["items"][0]
+        self.assertEqual((other["reply_by"], other["reply_by_me"]), ("admin", False))
+
+        self.login(1)
+        learner = self.client.get("/api/feedback").json["feedback"][0]
+        # The learner's page says "Signrest team", so no administrator name is returned.
+        self.assertNotIn("reply_by", learner)
+
     def test_admin_lists_contact_messages_with_a_kind_filter(self):
         self.send()
         self.connection.db.execute(
@@ -131,10 +169,14 @@ class FeedbackTests(unittest.TestCase):
         self.assertEqual(reply.status_code, 200)
         notice = self.rows("SELECT type,title FROM notifications ORDER BY notification_id DESC")[0]
         self.assertEqual(tuple(notice), ("feedback_reply", "Signrest replied to your message"))
-        # The learner's own feedback page still shows only star feedback.
+        # The Contact Us page promises the answer also appears on the feedback page.
         self.login(1)
         mine = self.client.get("/api/feedback").json["feedback"]
-        self.assertEqual([item["rating"] for item in mine], [5])
+        self.assertEqual({item["kind"] for item in mine}, {"feedback", "contact"})
+        contact = next(item for item in mine if item["kind"] == "contact")
+        self.assertEqual((contact["subject"], contact["rating"], contact["status"], contact["reply"]),
+                         ("QR help", None, "answered", "A fresh code is on its way"))
+        self.assertNotIn("reply_by", contact)
 
     def test_only_admins_reply(self):
         ident = self.send().json["feedback_id"]

@@ -1429,6 +1429,39 @@
     }
   }
 
+  /* =========================================================
+     LIVE CATALOGUE (an administrator changed the effects)
+     ========================================================= */
+  async function refreshCatalogue() {
+    try {
+      const res = await fetch("/api/cursor-effects", { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      allStickers = data.effects || [];
+      const usable = (id, type) => allStickers.some((sticker) => sticker.effect_id === id &&
+        (sticker.effect_type === type || sticker.effect_type === "both"));
+      // The server clears a selection whose effect was disabled or deleted; clear the
+      // local draft the same way so the trays never point at a vanished sticker.
+      if (draftTrailId && !usable(draftTrailId, "trail")) draftTrailId = null;
+      if (draftClickId && !usable(draftClickId, "click")) draftClickId = null;
+      savedTrail = data.trail_effect;
+      savedClick = data.click_effect;
+      if (typeof window.setSignrestCursorEffects === "function") {
+        window.setSignrestCursorEffects(savedTrail, savedClick);
+      }
+      syncSubSwitchesUI();
+      renderStickerTrays();
+    } catch (err) { /* the next visit reloads the catalogue */ }
+  }
+
+  // This page is re-mounted on every dashboard navigation, so replace the previous
+  // handler instead of stacking listeners that would write into a detached page.
+  if (window.signrestCursorLiveHandler) {
+    window.removeEventListener("signrest-cursor-changed", window.signrestCursorLiveHandler);
+  }
+  window.signrestCursorLiveHandler = refreshCatalogue;
+  window.addEventListener("signrest-cursor-changed", window.signrestCursorLiveHandler);
+
   loadInitialState();
 })();
 </script>

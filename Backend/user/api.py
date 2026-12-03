@@ -869,12 +869,23 @@ class WordLiveSession:
         self.declared_fps = self.settings["fps"]
         self.frame_fps = 0.0          # measured arrival rate (EMA)
         self._last_arrival = 0.0
+        self.last_seq = None          # newest frame sequence number read
         self.last_result = self.predictor.result()
         self.overlay = {"hands": [], "head": {"lines": [], "dots": []},
                         "body": []}
 
-    def process_frame(self, image):
+    def process_frame(self, image, seq=None):
         with self.lock:
+            # Two frames can be in flight, so one may arrive after a newer one.
+            # Reading it would put the landmark buffer out of time order and
+            # corrupt the velocity features the word is read from, so drop it
+            # and answer with the newest reading instead.
+            if seq is not None and self.last_seq is not None \
+                    and seq <= self.last_seq:
+                self.last_activity = time.monotonic()
+                return self.response()
+            if seq is not None:
+                self.last_seq = seq
             started = time.perf_counter()
             self.last_activity = time.monotonic()
             self._measure_rate(self.last_activity)
@@ -1192,8 +1203,13 @@ def words_live_frame():
         raw = request.get_data(cache=False) or None
     if raw is None:
         return jsonify({"error": "image required"}), 400
+    seq = request.args.get("seq", data.get("seq"))
     try:
-        return jsonify(session.process_frame(decode_image(raw)))
+        seq = int(seq) if seq is not None else None
+    except (TypeError, ValueError):
+        seq = None
+    try:
+        return jsonify(session.process_frame(decode_image(raw), seq=seq))
     except Exception as error:
         return jsonify({"error": str(error)}), 500
 
