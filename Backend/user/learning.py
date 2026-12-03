@@ -12,6 +12,8 @@ from config import realtime
 from config.database.db_connection import get_db_connection
 from auth_utils import resolve_user_id
 from .api import (
+    NUMBER_SESSIONS,
+    NUMBER_SESSIONS_LOCK,
     SESSIONS,
     SESSIONS_LOCK,
     WORD_SESSIONS,
@@ -65,6 +67,7 @@ NUMBER_SIGNS = [str(i) for i in range(10)]
 MATERIAL_TRACKS = {
     "asl": "asl", "alphabet": "asl", "alphabets": "asl",
     "wlasl": "wlasl", "word": "wlasl", "words": "wlasl",
+    "numbers": "numbers", "number": "numbers", "digits": "numbers",
 }
 
 
@@ -138,8 +141,8 @@ def _published_curriculum() -> dict:
     sign reaches Learning without any code change. A track with no published rows
     stays empty and the caller keeps its shipped demo files.
     """
-    tracks = {"asl": [], "wlasl": []}
-    seen = {"asl": set(), "wlasl": set()}
+    tracks = {"asl": [], "wlasl": [], "numbers": []}
+    seen = {"asl": set(), "wlasl": set(), "numbers": set()}
     try:
         conn = get_db_connection()
         cur = conn.cursor()
@@ -161,7 +164,10 @@ def _published_curriculum() -> dict:
         key = (item_key or "").strip()
         if not track or not key:
             continue
-        key = key.upper() if track == "asl" else key.lower()
+        if track == "asl":
+            key = key.upper()
+        elif track == "wlasl":
+            key = key.lower()
         if key in seen[track]:
             continue
         seen[track].add(key)
@@ -171,6 +177,9 @@ def _published_curriculum() -> dict:
             url = path
         elif track == "asl":
             url, kind = _resolve_alphabet_url(key)
+        elif track == "numbers":
+            # No shipped digit art yet; the page draws the digit itself.
+            url, kind = "", "text"
         else:
             url, kind = _resolve_word_url(key), "video"
         tracks[track].append({
@@ -181,13 +190,16 @@ def _published_curriculum() -> dict:
             "description": (explanation or "").strip(),
             # The shipped models only read the alphabet and their own word list, so
             # the page hides the camera test for a sign they cannot verify yet.
-            "verifiable": key in ASL_LETTERS if track == "asl" else key in WLASL_WORDS,
+            "verifiable": (key in ASL_LETTERS if track == "asl"
+                           else key in NUMBER_SIGNS if track == "numbers"
+                           else key in WLASL_WORDS),
         })
 
     # Labels come from the admin form ("Letter A" next to "B"), so order the tracks
     # by what they teach rather than by label: A-Z, then the words alphabetically.
     tracks["asl"].sort(key=lambda item: item["key"].upper())
     tracks["wlasl"].sort(key=lambda item: item["label"].lower())
+    tracks["numbers"].sort(key=lambda item: int(item["key"]) if item["key"].isdigit() else 99)
     return tracks
 
 
@@ -203,6 +215,7 @@ def get_learning_curriculum():
 
     asl_completed = []
     wlasl_completed = []
+    numbers_completed = []
     if user_id:
         cur.execute(
             "SELECT category, item_key FROM user_learning_progress WHERE user_id = %s",
@@ -213,6 +226,8 @@ def get_learning_curriculum():
                 asl_completed.append(item_key)
             elif cat == "wlasl":
                 wlasl_completed.append(item_key)
+            elif cat == "numbers":
+                numbers_completed.append(item_key)
 
     cur.close()
     conn.close()
@@ -245,12 +260,26 @@ def get_learning_curriculum():
         for word in WLASL_WORDS
     ]
 
+    numbers_items = [
+        {
+            "key": number,
+            "label": number,
+            "media_url": "",
+            "media_type": "text",
+            "description": "",
+            "verifiable": True,
+        }
+        for number in NUMBER_SIGNS
+    ]
+
     # The published catalogue is the source of truth: the demo files above only
     # stand in for a track that has nothing published in sign_materials yet.
     if published["asl"]:
         asl_items = published["asl"]
     if published["wlasl"]:
         wlasl_items = published["wlasl"]
+    if published["numbers"]:
+        numbers_items = published["numbers"]
 
     response = jsonify(
         {
@@ -263,6 +292,11 @@ def get_learning_curriculum():
                 "total": len(wlasl_items),
                 "completed": wlasl_completed,
                 "items": wlasl_items,
+            },
+            "numbers": {
+                "total": len(numbers_items),
+                "completed": numbers_completed,
+                "items": numbers_items,
             },
         }
     )
@@ -1184,7 +1218,7 @@ def verify_learning_practice():
     live_id = data.get("session_id")
     category = (data.get("category") or "").strip().lower()
     item_key = (data.get("item_key") or "").strip()
-    if not live_id or category not in ("asl", "wlasl"):
+    if not live_id or category not in ("asl", "wlasl", "numbers"):
         return jsonify({"error": "session_id and category are required."}), 400
 
     if category == "asl":
@@ -1193,6 +1227,11 @@ def verify_learning_practice():
             return jsonify({"error": "Unknown alphabet sign."}), 400
         with SESSIONS_LOCK:
             live = SESSIONS.get(live_id)
+    elif category == "numbers":
+        if item_key not in NUMBER_SIGNS:
+            return jsonify({"error": "Unknown number sign."}), 400
+        with NUMBER_SESSIONS_LOCK:
+            live = NUMBER_SESSIONS.get(live_id)
     else:
         item_key = item_key.lower()
         if item_key not in WLASL_WORDS:
@@ -1234,6 +1273,11 @@ def verify_learning_practice():
                 and item_key in str(state.get("text") or "").upper())
         )
         predicted = held or ("" if letter in ("", "-") else letter)
+    elif category == "numbers":
+        held = str(state.get("held") or "")
+        confidence = float(state.get("held_confidence") or state.get("confidence") or 0.0)
+        matched = held == item_key and confidence >= LETTER_PASS_CONF
+        predicted = held or ("" if str(state.get("letter") or "-") == "-" else str(state["letter"]))
     else:
         said = re.findall(r"[a-z']+", str(state.get("text") or "").lower())
         committed = str(state.get("committed_word") or "").strip().lower()
