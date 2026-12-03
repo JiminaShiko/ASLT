@@ -18,6 +18,8 @@ from pathlib import Path
 
 from flask import Blueprint, jsonify, request, send_file
 
+from .translation_log import TEXT_TO_SIGN, record_translation
+
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 PROJECT_ROOT = BACKEND_DIR.parent
 VIDEO_MODEL_DIR = PROJECT_ROOT / "Model" / "videoModel"
@@ -333,7 +335,15 @@ def text_to_sign():
     if len(text) > 200:
         return jsonify({"error": "Text is too long (maximum 200 characters)."}), 400
     try:
-        return jsonify(plan(text))
+        result = plan(text)
+        record_translation(
+            TEXT_TO_SIGN,
+            "text",
+            predicted_text=result.get("text") or text,
+            input_text=text,
+            result_type="plan",
+        )
+        return jsonify(result)
     except Exception as error:  # noqa: BLE001 - reported to the panel
         return jsonify({"error": f"Could not build the sign plan: {error}"}), 500
 

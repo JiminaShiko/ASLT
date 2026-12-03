@@ -41,6 +41,7 @@ from asl_landmark_app.src import config as landmark_config  # noqa: E402
 from asl_landmark_app.src import hand_backend, live as landmark_live  # noqa: E402
 from asl_landmark_app.src import normalize, smoothing  # noqa: E402
 from videoModel.src import config as words_config  # noqa: E402
+from .translation_log import SIGN_TO_TEXT, record_translation  # noqa: E402
 from .tracking import (  # noqa: E402
     PoseOverlay, body_points, hand_points, head_payload, packed_hand_points,
 )
@@ -1049,6 +1050,10 @@ def predict_photo_route():
                     if model == "numbers" else
                     validate_settings(data.get("settings")))
         result = predict_photo(decode_image(data["image"]), settings, model)
+        if result.get("hand_found") and result.get("text") not in (None, "", "nothing"):
+            record_translation(
+                SIGN_TO_TEXT, "photo", result["text"], confidence=result.get("confidence")
+            )
         return jsonify(result)
     except Exception as error:
         return jsonify({"error": str(error)}), 500
@@ -1145,7 +1150,11 @@ def live_stop():
         return jsonify({"error": "Session not found"}), 404
     text = session.text
     notes = list(session.commit_notes)
+    confidence = getattr(session, "held_conf", None)
     session.close()
+    record_translation(
+        SIGN_TO_TEXT, "webcam", text, confidence=confidence, result_type="live"
+    )
     return jsonify({"text": text, "notes": notes})
 
 
@@ -1219,7 +1228,11 @@ def words_live_stop():
     if session is None:
         return jsonify({"error": "Session not found"}), 404
     text = session.last_result.get("text", "")
+    confidence = session.last_result.get("confidence")
     session.close()
+    record_translation(
+        SIGN_TO_TEXT, "words", text, confidence=confidence, result_type="live"
+    )
     return jsonify({"text": text})
 
 
@@ -1303,5 +1316,9 @@ def numbers_live_stop():
     if session is None:
         return jsonify({"error": "Session not found"}), 404
     text = session.text
+    confidence = getattr(session, "held_conf", None)
     session.close()
+    record_translation(
+        SIGN_TO_TEXT, "numbers", text, confidence=confidence, result_type="live"
+    )
     return jsonify({"text": text})

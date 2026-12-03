@@ -30,15 +30,17 @@ redrawing them. Each file is a 24x24 stroke icon using `currentColor`, matching
 the on-screen rendering.
 
 ## Scope
-Overview, Quiz Manager and Feedbacks are connected to the Flask API. AI Accuracy
-& Logs and Sign Materials have API-backed frontends but need their documented
-endpoints; Cursor Effects still shows a coming-soon message.
+Overview, Quiz Manager, Feedbacks, AI Accuracy & Logs and Sign Materials are
+connected to the Flask API. Cursor Effects still shows a coming-soon message.
 Light mode uses sage and parchment; dark mode uses the original deep forest palette.
 Theme choice is saved only in this browser's localStorage. Overview data comes
 from the Flask `/api/admin/overview` endpoint and the configured MySQL database.
-AI Accuracy & Logs does not use sample records or browser-stored records; it
-still requires the documented FastAPI endpoints. Authentication uses the
-existing application session. No AI training or prediction review is added.
+AI Accuracy & Logs does not use sample records or browser-stored records. It
+reads `/api/admin/model-accuracy` (latest row per model in `model_accuracy`) and
+`/api/admin/translations` (paged, filtered prediction log) from Flask.
+Authentication uses the existing application session. Translations are written
+to the `translations` table by the translation endpoints themselves, so the log
+only ever shows real predictions. No AI training or prediction review is added.
 Profile Settings is reachable and loads the signed-in administrator's profile
 from Flask. Profile edits, photo upload, and password changes still need
 backend endpoints.
