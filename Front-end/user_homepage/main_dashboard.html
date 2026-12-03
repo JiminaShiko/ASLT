@@ -1954,6 +1954,10 @@
       if (rankModalBackdrop.classList.contains("open")) showRanking();
     });
 
+    // An administrator adding, disabling or deleting a cursor effect updates the trail
+    // this page is drawing, without a refresh.
+    window.addEventListener("signrest-cursor-changed", () => loadUserCursorEffects());
+
     /* Notifications now open in a modal from the dock bell, on every page. */
     const notificationModal = document.getElementById("notificationModal");
     const notificationList = document.getElementById("notificationList");
