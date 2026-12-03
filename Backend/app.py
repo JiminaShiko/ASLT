@@ -11,6 +11,7 @@ if str(BACKEND_DIR) not in sys.path:
 
 from config.database.db_connection import get_db_connection  # noqa: E402
 from config.environment import load_environment  # noqa: E402
+from admin.accuracy import admin_accuracy_bp  # noqa: E402
 from admin.overview import admin_overview_bp  # noqa: E402
 from admin.profile import admin_profile_bp  # noqa: E402
 from admin.user_management import (  # noqa: E402
@@ -76,6 +77,7 @@ app.register_blueprint(forgot_password_bp)
 app.register_blueprint(google_bp)
 app.register_blueprint(profile_bp)
 app.register_blueprint(admin_overview_bp)
+app.register_blueprint(admin_accuracy_bp)
 app.register_blueprint(admin_profile_bp)
 app.register_blueprint(admin_users_bp)
 app.register_blueprint(admin_quiz_bp)
