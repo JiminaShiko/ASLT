@@ -1300,6 +1300,15 @@ def verify_learning_practice():
         matched = committed == item_key or item_key in said or item_key in raw_words
         top3 = state.get("top3") or []
         predicted = top3[0][0] if top3 else ""
+        # A hedged pair (good/thanks, sorry/me, now/today) is never typed, but
+        # the model's top word is still the practised one. Only hedge hints end
+        # with "?", and decide() emits them only after confidence and margin
+        # already passed, so this accepts that reading for the practice check
+        # without touching the model or its thresholds.
+        reason = str(state.get("reason") or "")
+        if (not matched and predicted == item_key
+                and reason.endswith("?") and "/" in reason):
+            matched = True
         confidence = float(top3[0][1] or 0.0) if top3 else 0.0
 
     saved = False
