@@ -1,0 +1,260 @@
+"""Star-rated feedback: submitted by learners, answered by an administrator.
+
+The shared `feedbacks` table also holds Contact Us mail (kind='contact'), which
+is still emailed to the official inbox and also listed in the admin inbox with a
+kind filter. A reply reaches the author as an in-app notification.
+"""
+from datetime import datetime, timezone
+from uuid import UUID, uuid4
+
+from flask import Blueprint, g, jsonify, request, session
+
+from config import realtime
+from config.database.db_connection import get_db_connection
+
+feedback_bp = Blueprint("feedback", __name__)
+
+MESSAGE_MAX = 4000
+REPLY_MAX = 3000
+PENDING_STATUSES = ("pending", "new")
+STATUS_FILTERS = {
+    "pending": "AND f.status IN ('pending','new')",
+    "answered": "AND f.status='answered'",
+}
+KIND_FILTERS = {
+    "feedback": "AND f.kind='feedback'",
+    "contact": "AND f.kind='contact'",
+}
+
+
+def now():
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+def stamp(value):
+    return value.isoformat() if isinstance(value, (datetime,)) else value
+
+
+def ensure_feedback_schema():
+    """Add the column that separates a star feedback from a contact message."""
+    conn = None
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        cursor.execute("SHOW COLUMNS FROM feedbacks LIKE 'kind'")
+        if cursor.fetchone() is None:
+            cursor.execute("ALTER TABLE feedbacks ADD COLUMN kind VARCHAR(16) NOT NULL DEFAULT 'feedback' "
+                           "AFTER user_id")
+            # Contact Us filled this table before the split; its rows have a subject and no stars.
+            cursor.execute("UPDATE feedbacks SET kind='contact' "
+                           "WHERE rating_score IS NULL AND subject IS NOT NULL")
+        conn.commit()
+        cursor.close()
+    except Exception as err:  # noqa: BLE001 - mirrors the other schema helpers: warn, don't crash
+        print(f"[Feedback Schema Setup Warning]: {err}")
+    finally:
+        if conn and conn.is_connected():
+            conn.close()
+
+
+@feedback_bp.before_request
+def identify():
+    uid, email = session.get("user_id"), session.get("user_email")
+    if not (uid or email):
+        return jsonify(error="Please sign in."), 401
+    if request.method == "POST":
+        origin = request.headers.get("Origin")
+        if origin and origin != request.host_url.rstrip("/"):
+            return jsonify(error="Please submit through Signrest."), 403
+        expected = "admin" if request.path.startswith("/api/admin/") else "feedback"
+        if request.headers.get("X-Signrest-Request") != expected:
+            return jsonify(error="Please use the Signrest form."), 403
+    connection = get_db_connection()
+    try:
+        with connection.cursor(dictionary=True) as cur:
+            field, value = ("user_id", uid) if uid else ("email", email)
+            cur.execute(f"SELECT user_id, username, email, role FROM users WHERE {field}=%s AND status='active'",
+                        (value,))
+            g.account = cur.fetchone()
+    finally:
+        connection.close()
+    if not g.account:
+        return jsonify(error="This account cannot use feedback."), 403
+    if request.path.startswith("/api/admin/") and g.account["role"] != "admin":
+        return jsonify(error="Administrator access required."), 403
+
+
+@feedback_bp.after_request
+def private_response(response):
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
+
+
+def announce(cur, kind, title, message, reference_id, recipients):
+    """Insert a notification per recipient; return pushes to send after the commit."""
+    when = now()
+    pushes = []
+    for user_id in dict.fromkeys(user_id for user_id in recipients if user_id):
+        cur.execute("""INSERT INTO notifications
+                    (recipient_id,type,title,message,reference_id,has_voucher,is_read,created_at)
+                    VALUES (%s,%s,%s,%s,%s,0,0,%s)""",
+                    (user_id, kind, title, message, reference_id, when))
+        pushes.append((user_id, {
+            "notification_id": cur.lastrowid, "type": kind, "title": title, "message": message,
+            "reference_id": reference_id, "has_voucher": 0, "is_read": 0,
+            "created_at": when.isoformat(),
+        }))
+    return pushes
+
+
+def deliver(pushes):
+    """Live alerts leave only after the rows are committed."""
+    for user_id, notification in pushes:
+        realtime.publish_notification([user_id], notification)
+
+
+def admin_ids(cur):
+    cur.execute("SELECT user_id FROM users WHERE role='admin' AND status='active'")
+    return [row["user_id"] for row in cur.fetchall()]
+
+
+@feedback_bp.get("/api/feedback")
+def mine():
+    """The signed-in account's own feedback, with any reply from the team."""
+    connection = get_db_connection()
+    try:
+        with connection.cursor(dictionary=True) as cur:
+            cur.execute("""SELECT feedback_id,message,rating_score,status,admin_reply,created_at,updated_at
+                        FROM feedbacks WHERE user_id=%s AND kind='feedback' AND status<>'sending'
+                        ORDER BY created_at DESC, feedback_id DESC LIMIT 30""", (g.account["user_id"],))
+            rows = cur.fetchall()
+    finally:
+        connection.close()
+    return jsonify(feedback=[{
+        "feedback_id": row["feedback_id"],
+        "message": row["message"] or "",
+        "rating": row["rating_score"],
+        "status": row["status"] or "pending",
+        "reply": row["admin_reply"] or "",
+        "created_at": stamp(row["created_at"]),
+        "replied_at": stamp(row["updated_at"]) if row["admin_reply"] else None,
+    } for row in rows])
+
+
+@feedback_bp.post("/api/feedback")
+def submit():
+    payload = request.get_json(silent=True) or {}
+    message = payload.get("message")
+    message = message.strip() if isinstance(message, str) else ""
+    try:
+        rating = int(payload.get("rating"))
+    except (TypeError, ValueError):
+        rating = 0
+    if not 1 <= len(message) <= MESSAGE_MAX:
+        return jsonify(error=f"Write a message of up to {MESSAGE_MAX} characters."), 400
+    if rating not in (1, 2, 3, 4, 5):
+        return jsonify(error="Choose a rating from one to five stars."), 400
+    try:
+        token = str(UUID(str(payload.get("token") or "")))
+    except ValueError:
+        token = str(uuid4())
+
+    connection = get_db_connection()
+    pushes, ident = [], None
+    try:
+        with connection.cursor(dictionary=True) as cur:
+            # A retry after a dropped response reuses its token instead of posting twice.
+            cur.execute("SELECT feedback_id FROM feedbacks WHERE user_id=%s AND contact_token=%s",
+                        (g.account["user_id"], token))
+            existing = cur.fetchone()
+            if existing:
+                return jsonify(feedback_id=existing["feedback_id"], created=False)
+            cur.execute("""INSERT INTO feedbacks
+                        (user_id,kind,message,rating_score,status,contact_token,created_at,updated_at)
+                        VALUES (%s,'feedback',%s,%s,'pending',%s,UTC_TIMESTAMP(),UTC_TIMESTAMP())""",
+                        (g.account["user_id"], message, rating, token))
+            ident = cur.lastrowid
+            pushes = announce(cur, "feedback_new", "New feedback received",
+                              f"{rating} out of 5 · {message[:140]}", ident, admin_ids(cur))
+        connection.commit()
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
+    deliver(pushes)
+    return jsonify(feedback_id=ident, created=True), 201
+
+
+@feedback_bp.get("/api/admin/feedback")
+def review_list():
+    status = request.args.get("status", "pending")
+    where = STATUS_FILTERS.get(status, "")
+    kind = request.args.get("kind", "all")
+    kind_where = KIND_FILTERS.get(kind, "")
+    connection = get_db_connection()
+    try:
+        with connection.cursor(dictionary=True) as cur:
+            cur.execute(f"""SELECT f.feedback_id,f.user_id,f.kind,f.subject,f.message,f.rating_score,f.status,
+                        f.admin_reply,f.created_at,f.updated_at,
+                        u.username,u.email,u.profile_photo
+                        FROM feedbacks f LEFT JOIN users u ON u.user_id=f.user_id
+                        WHERE f.status<>'sending' {where} {kind_where}
+                        ORDER BY f.created_at DESC, f.feedback_id DESC LIMIT 100""")
+            rows = cur.fetchall()
+            cur.execute(f"""SELECT SUM(CASE WHEN f.status IN ('pending','new') THEN 1 ELSE 0 END) AS pending,
+                        SUM(CASE WHEN f.status='answered' THEN 1 ELSE 0 END) AS answered,
+                        COUNT(*) AS total FROM feedbacks f WHERE f.status<>'sending' {kind_where}""")
+            counts = cur.fetchone() or {}
+    finally:
+        connection.close()
+    return jsonify(items=[{
+        "feedback_id": row["feedback_id"],
+        "kind": row["kind"] or "feedback",
+        "subject": row["subject"] or "",
+        "message": row["message"] or "",
+        "rating": row["rating_score"],
+        "status": row["status"] or "pending",
+        "reply": row["admin_reply"] or "",
+        "user_name": row["username"] or (row["email"] or "Supporter").partition("@")[0],
+        "user_email": row["email"] or "",
+        "user_photo": row["profile_photo"] or "",
+        "created_at": stamp(row["created_at"]),
+        "updated_at": stamp(row["updated_at"]),
+    } for row in rows], counts={
+        "pending": int(counts.get("pending") or 0),
+        "answered": int(counts.get("answered") or 0),
+        "all": int(counts.get("total") or 0),
+    })
+
+
+@feedback_bp.post("/api/admin/feedback/<int:ident>/reply")
+def reply(ident):
+    payload = request.get_json(silent=True) or {}
+    text = payload.get("reply")
+    text = text.strip() if isinstance(text, str) else ""
+    if not 1 <= len(text) <= REPLY_MAX:
+        return jsonify(error=f"Write a reply of up to {REPLY_MAX} characters."), 400
+
+    connection = get_db_connection()
+    pushes = []
+    try:
+        with connection.cursor(dictionary=True) as cur:
+            cur.execute("SELECT feedback_id,user_id,kind,admin_reply FROM feedbacks WHERE feedback_id=%s", (ident,))
+            row = cur.fetchone()
+            if not row:
+                return jsonify(error="This message no longer exists."), 404
+            cur.execute("""UPDATE feedbacks SET admin_reply=%s,status='answered',updated_at=UTC_TIMESTAMP()
+                        WHERE feedback_id=%s""", (text, ident))
+            if row["admin_reply"] != text:
+                title = ("Signrest replied to your message" if row["kind"] == "contact"
+                         else "Signrest replied to your feedback")
+                pushes = announce(cur, "feedback_reply", title, text, ident, [row["user_id"]])
+        connection.commit()
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
+    deliver(pushes)
+    return jsonify(feedback_id=ident, status="answered", admin_reply=text)

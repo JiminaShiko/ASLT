@@ -303,13 +303,22 @@ body.dark-mode .giving .giving-error, html[data-theme="dark"] .giving .giving-er
   box-shadow:-7px 7px 18px rgba(30,48,24,.14),inset 0 1px 0 rgba(255,255,255,.85);
   color:#24361d;font:600 .84rem 'Lora',Georgia,serif;letter-spacing:.01em;
   cursor:pointer;white-space:nowrap;
-  transition:translate .24s ease,filter .24s ease;
+  transition:translate .24s cubic-bezier(.22,1,.36,1),scale .24s cubic-bezier(.22,1,.36,1),box-shadow .24s ease,filter .24s ease;
 }
 .rail-icon {width:17px;height:17px;color:#4f7034}
 .rail-label {position:relative;z-index:1}
 .rail-arrow {justify-self:end;font-size:1.05rem;line-height:1;color:#5b7a3c;opacity:.72;transition:transform .2s ease}
-.rail-pill:hover {filter:brightness(1.04)}
-.rail-pill:hover .rail-arrow {transform:translateX(2px)}
+.rail-pill:hover {
+  filter:brightness(1.05);
+  translate:-7px 0;
+  scale:1.025;
+  box-shadow:-15px 13px 28px rgba(30,48,24,.22),inset 0 1px 0 rgba(255,255,255,.9);
+}
+.rail-pill:active {translate:-4px 0;scale:1}
+.rail-pill:hover .rail-arrow {transform:translateX(3px)}
+html[data-theme="dark"] .rail-pill:hover, body.dark-mode .rail-pill:hover {
+  box-shadow:-15px 13px 28px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.18);
+}
 .rail-pill:focus-visible {outline:2px solid #33512f;outline-offset:-2px}
 .rail-pill:nth-child(1) {width:clamp(198px,15.5vw,224px)}
 .rail-pill:nth-child(2) {width:clamp(180px,14vw,202px)}

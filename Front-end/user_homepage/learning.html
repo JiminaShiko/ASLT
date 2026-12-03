@@ -9,7 +9,7 @@
     .learn-page-root {
       position: relative;
       width: 100%;
-      max-width: 960px;
+      max-width: 1120px;
       margin: 0 auto;
       padding: 6px 18px 24px 18px;
       font-family: 'Lora', Georgia, serif;
@@ -21,7 +21,7 @@
       display: flex;
       align-items: flex-start;
       gap: 12px;
-      margin: 0 0 16px 0;
+      margin: 0 0 64px 0;
       padding: 0 4px;
     }
 
@@ -156,14 +156,96 @@
     }
 
     /* =========================================================
-       2 FULL-COLOR LEARNING CARDS (WHITEBOARD ASL + MATCHA WLASL)
+       HUB LAYOUT: TEXTBOOKS ON THE LEFT, QUIZZES ON THE RIGHT
        ========================================================= */
+    .learn-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 22px;
+      align-items: start;
+      margin-top: 46px;
+    }
+
+    .learn-quiz-panel {
+      min-width: 0;
+      padding: 16px 16px 18px;
+      border: 1.5px solid rgba(44, 74, 44, 0.24);
+      border-radius: 20px;
+      background: rgba(247, 250, 243, 0.94);
+      box-shadow: 0 16px 38px rgba(15, 28, 16, 0.16);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+    }
+
+    body.dark-mode .learn-quiz-panel {
+      background: rgba(22, 36, 27, 0.94);
+      border-color: rgba(175, 212, 175, 0.25);
+    }
+
+    /* The textbooks float on the page; only the quiz panel is boxed. */
+    .learn-books-panel {
+      min-width: 0;
+      padding: 0;
+      border: 0;
+      background: none;
+      box-shadow: none;
+    }
+
+    .learn-panel-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 0 0 12px;
+      padding-bottom: 9px;
+      border-bottom: 1px solid rgba(44, 74, 44, 0.18);
+    }
+
+    .learn-panel-head h3 {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 1.3rem;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .learn-panel-head span {
+      font-family: 'Inter', sans-serif;
+      font-size: 0.66rem;
+      font-weight: 600;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      opacity: 0.58;
+    }
+
+    /* The textbooks take the whole left column, stacked one under another. */
     .learn-cards-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 28px;
-      margin-top: 8px;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
     }
+
+    /* Numbers textbook: light sage with the matcha progress bar, so it sits in
+       the same green palette as the white ASL and matcha WLASL books. */
+    .numbers-notes-card {
+      background: #e2eccd;
+      color: #223a25;
+      border-color: #b9cf98;
+    }
+
+    body.dark-mode .numbers-notes-card {
+      background: #2f462c;
+      color: #e9f2da;
+      border-color: #5c7844;
+    }
+
+    .numbers-notes-card .board-arrow { background: #33512f; color: #f4f8ea; }
+    .numbers-notes-card .progress-track { background: rgba(47, 74, 48, 0.18); }
+    body.dark-mode .numbers-notes-card .progress-track { background: rgba(255, 255, 255, 0.18); }
+    .numbers-fill { background: linear-gradient(90deg, #9ec04e 0%, #6d892f 100%); }
+
+    /* =========================================================
+       TWO FULL-COLOR LEARNING CARDS (WHITEBOARD ASL + MATCHA WLASL)
+       ========================================================= */
 
     .learn-board-card {
       position: relative;
@@ -556,9 +638,8 @@
       cursor: pointer;
     }
 
-    .quiz-section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
     /* Leave room for the shared walking sprout mascot that lives in the dashboard shell. */
-    #learnQuizSection { margin-bottom: calc(clamp(108px, 11.2vw, 140px) + 30px + env(safe-area-inset-bottom)); }
+    .learn-split { margin-bottom: calc(clamp(108px, 11.2vw, 140px) + 30px + env(safe-area-inset-bottom)); }
 
     /* =========================================================
        QUIZ SELECTION & QUIZ PLAYER MODALS
@@ -628,8 +709,7 @@
       cursor: pointer;
     }
 
-    #learnQuizSection { margin-top: 16px; padding: 14px 18px; }
-    #learnQuizHeading { margin: 0 0 8px; font: 700 1.45rem 'Cormorant Garamond', Georgia, serif; }
+    #learnQuizHeading { margin: 0; }
     #learnQuizList { overflow: auto; max-height: min(48vh, 25rem); overscroll-behavior: contain; }
     .learn-quiz-table { width: 100%; border-spacing: 0; font: 500 .83rem 'Inter', sans-serif; }
     .learn-quiz-table th, .learn-quiz-table td { padding: 8px; text-align: left; vertical-align: middle; }
@@ -912,8 +992,13 @@
       gap: 8px;
     }
 
+    @media (max-width: 900px) {
+      .learn-split {
+        grid-template-columns: 1fr;
+      }
+    }
+
     @media (max-width: 760px) {
-      .learn-cards-grid,
       .tb-spread.active {
         grid-template-columns: 1fr;
       }
@@ -950,32 +1035,44 @@
   </div>
 
   <!-- =========================================================
-       HUB VIEW: 2 FULL-COLOR BOARD CARDS + PROGRESS BARS
+       HUB VIEW: TEXTBOOKS (LEFT) + QUIZZES TABLE (RIGHT)
        ========================================================= -->
-  <div id="learnHubView" class="learn-cards-grid">
+  <div id="learnHubView" class="learn-split">
 
-    <button type="button" id="openAslBookCard" class="learn-board-card asl-whiteboard-card">
-      <span class="board-badge">Alphabet textbook</span>
-      <span class="board-main-title">ASL Fingerspelling</span>
-      <span class="board-arrow" aria-hidden="true">→</span>
-      <span class="progress-label-row"><span>Letters completed</span><span id="aslProgressText">Loading…</span></span>
-      <span class="progress-track"><span id="aslProgressFill" class="progress-fill asl-fill"></span></span>
-    </button>
-    <button type="button" id="openWlaslBookCard" class="learn-board-card wlasl-matcha-card">
-      <span class="board-badge">Word-level textbook</span>
-      <span class="board-main-title">WLASL Vocabulary</span>
-      <span class="board-arrow" aria-hidden="true">→</span>
-      <span class="progress-label-row"><span>Words completed</span><span id="wlaslProgressText">Loading…</span></span>
-      <span class="progress-track"><span id="wlaslProgressFill" class="progress-fill wlasl-fill"></span></span>
-    </button>
+    <section class="learn-books-panel" aria-label="Textbooks">
+      <div class="learn-cards-grid">
+        <button type="button" id="openAslBookCard" class="learn-board-card asl-whiteboard-card">
+          <span class="board-badge">Alphabet</span>
+          <span class="board-main-title">ASL Fingerspelling</span>
+          <span class="board-arrow" aria-hidden="true">→</span>
+          <span class="progress-label-row"><span>Letters completed</span><span id="aslProgressText">Loading…</span></span>
+          <span class="progress-track"><span id="aslProgressFill" class="progress-fill asl-fill"></span></span>
+        </button>
+        <button type="button" id="openWlaslBookCard" class="learn-board-card wlasl-matcha-card">
+          <span class="board-badge">Words</span>
+          <span class="board-main-title">WLASL Vocabulary</span>
+          <span class="board-arrow" aria-hidden="true">→</span>
+          <span class="progress-label-row"><span>Words completed</span><span id="wlaslProgressText">Loading…</span></span>
+          <span class="progress-track"><span id="wlaslProgressFill" class="progress-fill wlasl-fill"></span></span>
+        </button>
+        <button type="button" id="openNumbersBookCard" class="learn-board-card numbers-notes-card">
+          <span class="board-badge">Numbers</span>
+          <span class="board-main-title">Numbers 0 – 9</span>
+          <span class="board-arrow" aria-hidden="true">→</span>
+          <span class="progress-label-row"><span>Numbers completed</span><span id="numbersProgressText">0 / 10 (0%)</span></span>
+          <span class="progress-track"><span id="numbersProgressFill" class="progress-fill numbers-fill" style="width:0%"></span></span>
+        </button>
+      </div>
+    </section>
+
+    <section id="learnQuizSection" class="learn-quiz-panel" aria-labelledby="learnQuizHeading">
+      <div class="learn-panel-head">
+        <h3 id="learnQuizHeading">Quizzes &amp; Results</h3>
+        <span>Table</span>
+      </div>
+      <div id="learnQuizList" tabindex="0" role="region" aria-labelledby="learnQuizHeading">Loading quizzes…</div>
+    </section>
   </div>
-
-  <section id="learnQuizSection" class="textbook-view active" aria-labelledby="learnQuizHeading">
-    <div class="quiz-section-head">
-      <h3 id="learnQuizHeading">Quizzes &amp; Results</h3>
-    </div>
-    <div id="learnQuizList" tabindex="0" role="region" aria-labelledby="learnQuizHeading">Loading quizzes…</div>
-  </section>
 
   <!-- =========================================================
        DIGITAL TEXTBOOK VIEW (STARTS AS CHART + ONE-BY-ONE MODE)

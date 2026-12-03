@@ -85,8 +85,8 @@ def contact():
             if not sender:
                 return jsonify(error="This account cannot send messages."), 403
             cur.execute("""INSERT INTO feedbacks
-                (user_id,subject,message,attachment_names,contact_token,status,created_at,updated_at)
-                VALUES (%s,%s,%s,%s,%s,'sending',UTC_TIMESTAMP(),UTC_TIMESTAMP())
+                (user_id,kind,subject,message,attachment_names,contact_token,status,created_at,updated_at)
+                VALUES (%s,'contact',%s,%s,%s,%s,'sending',UTC_TIMESTAMP(),UTC_TIMESTAMP())
                 ON DUPLICATE KEY UPDATE feedback_id=feedback_id""",
                 (uid, subject, message, json.dumps([a[0] for a in attachments]), token))
             cur.execute("SELECT feedback_id,status FROM feedbacks WHERE user_id=%s AND contact_token=%s FOR UPDATE",

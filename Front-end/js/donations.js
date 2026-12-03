@@ -499,6 +499,15 @@
         actions.append(a);
         panel.append(actions);
       }
+      if (n.reference_id && n.type.startsWith("feedback_")) {
+        const url = mode === "admin-inbox" ? `/admin-dashboard/feedback.html?feedback=${n.reference_id}` :
+          "/home?page=feedback";
+        const a = link(n.type === "feedback_reply" ? "Open your feedback" : "Read and reply", url);
+        a.addEventListener("click", mark);
+        const actions = el("div", null, "giving-actions");
+        actions.append(a);
+        panel.append(actions);
+      }
       head.addEventListener("click",()=>{
         const expanded=head.getAttribute("aria-expanded")==="true";
         head.setAttribute("aria-expanded",String(!expanded));
