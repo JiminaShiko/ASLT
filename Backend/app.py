@@ -22,6 +22,7 @@ from admin.user_management import (  # noqa: E402
 )
 from admin.quiz_router import admin_quiz_bp, ensure_admin_quiz_schema  # noqa: E402
 from admin.materials import admin_materials_bp  # noqa: E402
+from admin.cursor_settings import admin_cursor_settings_bp, ensure_profile_cover_schema  # noqa: E402
 from login_signup_pages.forgot_password_process import forgot_password_bp  # noqa: E402
 from login_signup_pages.google_auth import google_bp  # noqa: E402
 from login_signup_pages.login_process import ensure_login_columns, login_bp  # noqa: E402
@@ -79,6 +80,7 @@ app.register_blueprint(admin_profile_bp)
 app.register_blueprint(admin_users_bp)
 app.register_blueprint(admin_quiz_bp)
 app.register_blueprint(admin_materials_bp)
+app.register_blueprint(admin_cursor_settings_bp)
 app.register_blueprint(cursor_bp)
 app.register_blueprint(learning_bp)
 app.register_blueprint(donations_bp)
@@ -121,6 +123,7 @@ ensure_auth_tables()
 ensure_login_columns()
 ensure_user_management_schema()
 ensure_admin_quiz_schema()
+ensure_profile_cover_schema()
 ensure_donation_schema()
 ensure_feedback_schema()
 start_notification_cleanup()

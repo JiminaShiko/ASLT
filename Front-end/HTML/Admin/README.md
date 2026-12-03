@@ -9,6 +9,7 @@ does not provide its API endpoint.
 - accuracy.html — AI Accuracy & Logs, read-only model evaluations and predictions
 - materials.html — Sign Materials, API-backed library with search, categories, details, add/edit/delete
 - quiz_manager.html — Quiz Manager for questions built from the sign materials library
+- cursor_settings.html — shared cursor effect catalog and user profile cover video
 - profile.html — Profile Settings and account details
 - css/style.css — shared styles and light/dark theme tokens
 - css/profile.css — Profile Settings styles
