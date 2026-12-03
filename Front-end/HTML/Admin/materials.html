@@ -50,7 +50,6 @@
     }
 
     :root[data-theme="dark"] {
-      --ms-bg: #1d2620;
       --ms-surface: #283229;
       --ms-surface-tint: #2e3a30;
       --ms-text: #ebe9df;
@@ -364,6 +363,11 @@
 
     .ms-table tbody tr:last-child td { border-bottom: 0; }
     .ms-table tbody tr:hover { background: color-mix(in oklab, var(--ms-accent) 5%, transparent); }
+
+    :root[data-theme="dark"] .ms-panel,
+    :root[data-theme="dark"] .ms-panel .ms-table th {
+      background: var(--ms-bg);
+    }
 
     .ms-table .col-actions { width: 96px; text-align: right; white-space: nowrap; }
 

@@ -41,19 +41,30 @@ window.SignrestAPI = (() => {
     return normalizeMaterial(data.item);
   }
   function count(value) { if (!Number.isInteger(value) || value < 0) throw new Error('The server returned an invalid overview response.'); return value; }
+  function normalizeOverviewMessage(row) {
+    return {
+      id: row.feedback_id, user: row.user_name || 'Unknown user', rating: Number(row.rating_score) || 0,
+      subject: row.subject, message: row.message, status: row.status || 'pending'
+    };
+  }
   return {
     normalizeLog,
     async overview(params, signal) {
       const d = await get('/overview', params, signal);
-      if (!d || !d.totals || !Array.isArray(d.activity) || !Array.isArray(d.low_confidence) || !Array.isArray(d.recent_feedback)) throw new Error('The server returned an invalid overview response.');
-      const m = d.model;
+      if (!d || !d.totals || !Array.isArray(d.activity) || !Array.isArray(d.donation_income) ||
+          !Array.isArray(d.recent_feedback) || !Array.isArray(d.recent_messages)) {
+        throw new Error('The server returned an invalid overview response.');
+      }
       return {
         admin_name: typeof d.admin_name === 'string' ? d.admin_name : '',
         totals: { users: count(d.totals.users), translations: count(d.totals.translations), active_sessions: count(d.totals.active_sessions), pending_feedback: count(d.totals.pending_feedback) },
-        model: m ? { name: m.model_name || 'Model', version: m.model_version, accuracy: percentage(m.accuracy_percentage), evaluatedAt: m.evaluated_at } : null,
         activity: d.activity.map(a => ({ date: a.date, sign_to_text: count(a.sign_to_text), text_to_sign: count(a.text_to_sign) })),
-        low_confidence: d.low_confidence.map(normalizeLog),
-        recent_feedback: d.recent_feedback.map(f => ({ id: f.feedback_id, user: f.user_name || 'Unknown user', rating: Number(f.rating_score) || 0, message: f.message, status: f.status || 'pending', createdAt: f.created_at }))
+        donation_income: d.donation_income.map(day => ({
+          date: day.date, stripe_usd_minor: count(day.stripe_usd_minor),
+          mmk_minor: count(day.mmk_minor), confirmed: count(day.confirmed)
+        })),
+        recent_feedback: d.recent_feedback.map(normalizeOverviewMessage),
+        recent_messages: d.recent_messages.map(normalizeOverviewMessage)
       };
     },
     async materials(params, signal) {

@@ -248,7 +248,13 @@
     }
   });
 
-  const wanted = new URLSearchParams(location.search).get("feedback");
+  const params = new URLSearchParams(location.search);
+  const wanted = params.get("feedback");
+  const requestedKind = params.get("kind");
+  if (requestedKind === "feedback" || requestedKind === "contact") {
+    kind = requestedKind;
+    kindFilter.value = kind;
+  }
   if (wanted) {
     filter = "all";
     tabs.forEach(tab => tab.setAttribute("aria-selected", String(tab.dataset.tab === "all")));

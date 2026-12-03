@@ -1,6 +1,10 @@
+import json
+from datetime import datetime, timezone
+from hashlib import sha256
 from pathlib import Path
 
 from flask import Blueprint, current_app, jsonify, redirect, request, send_from_directory
+from mysql.connector import Error, errorcode
 from werkzeug.utils import secure_filename
 
 from admin.user_management import _db, _err, admin_required
@@ -17,6 +21,7 @@ COVER_LIMIT = 25 * 1024 * 1024
 COVER_FILENAME = "cover_video.mp4"
 COVER_PATH = f"/assets/images/{COVER_FILENAME}"
 COVER_DIRECTORY = Path(__file__).resolve().parents[2] / "Front-end" / "assets" / "images"
+DEFAULT_COVER_PREVIEW = "/api/admin/profile-cover-video/default"
 
 
 def ensure_profile_cover_schema():
@@ -24,9 +29,40 @@ def ensure_profile_cover_schema():
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS profile_cover_video (
                 settings_id TINYINT UNSIGNED NOT NULL PRIMARY KEY,
-                video_url VARCHAR(2048) NOT NULL
+                video_url VARCHAR(2048) NOT NULL,
+                video_history JSON NULL
             )
         """)
+        cursor.execute("SHOW COLUMNS FROM profile_cover_video LIKE 'video_history'")
+        if not cursor.fetchone():
+            try:
+                cursor.execute("ALTER TABLE profile_cover_video ADD COLUMN video_history JSON NULL")
+            except Error as error:
+                if error.errno != errorcode.ER_DUP_FIELDNAME:
+                    raise
+
+        cursor.execute("""
+            INSERT IGNORE INTO profile_cover_video (settings_id, video_url, video_history)
+            VALUES (1, '', JSON_OBJECT())
+        """)
+        url, history = _read_cover_settings(cursor, lock=True)
+        old_history = history.copy()
+        cursor.execute("""
+            SELECT TABLE_NAME FROM information_schema.TABLES
+            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'profile_cover_video_history'
+        """)
+        if cursor.fetchone():
+            cursor.execute("SELECT video_id, video_url, file_name, uploaded_at FROM profile_cover_video_history")
+            for video in cursor.fetchall():
+                uploaded_at = video["uploaded_at"]
+                history.setdefault(video["video_id"], _video_entry(
+                    video["video_url"], video["file_name"],
+                    uploaded_at.replace(tzinfo=timezone.utc).isoformat() if uploaded_at else None,
+                ))
+        if url:
+            history.setdefault(_cover_id(url), _video_entry(url, "Previously published cover"))
+        if history != old_history:
+            _write_cover_settings(cursor, url, history)
         conn.commit()
 
 
@@ -206,19 +242,67 @@ def delete_effect(effect_id):
         return _err("Could not delete the cursor effect. Please try again.", 500)
 
 
+def _read_cover_url(cursor):
+    cursor.execute("SELECT video_url FROM profile_cover_video WHERE settings_id = 1")
+    row = cursor.fetchone()
+    return row["video_url"] if row else None
+
+
+def _read_cover_settings(cursor, lock=False):
+    query = "SELECT video_url, video_history FROM profile_cover_video WHERE settings_id = 1"
+    cursor.execute(query + (" FOR UPDATE" if lock else ""))
+    row = cursor.fetchone()
+    if row is None:
+        return "", {}
+    return row["video_url"], json.loads(row["video_history"] or "{}")
+
+
+def _write_cover_settings(cursor, url, history):
+    cursor.execute("""
+        UPDATE profile_cover_video
+        SET video_url = %s, video_history = %s
+        WHERE settings_id = 1
+    """, (url, json.dumps(history)))
+
+
+def _cover_id(url):
+    return sha256(url.encode("utf-8")).hexdigest()
+
+
+def _video_entry(url, name, uploaded_at=None):
+    return {"url": url, "name": name, "uploaded_at": uploaded_at}
+
+
+def _cover_response(url):
+    return {"url": url or COVER_PATH, "is_custom": bool(url)}
+
+
+def _cover_history(videos, current_url):
+    history = [{"id": video_id, **video} for video_id, video in videos.items()
+               if video["url"] != current_url]
+    history.sort(key=lambda video: video["uploaded_at"] or "", reverse=True)
+    if current_url:
+        history.append({
+            "id": "default",
+            "url": DEFAULT_COVER_PREVIEW,
+            "name": "Default cover video",
+            "uploaded_at": None,
+        })
+    return history
+
+
 def _get_cover_url():
     with _db() as (_, cursor):
-        cursor.execute("SELECT video_url FROM profile_cover_video WHERE settings_id = 1")
-        row = cursor.fetchone()
-    return row["video_url"] if row else None
+        return _read_cover_url(cursor)
 
 
 @admin_cursor_settings_bp.get("/api/admin/profile-cover-video")
 @admin_required
 def get_cover_video():
     try:
-        url = _get_cover_url()
-        return jsonify({"url": url or COVER_PATH, "is_custom": bool(url)})
+        with _db() as (_, cursor):
+            url, history = _read_cover_settings(cursor)
+            return jsonify({**_cover_response(url), "history": _cover_history(history, url)})
     except Exception:
         current_app.logger.exception("Could not load the profile cover video setting")
         return _err("Could not load the profile cover video.", 500)
@@ -235,18 +319,45 @@ def save_cover_video():
         return _err("Choose an MP4 cover video.", 400)
 
     try:
+        file_name = request.files["video"].filename.replace("\\", "/").rsplit("/", 1)[-1].strip()
         url = upload_to_cloudinary(asset[0], "profile_cover_video", asset[1], "video")
         with _db() as (conn, cursor):
-            cursor.execute("""
-                INSERT INTO profile_cover_video (settings_id, video_url)
-                VALUES (1, %s)
-                ON DUPLICATE KEY UPDATE video_url = VALUES(video_url)
-            """, (url,))
+            _, history = _read_cover_settings(cursor, lock=True)
+            history.setdefault(_cover_id(url), _video_entry(
+                url, file_name[:255], datetime.now(timezone.utc).isoformat(),
+            ))
+            _write_cover_settings(cursor, url, history)
             conn.commit()
-        return jsonify({"url": url, "is_custom": True})
+        return jsonify(_cover_response(url))
     except Exception:
         current_app.logger.exception("Could not save the profile cover video")
         return _err("Could not save the cover video. Please try again.", 500)
+
+
+@admin_cursor_settings_bp.post("/api/admin/profile-cover-video/history/<video_id>/publish")
+@admin_required
+def publish_saved_cover(video_id):
+    try:
+        with _db() as (conn, cursor):
+            _, history = _read_cover_settings(cursor, lock=True)
+            url = ""
+            if video_id != "default":
+                video = history.get(video_id)
+                if video is None:
+                    return _err("Saved cover video not found.", 404)
+                url = video["url"]
+            cursor.execute("UPDATE profile_cover_video SET video_url = %s WHERE settings_id = 1", (url,))
+            conn.commit()
+        return jsonify(_cover_response(url))
+    except Exception:
+        current_app.logger.exception("Could not publish the saved cover video")
+        return _err("Could not publish the saved cover video. Please try again.", 500)
+
+
+@admin_cursor_settings_bp.get(DEFAULT_COVER_PREVIEW)
+@admin_required
+def preview_default_cover():
+    return send_from_directory(COVER_DIRECTORY, COVER_FILENAME)
 
 
 @admin_cursor_settings_bp.get(COVER_PATH)

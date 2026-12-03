@@ -21,6 +21,11 @@
   const effectPreview = byId("effect-preview");
   const coverPreview = byId("cover-preview");
   const draftCoverPreview = byId("draft-cover-preview");
+  const coverHistory = byId("cover-history");
+  const coverHistoryList = byId("cover-history-list");
+  const savedCoverDialog = byId("saved-cover-dialog");
+  const savedCoverPreview = byId("saved-cover-preview");
+  const coverDateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
   const draftUrls = new Map();
   let effects = [];
   let statusFilter = "";
@@ -29,6 +34,7 @@
   let effectStatusChange = null;
   let deletingEffect = null;
   let hasCustomCover = false;
+  let selectedCoverId;
 
   async function request(path, method = "GET", body) {
     const response = await fetch(path, {
@@ -156,19 +162,59 @@
     coverPreview.hidden = false;
     byId("cover-state").textContent = hasCustomCover ? "Published cover" : "Default cover";
     changeCover.textContent = hasCustomCover ? "Replace cover video" : "Upload cover video";
-    changeCover.disabled = false;
   }
 
-  async function loadCover() {
+  function showCoverHistory(history) {
+    coverHistoryList.replaceChildren(...history.map((video) => {
+      const item = document.createElement("li");
+      const name = document.createElement("span");
+      name.textContent = video.name;
+      item.append(name);
+      if (video.uploaded_at) {
+        const date = document.createElement("time");
+        date.dateTime = video.uploaded_at;
+        date.textContent = coverDateFormat.format(new Date(video.uploaded_at));
+        item.append(date);
+      }
+      const preview = document.createElement("button");
+      preview.type = "button";
+      preview.className = "settings-button";
+      preview.textContent = "Preview & reuse";
+      preview.setAttribute("aria-label", `Preview and reuse ${video.name}`);
+      preview.addEventListener("click", () => {
+        selectedCoverId = video.id;
+        byId("saved-cover-name").textContent = video.name;
+        savedCoverPreview.src = video.url;
+        savedCoverDialog.showModal();
+      });
+      item.append(preview);
+      return item;
+    }));
+    coverHistory.hidden = !history.length;
+  }
+
+  async function loadCover(successMessage = "") {
     const retry = byId("retry-cover");
     retry.hidden = true;
-    message(coverMessage);
+    changeCover.disabled = true;
+    coverHistory.inert = true;
+    message(coverMessage, successMessage);
     byId("cover-state").textContent = "Loading the current cover…";
     try {
-      showCover(await request(coverUrl));
+      const cover = await request(coverUrl);
+      showCover(cover);
+      if (!Array.isArray(cover.history)) {
+        showCoverHistory([]);
+        message(coverMessage, "Cover history is unavailable. Restart or redeploy the updated backend, then retry.", true);
+        retry.hidden = false;
+        return;
+      }
+      showCoverHistory(cover.history);
+      coverHistory.inert = false;
+      changeCover.disabled = false;
     } catch (error) {
       byId("cover-state").textContent = "";
-      message(coverMessage, error.message, true);
+      message(coverMessage, [successMessage, error.message].filter(Boolean).join(" "), true);
       retry.hidden = false;
     }
   }
@@ -231,6 +277,10 @@
     coverForm.reset();
     previewFile(coverFile, draftCoverPreview);
   });
+  savedCoverDialog.addEventListener("close", () => {
+    savedCoverPreview.removeAttribute("src");
+    savedCoverPreview.load();
+  });
   coverPreview.addEventListener("error", () => {
     message(coverMessage, "The current video preview could not be played.", true);
   });
@@ -248,7 +298,7 @@
     });
   });
   byId("retry-effects").addEventListener("click", () => loadEffects());
-  byId("retry-cover").addEventListener("click", loadCover);
+  byId("retry-cover").addEventListener("click", () => loadCover());
 
   handleForm(effectForm, (data) => editingEffect
     ? request(`${effectsUrl}/${editingEffect.effect_id}`, "PATCH", data)
@@ -265,10 +315,14 @@
       search.focus();
       return loadEffects("Effect deleted.");
     });
-  handleForm(coverForm, (data) => request(coverUrl, "PUT", data), (cover) => {
-    showCover(cover);
-    message(coverMessage, "Profile cover video published.");
-  });
+  handleForm(coverForm, (data) => request(coverUrl, "PUT", data),
+    () => loadCover("Profile cover video published."));
+  handleForm(byId("saved-cover-form"),
+    () => request(`${coverUrl}/history/${selectedCoverId}/publish`, "POST"),
+    async () => {
+      await loadCover("Saved cover video published.");
+      (changeCover.disabled ? byId("retry-cover") : changeCover).focus();
+    });
 
   window.adminPageReady = Promise.all([loadEffects(), loadCover()]);
 })();

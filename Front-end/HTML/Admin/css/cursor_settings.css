@@ -291,6 +291,44 @@
   display: none;
 }
 
+.cover-history {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.cover-history summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.cover-history-list {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cover-history-list li {
+  display: grid;
+  justify-items: start;
+  gap: 5px;
+  padding: 10px 0;
+}
+
+.cover-history-list li + li {
+  border-top: 1px solid var(--border);
+}
+
+.cover-history-list time {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.cover-history-list li > span,
+#saved-cover-name {
+  overflow-wrap: anywhere;
+}
+
 .settings-message {
   margin: 12px 0 8px;
   color: var(--muted);

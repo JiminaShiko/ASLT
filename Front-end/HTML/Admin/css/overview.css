@@ -75,6 +75,13 @@
   margin: 24px 0 14px;
 }
 
+.overview-summary-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
 .overview-section-heading h2,
 .overview-panel-heading h3 {
   margin: 0;
@@ -105,7 +112,6 @@
 
 .overview-metric-heading,
 .overview-panel-heading,
-.overview-performance-label,
 .overview-list li {
   display: flex;
   justify-content: space-between;
@@ -156,12 +162,12 @@
 }
 
 .overview-insights {
-  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   margin-top: 22px;
 }
 
 .overview-activity-grid {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .overview-panel {
@@ -213,15 +219,6 @@
   color: var(--text);
 }
 
-.overview-page .text-button {
-  color: var(--overview-sage);
-  font-size: 11px;
-}
-
-.overview-page .text-button:hover {
-  text-decoration: underline;
-}
-
 .overview-legend {
   display: flex;
   flex-wrap: wrap;
@@ -241,7 +238,7 @@
 }
 
 .overview-legend .warm,
-.overview-mode-track {
+.overview-mode-swatch.warm {
   background: var(--overview-warm);
 }
 
@@ -280,57 +277,161 @@
   opacity: .75;
 }
 
-.overview-performance-details,
-.overview-mode {
-  padding: 22px 19px 18px;
+.overview-donation-card {
+  --overview-income-color: #17815b;
+  background: color-mix(in srgb, var(--surface) 55%, white);
+  border-radius: 14px;
 }
 
-.overview-performance-label {
-  align-items: baseline;
-  color: var(--muted);
+:root[data-theme="dark"] .overview-donation-card {
+  --overview-income-color: #68d7a6;
+  background: var(--surface);
+}
+
+.overview-donation-total {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  text-align: right;
+}
+
+.overview-donation-total strong {
+  color: var(--text);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 
-.overview-performance-label strong {
-  color: var(--text);
+.overview-donation-total span {
+  color: var(--muted);
+  font-size: 11px;
 }
 
-.overview-meter {
-  appearance: none;
-  display: block;
-  width: 100%;
-  height: 7px;
-  margin: 10px 0;
-  background: var(--border);
-  border: 0;
-  border-radius: 6px;
-}
-
-.overview-meter::-webkit-meter-bar {
-  background: var(--border);
-  border: 0;
-  border-radius: 6px;
-}
-
-.overview-meter::-webkit-meter-optimum-value {
-  background: var(--overview-sage);
-  border-radius: 6px;
-}
-
-.overview-meter::-moz-meter-bar {
-  background: var(--overview-sage);
-  border-radius: 6px;
-}
-
-.overview-mode-track {
+.overview-donation-methods {
   display: flex;
-  height: 7px;
-  overflow: hidden;
-  border-radius: 6px;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 14px 19px 0;
 }
 
-.overview-mode-track span {
-  background: var(--overview-sage);
+.overview-donation-methods button {
+  padding: 6px 9px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.overview-donation-methods button:hover,
+.overview-donation-methods button[aria-pressed="true"] {
+  color: var(--overview-income-color);
+  background: color-mix(in srgb, var(--overview-income-color) 9%, transparent);
+}
+
+.overview-donation-methods button[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--overview-income-color) 24%, transparent);
+  font-weight: 600;
+}
+
+.overview-donation-methods button span {
+  margin-left: 5px;
+  font-size: 10px;
+}
+
+.overview-donation-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.overview-donation-content .overview-chart-plot {
+  padding-top: 2px;
+}
+
+.overview-donation-content .overview-chart-line {
+  stroke: color-mix(in srgb, var(--muted) 32%, transparent);
+  stroke-dasharray: 2 4;
+}
+
+.overview-income-area {
+  stroke: none;
+}
+
+.overview-income-fill-start,
+.overview-income-fill-end {
+  stop-color: var(--overview-income-color);
+}
+
+.overview-income-fill-start { stop-opacity: .36; }
+.overview-income-fill-end { stop-opacity: .02; }
+
+.overview-income-line {
+  fill: none;
+  stroke: var(--overview-income-color);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.overview-income-point {
+  fill: var(--overview-income-color);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+
+.overview-income-hit {
+  fill: transparent;
+  stroke: none;
+}
+
+.overview-income-day:focus {
+  outline: none;
+}
+
+.overview-income-tooltip {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.overview-income-day:is(:hover, :focus) .overview-income-tooltip,
+.overview-donation-content svg:not(:has(.overview-income-day:is(:hover, :focus))) .is-peak .overview-income-tooltip {
+  visibility: visible;
+}
+
+.overview-income-guide {
+  stroke: var(--overview-income-color);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+  opacity: .65;
+}
+
+.overview-income-tooltip rect {
+  fill: #1f3028;
+  stroke: none;
+}
+
+.overview-income-tooltip text {
+  fill: #fff;
+  font: 600 15px var(--font-ui);
+}
+
+.overview-mode {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 22px 19px 18px;
+}
+
+.overview-mode-pie {
+  flex: none;
+  width: clamp(108px, 34%, 154px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: conic-gradient(var(--overview-sage) var(--overview-sign-share), var(--overview-warm) 0);
 }
 
 .overview-list {
@@ -341,7 +442,26 @@
 }
 
 .overview-mode-list {
-  margin-top: 10px;
+  min-width: 0;
+  flex: 1 1 170px;
+}
+
+.overview-mode-list li span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.overview-mode-list strong {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.overview-mode-swatch {
+  flex: 0 0 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--overview-sage);
 }
 
 .overview-list li {
@@ -358,6 +478,28 @@
   padding: 9px 19px 13px;
 }
 
+.overview-inbox-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 0 19px;
+  border-bottom: 1px solid var(--border);
+}
+
+.overview-inbox-tabs button {
+  margin-bottom: -1px;
+  padding: 15px 2px 12px;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.overview-inbox-tabs button[aria-selected="true"] {
+  border-bottom-color: var(--overview-sage);
+  color: var(--text);
+}
+
 .overview-notes li + li {
   border-top: 1px solid var(--border);
 }
@@ -372,6 +514,41 @@
   margin-top: 4px;
   font-size: 11px;
   line-height: 1.45;
+}
+
+.overview-notes .badge {
+  flex-shrink: 0;
+}
+
+.overview-inbox-action {
+  --overview-inbox-action-color: var(--overview-sage);
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 4px 8px;
+  border: 1px solid color-mix(in srgb, var(--overview-inbox-action-color) 30%, transparent);
+  border-radius: 6px;
+  color: var(--overview-inbox-action-color);
+  background: color-mix(in srgb, var(--overview-inbox-action-color) 10%, transparent);
+  font-size: 11px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.overview-inbox-action.overview-pending {
+  --overview-inbox-action-color: var(--overview-warm);
+}
+
+.overview-inbox-action svg {
+  width: 12px;
+  height: 12px;
+}
+
+.overview-inbox-action:hover,
+.overview-inbox-action:focus-visible {
+  text-decoration: underline;
 }
 
 .overview-state {
@@ -396,14 +573,14 @@
 }
 
 @container overview (max-width: 880px) {
-  .overview-metrics,
-  .overview-activity-grid {
+  .overview-metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @container overview (max-width: 675px) {
-  .overview-insights {
+  .overview-insights,
+  .overview-activity-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -418,10 +595,6 @@
 }
 
 @container overview (max-width: 450px) {
-  .overview-activity-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .overview-metric {
     padding: 12px;
   }
@@ -432,6 +605,10 @@
 
   .overview-chart-plot text {
     font-size: 16px;
+  }
+
+  .overview-income-tooltip text {
+    font-size: 15px;
   }
 }
 

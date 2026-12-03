@@ -54,7 +54,6 @@
     }
 
     :root[data-theme="dark"] {
-      --ps-bg: #1d2620;
       --ps-surface: #283229;
       --ps-surface-tint: #2e3a30;
       --ps-text: #ebe9df;
@@ -305,6 +304,10 @@
       border: 1px solid var(--ps-border);
       border-radius: var(--ps-radius);
       box-shadow: var(--ps-shadow);
+    }
+
+    :root[data-theme="dark"] :is(.profile-settings-summary, .profile-settings-jump, .profile-settings-card) {
+      background: var(--ps-bg);
     }
 
     .profile-settings-card-header {

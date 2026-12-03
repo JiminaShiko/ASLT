@@ -1,5 +1,6 @@
 import unittest
-from datetime import date, datetime, timedelta
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 from unittest.mock import patch
 
 from flask import Flask
@@ -8,8 +9,9 @@ from admin.overview import admin_overview_bp
 
 
 class FakeCursor:
-    def __init__(self, activity_date):
+    def __init__(self, activity_date, with_donations=True):
         self.activity_date = activity_date
+        self.with_donations = with_donations
         self.result = None
         self.closed = False
         self.calls = []
@@ -18,49 +20,24 @@ class FakeCursor:
         self.calls.append((query, params))
         if "AS total_users" in query:
             self.result = (4, 8, 2, 1)
-        elif "COUNT(*) FROM users" in query:
-            self.result = (4,)
-        elif "COUNT(*) FROM translations" in query:
-            self.result = (8,)
-        elif "COUNT(*) FROM user_sessions" in query:
-            self.result = (2,)
-        elif "COUNT(*) FROM feedbacks" in query:
-            self.result = (1,)
-        elif "FROM model_accuracy" in query:
-            self.result = (
-                "Signnet",
-                "v1",
-                100,
-                96.5,
-                datetime(2026, 11, 20, 12, 0),
-            )
-        elif "GROUP BY DATE(created_at), mode" in query:
+        elif "GROUP BY DATE(searched_at), search_type" in query:
             self.result = [
-                (self.activity_date, "sign_to_text", 3),
-                (self.activity_date, "text_to_sign", 2),
+                (self.activity_date, "webcam_letters", 2),
+                (self.activity_date, "upload", 1),
+                (self.activity_date, "text", 2),
             ]
-        elif "WHERE t.confidence_score < 75" in query:
+        elif "FROM donations" in query:
             self.result = [
-                (
-                    5,
-                    "Alex",
-                    "sign_to_text",
-                    "webcam",
-                    "hello",
-                    72.5,
-                    datetime(2026, 11, 20, 12, 0),
-                )
-            ]
+                (self.activity_date, "stripe", Decimal("13.57"), 2),
+                (self.activity_date, "mm_qr", Decimal("25600.00"), 1),
+            ] if self.with_donations else []
         elif "FROM feedbacks f" in query:
             self.result = [
                 (
-                    9,
-                    "Sam",
-                    5,
-                    "Helpful",
-                    "pending",
-                    datetime(2026, 11, 20, 12, 0),
+                    9, "Sam", 5, None, "Helpful", "pending", datetime(2026, 11, 20, 12, 0),
                 )
+            ] if params == ("feedback",) else [
+                (10, "Alex", None, "Payment question", "Could you help?", "pending", datetime(2026, 11, 21, 12, 0))
             ]
         else:
             raise AssertionError("Unexpected query: " + query)
@@ -76,8 +53,9 @@ class FakeCursor:
 
 
 class FakeConnection:
-    def __init__(self):
-        self.cursor_instance = FakeCursor(date.today() - timedelta(days=6))
+    def __init__(self, with_donations=True):
+        today = datetime.now(timezone.utc).date()
+        self.cursor_instance = FakeCursor(today - timedelta(days=6), with_donations)
         self.closed = False
 
     def cursor(self):
@@ -130,17 +108,57 @@ class AdminOverviewTests(unittest.TestCase):
         self.assertEqual(len(data["activity"]), 7)
         self.assertEqual(data["activity"][0]["sign_to_text"], 3)
         self.assertEqual(data["activity"][0]["text_to_sign"], 2)
-        self.assertEqual(data["model"]["accuracy_percentage"], 96.5)
-        self.assertEqual(data["low_confidence"][0]["mode"], "Sign to Text")
-        self.assertEqual(data["recent_feedback"][0]["user_name"], "Sam")
+        self.assertEqual(data["activity"][1]["sign_to_text"], 0)
+        income = data["donation_income"]
+        self.assertEqual([day["date"] for day in income], [day["date"] for day in data["activity"]])
+        self.assertEqual(income[0], {
+            "date": data["activity"][0]["date"], "stripe_usd_minor": 1357, "mmk_minor": 2560000, "confirmed": 3,
+        })
+        self.assertEqual(income[1], {
+            "date": data["activity"][1]["date"], "stripe_usd_minor": 0, "mmk_minor": 0, "confirmed": 0,
+        })
+        self.assertNotIn("login_activity", data)
+        self.assertEqual([row["user_name"] for row in data["recent_feedback"]], ["Sam"])
+        self.assertEqual([row["subject"] for row in data["recent_messages"]], ["Payment question"])
+        recent_queries = [
+            (query, params) for query, params in connection.cursor_instance.calls if "FROM feedbacks f" in query
+        ]
+        self.assertEqual([params for _, params in recent_queries], [("feedback",), ("contact",)])
+        self.assertTrue(all("f.kind = %s" in query and "LIMIT 5" in query for query, _ in recent_queries))
         self.assertTrue(
             any(
-                "status IN" in query and params == ("pending", "new")
+                "kind = 'feedback' AND status IN" in query and params == ("pending", "new")
                 for query, params in connection.cursor_instance.calls
             )
         )
+        self.assertIn("COUNT(*) FROM search_history", connection.cursor_instance.calls[0][0])
+        donation_query, bounds = next(
+            (query, params) for query, params in connection.cursor_instance.calls if "FROM donations" in query
+        )
+        self.assertIn("status = 'confirmed'", donation_query)
+        self.assertIn("confirmed_at >= %s AND confirmed_at < %s", donation_query)
+        self.assertIn("payment_method = 'stripe' AND currency = 'USD'", donation_query)
+        self.assertIn("payment_method = 'mm_qr' AND currency = 'MMK'", donation_query)
+        self.assertEqual((bounds[1] - bounds[0]).days, 7)
         self.assertTrue(connection.cursor_instance.closed)
         self.assertTrue(connection.closed)
+
+    @patch("admin.overview.get_db_connection")
+    def test_zero_fills_donation_income_when_no_donations_are_confirmed(self, get_connection):
+        get_connection.return_value = FakeConnection(with_donations=False)
+        with self.client.session_transaction() as browser_session:
+            browser_session["user_email"] = "admin@example.test"
+            browser_session["user_role"] = "admin"
+
+        response = self.client.get("/api/admin/overview?days=30")
+
+        self.assertEqual(response.status_code, 200)
+        data = response.get_json()
+        self.assertEqual(len(data["donation_income"]), 30)
+        self.assertTrue(
+            all(day["stripe_usd_minor"] == day["mmk_minor"] == day["confirmed"] == 0
+                for day in data["donation_income"])
+        )
 
     @patch("admin.overview.get_db_connection")
     def test_database_failure_returns_error_instead_of_empty_data(self, get_connection):
