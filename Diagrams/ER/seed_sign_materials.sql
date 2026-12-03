@@ -85,7 +85,17 @@ VALUES
   ('wlasl', 'thirsty', 'Thirsty', '/text_to_sign_demo/word/thirsty.mp4', 'video', NULL, 'published', NOW()),
   ('wlasl', 'when', 'When', '/text_to_sign_demo/word/when.mp4', 'video', NULL, 'published', NOW()),
   ('wlasl', 'why', 'Why', '/text_to_sign_demo/word/why.mp4', 'video', NULL, 'published', NOW()),
-  ('wlasl', 'how', 'How', '/text_to_sign_demo/word/how.mp4', 'video', NULL, 'published', NOW());
+  ('wlasl', 'how', 'How', '/text_to_sign_demo/word/how.mp4', 'video', NULL, 'published', NOW()),
+  ('numbers', '0', '0', '/text_to_sign_demo/number/0.png', 'image', NULL, 'published', NOW()),
+  ('numbers', '1', '1', '/text_to_sign_demo/number/1.png', 'image', NULL, 'published', NOW()),
+  ('numbers', '2', '2', '/text_to_sign_demo/number/2.png', 'image', NULL, 'published', NOW()),
+  ('numbers', '3', '3', '/text_to_sign_demo/number/3.png', 'image', NULL, 'published', NOW()),
+  ('numbers', '4', '4', '/text_to_sign_demo/number/4.png', 'image', NULL, 'published', NOW()),
+  ('numbers', '5', '5', '/text_to_sign_demo/number/5.png', 'image', NULL, 'published', NOW()),
+  ('numbers', '6', '6', '/text_to_sign_demo/number/6.png', 'image', NULL, 'published', NOW()),
+  ('numbers', '7', '7', '/text_to_sign_demo/number/7.png', 'image', NULL, 'published', NOW()),
+  ('numbers', '8', '8', '/text_to_sign_demo/number/8.png', 'image', NULL, 'published', NOW()),
+  ('numbers', '9', '9', '/text_to_sign_demo/number/9.png', 'image', NULL, 'published', NOW());
 
 -- The other videos in Front-end/text_to_sign_demo/word are not part of the shipped
 -- word model's vocabulary, so the camera test cannot verify them. Add one through
