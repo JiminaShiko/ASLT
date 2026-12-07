@@ -13,6 +13,7 @@ import math
 import os
 import re
 import sys
+import tempfile
 import threading
 import time
 import urllib.error
@@ -28,8 +29,9 @@ os.environ.setdefault("ABSL_PROPAGATE_CXX_STD", "1")
 
 import cv2
 import numpy as np
-from flask import Blueprint, jsonify, request, send_file, session as flask_session
+from flask import Blueprint, current_app, jsonify, request, send_file, session as flask_session
 from PIL import Image
+from werkzeug.utils import secure_filename
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 PROJECT_ROOT = BACKEND_DIR.parent
@@ -47,6 +49,9 @@ from .tracking import (  # noqa: E402
 )
 
 MAX_SIDE = 560       # matches the page's LIVE_MAX_SIDE; smaller = faster decode
+MAX_UPLOAD_VIDEO_BYTES = 25 * 1024 * 1024
+MAX_UPLOAD_VIDEO_SECONDS = 20
+UPLOAD_VIDEO_EXTENSIONS = {".avi", ".m4v", ".mkv", ".mov", ".mp4", ".webm"}
 TTS_MAX_CHARS = 500
 TTS_CHUNK_CHARS = 200
 TTS_TIMEOUT = 15
@@ -635,6 +640,7 @@ class NumberLiveSession:
         self.streak = 0
         self.force_next = False
         self.overlay = {"hands": []}
+        self.prediction_notes = []
 
     def process_frame(self, image=None, landmarks=None, browser=False):
         with self.lock:
@@ -689,6 +695,15 @@ class NumberLiveSession:
             if typed:
                 self.text += typed
                 self.text_version += 1
+                top = [[str(label), float(probability)]
+                       for label, probability in (call.get("top3") or [])][:3]
+                for digit in typed:
+                    if not digit.isspace():
+                        self.prediction_notes.append({
+                            "letter": str(digit),
+                            "confidence": float(call.get("conf") or 0.0),
+                            "top": top,
+                        })
             self.held = held
             self.held_conf = held_conf or call["conf"]
             self.call = call
@@ -735,11 +750,15 @@ class NumberLiveSession:
                 self.text += " "
                 self.text_version += 1
             elif name == "backspace":
+                removed = self.text[-1:]
                 self.text = self.text[:-1]
                 self.text_version += 1
+                if removed and not removed.isspace() and self.prediction_notes:
+                    self.prediction_notes.pop()
             elif name == "clear":
                 self.text = ""
                 self.text_version += 1
+                self.prediction_notes.clear()
             else:
                 raise ValueError(f"Unknown number live action: {name}")
             self.last_activity = time.monotonic()
@@ -872,6 +891,7 @@ class WordLiveSession:
         self._last_arrival = 0.0
         self.last_seq = None          # newest frame sequence number read
         self.last_result = self.predictor.result()
+        self.prediction_notes = []
         self.overlay = {"hands": [], "head": {"lines": [], "dots": []},
                         "body": []}
 
@@ -897,6 +917,16 @@ class WordLiveSession:
                 self.hands += 1
             self.last_frame_ms = (time.perf_counter() - started) * 1000.0
             self.last_result = result
+            committed_word = result.get("committed_word")
+            if committed_word:
+                self.prediction_notes.append({
+                    "letter": str(committed_word),
+                    "confidence": float(result.get("p1") or 0.0),
+                    "top": [
+                        [str(label), float(probability)]
+                        for label, probability in (result.get("top3") or [])[:3]
+                    ],
+                })
             row = self.predictor.latest_row()
             self.overlay = {
                 "hands": packed_hand_points(row),
@@ -909,6 +939,7 @@ class WordLiveSession:
         elapsed = time.monotonic() - self.started_at
         out = dict(self.last_result)
         out.update({
+            "notes": list(self.prediction_notes),
             "model": "words",
             "fps": float(self.frame_fps or
                          (self.frames / elapsed if elapsed > 0 else 0.0)),
@@ -945,6 +976,7 @@ class WordLiveSession:
             self.last_activity = time.monotonic()
             self._last_arrival, self.frame_fps = 0.0, 0.0
             self.last_result = self.predictor.result()
+            self.prediction_notes.clear()
             return self.response()
 
     def close(self):
@@ -1064,13 +1096,164 @@ def predict_photo_route():
         result = predict_photo(decode_image(data["image"]), settings, model)
         latency_ms = round((time.perf_counter() - started) * 1000)
         if result.get("hand_found") and result.get("text") not in (None, "", "nothing"):
-            record_translation(
-                SIGN_TO_TEXT, "photo", result["text"], confidence=result.get("confidence"),
+            translation_id = record_translation(
+                SIGN_TO_TEXT, "photo_numbers" if model == "numbers" else "photo",
+                result["text"], confidence=result.get("confidence"),
                 result_type="photo", latency_ms=latency_ms,
+                prediction_items=[{
+                    "label": result["text"],
+                    "confidence": result.get("confidence"),
+                    "top": result.get("top_predictions", []),
+                }],
             )
+        else:
+            translation_id = None
+        result["translation_id"] = translation_id
         return jsonify(result)
     except Exception as error:
         return jsonify({"error": str(error)}), 500
+
+
+@api_bp.post("/api/predict-word-video")
+def predict_word_video_route():
+    if not Path(words_config.FOR_RELEASE).is_file():
+        return jsonify({"error": "The ASL words model is not installed on the server."}), 503
+    video = request.files.get("video")
+    if video is None or not video.filename:
+        return jsonify({"error": "Choose a video clip first."}), 400
+    if request.content_length and request.content_length > MAX_UPLOAD_VIDEO_BYTES + 1024 * 1024:
+        return jsonify({"error": "The video must be smaller than 25 MB."}), 413
+
+    filename = secure_filename(video.filename)
+    extension = Path(filename).suffix.lower()
+    if extension not in UPLOAD_VIDEO_EXTENSIONS:
+        return jsonify({"error": "Choose an MP4, MOV, WEBM, AVI, or MKV video."}), 400
+    video.stream.seek(0, os.SEEK_END)
+    video_size = video.stream.tell()
+    video.stream.seek(0)
+    if video_size <= 0 or video_size > MAX_UPLOAD_VIDEO_BYTES:
+        return jsonify({"error": "The video must be smaller than 25 MB."}), 413
+
+    try:
+        raw_settings = json.loads(request.form.get("settings") or "{}")
+        settings = validate_word_settings(raw_settings)
+    except (TypeError, ValueError, json.JSONDecodeError) as error:
+        return jsonify({"error": f"Invalid word model settings: {error}"}), 400
+
+    temporary_path = None
+    capture = None
+    predictor = None
+    try:
+        with tempfile.NamedTemporaryFile(suffix=extension, delete=False) as temporary_file:
+            temporary_path = Path(temporary_file.name)
+            video.save(temporary_file)
+
+        capture = cv2.VideoCapture(str(temporary_path))
+        if not capture.isOpened():
+            return jsonify({"error": "The video could not be decoded. Try an MP4 or WEBM clip."}), 400
+
+        source_fps = float(capture.get(cv2.CAP_PROP_FPS) or 0.0)
+        if not math.isfinite(source_fps) or source_fps < 1.0 or source_fps > 240.0:
+            source_fps = settings["fps"]
+        frame_count = int(capture.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
+        if frame_count > 0 and frame_count / source_fps > MAX_UPLOAD_VIDEO_SECONDS:
+            return jsonify({"error": "Keep word clips to 20 seconds or less."}), 413
+
+        from videoModel.src import predictor as word_predictor
+
+        predictor = word_predictor.WordPredictor(
+            weights=Path(words_config.FOR_RELEASE),
+            fps=settings["fps"],
+            stride=settings["stride"],
+            buffer_seconds=settings["buffer"],
+            min_conf=settings["conf"],
+            min_margin=settings["margin"],
+        )
+        sample_step = max(1, int(round(source_fps / settings["fps"])))
+        sampled_frames = 0
+        source_index = 0
+        saw_hand = False
+        prediction_notes = []
+        result = predictor.result()
+        started = time.perf_counter()
+
+        while True:
+            ok, frame = capture.read()
+            if not ok:
+                break
+            timestamp_ms = int(source_index * 1000 / source_fps)
+            if timestamp_ms > MAX_UPLOAD_VIDEO_SECONDS * 1000:
+                return jsonify({"error": "Keep word clips to 20 seconds or less."}), 413
+            if source_index % sample_step == 0:
+                height, width = frame.shape[:2]
+                longest = max(width, height)
+                if longest > MAX_SIDE:
+                    scale = MAX_SIDE / longest
+                    frame = cv2.resize(
+                        frame,
+                        (max(1, round(width * scale)), max(1, round(height * scale))),
+                        interpolation=cv2.INTER_AREA,
+                    )
+                rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+                result = predictor.update(rgb, ts_ms=timestamp_ms)
+                sampled_frames += 1
+                saw_hand = saw_hand or any(result.get("hand_in_frame") or ())
+                committed_word = result.get("committed_word")
+                if committed_word:
+                    prediction_notes.append({
+                        "letter": str(committed_word),
+                        "confidence": float(result.get("p1") or 0.0),
+                        "top": [
+                            [str(label), float(probability)]
+                            for label, probability in (result.get("top3") or [])[:3]
+                        ],
+                    })
+            source_index += 1
+
+        if sampled_frames == 0:
+            return jsonify({"error": "The video did not contain any readable frames."}), 400
+
+        text = str(result.get("text") or "").strip()
+        confidence = (
+            prediction_notes[-1]["confidence"] if prediction_notes
+            else result.get("p1")
+        )
+        latency_ms = round((time.perf_counter() - started) * 1000)
+        translation_id = None
+        if text:
+            items = prediction_notes or [{
+                "label": text,
+                "confidence": confidence,
+                "top": result.get("top3", []),
+            }]
+            translation_id = record_translation(
+                SIGN_TO_TEXT, "words", text, confidence=confidence,
+                result_type="video", latency_ms=latency_ms,
+                prediction_items=items,
+            )
+        return jsonify({
+            "text": text,
+            "confidence": confidence,
+            "hand_found": saw_hand,
+            "top_predictions": [
+                {"text": label, "confidence": probability}
+                for label, probability in (result.get("top3") or [])
+            ],
+            "notes": prediction_notes,
+            "translation_id": translation_id,
+            "frames": sampled_frames,
+            "latency_ms": latency_ms,
+        })
+    except Exception as error:
+        current_app.logger.exception("Word video prediction failed")
+        return jsonify({"error": str(error)}), 500
+    finally:
+        if capture is not None:
+            capture.release()
+        if predictor is not None:
+            predictor.close()
+        if temporary_path is not None:
+            temporary_path.unlink(missing_ok=True)
 
 
 @api_bp.post("/api/live/start")
@@ -1166,10 +1349,15 @@ def live_stop():
     notes = list(session.commit_notes)
     confidence = getattr(session, "held_conf", None)
     session.close()
-    record_translation(
-        SIGN_TO_TEXT, "webcam", text, confidence=confidence, result_type="live"
+    translation_id = record_translation(
+        SIGN_TO_TEXT, "webcam", text, confidence=confidence, result_type="live",
+        prediction_items=[{
+            "label": note.get("letter"),
+            "confidence": note.get("confidence"),
+            "top": note.get("top", []),
+        } for note in notes if isinstance(note, dict)],
     )
-    return jsonify({"text": text, "notes": notes})
+    return jsonify({"text": text, "notes": notes, "translation_id": translation_id})
 
 
 @api_bp.post("/api/words/live/start")
@@ -1247,12 +1435,18 @@ def words_live_stop():
     if session is None:
         return jsonify({"error": "Session not found"}), 404
     text = session.last_result.get("text", "")
-    confidence = session.last_result.get("confidence")
+    confidence = session.last_result.get("p1")
+    notes = list(session.prediction_notes)
     session.close()
-    record_translation(
-        SIGN_TO_TEXT, "words", text, confidence=confidence, result_type="live"
+    translation_id = record_translation(
+        SIGN_TO_TEXT, "words", text, confidence=confidence, result_type="live",
+        prediction_items=[{
+            "label": note.get("letter"),
+            "confidence": note.get("confidence"),
+            "top": note.get("top", []),
+        } for note in notes],
     )
-    return jsonify({"text": text})
+    return jsonify({"text": text, "notes": notes, "translation_id": translation_id})
 
 
 @api_bp.post("/api/numbers/live/start")
@@ -1336,8 +1530,14 @@ def numbers_live_stop():
         return jsonify({"error": "Session not found"}), 404
     text = session.text
     confidence = getattr(session, "held_conf", None)
+    notes = list(session.prediction_notes)
     session.close()
-    record_translation(
-        SIGN_TO_TEXT, "numbers", text, confidence=confidence, result_type="live"
+    translation_id = record_translation(
+        SIGN_TO_TEXT, "numbers", text, confidence=confidence, result_type="live",
+        prediction_items=[{
+            "label": note.get("letter"),
+            "confidence": note.get("confidence"),
+            "top": note.get("top", []),
+        } for note in notes],
     )
-    return jsonify({"text": text})
+    return jsonify({"text": text, "notes": notes, "translation_id": translation_id})

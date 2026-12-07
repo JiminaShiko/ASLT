@@ -117,10 +117,15 @@
   var HK = 'asl_history';
   var history = {
     list: function () { return read(HK, []); },
-    add: function (kind, text, notes) {
+    add: function (kind, text, notes, meta) {
       var l = read(HK, []);
       var rec = { id: Date.now() + '' + Math.floor(Math.random() * 1000), kind: kind, text: text, t: Date.now(), saved: false };
       if (notes && notes.length) { rec.notes = notes; }
+      if (meta && typeof meta === 'object') {
+        if (meta.modelKey) { rec.modelKey = meta.modelKey; }
+        if (meta.confidence !== undefined && meta.confidence !== null) { rec.confidence = Number(meta.confidence); }
+        if (Array.isArray(meta.candidates)) { rec.candidates = meta.candidates.slice(0, 3); }
+      }
       l.unshift(rec);
       var saved = l.filter(function (x) { return x.saved; });
       var rest = l.filter(function (x) { return !x.saved; }).slice(0, 50);
@@ -233,9 +238,19 @@
   }
 
   function historyItemHtml(h) {
+    var outputTokens = '';
+    if (h.kind !== 'Text to Sign' && h.text) {
+      var labels = /\s/.test(h.text) ? h.text.trim().split(/\s+/) : Array.from(h.text.trim());
+      outputTokens = '<div class="history-model-tokens">' + labels.map(function (label, index) {
+        var modelKey = h.modelKey || (/^[0-9]+$/.test(label) ? 'number' : (label.length === 1 ? 'alphabet' : 'word'));
+        var note = h.notes && h.notes[index];
+        var confidence = note && Number(note.confidence) || (h.confidence != null ? Number(h.confidence) : null);
+        return '<button class="history-model-token" type="button" data-act="model-info" data-model="' + esc(modelKey) + '" data-label="' + esc(label) + '" data-confidence="' + (confidence == null ? '' : esc(confidence)) + '" data-record-id="' + esc(h.id) + '" data-token-index="' + index + '">' + esc(label) + '</button>';
+      }).join('') + '</div>';
+    }
     return '<div class="hitem' + (h.saved ? ' saved' : '') + '">' +
       '<div class="kind">' + icon(KIND_ICON[h.kind] || 'chat', 22) + '</div>' +
-      '<div class="body"><b>' + esc(h.text) + '</b><small>' + esc(h.kind) + ', ' + fmtTime(h.t) + '</small></div>' +
+      '<div class="body"><b>' + esc(h.text) + '</b><small>' + esc(h.kind) + ', ' + fmtTime(h.t) + '</small>' + outputTokens + '</div>' +
       '<div class="acts">' +
       '<button class="icon-btn" type="button" data-act="save" data-id="' + h.id + '" aria-pressed="' + (h.saved ? 'true' : 'false') + '" aria-label="' + (h.saved ? 'Unsave' : 'Save') + ' ' + esc(h.text) + '">' + icon('bookmark', 20) + '</button>' +
       '<button class="icon-btn" type="button" data-act="del" data-id="' + h.id + '" aria-label="Delete ' + esc(h.text) + '">' + icon('trash', 20) + '</button>' +
@@ -248,7 +263,38 @@
       if (!b) { return; }
       if (b.dataset.act === 'save') { history.toggleSave(b.dataset.id); }
       if (b.dataset.act === 'del') { history.remove(b.dataset.id); toast('Record deleted'); }
+      if (b.dataset.act === 'model-info') { showHistoryModelInfo(b.dataset.model, b.dataset.label, b.dataset.confidence, b.dataset.recordId, b.dataset.tokenIndex); }
     });
+  }
+
+  function showHistoryModelInfo(modelKey, label, confidence, recordId, tokenIndex) {
+    var dialog = document.getElementById('history-model-info-dialog');
+    if (!dialog) {
+      dialog = document.createElement('dialog');
+      dialog.id = 'history-model-info-dialog';
+      dialog.style.cssText = 'max-width:500px;width:calc(100% - 32px);border:1px solid #bfd0bf;border-radius:14px;padding:24px;color:#173b2f';
+      dialog.innerHTML = '<button type="button" aria-label="Close" style="float:right">×</button><div class="history-model-info-content"></div>';
+      document.body.appendChild(dialog);
+      dialog.querySelector('button').addEventListener('click', function () { dialog.close(); });
+    }
+    var content = dialog.querySelector('.history-model-info-content');
+    content.textContent = 'Loading model details…';
+    dialog.showModal();
+    fetch('/api/model-info/' + encodeURIComponent(modelKey) + '?label=' + encodeURIComponent(label), { credentials: 'include', headers: { Accept: 'application/json' } })
+      .then(function (response) { return response.json().then(function (body) { if (!response.ok) throw new Error(body.error || 'Could not load model details.'); return body; }); })
+      .then(function (data) {
+        var model = data.model || {}, evaluation = data.evaluation || {};
+        var classEvaluation = data.class_evaluation || {};
+        var accuracy = evaluation.accuracy_percentage == null ? 'No evaluation recorded' : Number(evaluation.accuracy_percentage).toFixed(1) + '%';
+        var confidenceText = confidence === '' ? 'Unavailable for this history item' : (Number(confidence) * (Number(confidence) <= 1 ? 100 : 1)).toFixed(1) + '%';
+        var classAccuracy = classEvaluation.accuracy_percentage == null ? 'No per-label evaluation recorded' : Number(classEvaluation.accuracy_percentage).toFixed(1) + '%';
+        var saved = history.list().find(function (record) { return record.id === recordId; }) || {};
+        var note = saved.notes && saved.notes[Number(tokenIndex)];
+        var candidates = (note && note.top) || saved.candidates || [];
+        var candidateHtml = candidates.length ? '<p><strong>Other candidates:</strong> ' + candidates.slice(0, 3).map(function (candidate) { var name = Array.isArray(candidate) ? candidate[0] : (candidate.label || candidate.candidate_label || candidate.text); var score = Array.isArray(candidate) ? candidate[1] : (candidate.confidence ?? candidate.confidence_score); return esc(name) + ' ' + (Number(score) * (Number(score) <= 1 ? 100 : 1)).toFixed(1) + '%'; }).join(' · ') + '</p>' : '';
+        content.innerHTML = '<h2>Prediction: ' + esc(label) + '</h2><p><strong>Model:</strong> ' + esc(model.display_name || modelKey) + '</p><p><strong>Input type:</strong> ' + esc(model.input_type || '—') + '</p><p><strong>This prediction confidence:</strong> ' + esc(confidenceText) + '</p>' + candidateHtml + '<p><strong>Accuracy for this label:</strong> ' + esc(classAccuracy) + '</p><p><strong>Label correct / total:</strong> ' + esc(classEvaluation.correct_predictions == null ? '—' : classEvaluation.correct_predictions) + ' / ' + esc(classEvaluation.total_samples == null ? '—' : classEvaluation.total_samples) + '</p><p><strong>Label evaluation:</strong> ' + esc(classEvaluation.protocol_name || '—') + '</p><p><strong>Overall model evaluation accuracy:</strong> ' + esc(accuracy) + '</p><p><strong>Overall correct / total:</strong> ' + esc(evaluation.correct_predictions == null ? '—' : evaluation.correct_predictions) + ' / ' + esc(evaluation.total_samples == null ? '—' : evaluation.total_samples) + '</p><small>' + esc(data.note || '') + '</small>';
+      })
+      .catch(function (error) { content.textContent = error.message; });
   }
 
   function getTheme() {

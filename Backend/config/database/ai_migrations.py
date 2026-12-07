@@ -15,6 +15,8 @@ MIGRATION_FILES = (
     "001_schema.sql",
     "002_backfill.sql",
     "003_seed.sql",
+    "004_prediction_items.sql",
+    "005_model_class_accuracies.sql",
 )
 
 

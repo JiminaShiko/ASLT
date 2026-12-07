@@ -44,8 +44,7 @@ window.SignrestAPI = (() => {
     if (row.translation_id === undefined || typeof row.model !== 'string') throw new Error('The server returned an invalid translation record.');
     return {
       id: String(row.translation_id), user: row.user_name || 'Unknown user', modelKey: row.model_key || null,
-      mode: row.model, source: row.source || '—', output: row.predicted_text ?? '—',
-      confidence: percentage(row.confidence_score), low: Boolean(row.is_low_confidence), createdAt: row.created_at
+      mode: row.model, source: row.source || '—', output: row.predicted_text ?? '—', createdAt: row.created_at
     };
   }
   function normalizeModel(row) {
@@ -122,9 +121,8 @@ window.SignrestAPI = (() => {
     async predictionLogs(params, signal) {
       const data = await get('/ai/prediction-logs', params, signal);
       const total = integerCount(data.total);
-      const lowConfidenceTotal = integerCount(data.low_confidence_count);
-      if (!Array.isArray(data.items) || total === null || lowConfidenceTotal === null) throw new Error('The server returned an invalid prediction log response.');
-      return { items: data.items.map(normalizeLog), total, lowConfidenceTotal };
+      if (!Array.isArray(data.items) || total === null) throw new Error('The server returned an invalid prediction log response.');
+      return { items: data.items.map(normalizeLog), total };
     },
     async predictionLog(id, signal) {
       const data = await get('/ai/prediction-logs/' + encodeURIComponent(id), {}, signal);

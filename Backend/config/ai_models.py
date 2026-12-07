@@ -1,11 +1,9 @@
 """The AI models behind the admin "AI Accuracy & Logs" page.
 
 One entry per shipped model. This is the single place that knows a model's
-display name, version tag and weights, so the API, the translation log and the
-loaders cannot drift apart. When a model is retrained or replaced, bump
-``version_tag`` here (and the reports it points at).
-
-The models are files, not database rows: there is no ``ai_models`` table.
+display name, database key and weights, so the API, translation log and loaders
+cannot drift apart. Runtime prediction records link to the normalized
+``ai_models`` table; model version history is not stored.
 
 Stored log rows keep ``translations.mode`` as the translation direction
 (``sign_to_text`` / ``text_to_sign``), which other admin pages already rely on.
@@ -29,7 +27,6 @@ MODELS: tuple[dict, ...] = (
         "model_key": "alphabet",
         "display_name": "ASL letters (landmark)",
         "input_type": "landmark",
-        "version_tag": "asl_all",
         "mode": "sign_to_text",
         # asl_landmark_app/src/config.py: model_path("all") -> models/asl_all.pt
         "model_path": MODEL_DIR / "asl_landmark_app" / "models" / "asl_all.pt",
@@ -40,17 +37,17 @@ MODELS: tuple[dict, ...] = (
         "model_key": "number",
         "display_name": "ASL numbers (landmark)",
         "input_type": "landmark",
-        "version_tag": "asl_numbers",
         "mode": "sign_to_text",
         "model_path": MODEL_DIR / "numberModel" / "models" / "asl_numbers.pt",
         "meta_path": MODEL_DIR / "numberModel" / "models" / "asl_numbers.meta.json",
-        "logged_input_types": ("numbers",),
+        # Live number sessions use "numbers"; static number uploads use a
+        # distinct type so they cannot be mistaken for the letter photo model.
+        "logged_input_types": ("numbers", "photo_numbers"),
     },
     {
         "model_key": "word",
         "display_name": "ASL words (video)",
         "input_type": "video",
-        "version_tag": "commitable-v1",
         "mode": "sign_to_text",
         "model_path": MODEL_DIR / "videoModel" / "models" / "words_core20.pt",
         "logged_input_types": ("words",),

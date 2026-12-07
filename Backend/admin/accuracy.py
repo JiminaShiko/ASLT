@@ -69,6 +69,12 @@ def _display_for_row(row) -> tuple[str | None, str]:
     return None, (row.get("mode") or "Unknown").replace("_", " ").title()
 
 
+def _source_for_row(row) -> str:
+    """Keep model-routing input types out of the user-facing source label."""
+    input_type = str(row.get("input_type") or "—")
+    return "photo" if input_type == "photo_numbers" else input_type
+
+
 def _search_clause(search: str) -> tuple[str, list]:
     return (
         "LOCATE(%s, LOWER(CONCAT_WS(' ', t.translation_id, u.username, "
@@ -97,7 +103,6 @@ def ai_models():
                 "model_key": model["model_key"],
                 "display_name": model["display_name"],
                 "input_type": model["input_type"],
-                "version_tag": model["version_tag"],
             }
             for model in MODELS
         ]
@@ -115,10 +120,13 @@ def ai_evaluations():
         with _db() as (_connection, cursor):
             cursor.execute(
                 """
-                SELECT model_name, model_version, eval_protocol, total_samples,
-                       correct_predictions, accuracy_percentage, evaluated_at
-                FROM model_accuracy
-                ORDER BY evaluated_at IS NULL, evaluated_at DESC, accuracy_id DESC
+                SELECT a.accuracy_id,m.model_key,m.display_name,m.input_type,
+                       p.protocol_name AS eval_protocol,a.total_samples,
+                       a.correct_predictions,a.accuracy_percentage,a.evaluated_at
+                FROM ai_models m
+                LEFT JOIN model_accuracy a ON a.model_id=m.model_id
+                LEFT JOIN eval_protocols p ON p.protocol_id=a.protocol_id
+                ORDER BY a.evaluated_at IS NULL,a.evaluated_at DESC,a.accuracy_id DESC
                 """
             )
             rows = cursor.fetchall()
@@ -128,12 +136,8 @@ def ai_evaluations():
 
     latest = {}
     for row in rows:
-        for model in MODELS:
-            if row["model_name"] != model["display_name"]:
-                continue
-            if model["version_tag"] not in (row["model_version"] or ""):
-                continue
-            latest.setdefault(model["model_key"], row)
+        if row["model_key"] and row["accuracy_id"] is not None:
+            latest.setdefault(row["model_key"], row)
 
     items = []
     for model in MODELS:
@@ -143,9 +147,7 @@ def ai_evaluations():
                 "model_key": model["model_key"],
                 "display_name": model["display_name"],
                 "input_type": model["input_type"],
-                "version_tag": model["version_tag"],
                 "evaluated": row is not None,
-                "model_version": row["model_version"] if row else model["version_tag"],
                 "eval_protocol": row["eval_protocol"] if row else None,
                 "accuracy_percentage": _number(row["accuracy_percentage"]) if row else None,
                 "total_samples": row["total_samples"] if row else None,
@@ -218,7 +220,7 @@ def prediction_logs():
             counts = cursor.fetchone()
             cursor.execute(
                 "SELECT t.translation_id, u.username AS user_name, t.mode, t.input_type, "
-                "t.predicted_text, t.confidence_score, t.model_version, t.created_at "
+                "t.predicted_text, t.confidence_score, t.created_at "
                 f"FROM translations t LEFT JOIN users u ON u.user_id = t.user_id"
                 f"{where_sql}{tab_sql} "
                 "ORDER BY t.created_at DESC, t.translation_id DESC LIMIT %s OFFSET %s",
@@ -239,12 +241,11 @@ def prediction_logs():
                 "user_name": row["user_name"],
                 "model_key": row_model_key,
                 "model": label,
-                "source": row["input_type"],
+                "source": _source_for_row(row),
                 "predicted_text": row["predicted_text"],
                 "confidence_score": confidence,
                 "is_low_confidence": confidence is not None
                 and confidence < LOW_THRESHOLD_PERCENT,
-                "model_version": row["model_version"],
                 "created_at": _iso(row["created_at"]),
             }
         )
@@ -272,8 +273,10 @@ def prediction_detail(translation_id: int):
                 """
                 SELECT t.translation_id, t.mode, t.input_type, t.input_text,
                        t.predicted_text, t.result_type, t.confidence_score,
-                       t.model_version, t.latency_ms, t.created_at, u.username
+                       t.model_id, t.latency_ms, t.created_at, u.username,
+                       m.model_key, m.display_name, m.input_type AS model_input_type
                 FROM translations t LEFT JOIN users u ON u.user_id = t.user_id
+                LEFT JOIN ai_models m ON m.model_id=t.model_id
                 WHERE t.translation_id = %s
                 """,
                 (translation_id,),
@@ -294,6 +297,63 @@ def prediction_detail(translation_id: int):
                 (translation_id,),
             )
             feedback_rows = cursor.fetchall()
+            cursor.execute(
+                "SELECT item_id,item_ordinal,predicted_label,confidence_score "
+                "FROM translation_prediction_items WHERE translation_id=%s "
+                "ORDER BY item_ordinal",
+                (translation_id,),
+            )
+            prediction_items = cursor.fetchall()
+            if not prediction_items:
+                stored_model_key = row.get("model_key") or _display_for_row(row)[0]
+                output = str(row.get("predicted_text") or "").strip()
+                if stored_model_key in {"alphabet", "number"}:
+                    labels = [character for character in output if not character.isspace()]
+                else:
+                    labels = output.split()
+                prediction_items = [
+                    {
+                        "item_id": None,
+                        "item_ordinal": ordinal,
+                        "predicted_label": label[:100],
+                        "confidence_score": None,
+                        "candidates": [],
+                    }
+                    for ordinal, label in enumerate(labels[:500], start=1)
+                ]
+            for item in prediction_items:
+                if item["item_id"] is not None:
+                    cursor.execute(
+                        "SELECT candidate_ordinal,candidate_label,confidence_score "
+                        "FROM translation_prediction_candidates WHERE item_id=%s "
+                        "ORDER BY candidate_ordinal",
+                        (item["item_id"],),
+                    )
+                    item["candidates"] = cursor.fetchall()
+                else:
+                    item["candidates"] = []
+                if row["model_id"]:
+                    cursor.execute(
+                        "SELECT c.class_label,c.total_samples,c.correct_predictions, "
+                        "c.accuracy_percentage,c.evaluated_at,p.protocol_name "
+                        "FROM model_class_accuracies c JOIN eval_protocols p ON p.protocol_id=c.protocol_id "
+                        "WHERE c.model_id=%s AND LOWER(c.class_label)=LOWER(%s) "
+                        "ORDER BY c.evaluated_at DESC,c.class_accuracy_id DESC LIMIT 1",
+                        (row["model_id"], item["predicted_label"]),
+                    )
+                    item["class_evaluation"] = cursor.fetchone()
+                else:
+                    item["class_evaluation"] = None
+            evaluation = None
+            if row["model_id"]:
+                cursor.execute(
+                    "SELECT a.accuracy_percentage,a.correct_predictions,a.total_samples, "
+                    "a.evaluated_at,p.protocol_name FROM model_accuracy a "
+                    "LEFT JOIN eval_protocols p ON p.protocol_id=a.protocol_id "
+                    "WHERE a.model_id=%s ORDER BY a.evaluated_at DESC,a.accuracy_id DESC LIMIT 1",
+                    (row["model_id"],),
+                )
+                evaluation = cursor.fetchone()
     except Exception:  # noqa: BLE001
         current_app.logger.exception("Failed to load a prediction")
         return jsonify(detail="Could not load this prediction."), 503
@@ -302,15 +362,44 @@ def prediction_detail(translation_id: int):
         item={
             "translation_id": row["translation_id"],
             "user_name": row["username"],
-            "model_key": _display_for_row(row)[0],
-            "model": _display_for_row(row)[1],
-            "source": row["input_type"],
-            "model_version": row["model_version"],
+            "model_key": row.get("model_key") or _display_for_row(row)[0],
+            "model": row.get("display_name") or _display_for_row(row)[1],
+            "source": _source_for_row(row),
+            "model_input_type": row.get("model_input_type"),
             "predicted_text": row["predicted_text"],
             "input_text": row["input_text"],
             "confidence_score": _number(row["confidence_score"]),
             "latency_ms": row["latency_ms"],
             "created_at": _iso(row["created_at"]),
+            "prediction_items": [
+                {
+                    "item_id": item["item_id"],
+                    "ordinal": item["item_ordinal"],
+                    "predicted_label": item["predicted_label"],
+                    "confidence_score": _number(item["confidence_score"]),
+                    "candidates": [
+                        {"label": candidate["candidate_label"],
+                         "confidence_score": _number(candidate["confidence_score"])}
+                        for candidate in item["candidates"]
+                    ],
+                    "class_evaluation": ({
+                        "class_label": item["class_evaluation"]["class_label"],
+                        "accuracy_percentage": _number(item["class_evaluation"]["accuracy_percentage"]),
+                        "correct_predictions": item["class_evaluation"]["correct_predictions"],
+                        "total_samples": item["class_evaluation"]["total_samples"],
+                        "protocol_name": item["class_evaluation"]["protocol_name"],
+                        "evaluated_at": _iso(item["class_evaluation"]["evaluated_at"]),
+                    } if item["class_evaluation"] else None),
+                }
+                for item in prediction_items
+            ],
+            "evaluation": ({
+                "accuracy_percentage": _number(evaluation["accuracy_percentage"]),
+                "correct_predictions": evaluation["correct_predictions"],
+                "total_samples": evaluation["total_samples"],
+                "evaluated_at": _iso(evaluation["evaluated_at"]),
+                "protocol_name": evaluation["protocol_name"],
+            } if evaluation else None),
             "feedback": [
                 {
                     "feedback_id": item["feedback_id"],

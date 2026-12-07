@@ -60,11 +60,11 @@ def _existing_user(cursor, requested: int | None) -> dict:
 
 
 def _row_for(rng: random.Random, created_at: datetime):
-    """One (mode, input_type, predicted, input_text, confidence, latency, version)."""
+    """One (mode, input_type, predicted, input_text, confidence, latency) row."""
     kind = rng.choices(["alphabet", "number", "word", "text"], weights=[5, 3, 4, 2])[0]
     if kind == "text":
         text = rng.choice(TEXT_SIGNS)
-        return "text_to_sign", "text", text, text.lower(), None, rng.randint(80, 400), None
+        return "text_to_sign", "text", text, text.lower(), None, rng.randint(80, 400)
 
     model = next(item for item in MODELS if item["model_key"] == kind)
     input_type = rng.choice(model["logged_input_types"])
@@ -74,7 +74,7 @@ def _row_for(rng: random.Random, created_at: datetime):
         [rng.uniform(40, 74.9), rng.uniform(75, 99)]
     ), 2)
     latency = rng.randint(250, 2400) if input_type in ("photo", "webcam") else None
-    return "sign_to_text", input_type, label, None, confidence, latency, model["version_tag"]
+    return "sign_to_text", input_type, label, None, confidence, latency
 
 
 def seed(count: int, user_id: int | None) -> None:
@@ -86,16 +86,15 @@ def seed(count: int, user_id: int | None) -> None:
         user = _existing_user(cursor, user_id)
         inserted = []
         for index in range(count):
-            mode, input_type, predicted, input_text, confidence, latency, version = _row_for(rng, now)
+            mode, input_type, predicted, input_text, confidence, latency = _row_for(rng, now)
             created_at = now - timedelta(minutes=rng.randint(0, 3 * 24 * 60), seconds=index)
             cursor.execute(
                 "INSERT INTO translations (user_id, mode, input_type, input_text, "
-                "predicted_text, result_type, confidence_score, model_version, "
-                "latency_ms, created_at) "
-                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                "predicted_text, result_type, confidence_score, latency_ms, created_at) "
+                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
                 (
                     user["user_id"], mode, input_type, input_text, predicted, TAG,
-                    confidence, version, latency, created_at,
+                    confidence, latency, created_at,
                 ),
             )
             inserted.append(cursor.lastrowid)

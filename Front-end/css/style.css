@@ -227,6 +227,9 @@ a.avatar:hover{background:var(--sky-300);transform:scale(1.06)}
 .hitem .body{flex:1;min-width:0}
 .hitem .body b{display:block;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hitem .body small{color:var(--muted);font-size:14px}
+.history-model-tokens{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.history-model-token{border:1px solid var(--line);background:var(--surface);color:var(--primary-deep);border-radius:999px;padding:4px 9px;cursor:pointer;font:inherit}
+.history-model-token:hover{background:var(--sky-100)}
 .hitem .acts{display:flex;gap:6px}
 .hitem .icon-btn{width:40px;height:40px;border-radius:12px}
 .hitem.saved{border-color:var(--primary);background:var(--sky-100)}
