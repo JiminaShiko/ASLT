@@ -13,6 +13,7 @@ import json
 import os
 import re
 import threading
+import time
 import urllib.parse
 from pathlib import Path
 
@@ -335,6 +336,7 @@ def text_to_sign():
     if len(text) > 200:
         return jsonify({"error": "Text is too long (maximum 200 characters)."}), 400
     try:
+        started = time.perf_counter()
         result = plan(text)
         record_translation(
             TEXT_TO_SIGN,
@@ -342,6 +344,7 @@ def text_to_sign():
             predicted_text=result.get("text") or text,
             input_text=text,
             result_type="plan",
+            latency_ms=round((time.perf_counter() - started) * 1000),
         )
         return jsonify(result)
     except Exception as error:  # noqa: BLE001 - reported to the panel

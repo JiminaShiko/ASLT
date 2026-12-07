@@ -11,30 +11,26 @@ from user.translation_log import record_translation
 
 
 class FakeCursor:
-    def __init__(self, evaluations, totals, rows):
-        self.evaluations = evaluations
-        self.totals = totals
-        self.rows = rows
-        self.result = None
+    """Returns queued results, one per execute(), and records every query."""
+
+    def __init__(self, results):
+        self.results = list(results)
         self.calls = []
+        self.result = None
+        self.lastrowid = 42
         self.closed = False
 
     def execute(self, query, params=None):
         self.calls.append((query, params))
-        if "FROM model_accuracy a" in query:
-            self.result = self.evaluations
-        elif "AS total" in query:
-            self.result = self.totals
-        elif "FROM translations t" in query:
-            self.result = self.rows
-        else:
-            raise AssertionError("Unexpected query: " + query)
+        self.result = self.results.pop(0) if self.results else None
 
     def fetchone(self):
+        if isinstance(self.result, list):
+            return self.result[0] if self.result else None
         return self.result
 
     def fetchall(self):
-        return self.result
+        return self.result or []
 
     def close(self):
         self.closed = True
@@ -65,7 +61,8 @@ def fake_db(cursor):
 EVALUATIONS = [
     {
         "model_name": "ASL letters (landmark)",
-        "model_version": "asl_all · leave-one-dataset-out",
+        "model_version": "asl_all",
+        "eval_protocol": "leave-one-dataset-out",
         "total_samples": 124663,
         "correct_predictions": 85641,
         "accuracy_percentage": Decimal("68.70"),
@@ -75,11 +72,12 @@ EVALUATIONS = [
 PREDICTIONS = [
     {
         "translation_id": 12,
-        "user_name": "Alex Rivera",
+        "user_name": "alex",
         "mode": "sign_to_text",
         "input_type": "webcam",
         "predicted_text": "HELLO",
         "confidence_score": Decimal("72.40"),
+        "model_version": "asl_all",
         "created_at": datetime(2026, 12, 3, 9, 30),
     }
 ]
@@ -103,67 +101,159 @@ class AdminAccuracyTests(unittest.TestCase):
             browser_session["user_role"] = role
 
     def test_requires_a_signed_in_admin(self):
-        self.assertEqual(self.client.get("/api/admin/model-accuracy").status_code, 401)
-        self.assertEqual(self.client.get("/api/admin/translations").status_code, 401)
+        for path in ("/api/admin/ai/models", "/api/admin/ai/evaluations",
+                     "/api/admin/ai/prediction-logs"):
+            self.assertEqual(self.client.get(path).status_code, 401, path)
 
     def test_non_admin_is_forbidden(self):
         self.sign_in("user")
-        self.assertEqual(self.client.get("/api/admin/model-accuracy").status_code, 403)
-        self.assertEqual(self.client.get("/api/admin/translations").status_code, 403)
+        self.assertEqual(self.client.get("/api/admin/ai/evaluations").status_code, 403)
+        self.assertEqual(self.client.get("/api/admin/ai/prediction-logs").status_code, 403)
 
-    def test_returns_latest_evaluations(self):
+    def test_models_come_from_the_registry(self):
         self.sign_in()
-        cursor = FakeCursor(EVALUATIONS, {"total": 0, "low_confident": 0}, [])
+        response = self.client.get("/api/admin/ai/models")
+        self.assertEqual(response.status_code, 200)
+        items = response.get_json()["items"]
+        self.assertEqual([item["model_key"] for item in items], ["alphabet", "number", "word"])
+        self.assertEqual(items[0]["display_name"], "ASL letters (landmark)")
+        self.assertEqual(items[2]["version_tag"], "commitable-v1")
+
+    def test_evaluations_fill_missing_models_with_an_empty_card(self):
+        self.sign_in()
+        cursor = FakeCursor([EVALUATIONS])
         with patch("admin.accuracy._db", fake_db(cursor)):
-            response = self.client.get("/api/admin/model-accuracy")
+            response = self.client.get("/api/admin/ai/evaluations")
 
         self.assertEqual(response.status_code, 200)
-        item = response.get_json()["items"][0]
-        self.assertEqual(item["model_name"], "ASL letters (landmark)")
-        self.assertEqual(item["accuracy_percentage"], 68.7)
-        self.assertEqual(item["correct_predictions"], 85641)
-        self.assertEqual(item["evaluated_at"], "2026-11-21T11:18:27")
-        self.assertIn("GROUP BY model_name", cursor.calls[0][0])
+        items = {item["model_key"]: item for item in response.get_json()["items"]}
+        self.assertEqual(set(items), {"alphabet", "number", "word"})
+        self.assertEqual(items["alphabet"]["accuracy_percentage"], 68.7)
+        self.assertEqual(items["alphabet"]["correct_predictions"], 85641)
+        self.assertEqual(items["alphabet"]["eval_protocol"], "leave-one-dataset-out")
+        self.assertEqual(items["alphabet"]["evaluated_at"], "2026-11-21T11:18:27Z")
+        # No stored evaluation for numbers/words: null counts, not a failure.
+        self.assertFalse(items["number"]["evaluated"])
+        self.assertIsNone(items["number"]["accuracy_percentage"])
+        self.assertIsNone(items["number"]["total_samples"])
 
-    def test_translations_apply_filters_and_report_totals(self):
+    def test_prediction_logs_apply_filters_and_report_counts(self):
         self.sign_in()
-        cursor = FakeCursor([], {"total": 9, "low_confident": 4}, PREDICTIONS)
+        cursor = FakeCursor([
+            {"total": 9, "low_confident": 4},
+            PREDICTIONS,
+        ])
         with patch("admin.accuracy._db", fake_db(cursor)):
             response = self.client.get(
-                "/api/admin/translations?page=2&page_size=5&q=hello"
-                "&mode=Sign%20to%20Text&confidence=uncertain"
+                "/api/admin/ai/prediction-logs?page=2&page_size=5&q=hello"
+                "&model_key=alphabet&confidence_filter=below_75"
             )
 
         self.assertEqual(response.status_code, 200)
         data = response.get_json()
         self.assertEqual(data["total"], 9)
-        self.assertEqual(data["low_confidence_total"], 4)
-        self.assertEqual(data["items"][0]["mode"], "Sign to Text")
-        self.assertEqual(data["items"][0]["confidence_score"], 72.4)
+        self.assertEqual(data["low_confidence_count"], 4)
+        self.assertEqual(data["confidence_threshold"], 0.75)
+        item = data["items"][0]
+        self.assertEqual(item["model"], "ASL letters (landmark)")
+        self.assertEqual(item["translation_id"], 12)
+        self.assertEqual(item["confidence_score"], 72.4)
+        self.assertTrue(item["is_low_confidence"])
 
-        count_query, count_params = cursor.calls[0]
-        self.assertIn("confidence_score < 75", count_query)
-        self.assertEqual(count_params, ("sign_to_text", "sign to text", "hello"))
+        _, count_params = cursor.calls[0]
+        # Tab threshold (total), badge threshold, then the shared filters.
+        self.assertEqual(count_params[:2], (75.0, 75.0))
+        self.assertIn("sign_to_text", count_params)
+        self.assertIn("photo", count_params)
+        self.assertIn("webcam", count_params)
+        self.assertEqual(count_params[-1], "hello")
+
         page_query, page_params = cursor.calls[1]
-        self.assertIn("t.confidence_score < 75", page_query)
-        self.assertEqual(page_params[-2:], (5, 5))
+        self.assertIn("CASE WHEN t.confidence_score <= 1", page_query)
+        self.assertEqual(page_params[-3:], (75.0, 5, 5))
 
-    def test_unknown_filters_are_rejected(self):
+    def test_prediction_logs_reject_unknown_filters(self):
         self.sign_in()
         self.assertEqual(
-            self.client.get("/api/admin/translations?mode=sideways").status_code, 422
+            self.client.get("/api/admin/ai/prediction-logs?model_key=sideways").status_code, 422
         )
         self.assertEqual(
-            self.client.get("/api/admin/translations?confidence=maybe").status_code, 422
+            self.client.get("/api/admin/ai/prediction-logs?confidence_filter=maybe").status_code,
+            422,
+        )
+        self.assertEqual(
+            self.client.get("/api/admin/ai/prediction-logs?page=0").status_code, 422
         )
 
     def test_database_failure_is_an_error_not_empty_data(self):
         self.sign_in()
         with patch("admin.accuracy._db", side_effect=RuntimeError("database down")):
-            response = self.client.get("/api/admin/model-accuracy")
-
+            response = self.client.get("/api/admin/ai/evaluations")
         self.assertEqual(response.status_code, 503)
         self.assertEqual(response.get_json()["detail"], "Could not load model evaluations.")
+
+    def test_prediction_detail_includes_feedback_but_not_media_paths(self):
+        self.sign_in()
+        cursor = FakeCursor([
+            {
+                "translation_id": 12, "mode": "sign_to_text", "input_type": "photo",
+                "input_text": None, "predicted_text": "HELLO", "result_type": "photo",
+                "confidence_score": Decimal("72.40"), "model_version": "asl_all",
+                "latency_ms": 640, "created_at": datetime(2026, 12, 3, 9, 30),
+                "username": "alex",
+            },
+            [{"feedback_id": 3, "actual_label": "THANK YOU", "is_correct": 0,
+              "source": "admin", "notes": None, "created_at": datetime(2026, 12, 4, 8, 0),
+              "reviewed_by_name": "Ayden"}],
+        ])
+        with patch("admin.accuracy._db", fake_db(cursor)):
+            response = self.client.get("/api/admin/ai/prediction-logs/12")
+
+        self.assertEqual(response.status_code, 200)
+        item = response.get_json()["item"]
+        self.assertEqual(item["model_key"], "alphabet")
+        self.assertEqual(item["latency_ms"], 640)
+        self.assertEqual(item["feedback"][0]["actual_label"], "THANK YOU")
+        self.assertNotIn("input_file_path", cursor.calls[0][0])
+
+    def test_prediction_detail_is_404_when_missing(self):
+        self.sign_in()
+        with patch("admin.accuracy._db", fake_db(FakeCursor([None]))):
+            response = self.client.get("/api/admin/ai/prediction-logs/999")
+        self.assertEqual(response.status_code, 404)
+
+    def test_admin_can_flag_a_prediction(self):
+        self.sign_in()
+        cursor = FakeCursor([{"user_id": 7, "predicted_text": "HELLO"}, None, None])
+        with patch("admin.accuracy._db", fake_db(cursor)):
+            response = self.client.post(
+                "/api/admin/ai/prediction-logs/12/feedback",
+                json={"actual_label": "THANK YOU", "is_correct": False, "notes": "wrong handshape"},
+                headers={"X-Signrest-Request": "admin"},
+            )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertIn("INSERT INTO prediction_feedback", cursor.calls[1][0])
+        self.assertEqual(cursor.calls[1][1], (12, "THANK YOU", 0, 1, "wrong handshape"))
+        self.assertIn("account_activity_log", cursor.calls[2][0])
+
+    def test_flag_validation(self):
+        self.sign_in()
+        headers = {"X-Signrest-Request": "admin"}
+        self.assertEqual(
+            self.client.post("/api/admin/ai/prediction-logs/12/feedback",
+                             json={"actual_label": "  "}, headers=headers).status_code, 422
+        )
+        self.assertEqual(
+            self.client.post("/api/admin/ai/prediction-logs/12/feedback",
+                             json={"actual_label": "X", "is_correct": "yes"},
+                             headers=headers).status_code, 422
+        )
+        # State-changing calls need the admin header the portal sends.
+        self.assertEqual(
+            self.client.post("/api/admin/ai/prediction-logs/12/feedback",
+                             json={"actual_label": "X"}).status_code, 403
+        )
 
 
 class RecordingTranslationTests(unittest.TestCase):
@@ -179,6 +269,7 @@ class RecordingTranslationTests(unittest.TestCase):
                 input_type="webcam",
                 predicted_text="HELLO",
                 confidence=0.874,
+                latency_ms=640,
             )
             return {"ok": True}
 
@@ -187,33 +278,32 @@ class RecordingTranslationTests(unittest.TestCase):
             browser_session["user_id"] = 7
 
     def test_signed_out_predictions_are_not_recorded(self):
-        connection = FakeConnection(FakeCursor([], {}, []))
+        connection = FakeConnection(FakeCursor([]))
         with patch("user.translation_log.get_db_connection", return_value=connection):
             self.client.post("/record")
-
         self.assertEqual(connection.cursor_instance.calls, [])
 
-    def test_confidence_is_stored_on_a_percentage_scale(self):
+    def test_prediction_is_stored_with_confidence_version_and_latency(self):
         self.sign_in()
-        connection = FakeConnection(FakeCursor([], {}, []))
-        cursor = connection.cursor_instance
+        cursor = FakeCursor([])
+        connection = FakeConnection(cursor)
         with patch("user.translation_log.get_db_connection", return_value=connection):
             response = self.client.post("/record")
 
         self.assertEqual(response.status_code, 200)
-        _, params = cursor.calls[0]
+        query, params = cursor.calls[0]
+        self.assertIn("model_version", query)
         self.assertEqual(params[0], 7)
         self.assertEqual(params[4], "HELLO")
         self.assertEqual(params[6], 87.4)
+        self.assertEqual(params[7], "asl_all")
+        self.assertEqual(params[8], 640)
 
     def test_database_failure_never_breaks_the_translation(self):
         self.sign_in()
-        with patch(
-            "user.translation_log.get_db_connection",
-            side_effect=RuntimeError("database down"),
-        ):
+        with patch("user.translation_log.get_db_connection",
+                   side_effect=RuntimeError("database down")):
             response = self.client.post("/record")
-
         self.assertEqual(response.status_code, 200)
 
 
