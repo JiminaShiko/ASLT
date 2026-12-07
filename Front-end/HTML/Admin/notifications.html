@@ -13,13 +13,12 @@
 }
 @media(prefers-reduced-motion:reduce){.noti *{animation:none!important}}
 </style><link rel="stylesheet" href="/admin-dashboard/css/inbox.css"></head>
-<body><section class="giving noti hanging-inbox" data-giving="admin-inbox">
+<body><section class="giving noti" data-giving="admin-inbox">
   <link rel="stylesheet" href="/css/donations.css">
   <header class="giving-title"><h1>Notifications</h1>
     <button class="noti-bell" type="button" aria-label="Show notifications" popovertarget="notiHang"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17.5c1.7-2.2 2-4.2 2-7a5 5 0 0 1 10 0c0 2.8.3 4.8 2 7zM10.5 21h3"/></svg><span class="noti-count"></span></button>
   </header>
   <section class="notification-card" id="notiHang" popover aria-labelledby="notiTitle">
-    <span class="notice-cord" aria-hidden="true"></span>
     <div class="inbox-heading"><h2 id="notiTitle">Notifications</h2><button type="button" popovertarget="notiHang" popovertargetaction="hide" aria-label="Close notifications">×</button></div>
     <div data-list aria-live="polite">Loading notifications…</div>
   </section>

@@ -1,22 +1,36 @@
 (() => {
   const root = document.querySelector("[data-feedback-admin]");
   if (!root) return;
-  const list = root.querySelector("[data-list]");
+  const sections = Array.from(root.querySelectorAll("[data-section]"), section => ({
+    section,
+    kind: section.dataset.section,
+    list: section.querySelector("[data-list]"),
+  }));
   const tabs = Array.from(root.querySelectorAll("[data-tab]"));
+  const kindButtons = Array.from(root.querySelectorAll("[data-kind]"));
   const total = root.querySelector("[data-total]");
   const search = root.querySelector("#search");
-  const kindFilter = root.querySelector("#kindFilter");
+  const dateFilter = root.querySelector("#feedback-date");
+  const clearDate = root.querySelector("[data-clear-date]");
   const status = root.querySelector("[data-status]");
+  const pagination = root.querySelector("[data-pages]");
+  const previous = root.querySelector("[data-previous]");
+  const next = root.querySelector("[data-next]");
+  const pageLabel = root.querySelector("[data-page]");
   const dialog = root.querySelector("dialog");
   const dialogBody = dialog.querySelector("[data-dialog-body]");
   const dialogTitle = dialog.querySelector("[data-dialog-title]");
   const close = dialog.querySelector("[data-close]");
   let rows = [];
-  let counts = {pending: 0, answered: 0, all: 0};
   let filter = "pending";
-  let kind = "all";
+  let kind = "feedback";
   let request = 0;
   let busy = false;
+  let nextBefore = null;
+  let page = 0;
+  let pageCursors = [null];
+  let searchTimer;
+  const pageSize = 5;
 
   function el(tag, text, className) {
     const node = document.createElement(tag);
@@ -26,7 +40,9 @@
   }
 
   function day(value) {
-    const moment = new Date(String(value || "").replace(" ", "T"));
+    const text = String(value || "").replace(" ", "T");
+    const withoutZone = text.includes("T") && !/(Z|[+-]\d{2}:\d{2})$/i.test(text);
+    const moment = new Date(withoutZone ? text + "Z" : text);
     return Number.isNaN(moment.getTime())
       ? String(value || "").slice(0, 10)
       : moment.toLocaleDateString(undefined, {year: "numeric", month: "short", day: "numeric"});
@@ -63,53 +79,71 @@
 
   function row(item) {
     const isContact = item.kind === "contact";
-    const line = el("article", null, "feedback-row");
+    const card = el("article", null, "feedback-card");
+    const profile = el("header", null, "feedback-profile");
     const who = el("div", null, "feedback-who");
     who.append(el("strong", item.user_name), el("small",
       [item.user_email, day(item.created_at)].filter(Boolean).join(" · ")));
-    line.append(identity(item), who);
-    line.append(isContact ? el("span", "Contact", "feedback-kind-tag") : stars(item.rating));
-    if (isContact && item.subject) line.append(el("p", item.subject, "feedback-subject"));
-    const excerpt = el("p", item.message, "feedback-excerpt");
+    profile.append(identity(item), who);
+    const content = el("div", null, "feedback-content");
+    if (!isContact) content.append(stars(item.rating));
+    if (isContact && item.subject) content.append(el("h3", item.subject, "feedback-subject"));
+    content.append(el("p", item.message, "feedback-excerpt"));
     // No administrator is named: replies belong to the Signrest team.
-    const state = el("span", item.reply ? "Answered" : "Waiting for reply", "giving-status");
+    const state = el("span", item.reply ? "Answered" : "Needs reply", "giving-status");
+    state.dataset.state = item.reply ? "answered" : "pending";
     const open = el("button", item.reply ? "Read" : "Reply", "giving-btn");
     open.type = "button";
     open.addEventListener("click", () => detail(item));
-    line.append(excerpt, state, open);
-    return line;
+    const footer = el("footer", null, "feedback-card-footer");
+    footer.append(state, open);
+    card.append(profile, content, footer);
+    return card;
   }
 
-  function visible() {
-    const query = (search.value || "").trim().toLowerCase();
-    if (!query) return rows;
-    return rows.filter(item => [item.user_name, item.user_email, item.subject, item.message, item.reply]
-      .some(value => String(value || "").toLowerCase().includes(query)));
+  function emptyCopy(sectionKind) {
+    const subject = sectionKind === "contact" ? "contact messages" : "learner feedback";
+    if (dateFilter.value) return "No entries match the filters for this date.";
+    if (query()) return sectionKind === "contact"
+      ? "No contact messages match this search."
+      : "No learner feedback matches this search.";
+    if (filter === "pending") return `No ${subject} waiting for a reply.`;
+    if (filter === "answered") return `No answered ${subject}.`;
+    return `No ${subject} yet.`;
   }
 
-  function emptyCopy() {
-    if (query()) return "No messages match that search.";
-    if (kind === "contact") return "No contact messages yet.";
-    if (kind === "feedback") return "No feedback yet.";
-    return "Nothing here yet. New feedback and contact messages land here.";
+  function render(focusSection) {
+    const {section, list} = sections.find(section => section.kind === kind);
+    const cards = rows.map(row);
+    list.replaceChildren(...(cards.length ? cards : [el("p", emptyCopy(kind), "feedback-empty")]));
+    pagination.hidden = page === 0 && !nextBefore;
+    pageLabel.textContent = `Page ${page + 1}`;
+    if (focusSection) section.focus();
   }
 
-  function render() {
-    const items = visible();
-    if (!items.length) {
-      list.replaceChildren(el("p", emptyCopy(), "feedback-empty"));
-      return;
-    }
-    list.replaceChildren(...items.map(row));
+  function paintSection() {
+    kindButtons.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.kind === kind)));
+    sections.forEach(({section, kind: sectionKind}) => { section.hidden = sectionKind !== kind; });
   }
 
   function query() {
     return (search.value || "").trim();
   }
 
-  function paintTotal() {
-    const labels = {pending: "waiting", answered: "answered", all: "in total"};
-    total.textContent = `${counts[filter] ?? 0} ${labels[filter] || ""}`.trim();
+  function applyDate(params) {
+    if (!dateFilter.value) return;
+    const nextDate = dateFilter.valueAsDate;
+    nextDate.setUTCDate(nextDate.getUTCDate() + 1);
+    const start = new Date(`${dateFilter.value}T00:00:00`);
+    const end = new Date(`${nextDate.toISOString().split("T")[0]}T00:00:00`);
+    params.set("created_from", start.toISOString());
+    params.set("created_before", end.toISOString());
+  }
+
+  function paintTotal(counts) {
+    const labels = {pending: "waiting for a reply", answered: "answered", all: "in total"};
+    const count = counts?.[filter] ?? 0;
+    total.textContent = `${count} ${count === 1 ? "entry" : "entries"} ${labels[filter]}`;
   }
 
   function detail(item) {
@@ -211,31 +245,105 @@
   });
   dialog.addEventListener("cancel", event => { if (busy) event.preventDefault(); });
 
-  async function load() {
+  async function load({reset = false, targetPage = page, cursor = pageCursors[targetPage], linkedId = null} = {}) {
+    clearTimeout(searchTimer);
     const ticket = ++request;
+    const focusSection = !reset && targetPage !== page;
+    previous.disabled = next.disabled = true;
+    pagination.setAttribute("aria-busy", "true");
+    if (reset) {
+      page = targetPage = 0;
+      cursor = null;
+      pageCursors = [null];
+      rows = [];
+      nextBefore = null;
+      pagination.hidden = true;
+      status.textContent = "";
+      total.textContent = "Loading inbox…";
+      paintSection();
+      sections.forEach(({list}) => list.replaceChildren());
+    }
     try {
-      const data = await api(`/api/admin/feedback?status=${encodeURIComponent(filter)}&kind=${encodeURIComponent(kind)}`);
+      let linkedEntry;
+      if (linkedId) {
+        const exact = new URLSearchParams({status: "all", entry: linkedId});
+        const inbox = await api(`/api/admin/feedback?${exact}`);
+        if (ticket !== request) return;
+        linkedEntry = inbox.items?.find(item => String(item.feedback_id) === linkedId);
+        if (linkedEntry) {
+          kind = linkedEntry.kind === "contact" ? "contact" : "feedback";
+          paintSection();
+        }
+      }
+
+      const params = new URLSearchParams({status: filter, kind, limit: pageSize});
+      if (query()) params.set("q", query());
+      applyDate(params);
+      if (cursor) params.set("before", cursor);
+      let data = await api(`/api/admin/feedback?${params}`);
       if (ticket !== request) return;
-      rows = Array.isArray(data.items) ? data.items : [];
-      counts = data.counts || counts;
-      paintTotal();
-      render();
+      // Replies or other live changes can empty the last page.
+      while (!data.items.length && targetPage > 0) {
+        targetPage -= 1;
+        cursor = pageCursors[targetPage];
+        if (cursor) params.set("before", cursor);
+        else params.delete("before");
+        data = await api(`/api/admin/feedback?${params}`);
+        if (ticket !== request) return;
+      }
+      page = targetPage;
+      pageCursors[page] = cursor;
+      rows = data.items;
+      nextBefore = data.next_before;
+      paintTotal(data.counts);
+      render(focusSection);
+      return linkedEntry;
     } catch (error) {
       if (ticket !== request) return;
-      list.replaceChildren(el("p", error.message, "feedback-empty"));
+      if (focusSection) status.textContent = error.message;
+      else total.textContent = error.message;
+    } finally {
+      if (ticket === request) {
+        previous.disabled = page === 0;
+        next.disabled = !nextBefore;
+        pagination.removeAttribute("aria-busy");
+      }
     }
   }
 
   tabs.forEach(tab => tab.addEventListener("click", () => {
     if (filter === tab.dataset.tab) return;
     filter = tab.dataset.tab;
-    tabs.forEach(other => other.setAttribute("aria-selected", String(other === tab)));
-    load();
+    tabs.forEach(other => other.setAttribute("aria-pressed", String(other === tab)));
+    load({reset: true});
   }));
-  search.addEventListener("input", render);
-  kindFilter.addEventListener("change", () => {
-    kind = kindFilter.value;
-    load();
+  search.addEventListener("input", () => {
+    clearTimeout(searchTimer);
+    request += 1;
+    previous.disabled = next.disabled = true;
+    searchTimer = setTimeout(() => load({reset: true}), 200);
+  });
+  kindButtons.forEach(button => button.addEventListener("click", () => {
+    if (kind === button.dataset.kind) return;
+    kind = button.dataset.kind;
+    load({reset: true});
+  }));
+  dateFilter.addEventListener("change", () => {
+    clearDate.hidden = !dateFilter.value;
+    load({reset: true});
+  });
+  clearDate.addEventListener("click", () => {
+    dateFilter.value = "";
+    dateFilter.focus();
+    dateFilter.dispatchEvent(new Event("change"));
+  });
+  previous.addEventListener("click", () => {
+    status.textContent = "";
+    load({targetPage: page - 1});
+  });
+  next.addEventListener("click", () => {
+    status.textContent = "";
+    load({targetPage: page + 1, cursor: nextBefore});
   });
 
   window.addEventListener("message", event => {
@@ -256,18 +364,16 @@
   const params = new URLSearchParams(location.search);
   const wanted = params.get("feedback");
   const requestedKind = params.get("kind");
-  if (requestedKind === "feedback" || requestedKind === "contact") {
-    kind = requestedKind;
-    kindFilter.value = kind;
-  }
+  const hasRequestedKind = requestedKind === "feedback" || requestedKind === "contact";
+  if (hasRequestedKind) kind = requestedKind;
   if (wanted) {
     filter = "all";
-    tabs.forEach(tab => tab.setAttribute("aria-selected", String(tab.dataset.tab === "all")));
-    paintTotal();
+    tabs.forEach(tab => tab.setAttribute("aria-pressed", String(tab.dataset.tab === "all")));
   }
-  window.adminPageReady = load().then(() => {
-    if (!wanted) return;
-    const item = rows.find(candidate => String(candidate.feedback_id) === wanted);
+  window.adminPageReady = load({
+    reset: true,
+    linkedId: wanted,
+  }).then(item => {
     if (item) detail(item);
   });
 })();

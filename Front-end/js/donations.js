@@ -13,6 +13,10 @@
   const close = dialog?.querySelector(".giving-close");
   const filter = root.querySelector("[data-filter]");
   const statusNames = {pending:"Pending review", confirmed:"Confirmed", rejected:"Rejected", awaiting_evidence:"Evidence requested", evidence_received:"Evidence received"};
+  const adminInbox = mode === "admin-inbox";
+  const selectedNotices = new Set();
+  let selectingNotices = false;
+  let deletingNotices = false;
   let account = {};
   let rows = [];
   const noticesPerPage = 4;
@@ -397,8 +401,12 @@
         info.append(field);
       }
       dialogBody.replaceChildren(info);
-      const primaryActions = el("div", null, "tag-actions");
-      if (row.voucher_no) primaryActions.append(link("View voucher", `/api/donations/${id}/voucher`, true));
+      const primaryActions = el("div", null, "donation-detail-actions");
+      if (row.voucher_no) {
+        const voucher = link("View voucher", `/api/donations/${id}/voucher`, true);
+        voucher.className = "giving-btn primary";
+        primaryActions.append(voucher);
+      }
       if (["confirmed","rejected","awaiting_evidence"].includes(row.status)) {
         const resend=button("Resend review email",()=>action(resend,async()=>{
           const data=await api(`/api/admin/donations/${id}/email`,{method:"POST"});
@@ -407,7 +415,11 @@
         }));
         primaryActions.append(resend);
       }
-      if (row.receipt_image) primaryActions.append(link("Payment screenshot", `/api/donations/${id}/proof/0`, true));
+      if (row.receipt_image) {
+        const receipt = link("Payment screenshot", `/api/donations/${id}/proof/0`, true);
+        receipt.className = "giving-btn";
+        primaryActions.append(receipt);
+      }
       const attachments = el("div",null,"giving-actions");
       row.evidence_files.forEach((f,i)=>attachments.append(link(f.name,`/api/donations/${id}/proof/${i+1}`,true)));
       if (attachments.childElementCount) dialogBody.append(attachments);
@@ -470,8 +482,118 @@
     }
     if (!list.children.length) list.textContent=admin?"No donations in this view.":"Your first donation will appear here.";
   }
+  function noticeDate(n) {
+    const stamp = String(n.created_at || "").replace(/^(\d{4}-\d\d-\d\d)[ T](\d\d:\d\d:\d\d(?:\.\d+)?)$/, "$1T$2Z");
+    return new Date(stamp);
+  }
+
+  function matchingNotices() {
+    if (!inboxTools?.date.value) return rows;
+    const day = new Date(`${inboxTools.date.value}T00:00:00`).toDateString();
+    return rows.filter(n => noticeDate(n).toDateString() === day);
+  }
+
+  function updateNoticeSelection(shown) {
+    if (!inboxTools) return;
+    const {date, clearDate, select, selectAll, remove} = inboxTools;
+    const allSelected = shown.length > 0 && shown.every(n => selectedNotices.has(n.notification_id));
+    date.disabled = clearDate.disabled = deletingNotices;
+    clearDate.hidden = !date.value;
+    select.textContent = selectingNotices ? "Done" : "Select";
+    select.setAttribute("aria-pressed", String(selectingNotices));
+    select.disabled = deletingNotices || (!shown.length && !selectingNotices);
+    selectAll.hidden = remove.hidden = !selectingNotices;
+    selectAll.disabled = deletingNotices || !shown.length;
+    selectAll.textContent = allSelected ? "Deselect all" : "Select all";
+    remove.disabled = deletingNotices || !selectedNotices.size;
+    remove.textContent = selectedNotices.size ? `Delete selected (${selectedNotices.size})` : "Delete selected";
+  }
+
+  function setupInboxTools() {
+    const controls = el("div", null, "notice-tools");
+    const dateRow = el("div", null, "notice-date-filter");
+    const label = el("label", "Date");
+    const date = el("input");
+    date.type = "date";
+    date.setAttribute("aria-label", "Notification date");
+    label.append(date);
+    const clearDate = button("Clear date", () => {
+      date.value = "";
+      date.focus();
+      date.dispatchEvent(new Event("change"));
+    });
+    clearDate.hidden = true;
+    dateRow.append(label, clearDate);
+
+    const actions = el("div", null, "notice-select-actions");
+    const select = button("Select", () => {
+      selectingNotices = !selectingNotices;
+      selectedNotices.clear();
+      status.textContent = "";
+      notices();
+    });
+    const selectAll = button("Select all", () => {
+      const shown = matchingNotices();
+      if (shown.every(n => selectedNotices.has(n.notification_id))) selectedNotices.clear();
+      else shown.forEach(n => selectedNotices.add(n.notification_id));
+      notices();
+    });
+    const remove = button("Delete selected", deleteSelectedNotices);
+    select.disabled = selectAll.hidden = remove.hidden = true;
+    select.setAttribute("aria-pressed", "false");
+    actions.append(select, selectAll, remove);
+    const status = el("p", null, "notice-selection-status");
+    status.setAttribute("role", "status");
+    controls.append(dateRow, actions, status);
+    list.before(controls);
+    date.addEventListener("change", () => {
+      selectedNotices.clear();
+      noticePage = 0;
+      list.scrollTop = 0;
+      status.textContent = "";
+      notices();
+    });
+    return {date, clearDate, select, selectAll, remove, status};
+  }
+
+  async function deleteSelectedNotices() {
+    if (deletingNotices || !selectedNotices.size) return;
+    const ids = new Set(selectedNotices);
+    const {remove, select, status, date} = inboxTools;
+    deletingNotices = true;
+    status.textContent = "";
+    remove.setAttribute("aria-busy", "true");
+    notices();
+    let deleted = false;
+    try {
+      await api("/api/notifications/delete", {
+        method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ids:[...ids]}),
+      });
+      ++inboxRequest;
+      rows = rows.filter(n => !ids.has(n.notification_id));
+      selectedNotices.clear();
+      selectingNotices = false;
+      deleted = true;
+      status.textContent = ids.size === 1 ? "Notification deleted." : `Deleted ${ids.size} notifications.`;
+      window.parent.dispatchEvent(new Event("signrest-inbox-updated"));
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      deletingNotices = false;
+      remove.removeAttribute("aria-busy");
+      notices();
+      if (list.getClientRects().length) {
+        (deleted ? (select.disabled ? date : select) : remove).focus();
+      }
+    }
+    if (deleted) refreshInbox();
+  }
+
+  const inboxTools = adminInbox ? setupInboxTools() : null;
+
   function notices() {
-    const pages = Math.ceil(rows.length / noticesPerPage);
+    const shown = matchingNotices();
+    const pages = Math.ceil(shown.length / noticesPerPage);
     noticePage = Math.max(0, Math.min(noticePage, pages - 1));
     let pager = root.querySelector(".notice-pagination");
     if (!pager) {
@@ -486,21 +608,20 @@
       list.after(pager);
     }
     pager.hidden = pages <= 1;
-    pager.firstElementChild.disabled = noticePage === 0;
-    pager.lastElementChild.disabled = noticePage >= pages - 1;
+    pager.firstElementChild.disabled = deletingNotices || noticePage === 0;
+    pager.lastElementChild.disabled = deletingNotices || noticePage >= pages - 1;
     pager.querySelector("span").textContent = `${noticePage + 1} / ${pages || 1}`;
     const count = root.querySelector(".noti-count");
     if (count) count.textContent = rows.length > 99 ? "99+" : rows.length || "";
-    const tags = root.classList.contains("hanging-inbox");
     const previous = new Map();
-    if (tags) {
+    if (adminInbox) {
       for (const head of list.querySelectorAll(".giving-notice-head")) {
         previous.set(head.getAttribute("aria-controls"), head.getAttribute("aria-expanded") === "true");
       }
     }
     list.replaceChildren();
     const start = noticePage * noticesPerPage;
-    for (const n of rows.slice(start, start + noticesPerPage)) {
+    for (const n of shown.slice(start, start + noticesPerPage)) {
       const line=el("article",null,n.is_read?"giving-notice":"giving-notice is-unread");
       const bodyId=`giving-notice-${n.notification_id}`;
       const wasOpen = previous.get(bodyId) === true;
@@ -509,7 +630,7 @@
       head.setAttribute("aria-expanded",String(wasOpen));
       head.setAttribute("aria-controls",bodyId);
       head.append(el("span",n.title,"giving-notice-title"),el("span",null,"giving-notice-chevron"),
-        el("span",new Date(n.created_at).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"}),"giving-notice-date"));
+        el("span",noticeDate(n).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"}),"giving-notice-date"));
       const panel=el("div",null,"giving-notice-body");
       panel.id=bodyId;
       panel.hidden=!wasOpen;
@@ -547,9 +668,24 @@
         panel.hidden=expanded;
         if (!expanded) mark();
       });
+      if (selectingNotices) {
+        line.classList.add("is-selecting");
+        const checkbox = el("input", null, "notice-checkbox");
+        checkbox.type = "checkbox";
+        checkbox.checked = selectedNotices.has(n.notification_id);
+        checkbox.disabled = deletingNotices;
+        checkbox.setAttribute("aria-label", `Select notification: ${n.title}`);
+        checkbox.addEventListener("change", () => {
+          if (checkbox.checked) selectedNotices.add(n.notification_id);
+          else selectedNotices.delete(n.notification_id);
+          updateNoticeSelection(shown);
+        });
+        line.append(checkbox);
+      }
       line.append(head,panel);list.append(line);
     }
-    if (!rows.length) list.textContent = "You’re all caught up.";
+    if (!shown.length) list.textContent = inboxTools?.date.value ? "No notifications on this date." : "You’re all caught up.";
+    updateNoticeSelection(shown);
   }
   async function load() {
     if (inbox) {
@@ -557,6 +693,12 @@
       const data = await api("/api/notifications");
       if (version !== inboxRequest || !root.isConnected) return;
       rows = data.notifications;
+      if (selectingNotices) {
+        const available = new Set(rows.map(n => n.notification_id));
+        for (const id of selectedNotices) {
+          if (!available.has(id)) selectedNotices.delete(id);
+        }
+      }
       clearTimeout(expiryTimer);
       if (data.refresh_after_ms != null) {
         expiryTimer = setTimeout(refreshInbox, data.refresh_after_ms);

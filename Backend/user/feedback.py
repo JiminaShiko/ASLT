@@ -216,6 +216,52 @@ def review_list():
     where = STATUS_FILTERS.get(status, "")
     kind = request.args.get("kind", "all")
     kind_where = KIND_FILTERS.get(kind, "")
+    limit = min(100, max(1, request.args.get("limit", 100, type=int)))
+    before = request.args.get("before", type=int)
+    entry = request.args.get("entry", type=int)
+    query = request.args.get("q", "").strip()
+    created_from = request.args.get("created_from")
+    created_before = request.args.get("created_before")
+    date_where = ""
+    date_params = []
+    if created_from is not None or created_before is not None:
+        try:
+            start, end = (datetime.fromisoformat((value or "").replace("Z", "+00:00"))
+                          for value in (created_from, created_before))
+            if start.tzinfo is None or end.tzinfo is None or start >= end:
+                raise ValueError
+            date_params = [value.astimezone(timezone.utc).replace(tzinfo=None).isoformat(sep=" ")
+                           for value in (start, end)]
+        except (ValueError, OverflowError):
+            return jsonify(error="Choose a valid submission date."), 400
+        date_where = "AND f.created_at >= %s AND f.created_at < %s"
+    anchor_join = ""
+    page_where = ""
+    params = []
+    if before:
+        anchor_join = "JOIN feedbacks anchor ON anchor.feedback_id=%s"
+        page_where = """AND (
+            f.created_at < anchor.created_at
+            OR (f.created_at IS NULL AND anchor.created_at IS NOT NULL)
+            OR ((f.created_at = anchor.created_at OR
+                 (f.created_at IS NULL AND anchor.created_at IS NULL))
+                AND f.feedback_id < anchor.feedback_id))"""
+        params.append(before)
+    entry_where = ""
+    if entry:
+        entry_where = "AND f.feedback_id=%s"
+        params.append(entry)
+    search_where = ""
+    search_params = []
+    if query:
+        search_where = """AND (
+            INSTR(LOWER(COALESCE(NULLIF(u.username,''), NULLIF(u.email,''), 'Supporter')), LOWER(%s)) > 0
+            OR INSTR(LOWER(COALESCE(u.email,'')), LOWER(%s)) > 0
+            OR INSTR(LOWER(COALESCE(f.subject,'')), LOWER(%s)) > 0
+            OR INSTR(LOWER(COALESCE(f.message,'')), LOWER(%s)) > 0
+            OR INSTR(LOWER(COALESCE(f.admin_reply,'')), LOWER(%s)) > 0)"""
+        search_params = [query] * 5
+    scope_params = date_params + search_params
     connection = get_db_connection()
     try:
         with connection.cursor(dictionary=True) as cur:
@@ -225,15 +271,20 @@ def review_list():
                         r.username AS reply_by_name,r.email AS reply_by_email
                         FROM feedbacks f LEFT JOIN users u ON u.user_id=f.user_id
                         LEFT JOIN users r ON r.user_id=f.replied_by_user_id
-                        WHERE f.status<>'sending' {where} {kind_where}
-                        ORDER BY f.created_at DESC, f.feedback_id DESC LIMIT 100""")
+                        {anchor_join}
+                        WHERE f.status<>'sending' {where} {kind_where} {page_where} {entry_where}
+                        {date_where} {search_where}
+                        ORDER BY f.created_at DESC, f.feedback_id DESC LIMIT %s""",
+                        (*params, *scope_params, limit + 1))
             rows = cur.fetchall()
             cur.execute(f"""SELECT SUM(CASE WHEN f.status IN ('pending','new') THEN 1 ELSE 0 END) AS pending,
                         SUM(CASE WHEN f.status='answered' THEN 1 ELSE 0 END) AS answered,
-                        COUNT(*) AS total FROM feedbacks f WHERE f.status<>'sending' {kind_where}""")
+                        COUNT(*) AS total FROM feedbacks f LEFT JOIN users u ON u.user_id=f.user_id
+                        WHERE f.status<>'sending' {kind_where} {date_where} {search_where}""", tuple(scope_params))
             counts = cur.fetchone() or {}
     finally:
         connection.close()
+    next_before = rows[limit - 1]["feedback_id"] if len(rows) > limit else None
     return jsonify(items=[{
         "feedback_id": row["feedback_id"],
         "kind": row["kind"] or "feedback",
@@ -249,7 +300,7 @@ def review_list():
         "user_photo": row["profile_photo"] or "",
         "created_at": stamp(row["created_at"]),
         "updated_at": stamp(row["updated_at"]),
-    } for row in rows], counts={
+    } for row in rows[:limit]], next_before=next_before, counts={
         "pending": int(counts.get("pending") or 0),
         "answered": int(counts.get("answered") or 0),
         "all": int(counts.get("total") or 0),

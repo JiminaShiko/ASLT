@@ -44,14 +44,13 @@
   </nav>
   <section class="giving-panel"><header><h2>Donations</h2><label>Status <select data-filter><option value="review">Needs review</option><option value="all">All donations</option><option value="awaiting_evidence">Awaiting evidence</option><option value="confirmed">Confirmed</option><option value="rejected">Rejected</option></select></label></header><div data-list>Loading donations…</div></section>
   <p class="giving-feedback" data-feedback role="status"></p>
-  <dialog class="giving-dialog donation-details" aria-labelledby="donation-detail-title"><div class="donation-tag">
-    <header class="donation-tag-heading">
+  <dialog class="giving-dialog donation-details" aria-labelledby="donation-detail-title">
+    <div class="donation-detail-card">
       <h2 id="donation-detail-title" data-dialog-title></h2>
-      <img src="/assets/images/logo_bgremove.png" alt="Signrest">
-    </header>
-    <button class="giving-close" type="button" aria-label="Close donation details">×</button>
-    <div data-dialog-body></div>
-  </div></dialog>
+      <button class="giving-close" type="button" aria-label="Close donation details">×</button>
+      <div data-dialog-body></div>
+    </div>
+  </dialog>
 </section>
 <script>
 (function(){
