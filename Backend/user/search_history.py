@@ -7,6 +7,7 @@ from flask import Blueprint, current_app, jsonify, request, send_file, session
 from werkzeug.utils import secure_filename
 
 from config.database.db_connection import get_db_connection
+from config.ai_models import get_model
 
 history_bp = Blueprint("search_history_api", __name__)
 
@@ -42,12 +43,17 @@ def _resolve_user_id(cursor) -> int | None:
     row = cursor.fetchone()
     if not row:
         return None
-    session["user_id"] = int(row[0])
-    return int(row[0])
+    user_id = row.get("user_id") if isinstance(row, dict) else row[0]
+    session["user_id"] = int(user_id)
+    return int(user_id)
 
 
 def _session_identity_present() -> bool:
     return bool(session.get("user_id") or session.get("user_email"))
+
+
+def _iso(value):
+    return value.isoformat() if hasattr(value, "isoformat") else (str(value) if value else None)
 
 
 def _history_row(row) -> dict:
@@ -63,6 +69,8 @@ def _history_row(row) -> dict:
             else str(searched_at) if searched_at else None
         ),
         "has_media": bool(row[6]),
+        "translation_id": row[7],
+        "model_key": row[8],
     }
 
 
@@ -82,11 +90,12 @@ def list_search_history():
 
         cursor.execute(
             """
-            SELECT search_id, search_keyword, search_type, search_result,
-                   media_type, searched_at, media_path
-            FROM search_history
-            WHERE user_id = %s
-            ORDER BY searched_at DESC, search_id DESC
+            SELECT h.search_id, h.search_keyword, h.search_type, h.search_result,
+                   h.media_type, h.searched_at, h.media_path, h.translation_id, m.model_key
+            FROM search_history h
+            LEFT JOIN ai_models m ON m.model_id=h.model_id
+            WHERE h.user_id = %s
+            ORDER BY h.searched_at DESC, h.search_id DESC
             LIMIT 100
             """,
             (user_id,),
@@ -118,6 +127,14 @@ def create_search_history():
     if not isinstance(search_result, str):
         return jsonify({"error": "search_result must be a string."}), 400
     search_result = search_result.strip()
+    raw_translation_id = payload.get("translation_id")
+    try:
+        translation_id = int(raw_translation_id) if raw_translation_id not in (None, "") else None
+        if translation_id is not None and translation_id <= 0:
+            raise ValueError
+    except (TypeError, ValueError):
+        return jsonify({"error": "translation_id must be a positive integer."}), 400
+    requested_model_key = str(payload.get("model_key") or "").strip().lower()
     if search_type not in HISTORY_TYPES:
         return jsonify({"error": "Invalid search_type."}), 400
     if not search_result:
@@ -159,6 +176,27 @@ def create_search_history():
         if user_id is None:
             return jsonify({"error": "Could not resolve the signed-in user."}), 401
 
+        if translation_id is not None:
+            cursor.execute(
+                "SELECT translation_id FROM translations WHERE translation_id=%s AND user_id=%s",
+                (translation_id, user_id),
+            )
+            if cursor.fetchone() is None:
+                return jsonify({"error": "Linked prediction was not found."}), 404
+        model_id = None
+        if requested_model_key:
+            if get_model(requested_model_key) is None:
+                return jsonify({"error": "Unknown model key."}), 400
+            cursor.execute("SELECT model_id FROM ai_models WHERE model_key=%s", (requested_model_key,))
+            registered_model = cursor.fetchone()
+            if registered_model is None:
+                return jsonify({"error": "Unknown model key."}), 400
+            model_id = registered_model[0]
+        if model_id is None and translation_id is not None:
+            cursor.execute("SELECT model_id FROM translations WHERE translation_id=%s", (translation_id,))
+            linked = cursor.fetchone()
+            model_id = linked[0] if linked else None
+
         if media is not None and media_extension:
             MEDIA_DIR.mkdir(parents=True, exist_ok=True)
             media_path = f"{uuid.uuid4().hex}{media_extension}"
@@ -169,8 +207,8 @@ def create_search_history():
             """
             INSERT INTO search_history
                 (user_id, search_keyword, search_type, search_result,
-                 media_path, media_type, searched_at)
-            VALUES (%s, %s, %s, %s, %s, %s, CURRENT_TIMESTAMP)
+                 media_path, media_type, searched_at, translation_id, model_id)
+            VALUES (%s, %s, %s, %s, %s, %s, CURRENT_TIMESTAMP, %s, %s)
             """,
             (
                 user_id,
@@ -179,6 +217,8 @@ def create_search_history():
                 search_result,
                 media_path,
                 media_type,
+                translation_id,
+                model_id,
             ),
         )
         conn.commit()
@@ -190,6 +230,186 @@ def create_search_history():
             saved_path.unlink(missing_ok=True)
         current_app.logger.exception("Failed to save translation search history")
         return jsonify({"error": "Could not save translation history."}), 500
+    finally:
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
+
+
+@history_bp.get("/api/search-history/<int:search_id>/prediction")
+def get_search_history_prediction(search_id: int):
+    """Prediction item details plus model-level evaluation for a history item."""
+    if not _session_identity_present():
+        return jsonify({"error": "Authentication required."}), 401
+
+    conn = None
+    cursor = None
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        user_id = _resolve_user_id(cursor)
+        if user_id is None:
+            return jsonify({"error": "Could not resolve the signed-in user."}), 401
+        cursor.execute(
+            "SELECT search_id,search_type,search_result,translation_id,model_id,searched_at "
+            "FROM search_history WHERE search_id=%s AND user_id=%s",
+            (search_id, user_id),
+        )
+        history_row = cursor.fetchone()
+        if not history_row:
+            return jsonify({"error": "History item not found."}), 404
+
+        model_key = {
+            "webcam_letters": "alphabet", "upload": "alphabet",
+            "webcam_numbers": "number", "webcam_words": "word",
+        }.get(history_row["search_type"])
+        requested_model = str(request.args.get("model_key") or "").strip().lower()
+        if requested_model and get_model(requested_model):
+            model_key = requested_model
+        if history_row["model_id"]:
+            cursor.execute("SELECT model_key FROM ai_models WHERE model_id=%s", (history_row["model_id"],))
+            stored_model = cursor.fetchone()
+            if stored_model:
+                model_key = stored_model["model_key"]
+        translation_id = history_row["translation_id"]
+        prediction_date = history_row["searched_at"]
+        prediction_confidence = None
+        model = None
+        evaluation = None
+        items = []
+        if translation_id:
+            cursor.execute(
+                "SELECT m.model_id,m.model_key,m.display_name,m.input_type, "
+                "t.confidence_score,t.created_at "
+                "FROM translations t LEFT JOIN ai_models m ON m.model_id=t.model_id "
+                "WHERE t.translation_id=%s AND t.user_id=%s",
+                (translation_id, user_id),
+            )
+            model = cursor.fetchone()
+            if model:
+                prediction_date = model.get("created_at") or prediction_date
+                prediction_confidence = model.get("confidence_score")
+            if model and model["model_key"] and history_row["model_id"] is None:
+                model_key = model["model_key"]
+            cursor.execute(
+                "SELECT item_id,item_ordinal,predicted_label,confidence_score "
+                "FROM translation_prediction_items WHERE translation_id=%s "
+                "ORDER BY item_ordinal",
+                (translation_id,),
+            )
+            items = cursor.fetchall()
+            for item in items:
+                cursor.execute(
+                    "SELECT candidate_ordinal,candidate_label,confidence_score "
+                    "FROM translation_prediction_candidates WHERE item_id=%s "
+                    "ORDER BY candidate_ordinal",
+                    (item["item_id"],),
+                )
+                item["candidates"] = cursor.fetchall()
+
+        if model_key:
+            cursor.execute(
+                "SELECT model_id,display_name,input_type FROM ai_models WHERE model_key=%s",
+                (model_key,),
+            )
+            model = cursor.fetchone() or model
+            cursor.execute(
+                "SELECT a.accuracy_percentage,a.correct_predictions,a.total_samples, "
+                "a.evaluated_at,p.protocol_name "
+                "FROM model_accuracy a LEFT JOIN eval_protocols p ON p.protocol_id=a.protocol_id "
+                "WHERE a.model_id=(SELECT model_id FROM ai_models WHERE model_key=%s) "
+                "ORDER BY a.evaluated_at DESC,a.accuracy_id DESC LIMIT 1",
+                (model_key,),
+            )
+            evaluation = cursor.fetchone()
+        selected_label = str(request.args.get("label") or "").strip()[:100]
+        class_evaluation = None
+        if model and model.get("model_id") and selected_label:
+            cursor.execute(
+                "SELECT c.class_label,c.total_samples,c.correct_predictions, "
+                "c.accuracy_percentage,c.evaluated_at,p.protocol_name "
+                "FROM model_class_accuracies c JOIN eval_protocols p ON p.protocol_id=c.protocol_id "
+                "WHERE c.model_id=%s AND LOWER(c.class_label)=LOWER(%s) "
+                "ORDER BY c.evaluated_at DESC,c.class_accuracy_id DESC LIMIT 1",
+                (model["model_id"], selected_label),
+            )
+            class_evaluation = cursor.fetchone()
+        return jsonify({
+            "item": {
+                "search_id": search_id,
+                "translation_id": translation_id,
+                "search_result": history_row["search_result"],
+                "model_key": model_key,
+                "model": model,
+                "date": _iso(prediction_date),
+                "confidence_score": prediction_confidence,
+                "evaluation": evaluation,
+                "selected_label": selected_label,
+                "class_evaluation": class_evaluation,
+                "prediction_items": items,
+                "item_accuracy_note": "Model evaluation accuracy is a dataset-level metric; individual correctness requires a verified true label.",
+            }
+        })
+    except Exception:
+        current_app.logger.exception("Failed to load model info for history item")
+        return jsonify({"error": "Could not load prediction details."}), 500
+    finally:
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
+
+
+@history_bp.get("/api/model-info/<model_key>")
+def get_model_info(model_key: str):
+    if not _session_identity_present():
+        return jsonify({"error": "Authentication required."}), 401
+    if get_model(model_key) is None:
+        return jsonify({"error": "Unknown model."}), 404
+    conn = None
+    cursor = None
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute(
+            "SELECT m.model_id,m.model_key,m.display_name,m.input_type "
+            "FROM ai_models m WHERE m.model_key=%s AND m.is_active=1",
+            (model_key,),
+        )
+        model = cursor.fetchone()
+        if not model:
+            return jsonify({"error": "Model information is not available."}), 404
+        cursor.execute(
+            "SELECT a.accuracy_percentage,a.correct_predictions,a.total_samples, "
+            "a.evaluated_at,p.protocol_name "
+            "FROM model_accuracy a LEFT JOIN eval_protocols p ON p.protocol_id=a.protocol_id "
+            "WHERE a.model_id=%s ORDER BY a.evaluated_at DESC,a.accuracy_id DESC LIMIT 1",
+            (model["model_id"],),
+        )
+        evaluation = cursor.fetchone()
+        selected_label = str(request.args.get("label") or "").strip()[:100]
+        class_evaluation = None
+        if selected_label:
+            cursor.execute(
+                "SELECT c.class_label,c.total_samples,c.correct_predictions, "
+                "c.accuracy_percentage,c.evaluated_at,p.protocol_name "
+                "FROM model_class_accuracies c JOIN eval_protocols p ON p.protocol_id=c.protocol_id "
+                "WHERE c.model_id=%s AND LOWER(c.class_label)=LOWER(%s) "
+                "ORDER BY c.evaluated_at DESC,c.class_accuracy_id DESC LIMIT 1",
+                (model["model_id"], selected_label),
+            )
+            class_evaluation = cursor.fetchone()
+        return jsonify({
+            "model": model,
+            "evaluation": evaluation,
+            "class_evaluation": class_evaluation,
+            "selected_label": selected_label,
+            "note": "Evaluation accuracy is measured on a test set; it is not the verified correctness of a single prediction.",
+        })
+    except Exception:
+        current_app.logger.exception("Failed to load model information")
+        return jsonify({"error": "Could not load model information."}), 500
     finally:
         if cursor:
             cursor.close()

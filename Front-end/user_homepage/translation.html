@@ -541,6 +541,81 @@
       justify-content: center;
       cursor: pointer;
     }
+    .history-token-button {
+      border: 1px solid var(--sage-300, #bfd0bf);
+      border-radius: 999px;
+      background: var(--surface, #fff);
+      color: var(--ink, #173b2f);
+      padding: 6px 12px;
+      margin: 3px 5px 3px 0;
+      cursor: pointer;
+      font: inherit;
+    }
+    .history-token-button:hover { background: var(--sage-100, #e8f0e5); }
+    .upload-model-panel {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px 12px;
+      margin: 0 auto 14px;
+      padding: 10px 14px;
+      border: 1.5px solid var(--sage-bar-border);
+      border-radius: 16px;
+      background: rgba(203, 214, 188, 0.48);
+      color: var(--typed-text-color);
+    }
+    body.dark-mode .upload-model-panel { background: rgba(34, 52, 39, 0.68); }
+    .upload-model-panel label { font-weight: 600; }
+    .upload-model-select {
+      min-width: 220px;
+      max-width: 100%;
+      padding: 8px 34px 8px 12px;
+      border: 1.5px solid var(--sage-bar-border);
+      border-radius: 11px;
+      background: var(--cam-bg);
+      color: var(--typed-text-color);
+      font: 500 0.9rem 'Lora', Georgia, serif;
+      cursor: pointer;
+    }
+    .upload-model-select:focus-visible { outline: 2px solid var(--forest-mid); outline-offset: 2px; }
+    .upload-model-hint { flex-basis: 100%; margin: 0; text-align: center; font-size: 0.78rem; opacity: 0.78; }
+    .upload-icon-choice:disabled { opacity: 0.38; filter: grayscale(0.8); cursor: not-allowed; transform: none !important; }
+    .prediction-info-dialog {
+      position: fixed;
+      inset: 0;
+      margin: auto;
+      width: min(520px, calc(100vw - 32px));
+      max-height: min(78vh, 680px);
+      box-sizing: border-box;
+      overflow-y: auto;
+      border: 1.5px solid var(--sage-bar-border);
+      border-radius: 22px;
+      padding: 22px 24px;
+      background: rgba(242, 245, 236, 0.98);
+      color: var(--paper-ink);
+      box-shadow: 0 16px 44px rgba(15, 28, 16, 0.28);
+      font-family: 'Lora', Georgia, serif;
+    }
+    body.dark-mode .prediction-info-dialog {
+      background: rgba(22, 35, 27, 0.98);
+      color: #eef5ec;
+    }
+    .prediction-info-dialog::backdrop { background: rgba(15, 28, 16, 0.55); backdrop-filter: blur(3px); }
+    .prediction-info-dialog h2 { margin: 2px 40px 18px 0; font-size: 1.35rem; }
+    .prediction-info-dialog .prediction-close {
+      float: right;
+      border: 1px solid var(--sage-bar-border);
+      background: rgba(255, 255, 255, 0.52);
+      color: inherit;
+      font: 600 1.25rem 'Inter', sans-serif;
+      cursor: pointer;
+    }
+    body.dark-mode .prediction-info-dialog .prediction-close { background: rgba(18, 28, 22, 0.65); }
+    .prediction-info-dialog .prediction-info-row { margin: 11px 0; line-height: 1.5; }
+    .prediction-info-dialog .prediction-unit-list { margin: 8px 0 0; padding: 10px 12px 10px 32px; border: 1px solid var(--sage-bar-border); border-radius: 14px; background: rgba(255, 255, 255, 0.5); }
+    body.dark-mode .prediction-info-dialog .prediction-unit-list { background: rgba(18, 28, 22, 0.55); }
+    .prediction-info-dialog .prediction-unit-list li { padding: 3px 0; }
 
     body.dark-mode .mode-tab-btn {
       background: rgba(255, 255, 255, 0.06);
@@ -1699,15 +1774,18 @@
   <div id="panel-upload" class="flow-panel" role="tabpanel" aria-labelledby="tab-upload" hidden>
     <div class="mode-switcher-slot"></div>
     <div class="botanical-card">
-      <div style="text-align:center; margin-bottom:10px; font-size:0.85rem;">
-        Model: <select id="upload-model">
-          <option value="letters">Letters (A–Z)</option>
-          <option value="numbers">Digits (0–9)</option>
+      <div class="upload-model-panel">
+        <label for="upload-model">Recognition model</label>
+        <select id="upload-model" class="upload-model-select">
+          <option value="letters">ASL letters</option>
+          <option value="numbers">ASL numbers</option>
+          <option value="words">ASL words (video)</option>
         </select>
+        <p class="upload-model-hint" id="upload-model-hint">Choose the model that matches the sign in your media.</p>
       </div>
       <div class="drop-zone" id="drop">
-        <p style="font-size:1.05rem; font-weight:600; margin-bottom:4px;">Upload a photo or video of a sign</p>
-        <p style="font-size:0.85rem; opacity:0.78; margin-bottom:16px;">Drag a file here, or choose one below.</p>
+        <p id="upload-prompt" style="font-size:1.05rem; font-weight:600; margin-bottom:4px;">Upload a photo or video of a letter sign</p>
+        <p id="upload-drop-hint" style="font-size:0.85rem; opacity:0.78; margin-bottom:16px;">Drag a file here, or choose one below.</p>
         <div style="display:flex; justify-content:center; gap:16px;">
           <button type="button" id="pick-photo" class="upload-icon-choice photo-choice" title="Choose Photo" aria-label="Choose Photo">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1788,6 +1866,10 @@
     <div id="history-status" class="history-status" role="status" aria-live="polite"></div>
     <div id="history-list" class="history-list"></div>
   </aside>
+  <dialog class="prediction-info-dialog" id="history-prediction-dialog">
+    <button type="button" class="history-close prediction-close" id="history-prediction-close" aria-label="Close prediction details">×</button>
+    <div id="history-prediction-details"></div>
+  </dialog>
 
 </div>
 
@@ -1897,6 +1979,95 @@
     document.getElementById("panel-sign").parentElement;
   let historyRecords = [];
   let historyLoaded = false;
+
+  function historyPredictionTokens(record) {
+    const text = String(record.search_result || "").trim();
+    if (!text || record.search_type === "text" || text === "No hand sign detected.") return [];
+    const type = record.model_key || ({
+      webcam_letters: "alphabet", webcam_numbers: "number", webcam_words: "word"
+    }[record.search_type]);
+    if (!type) return [];
+    const tokens = type === "word" ? text.split(/\s+/).filter(Boolean) : Array.from(text.replace(/\s+/g, ""));
+    return tokens.map((label, index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "history-token-button";
+      button.dataset.historyId = record.search_id;
+      button.dataset.tokenIndex = String(index);
+      button.dataset.tokenLabel = label;
+      button.dataset.tokenCount = String(tokens.length);
+      button.textContent = label;
+      button.title = "View saved prediction details for " + label;
+      return button;
+    });
+  }
+
+  async function showHistoryPrediction(searchId, tokenIndex, tokenLabel, tokenCount) {
+    const dialog = document.getElementById("history-prediction-dialog");
+    const content = document.getElementById("history-prediction-details");
+    content.textContent = "Loading model details…";
+    dialog.showModal();
+    try {
+      const detailUrl = API_BASE + "/api/search-history/" + encodeURIComponent(searchId) + "/prediction?label=" + encodeURIComponent(tokenLabel) + "&token_count=" + encodeURIComponent(tokenCount);
+      const response = await fetch(detailUrl, {
+        credentials: API_CREDENTIALS, headers: { Accept: "application/json" }
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not load model details.");
+      const item = data.item || {};
+      const units = Array.isArray(item.prediction_items) ? item.prediction_items : [];
+      const unit = units.length === Number(tokenCount)
+        ? units[Number(tokenIndex)]
+        : units.find((candidate) => candidate.predicted_label === tokenLabel);
+      const model = item.model || {};
+      const percent = (value) => value === null || value === undefined ? "—" : Number(value).toFixed(1) + "%";
+      content.replaceChildren();
+      const heading = document.createElement("h2");
+      heading.textContent = "Prediction: " + tokenLabel;
+      const historyRecord = historyRecords.find((record) => String(record.search_id) === String(searchId));
+      const parsedDate = item.date ? new Date(item.date) : null;
+      const fallbackDate = historyRecord && historyRecord.searched_at
+        ? new Date(historyRecord.searched_at)
+        : null;
+      const shownDate = parsedDate && !Number.isNaN(parsedDate.getTime()) ? parsedDate : fallbackDate;
+      const dateText = shownDate && !Number.isNaN(shownDate.getTime())
+        ? shownDate.toLocaleString()
+        : "—";
+      const confidenceValue = unit && unit.confidence_score != null
+        ? unit.confidence_score
+        : (Number(tokenCount) === 1 ? item.confidence_score : null);
+      const fields = [
+        ["Model", model.display_name || item.model_key || "Not recorded"],
+        ["Input type", model.input_type || "—"],
+        ["Date", dateText],
+        ["Confidence", confidenceValue == null ? "—" : percent(confidenceValue)]
+      ];
+      content.append(heading);
+      fields.forEach(([label, value]) => {
+        const p = document.createElement("p");
+        p.className = "prediction-info-row";
+        const strong = document.createElement("strong");
+        strong.textContent = label + ": ";
+        p.append(strong, document.createTextNode(value));
+        content.append(p);
+      });
+      const candidates = unit && Array.isArray(unit.candidates) ? unit.candidates : [];
+      if (candidates.length) {
+        const alternatives = document.createElement("ul");
+        alternatives.className = "prediction-unit-list";
+        candidates.forEach((candidate) => {
+          const label = candidate.candidate_label || candidate.label || "";
+          if (!label) return;
+          const li = document.createElement("li");
+          li.textContent = `${label}: ${percent(candidate.confidence_score)}`;
+          alternatives.append(li);
+        });
+        if (alternatives.childElementCount) content.append(alternatives);
+      }
+    } catch (error) {
+      content.textContent = error.message || "Could not load model details.";
+    }
+  }
 
   function historyTypeLabel(type) {
     if (type === "text") return "Text to Sign";
@@ -2077,6 +2248,13 @@
         result.className = "history-entry-result";
         result.textContent = "Result: " + (record.search_result || "No result saved.");
         entry.appendChild(result);
+        const predictionTokens = historyPredictionTokens(record);
+        if (predictionTokens.length) {
+          const tokenList = document.createElement("div");
+          tokenList.setAttribute("aria-label", "Select a predicted sign for model details");
+          predictionTokens.forEach((button) => tokenList.append(button));
+          entry.appendChild(tokenList);
+        }
       }
       historyList.appendChild(entry);
     });
@@ -2103,7 +2281,7 @@
     }
   }
 
-  async function saveSearchHistory({ type, keyword, result, media, notes }) {
+  async function saveSearchHistory({ type, keyword, result, media, notes, translationId, modelKey }) {
     const localText = type === "text" ? keyword : result;
     try {
       saveHistory(historyTypeLabel(type), localText, notes);
@@ -2116,6 +2294,8 @@
       form.append("search_type", type);
       form.append("search_keyword", keyword || "");
       form.append("search_result", typeof result === "string" ? result : JSON.stringify(result));
+      if (translationId) form.append("translation_id", String(translationId));
+      if (modelKey) form.append("model_key", modelKey);
       form.append("media", media, media.name || "upload");
       response = await fetch(API_BASE + "/api/search-history", {
         method: "POST",
@@ -2130,7 +2310,9 @@
         body: JSON.stringify({
           search_type: type,
           search_keyword: keyword || "",
-          search_result: typeof result === "string" ? result : JSON.stringify(result)
+          search_result: typeof result === "string" ? result : JSON.stringify(result),
+          translation_id: translationId || null,
+          model_key: modelKey || null
         })
       });
     }
@@ -2152,17 +2334,39 @@
     historyCloseButton.focus();
   }
 
-  function closeHistory() {
+  function closeHistory(restoreFocus = true) {
     historyLayout.classList.remove("history-open");
     historyDrawer.classList.remove("open");
     historyDrawer.setAttribute("aria-hidden", "true");
     historyOpenButton.hidden = false;
     historyOpenButton.setAttribute("aria-expanded", "false");
-    historyOpenButton.focus();
+    if (restoreFocus) historyOpenButton.focus();
   }
 
   historyOpenButton.addEventListener("click", openHistory);
+  historyList.addEventListener("click", (event) => {
+    const button = event.target.closest("button[data-history-id]");
+    if (button) showHistoryPrediction(button.dataset.historyId, button.dataset.tokenIndex, button.dataset.tokenLabel, button.dataset.tokenCount);
+  });
+  const historyPredictionDialog = document.getElementById("history-prediction-dialog");
+  document.getElementById("history-prediction-close").addEventListener("click", () => {
+    historyPredictionDialog.close();
+  });
+  historyPredictionDialog.addEventListener("click", (event) => {
+    if (event.target !== historyPredictionDialog) return;
+    const bounds = historyPredictionDialog.getBoundingClientRect();
+    const outside = event.clientX < bounds.left || event.clientX > bounds.right ||
+      event.clientY < bounds.top || event.clientY > bounds.bottom;
+    if (outside) historyPredictionDialog.close();
+  });
   historyCloseButton.addEventListener("click", closeHistory);
+  document.addEventListener("pointerdown", (event) => {
+    if (historyDrawer.classList.contains("open") &&
+        !historyDrawer.contains(event.target) &&
+        !historyOpenButton.contains(event.target)) {
+      closeHistory(false);
+    }
+  });
   historyFilter.addEventListener("change", renderHistory);
   if (historyTimeFilter) {
     historyTimeFilter.addEventListener("change", renderHistory);
@@ -2345,6 +2549,7 @@
         }
       });
 
+      updateUploadModelControls();
       syncMirrorState(mirrorCheckbox.checked);
       return info;
     } catch (err) {
@@ -3295,10 +3500,11 @@
 
     let finalText = prevText;
     let notes = [];
+    let stopResult = null;
     try {
-      const res = await modelRequest(liveEndpoint("stop", mode), { session_id: sessionId });
-      finalText = res.text || "";
-      notes = Array.isArray(res.notes) ? res.notes : [];
+      stopResult = await modelRequest(liveEndpoint("stop", mode), { session_id: sessionId });
+      finalText = stopResult.text || "";
+      notes = Array.isArray(stopResult.notes) ? stopResult.notes : [];
       if (liveText) liveText.textContent = finalText;
     } catch (e) {}
     readBtn.disabled = !(finalText || "").trim();
@@ -3309,7 +3515,9 @@
             : (mode === "numbers" ? "webcam_numbers" : "webcam_letters"),
           keyword: "",
           result: finalText.trim(),
-          notes
+          notes,
+          translationId: stopResult ? stopResult.translation_id : null,
+          modelKey: mode === "words" ? "word" : (mode === "numbers" ? "number" : "alphabet")
         });
       } catch (error) {
         setCamStatus("Translation completed, but history could not be saved: " + error.message, true);
@@ -3775,10 +3983,83 @@
   const filePhoto = document.getElementById("file-photo");
   const fileVideo = document.getElementById("file-video");
   const dropZone = document.getElementById("drop");
+  const uploadModelSelect = document.getElementById("upload-model");
+  const uploadModelHint = document.getElementById("upload-model-hint");
+  const uploadPrompt = document.getElementById("upload-prompt");
+  const uploadDropHint = document.getElementById("upload-drop-hint");
+  const photoPickerButton = document.getElementById("pick-photo");
+  let uploadRunId = 0;
   let currentMedia = null;
   let currentFile = null;
   let currentUrl = null;
   let lastPickedType = "photo";
+
+  function updateUploadModelControls() {
+    const wordOption = uploadModelSelect.querySelector('option[value="words"]');
+    const numberOption = uploadModelSelect.querySelector('option[value="numbers"]');
+    if (wordOption) wordOption.disabled = !wordModelAvailable;
+    if (numberOption) numberOption.disabled = !numberModelAvailable;
+    if (uploadModelSelect.selectedOptions[0]?.disabled) uploadModelSelect.value = "letters";
+
+    const wordsSelected = uploadModelSelect.value === "words";
+    photoPickerButton.disabled = wordsSelected;
+    filePhoto.disabled = wordsSelected;
+    uploadPrompt.textContent = wordsSelected
+      ? "Upload a video clip of a word sign"
+      : "Upload a photo or video of a letter or number sign";
+    uploadDropHint.textContent = wordsSelected
+      ? "The words model needs video. Drag a clip here, or choose a video below."
+      : "Drag a photo or video here, or choose one below.";
+    uploadModelHint.textContent = wordsSelected
+      ? "ASL words uses video; sign, then lower your hands to finish the clip."
+      : "Letters and numbers use a photo or a frame from a video.";
+    if (anotherUploadBtn) {
+      anotherUploadBtn.textContent = wordsSelected
+        ? "Try another video"
+        : "Try another photo or video";
+    }
+  }
+
+  async function predictUploadedWordVideo(file, settings) {
+    const form = new FormData();
+    form.append("video", file, file.name || "sign-video.mp4");
+    form.append("settings", JSON.stringify(settings));
+    let response;
+    try {
+      response = await fetch(API_BASE + "/api/predict-word-video", {
+        method: "POST",
+        credentials: API_CREDENTIALS,
+        body: form
+      });
+    } catch (error) {
+      throw new Error('Could not reach the ASL API. Start the backend with "python app.py" in the Backend folder.');
+    }
+    const raw = await response.text();
+    let result;
+    try {
+      result = JSON.parse(raw);
+    } catch (error) {
+      throw new Error("The word-video API returned an invalid response (HTTP " + response.status + ").");
+    }
+    if (!response.ok) throw new Error(result.error || "The word model could not analyze this video.");
+    return result;
+  }
+
+  uploadModelSelect.addEventListener("change", () => {
+    updateUploadModelControls();
+    uploadStatus.textContent = "";
+    uploadStatus.className = "status-line";
+    if (!currentMedia || !currentFile) return;
+    if (uploadModelSelect.value === "words" && !(currentMedia instanceof HTMLVideoElement)) {
+      uploadStatus.textContent = "Choose a video clip to use the ASL words model.";
+      uploadStatus.className = "status-line error";
+      uploadResult.innerHTML = "";
+      return;
+    }
+    translateUploadedMedia(currentMedia, currentFile);
+  });
+
+  updateUploadModelControls();
 
   document.getElementById("pick-photo").addEventListener("click", () => {
     lastPickedType = "photo";
@@ -3790,6 +4071,7 @@
   });
 
   function resetUploadStage() {
+    uploadRunId++;
     setScopedLoading(uploadLoadingOverlay, false);
     if (currentUrl) {
       URL.revokeObjectURL(currentUrl);
@@ -3812,46 +4094,57 @@
   });
 
   async function translateUploadedMedia(el, file) {
+    const runId = ++uploadRunId;
+    const uploadModel = uploadModelSelect.value;
     uploadStatus.textContent = "";
     uploadStatus.className = "status-line";
     uploadResult.innerHTML = "";
     setScopedLoading(uploadLoadingOverlay, true);
     try {
-      if (el instanceof HTMLImageElement) {
-        if (!el.complete || !el.naturalWidth) {
-          await new Promise((resolve, reject) => {
-            el.addEventListener("load", resolve, { once: true });
-            el.addEventListener("error", () => reject(new Error("Could not read image.")), { once: true });
-          });
+      let res;
+      let notes = [];
+      if (uploadModel === "words") {
+        if (!(el instanceof HTMLVideoElement)) {
+          throw new Error("Choose a video clip to use the ASL words model.");
         }
-      } else if (el instanceof HTMLVideoElement) {
-        if (el.readyState < 2) {
-          await new Promise((resolve, reject) => {
-            el.addEventListener("loadeddata", resolve, { once: true });
-            el.addEventListener("error", () => reject(new Error("Could not read video.")), { once: true });
-          });
+        res = await predictUploadedWordVideo(file, wordSettings());
+        notes = Array.isArray(res.notes) ? res.notes : [];
+      } else {
+        if (el instanceof HTMLImageElement) {
+          if (!el.complete || !el.naturalWidth) {
+            await new Promise((resolve, reject) => {
+              el.addEventListener("load", resolve, { once: true });
+              el.addEventListener("error", () => reject(new Error("Could not read image.")), { once: true });
+            });
+          }
+        } else if (el instanceof HTMLVideoElement) {
+          if (el.readyState < 2) {
+            await new Promise((resolve, reject) => {
+              el.addEventListener("loadeddata", resolve, { once: true });
+              el.addEventListener("error", () => reject(new Error("Could not read video.")), { once: true });
+            });
+          }
         }
+
+        const w = el.videoWidth || el.naturalWidth || el.width;
+        const h = el.videoHeight || el.naturalHeight || el.height;
+        const scale = Math.min(1, 1280 / Math.max(w, h));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(w * scale));
+        canvas.height = Math.max(1, Math.round(h * scale));
+        canvas.getContext("2d").drawImage(el, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.88);
+        res = await modelRequest("/api/predict-photo", {
+          image: dataUrl,
+          model: uploadModel,
+          settings: uploadModel === "numbers" ? numberSettings() : liveSettings()
+        });
       }
-
-      const w = el.videoWidth || el.naturalWidth || el.width;
-      const h = el.videoHeight || el.naturalHeight || el.height;
-      const scale = Math.min(1, 1280 / Math.max(w, h));
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.max(1, Math.round(w * scale));
-      canvas.height = Math.max(1, Math.round(h * scale));
-      canvas.getContext("2d").drawImage(el, 0, 0, canvas.width, canvas.height);
-      const dataUrl = canvas.toDataURL("image/jpeg", 0.88);
-
-      const uploadModel = document.getElementById("upload-model").value;
-      const res = await modelRequest("/api/predict-photo", {
-        image: dataUrl,
-        model: uploadModel,
-        settings: uploadModel === "numbers" ? numberSettings() : liveSettings()
-      });
+      if (runId !== uploadRunId) return;
       let output;
-      if (res.hand_found === false || res.text === "nothing") {
-        output = "No hand sign detected.";
-        uploadResult.innerHTML = `<strong>No hand sign detected.</strong>`;
+      if (res.hand_found === false || !String(res.text || "").trim() || res.text === "nothing") {
+        output = "No sign detected.";
+        uploadResult.innerHTML = `<strong>No sign detected.</strong>`;
       } else {
         output = res.text;
         uploadResult.innerHTML = `<strong>Result:</strong> ${esc(res.text)} (${Math.round((res.confidence || 0) * 100)}%)`;
@@ -3861,13 +4154,18 @@
         type: "upload",
         keyword: file ? file.name : "",
         result: output,
-        media: file
+        media: file,
+        notes,
+        translationId: res.translation_id,
+        modelKey: uploadModel === "numbers" ? "number" : (uploadModel === "words" ? "word" : "alphabet")
       });
     } catch (err) {
-      uploadStatus.textContent = err.message;
-      uploadStatus.className = "status-line error";
+      if (runId === uploadRunId) {
+        uploadStatus.textContent = err.message;
+        uploadStatus.className = "status-line error";
+      }
     } finally {
-      setScopedLoading(uploadLoadingOverlay, false);
+      if (runId === uploadRunId) setScopedLoading(uploadLoadingOverlay, false);
     }
   }
 
@@ -3880,6 +4178,11 @@
       uploadStatus.className = "status-line error";
       return;
     }
+    if (uploadModelSelect.value === "words" && isImage) {
+      uploadModelHint.textContent = "ASL words needs a video clip. Select a video or choose Letters or Numbers for this photo.";
+      return;
+    }
+    updateUploadModelControls();
     lastPickedType = isImage ? "photo" : "video";
     if (currentUrl) URL.revokeObjectURL(currentUrl);
     currentUrl = URL.createObjectURL(file);

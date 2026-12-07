@@ -3,9 +3,9 @@
 Called from the translation endpoints after a result is produced. Logging is
 best effort: a database problem must never break the learner's translation.
 
-Confidence is stored on the 0-100 scale the admin page reads (models give 0-1)
-and the registry's version tag is snapshotted so a later retrain cannot rewrite
-what the log says produced a prediction.
+Confidence is stored on the 0-100 scale the admin page reads (models give 0-1).
+Each completed translation also stores normalized prediction-item rows when
+the model provides item-level outputs.
 """
 
 from flask import current_app, session
@@ -36,7 +36,7 @@ def _source_type(mode, input_type, result_type):
         return None
     if input_type == "webcam" or result_type == "live":
         return "webcam"
-    if input_type in {"photo", "upload"}:
+    if input_type in {"photo", "upload"} or result_type in {"photo", "video", "upload"}:
         return "upload"
     if result_type == "practice":
         return "practice"
@@ -44,7 +44,8 @@ def _source_type(mode, input_type, result_type):
 
 
 def record_translation(mode, input_type, predicted_text=None, input_text=None,
-                       confidence=None, result_type=None, latency_ms=None):
+                       confidence=None, result_type=None, latency_ms=None,
+                       prediction_items=None):
     user_id = session.get("user_id")
     text = (predicted_text or "").strip()[:MAX_TEXT]
     if not user_id or not text:
@@ -81,9 +82,47 @@ def record_translation(mode, input_type, predicted_text=None, input_text=None,
                 _source_type(mode, input_type, result_type),
             ),
         )
+        translation_id = cursor.lastrowid
+        items = prediction_items
+        if not isinstance(items, list) or not items:
+            items = [{"label": text, "confidence": confidence}]
+        for ordinal, item in enumerate(items[:500], start=1):
+            if not isinstance(item, dict):
+                continue
+            label = str(item.get("label") or item.get("letter") or "").strip()[:100]
+            if not label:
+                continue
+            item_confidence = confidence_percent(item.get("confidence"))
+            cursor.execute(
+                "INSERT INTO translation_prediction_items "
+                "(translation_id,item_ordinal,predicted_label,confidence_score) "
+                "VALUES (%s,%s,%s,%s)",
+                (translation_id, ordinal, label, item_confidence),
+            )
+            item_id = cursor.lastrowid
+            candidates = item.get("top") or item.get("candidates") or []
+            for candidate_ordinal, candidate in enumerate(candidates[:3], start=1):
+                if isinstance(candidate, dict):
+                    candidate_label = str(candidate.get("label") or candidate.get("candidate_label") or candidate.get("text") or "").strip()[:100]
+                    candidate_confidence = confidence_percent(candidate.get("confidence"))
+                elif isinstance(candidate, (list, tuple)) and len(candidate) >= 2:
+                    candidate_label = str(candidate[0]).strip()[:100]
+                    candidate_confidence = confidence_percent(candidate[1])
+                else:
+                    continue
+                if not candidate_label or candidate_confidence is None:
+                    continue
+                cursor.execute(
+                    "INSERT INTO translation_prediction_candidates "
+                    "(item_id,candidate_ordinal,candidate_label,confidence_score) "
+                    "VALUES (%s,%s,%s,%s)",
+                    (item_id, candidate_ordinal, candidate_label, candidate_confidence),
+                )
         connection.commit()
+        return translation_id
     except Exception:  # noqa: BLE001 - a log failure must not fail the translation
         current_app.logger.exception("Could not record a translation prediction")
+        return None
     finally:
         if cursor is not None:
             cursor.close()

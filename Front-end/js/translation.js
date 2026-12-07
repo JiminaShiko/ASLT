@@ -182,7 +182,11 @@ document.addEventListener('DOMContentLoaded', function () {
       return false;
     }
     renderResult(el, 'ok', r.text, '', r.confidence);
-    A.history.add(kind, r.text);
+    A.history.add(kind, r.text, null, {
+      modelKey: kind === 'Upload Media' ? (uploadModel === 'numbers' ? 'number' : 'alphabet') : null,
+      confidence: r.confidence,
+      candidates: r.top_predictions
+    });
     return true;
   }
 
@@ -514,16 +518,21 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!sessionId) { return; }
 
     var finalText = previousText;
+    var notes = [];
     try {
       var result = await modelRequest('/api/live/stop', { session_id: sessionId });
       finalText = result.text || '';
+      notes = Array.isArray(result.notes) ? result.notes : [];
       if (liveText) { liveText.textContent = finalText; }
       refreshReadButton();
     } catch (err) {
       if (saveHistory) { setCamStatus(err.message, true); }
     }
     if (saveHistory && finalText && finalText.trim()) {
-      A.history.add('Sign to Text', finalText);
+      A.history.add('Sign to Text', finalText, notes, {
+        modelKey: 'alphabet',
+        confidence: notes.length ? null : undefined
+      });
     }
   }
 

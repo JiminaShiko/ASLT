@@ -32,8 +32,32 @@ SET @has_index=(SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_S
 SET @ddl=IF(@has_index>0,'ALTER TABLE model_accuracy DROP INDEX uq_model_accuracy_model_protocol','DO 0');
 PREPARE ai_ddl FROM @ddl; EXECUTE ai_ddl; DEALLOCATE PREPARE ai_ddl;
 
+-- Remove the normalized per-prediction and per-class tables added by 004/005.
+DROP TABLE IF EXISTS translation_prediction_candidates;
+DROP TABLE IF EXISTS translation_prediction_items;
+DROP TABLE IF EXISTS model_class_accuracies;
+
+-- Remove the optional links added to search_history by 004.
+SET @has_constraint=(SELECT COUNT(*) FROM information_schema.TABLE_CONSTRAINTS WHERE CONSTRAINT_SCHEMA=DATABASE() AND TABLE_NAME='search_history' AND CONSTRAINT_NAME='fk_search_history_translation');
+SET @ddl=IF(@has_constraint>0,'ALTER TABLE search_history DROP FOREIGN KEY fk_search_history_translation','DO 0');
+PREPARE ai_ddl FROM @ddl; EXECUTE ai_ddl; DEALLOCATE PREPARE ai_ddl;
+SET @has_constraint=(SELECT COUNT(*) FROM information_schema.TABLE_CONSTRAINTS WHERE CONSTRAINT_SCHEMA=DATABASE() AND TABLE_NAME='search_history' AND CONSTRAINT_NAME='fk_search_history_model');
+SET @ddl=IF(@has_constraint>0,'ALTER TABLE search_history DROP FOREIGN KEY fk_search_history_model','DO 0');
+PREPARE ai_ddl FROM @ddl; EXECUTE ai_ddl; DEALLOCATE PREPARE ai_ddl;
+SET @has_index=(SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='search_history' AND INDEX_NAME='idx_search_history_translation');
+SET @ddl=IF(@has_index>0,'ALTER TABLE search_history DROP INDEX idx_search_history_translation','DO 0');
+PREPARE ai_ddl FROM @ddl; EXECUTE ai_ddl; DEALLOCATE PREPARE ai_ddl;
+SET @has_index=(SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='search_history' AND INDEX_NAME='idx_search_history_model');
+SET @ddl=IF(@has_index>0,'ALTER TABLE search_history DROP INDEX idx_search_history_model','DO 0');
+PREPARE ai_ddl FROM @ddl; EXECUTE ai_ddl; DEALLOCATE PREPARE ai_ddl;
+SET @has_col=(SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='search_history' AND COLUMN_NAME='translation_id');
+SET @ddl=IF(@has_col>0,'ALTER TABLE search_history DROP COLUMN translation_id','DO 0');
+PREPARE ai_ddl FROM @ddl; EXECUTE ai_ddl; DEALLOCATE PREPARE ai_ddl;
+SET @has_col=(SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='search_history' AND COLUMN_NAME='model_id');
+SET @ddl=IF(@has_col>0,'ALTER TABLE search_history DROP COLUMN model_id','DO 0');
+PREPARE ai_ddl FROM @ddl; EXECUTE ai_ddl; DEALLOCATE PREPARE ai_ddl;
+
 DROP TABLE IF EXISTS prediction_feedback;
-DROP TABLE IF EXISTS ai_model_versions;
 DROP TABLE IF EXISTS eval_protocols;
 DROP TABLE IF EXISTS ai_models;
 
