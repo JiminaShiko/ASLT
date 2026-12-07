@@ -1,0 +1,4 @@
+/* Signrest leaf cursor: one source for every page that links this file. */
+*{cursor:url('/assets/images/cursor_leaf.png') 6 5,auto!important}
+:is(textarea,input:not([type=checkbox]):not([type=file]):not([type=range]):not([type=submit]):not([type=button]),[contenteditable]){cursor:text!important}
+:disabled,[aria-disabled="true"]{cursor:not-allowed!important}

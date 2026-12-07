@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><style id="signrest-no-scrollbar">*{scrollbar-width:none!important;-ms-overflow-style:none!important}*::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}*::-webkit-scrollbar-thumb,*::-webkit-scrollbar-track{display:none!important;background:transparent!important}</style>
+<head><style id="signrest-no-scrollbar">*{scrollbar-width:none!important;-ms-overflow-style:none!important}*::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}*::-webkit-scrollbar-thumb,*::-webkit-scrollbar-track{display:none!important;background:transparent!important}</style><link rel="stylesheet" href="/assets/css/cursor.css">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Signrest — The Sign Language Field Guide</title>
@@ -130,6 +130,9 @@ html[data-theme="dark"] .theme .su{opacity:0;transform:rotate(90deg) scale(.4)}h
 .tile b{font:italic 700 2.1rem 'Cormorant Garamond',serif;line-height:1}
 .tile small{font:700 .66rem 'Inter';letter-spacing:.14em;color:var(--moss);position:absolute;top:10px}
 .tile b{margin-top:10px}
+.tile.sign{width:172px;height:172px;padding:8px;gap:8px}
+.tile.sign video{width:100%;height:100%;border-radius:10px;object-fit:cover}
+.tile.sign small{position:static;letter-spacing:.12em}
 @keyframes pop{from{opacity:0;transform:translateY(24px) scale(.7) rotate(8deg)}}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
 .chips button{border:1.5px solid rgba(180,204,133,.35);background:none;color:var(--lime);border-radius:999px;padding:7px 16px;font:600 .82rem 'Inter';cursor:pointer;transition:all .3s}
@@ -137,6 +140,7 @@ html[data-theme="dark"] .theme .su{opacity:0;transform:rotate(90deg) scale(.4)}h
 .pred{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:center}
 .cam{aspect-ratio:1;border-radius:20px;background:radial-gradient(circle at 50% 60%,#4f7452,#2a402d);display:grid;place-items:center;position:relative;overflow:hidden}
 .cam svg{width:70%}
+.cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .cam .ln{position:absolute;left:0;right:0;height:2px;background:var(--lime);box-shadow:0 0 10px var(--lime);animation:sc 2.8s ease-in-out infinite}
 @keyframes sc{0%,100%{top:6%}50%{top:94%}}
 .cam .tag{position:absolute;left:12px;top:12px;font-size:.7rem;font-weight:700;letter-spacing:.12em;padding:4px 10px;border-radius:99px;background:rgba(0,0,0,.4);color:var(--lime)}
@@ -184,6 +188,7 @@ html[data-theme="dark"] .theme .su{opacity:0;transform:rotate(90deg) scale(.4)}h
 .vf .sl{position:absolute;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--lime),transparent);box-shadow:0 0 16px rgba(180,204,133,.7);animation:sc2 3.4s ease-in-out infinite;z-index:2}
 @keyframes sc2{0%,100%{top:10%}50%{top:90%}}
 .vf>svg{position:absolute;left:5%;top:50%;height:88%;width:auto;transform:translateY(-50%);z-index:1}
+.vf>video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
 .vf .bb{stroke:rgba(180,204,133,.55);stroke-width:1.4;stroke-dasharray:5 5}
 .vf .pl{stroke:rgba(233,242,220,.35);stroke-width:1.6}
 .vf .bn{stroke:var(--lime);stroke-width:2.4;opacity:.9}
@@ -347,6 +352,9 @@ html[data-theme="dark"] .qz{background:var(--forest2);border:1.5px solid var(--l
 .qz-bar i{display:block;height:100%;width:0;background:var(--lime);transition:width .6s var(--ease)}
 .qz h3{font-size:clamp(1.6rem,2.6vw,2.2rem);line-height:1.12;margin-bottom:24px;color:var(--cream)}
 .qz-opts{display:grid;gap:10px}
+.qz-media{height:180px;margin-bottom:22px;border-radius:16px;background:rgba(180,204,133,.12);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.qz-media img,.qz-media video{height:100%;object-fit:contain}
+.qz-opt img,.qz-opt video{height:64px;object-fit:contain}
 .qz-opt{display:flex;align-items:center;gap:14px;text-align:left;width:100%;padding:14px 16px;border-radius:14px;border:1.5px solid rgba(180,204,133,.35);background:transparent;color:var(--cream);font:600 .95rem 'Inter','Noto Sans Myanmar',sans-serif;cursor:pointer;transition:border-color .3s,background .3s,transform .3s var(--ease),color .3s}
 .qz-opt b{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;border:1.5px solid currentColor;font-size:.78rem}
 .qz-opt:hover:not(:disabled){border-color:var(--lime);background:rgba(180,204,133,.1);transform:translateX(4px)}
@@ -372,12 +380,13 @@ html[data-theme="dark"] .qz{background:var(--forest2);border:1.5px solid var(--l
 .rk-go{flex:none;width:48px;height:48px;border-radius:50%;border:1.5px solid var(--ink);display:grid;place-items:center;font-size:1.2rem;transition:transform .4s var(--ease),background .3s,color .3s}
 .rk-go:hover{background:var(--lime);color:var(--deep);transform:translateX(5px)}
 .rk ol{list-style:none;display:grid}
-.rk li{display:grid;grid-template-columns:30px 40px 1fr auto;gap:12px;align-items:center;padding:12px 0;border-top:1.5px solid var(--line);transition:padding .4s var(--ease)}
+.rk li{display:grid;grid-template-columns:30px 40px 1fr;gap:12px;align-items:center;padding:12px 0;border-top:1.5px solid var(--line);transition:padding .4s var(--ease)}
 .rk li:hover{padding-left:8px}
 .rk li .n{font:600 1.5rem 'Cormorant Garamond',serif;color:var(--ink2)}
 .rk li:nth-child(-n+3) .n{color:var(--moss)}
-.rk .av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:.85rem;color:var(--deep)}
-.rk li strong{display:block;font-size:.95rem;line-height:1.25}
+.rk .av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:.85rem;color:var(--deep);background:var(--lime);overflow:hidden}
+.rk .av img{width:100%;height:100%;object-fit:cover}
+.rk li strong{display:block;font-size:.95rem;line-height:1.25;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rk li small{color:var(--ink2);font-size:.78rem}
 .rk li .pt{font:700 .92rem 'Inter',sans-serif;text-align:right}
 .rk li .pt small{display:block;font-weight:500}
@@ -405,7 +414,7 @@ html[data-theme="dark"] .qz{background:var(--forest2);border:1.5px solid var(--l
 
 <section id="hero"><div class="bgc" data-bg="hero"></div>
   <div class="wrap">
-    <div class="kicker"><b>Vol. 01</b> The sign language field guide</div>
+    <div class="kicker">The sign language field guide</div>
     <div class="badge" aria-hidden="true">
       <svg viewBox="0 0 120 120"><defs><path id="c" d="M60,60 m-46,0 a46,46 0 1,1 92,0 a46,46 0 1,1 -92,0"/></defs><text font-size="11.5" font-weight="700" letter-spacing="3.1" fill="currentColor" font-family="Inter"><textPath href="#c">SIGN · TEXT · LEARN · REPEAT · </textPath></text></svg>
       <img data-a="logo" alt="">
@@ -447,17 +456,17 @@ html[data-theme="dark"] .qz{background:var(--forest2);border:1.5px solid var(--l
       <div class="pane on" id="t2s">
         <input id="inp" maxlength="12" value="hello" placeholder="Type a word…" aria-label="Type a word">
         <div class="tiles" id="tiles"></div>
-        <div class="chips"><button>thanks</button><button>help</button><button>family</button><button>learn</button></div>
-        <p class="note">Preview tiles show the letters being spelled. In the app, each letter maps to its sign image.</p>
+        <div class="chips"><button>hello</button><button>thanks</button></div>
+        <p class="note">Preview shows the Hello and Thanks signs from the learning chart.</p>
       </div>
       <div class="pane" id="s2t">
         <div class="pred">
           <div class="cam"><span class="tag">LIVE</span><div class="ln"></div>
-            <svg viewBox="0 0 200 200" fill="none" stroke="#c3d79a" stroke-width="2.6" stroke-linecap="round"><path d="M100 170V118M100 118L62 96M100 118L78 70M100 118L100 56M100 118L122 66M100 118L142 92M62 96L50 108" opacity=".85"/><path d="M70 170c0-18 8-34 30-34s30 16 30 34" opacity=".45"/><g fill="#c3d79a" stroke="none"><circle cx="62" cy="96" r="5"/><circle cx="78" cy="70" r="5"/><circle cx="100" cy="56" r="5"/><circle cx="122" cy="66" r="5"/><circle cx="142" cy="92" r="5"/><circle cx="100" cy="118" r="6"/></g></svg>
+            <video id="camSign" src="/text_to_sign_demo/word/hello.mp4" autoplay loop muted playsinline></video>
           </div>
           <div class="out"><small>Predicted word</small><div class="big" id="pw">Hello</div><div class="meter"><i id="pm"></i></div><div class="pc"><span>Confidence</span><span id="pp">0%</span></div></div>
         </div>
-        <p class="note">Demo animation only. Real predictions come from the Signrest model and are saved to your history.</p>
+        <p class="note">Preview of the signs from the learning chart. Real predictions come from the Signrest model and are saved to your history.</p>
       </div>
     </div>
   </div>
@@ -470,22 +479,22 @@ html[data-theme="dark"] .qz{background:var(--forest2);border:1.5px solid var(--l
       <p>Built from real user journeys: translate, learn, practise, review and give feedback.</p>
     </div>
     <div class="bento">
-      <article class="bx a rv"><span class="no">No. 01</span><div class="vis" aria-hidden="true">
+      <article class="bx a rv"><div class="vis" aria-hidden="true">
         <div class="vf">
           <i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i>
-          <span class="tg l"><b></b>LIVE</span><span class="tg r">HAND · 21 POINTS</span>
+          <span class="tg l"><b></b>LIVE</span><span class="tg r">WORD · HELLO</span>
           <div class="sl"></div>
-          <svg viewBox="0 0 200 200" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect class="bb" x="22" y="22" width="156" height="170" rx="10"/><path class="pl" d="M100 176L74 150M100 176L136 122M78 112L98 106L118 110L136 122M74 150L78 112"/><path class="bn" d="M74 150 L56 134 L44 114 L38 96 M78 112 L72 86 L70 66 L69 50 M98 106 L98 76 L99 54 L100 36 M118 110 L124 84 L127 66 L129 52 M136 122 L146 102 L152 88 L156 76"/><g class="jt"><circle cx="74" cy="150" r="4.6" style="animation-delay:0.00s"/><circle cx="56" cy="134" r="4.6" style="animation-delay:0.15s"/><circle cx="44" cy="114" r="4.6" style="animation-delay:0.30s"/><circle cx="38" cy="96" r="5.4" style="animation-delay:0.45s"/><circle cx="78" cy="112" r="4.6" style="animation-delay:0.10s"/><circle cx="72" cy="86" r="4.6" style="animation-delay:0.25s"/><circle cx="70" cy="66" r="4.6" style="animation-delay:0.40s"/><circle cx="69" cy="50" r="5.4" style="animation-delay:0.55s"/><circle cx="98" cy="106" r="4.6" style="animation-delay:0.20s"/><circle cx="98" cy="76" r="4.6" style="animation-delay:0.35s"/><circle cx="99" cy="54" r="4.6" style="animation-delay:0.50s"/><circle cx="100" cy="36" r="5.4" style="animation-delay:0.65s"/><circle cx="118" cy="110" r="4.6" style="animation-delay:0.30s"/><circle cx="124" cy="84" r="4.6" style="animation-delay:0.45s"/><circle cx="127" cy="66" r="4.6" style="animation-delay:0.60s"/><circle cx="129" cy="52" r="5.4" style="animation-delay:0.75s"/><circle cx="136" cy="122" r="4.6" style="animation-delay:0.40s"/><circle cx="146" cy="102" r="4.6" style="animation-delay:0.55s"/><circle cx="152" cy="88" r="4.6" style="animation-delay:0.70s"/><circle cx="156" cy="76" r="5.4" style="animation-delay:0.85s"/><circle cx="100" cy="176" r="6"/></g></svg>
+          <video src="/text_to_sign_demo/word/hello.mp4" autoplay loop muted playsinline></video>
           <div class="rs"><small>Predicted word</small><b>Hello</b><div class="mt"><i></i></div><span>96% confidence</span></div>
         </div>
         <div class="pp"><span>Validate</span><em>→</em><span>Extract</span><em>→</em><span>Predict</span><em>→</em><span class="hi">History</span></div>
       </div><div><h3>Sign → Text, with confidence.</h3><p>Use your webcam or upload an image or video. Input is validated, features are extracted and the model returns a word with a confidence score. Every result lands in your history.</p></div></article>
-      <article class="bx b rv" style="--d:.08s"><span class="no">No. 02</span><div><h3>Text → Sign</h3><p>Type a letter or word and see the matching sign right away.</p></div></article>
-      <article class="bx c rv" style="--d:.16s"><span class="no">No. 03</span><div><h3>Learning chart</h3><p>Sign materials sorted by category, each with an image and explanation.</p></div></article>
-      <article class="bx e rv"><span class="no" style="color:var(--deep)">No. 04</span><div><h3>Quizzes</h3><p style="color:var(--deep)">Score instantly. Retake until it sticks.</p></div></article>
-      <article class="bx f rv" style="--d:.08s"><span class="no">No. 05</span><div><h3>History</h3><p>Review or delete past translations anytime.</p></div></article>
-      <article class="bx g rv" style="--d:.16s"><span class="no">No. 06</span><div><h3>Feedback</h3><p>Rate it and read the team's replies.</p></div></article>
-      <article class="bx d rv"><span class="no">No. 07</span><div><h3>Make it yours</h3><p>Profile photo, cursor effects and light or dark forest themes.</p></div></article>
+      <article class="bx b rv" style="--d:.08s"><div><h3>Text → Sign</h3><p>Type a letter or word and see the matching sign right away.</p></div></article>
+      <article class="bx c rv" style="--d:.16s"><div><h3>Learning chart</h3><p>Sign materials sorted by category, each with an image and explanation.</p></div></article>
+      <article class="bx e rv"><div><h3>Quizzes</h3><p style="color:var(--deep)">Score instantly. Retake until it sticks.</p></div></article>
+      <article class="bx f rv" style="--d:.08s"><div><h3>History</h3><p>Review or delete past translations anytime.</p></div></article>
+      <article class="bx g rv" style="--d:.16s"><div><h3>Feedback</h3><p>Rate it and read the team's replies.</p></div></article>
+      <article class="bx d rv"><div><h3>Make it yours</h3><p>Profile photo, cursor effects and light or dark forest themes.</p></div></article>
     </div>
   </div>
 </section>
@@ -521,7 +530,7 @@ html[data-theme="dark"] .qz{background:var(--forest2);border:1.5px solid var(--l
   <div class="wrap">
     <div class="head rv" style="justify-content:center;text-align:center"><div><div class="kicker" style="justify-content:center"><b>05</b> Questions</div><h2 style="margin-inline:auto"><em>FAQ</em></h2></div></div>
     <div class="faq rv">
-      <details open><summary>How does Sign → Text work?<i>+</i></summary><div class="ans"><div><p>Use your webcam or upload an image or video. Signrest validates the input, extracts hand features, predicts the sign with the AI model and shows the word with a confidence score.</p></div></div></details>
+      <details><summary>How does Sign → Text work?<i>+</i></summary><div class="ans"><div><p>Use your webcam or upload an image or video. Signrest validates the input, extracts hand features, predicts the sign with the AI model and shows the word with a confidence score.</p></div></div></details>
       <details><summary>Why do I need an OTP?<i>+</i></summary><div class="ans"><div><p>A one-time code is emailed to you when you sign up, log in or reset your password. It confirms the account really belongs to you.</p></div></div></details>
       <details><summary>Can I review my past translations?<i>+</i></summary><div class="ans"><div><p>Yes. Every translation is saved to your history, where you can review it or delete it whenever you want.</p></div></div></details>
       <details><summary>Is there an admin side?<i>+</i></summary><div class="ans"><div><p>Yes. Admins have a dashboard for users, feedback, quizzes, sign materials and AI model accuracy logs.</p></div></div></details>
@@ -660,14 +669,17 @@ pillInit($('#tsw'),function(b){
 });
 
 var inp=$('#inp'),tiles=$('#tiles');
-function draw(){tiles.innerHTML='';inp.value.toUpperCase().replace(/[^A-Z]/g,'').split('').forEach(function(ch,i){
-  var t=document.createElement('div');t.className='tile';t.style.animationDelay=(i*.07)+'s';t.innerHTML='<small>'+String(i+1).padStart(2,'0')+'</small><b>'+ch+'</b>';tiles.appendChild(t)})}
+var SIGNS=[['hello','Hello'],['thanks','Thanks']];
+function draw(){tiles.innerHTML='';var word=inp.value.toLowerCase().replace(/[^a-z]/g,'');
+  SIGNS.forEach(function(s){if(s[0]!==word)return;
+    var t=document.createElement('div');t.className='tile sign';
+    t.innerHTML='<video src="/text_to_sign_demo/word/'+s[0]+'.mp4" autoplay loop muted playsinline></video><small>'+s[1]+'</small>';tiles.appendChild(t)})}
 inp.addEventListener('input',draw);draw();
 $$('.chips button').forEach(function(b){b.onclick=function(){inp.value=b.textContent;draw()}});
 
-var words2=[['Hello',96],['Thanks',92],['Help',89],['Family',94],['Learn',91]],wi=0,tm;
+var words2=[['Hello',96,'hello'],['Thanks',92,'thanks']],wi=0,tm;
 function cyc(restart){
-  clearTimeout(tm);var p=words2[wi%words2.length];wi++;var big=$('#pw');big.classList.add('sw');$('#pm').style.width='0';
+  clearTimeout(tm);var p=words2[wi%words2.length];wi++;var big=$('#pw');big.classList.add('sw');$('#pm').style.width='0';$('#camSign').src='/text_to_sign_demo/word/'+p[2]+'.mp4';
   setTimeout(function(){big.textContent=p[0];big.classList.remove('sw');$('#pm').style.width=p[1]+'%';var n=0,t=setInterval(function(){n+=3;if(n>=p[1]){n=p[1];clearInterval(t)}$('#pp').textContent=n+'%'},20)},380);
   tm=setTimeout(function(){if($('#s2t').classList.contains('on'))cyc()},3600);
 }
@@ -699,29 +711,31 @@ function cyc(restart){
 <script>
 (function(){
   var Q=[
-    {q:'Which part of a sign describes where the hand is placed relative to the body?',o:['Handshape','Location','Movement','Spelling'],a:1,e:'Location: chest, chin, forehead or neutral space in front of you.'},
-    {q:'Which parameter describes which way the palm faces?',o:['Orientation','Speed','Location','Rhythm'],a:0,e:'Palm orientation, along with handshape, location and movement, builds every sign.'},
-    {q:'Fingerspelling is mainly used for…',o:['Every single word','Names and words without a sign','Only numbers','Only greetings'],a:1,e:'Names, places and new terms are spelled out letter by letter.'},
-    {q:'Is there one universal sign language used worldwide?',o:['Yes, everywhere','Only in Europe','No, each region has its own','Only online'],a:2,e:'ASL, BSL, Myanmar Sign Language and others are all distinct languages.'},
-    {q:'What role do facial expressions play in sign language?',o:['None, they are decoration','They carry grammar and emotion','They replace the hands','Only for children'],a:1,e:'Eyebrows and mouth shape mark questions, negation and tone.'}
+    {k:'Alphabet → Text',m:'alphabet/B.png',q:'Which letter is this sign?',o:['D','B','F'],a:1,e:'B: four fingers straight up together, thumb folded across the palm.'},
+    {k:'Alphabet → Text',m:'alphabet/E.png',q:'Which letter is this sign?',o:['E','O','C'],a:0,e:'E: fingertips curled onto the thumb, palm facing forward.'},
+    {k:'Text → Alphabet',q:'Which sign spells the letter K?',o:[{m:'alphabet/V.png'},{m:'alphabet/L.png'},{m:'alphabet/K.png'}],a:2,e:'K: index and middle fingers up, thumb pressed between them.'},
+    {k:'Text → Alphabet',q:'Which sign spells the letter M?',o:[{m:'alphabet/W.png'},{m:'alphabet/M.png'},{m:'alphabet/N.png'}],a:1,e:'M: three fingers folded over the thumb.'},
+    {k:'Word → Text',m:'word/hello.mp4',q:'Which word is this sign?',o:['Thanks','Sorry','Hello'],a:2,e:'Hello: a flat hand moves away from the forehead.'}
   ];
 
   var L='ABCD',i=0,score=0,done=false,el=document.getElementById('qz');
   function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function sign(f){return /\.mp4$/.test(f)?'<video src="/text_to_sign_demo/'+f+'" autoplay loop muted playsinline></video>':'<img src="/text_to_sign_demo/'+f+'" alt="">'}
+  function opt(t){return typeof t==='string'?esc(t):sign(t.m)}
   function show(){
     done=false;var d=Q[i];
-    el.innerHTML='<div class="qz-top"><span>Question '+(i+1)+' / '+Q.length+'</span><span>Score '+score+'</span></div>'+
+    el.innerHTML='<div class="qz-top"><span>'+(i+1)+' / '+Q.length+' · '+d.k+'</span><span>Score '+score+'</span></div>'+
       '<div class="qz-bar"><i style="width:'+(i/Q.length*100)+'%"></i></div>'+
-      '<h3>'+esc(d.q)+'</h3><div class="qz-opts">'+d.o.map(function(t,k){return '<button class="qz-opt" data-k="'+k+'"><b>'+L[k]+'</b>'+esc(t)+'</button>'}).join('')+'</div>'+
+      (d.m?'<div class="qz-media">'+sign(d.m)+'</div>':'')+'<h3>'+esc(d.q)+'</h3><div class="qz-opts">'+d.o.map(function(t,k){return '<button class="qz-opt" data-k="'+k+'"><b>'+L[k]+'</b>'+opt(t)+'</button>'}).join('')+'</div>'+
       '<div class="qz-fb" id="qzFb"></div>'+
       '<div class="qz-foot"><span>Pick one answer</span><button class="qz-btn" id="qzNext" disabled>'+(i===Q.length-1?'See result':'Next')+' →</button></div>';
     requestAnimationFrame(function(){var b=el.querySelector('.qz-bar i');if(b)b.style.width=((i)/Q.length*100)+'%'});
   }
   function result(){
-    var msg=score===Q.length?'Perfect. You are ready for the leaderboard!':score>=3?'Nice work. A little more practice and you are there.':'Good start. Retake the quiz and watch your score climb.';
+    var msg=score===Q.length?'Perfect. Every sign in this set is yours.':score>=3?'Nice work. A little more practice and you are there.':'Good start. Retake the quiz and watch your score climb.';
     el.innerHTML='<div class="qz-top"><span>Quiz complete</span><span>'+Q.length+' questions</span></div><div class="qz-bar"><i style="width:100%"></i></div>'+
-      '<div class="qz-res"><div class="sc">'+score+'/'+Q.length+'</div><p>'+msg+' Create a free account to save your score and join the ranking.</p>'+
-      '<div class="row"><button class="qz-btn" id="qzAgain">Try again</button><a class="qz-btn" href="/signup?switch=1">Save my score</a></div></div>';
+      '<div class="qz-res"><div class="sc">'+score+'/'+Q.length+'</div><p>'+msg+' Practice only: this quiz is not saved, and the ranking stays as it is.</p>'+
+      '<div class="row"><button class="qz-btn" id="qzAgain">Try again</button></div></div>';
   }
   el.addEventListener('click',function(e){
     var o=e.target.closest('.qz-opt'),n=e.target.closest('#qzNext'),r=e.target.closest('#qzAgain');
@@ -735,19 +749,21 @@ function cyc(restart){
     else if(r){i=0;score=0;show()}
   });
   show();
-  var SAMPLE=['Felix','Ko Zinc','Jimina','Luke','Sam'];
+  var SAMPLE=['Felix','Ko Zinc','Jimina','Luke','Sam'].map(function(n){return {username:n}});
   function drawRank(names){
     const list=document.getElementById('rkList');list.textContent='';
-    names.slice(0,5).forEach(function(n,i){
+    names.slice(0,5).forEach(function(u,i){
       const row=document.createElement('li');
       const position=document.createElement('span');position.className='n';position.textContent='#'+(i+1);
-      const name=document.createElement('strong');name.textContent=n;
-      row.append(position,name);list.append(row);
+      const av=document.createElement('span');av.className='av';av.textContent=(u.username||'?').charAt(0).toUpperCase();
+      if(u.photo&&/^https:\/\//i.test(u.photo)){const im=new Image();im.alt='';im.src=u.photo;im.onload=function(){av.textContent='';av.append(im)}}
+      const name=document.createElement('strong');name.textContent=u.username;
+      row.append(position,av,name);list.append(row);
     });
   }
   drawRank(SAMPLE);
   fetch('/api/leaderboard',{cache:'no-store'}).then(r=>r.json()).then(data=>{
-    if(data&&data.leaders&&data.leaders.length)drawRank(data.leaders.map(function(l){return l.username}));
+    if(data&&data.leaders&&data.leaders.length)drawRank(data.leaders);
   }).catch(function(){});
 })();
 </script>

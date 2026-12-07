@@ -227,9 +227,15 @@ def serve_user_homepage_files(filename):
     return send_from_directory(FRONTEND_DIR / "user_homepage", filename)
 
 
+# The public landing page previews these clips and its quiz letters before anyone signs in.
+PUBLIC_DEMO_MEDIA = {"word/hello.mp4", "word/thanks.mp4"} | {
+    f"alphabet/{letter}.png" for letter in "BEKLMNVW"
+}
+
+
 @app.route("/text_to_sign_demo/<path:filename>")
 def serve_text_to_sign_demo_media(filename):
-    if not session.get("user_email"):
+    if not session.get("user_email") and filename not in PUBLIC_DEMO_MEDIA:
         return redirect("/login")
     return send_from_directory(FRONTEND_DIR / "text_to_sign_demo", filename)
 

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><style id="signrest-no-scrollbar">*{scrollbar-width:none!important;-ms-overflow-style:none!important}*::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}*::-webkit-scrollbar-thumb,*::-webkit-scrollbar-track{display:none!important;background:transparent!important}</style>
+<head><style id="signrest-no-scrollbar">*{scrollbar-width:none!important;-ms-overflow-style:none!important}*::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}*::-webkit-scrollbar-thumb,*::-webkit-scrollbar-track{display:none!important;background:transparent!important}</style><link rel="stylesheet" href="/assets/css/cursor.css">
   <link rel="icon" type="image/png" href="/assets/images/signrest-favicon.png" />
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -60,7 +60,7 @@
     }
 
     :root[data-theme="dark"] {
-      --um-bg: #1d2620;
+      --um-bg: var(--bg);
       --um-surface: #283229;
       --um-surface-tint: #2e3a30;
       --um-text: #ebe9df;
@@ -131,7 +131,7 @@
        ------------------------------------------------------------ */
     .um-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 8px 16px; border: 1px solid transparent; border-radius: var(--um-radius-sm); cursor: pointer; font-size: 13.5px; font-weight: 600; transition: transform .12s, background .15s, border-color .15s; }
     .um-btn:active { transform: translateY(1px); }
-    .um-btn:disabled { opacity: .65; cursor: progress; }
+    .um-btn:disabled { opacity: .65; cursor: progress!important; }
     .um-btn.is-busy svg { animation: um-spin .8s linear infinite; }
     @keyframes um-spin { to { transform: rotate(360deg); } }
     @media (prefers-reduced-motion: reduce) { .um-btn.is-busy svg { animation: none; } }
