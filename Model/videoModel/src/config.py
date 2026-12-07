@@ -142,6 +142,10 @@ AUG = {
     "speed": (0.80, 1.20),
     "frame_dropout": 0.05,
     "mirror": 0.50,
+    # train with up to this fraction of the sign window of extra idle frames on
+    # each side (p=0.5), which is what the camera's hand-above-shoulder cut
+    # actually gives the model; 0 = only the recorded sign window
+    "margin": 0.25,
 }
 
 CONFIDENCE_MIN = 0.85
@@ -152,8 +156,40 @@ CONFIDENCE_MIN = 0.85
 # 0.85 types 287; OTHER slips are 29.6% / 20.9% / 8.8% of 297. Raising the
 # camera floor to 0.70 costs 57 words (51 correct) to block 26 false readings.
 # CONFIDENCE_MIN stays the offline clip yardstick.
-LIVE_CONFIDENCE_MIN = 0.60
+# Measured on 2026-12-06 with eval_live.py (646 held-out ASL Citizen word
+# clips, 297 OTHER, 300 REST, hedge pairs off), current build:
+#   floor  typed  precision(all commits)  OTHER typed as a word
+#   0.60   85.2%  71.5%                  44.7%
+#   0.70   80.2%  74.3%                  37.0%
+#   0.80   73.2%  79.3%                  26.1%
+#   0.85   66.4%  83.1%                  19.3%
+# 0.80 is chosen on VAL by "most words typed with OTHER slips under a quarter":
+# it types more words than the old 0.60 setting did (73.2% vs 72.4%) while
+# typing a word for 26% of signs outside the vocabulary instead of 32%.
+# Raise it to 0.85 if fewer false readings matter more than coverage.
+LIVE_CONFIDENCE_MIN = 0.80
 MARGIN_MIN = 0.15
+
+# --- how one segment's evidence is combined (src/predictor.py) -------------
+# The camera path already computes a reading on EVERY frame of a segment. The
+# commit used to take only the last one - the frame where the hands drop, which
+# is the noisiest moment of the sign - and threw the rest away. SEG_READINGS /
+# SEG_TOP_K average the K most confident of the last N instead. 0 = the old
+# behaviour (read at the cut only), which is what eval_live.py --legacy asks for.
+SEG_READINGS = 12
+SEG_TOP_K = 3
+# Average the mirrored window into the commit decision. Training mirrors 50% of
+# clips, so a mirrored reading is in-distribution; it costs one extra feature
+# build per segment (not per frame), which is why it is applied at the commit
+# and not on the per-frame display readings.
+MIRROR_TTA = True
+# The live segment is bounded by a hand-above-shoulder test, while training
+# samples were cut at the recorded sign window: the camera window therefore
+# carries idle frames the model never saw, which is worth ~14 points of recall
+# (eval_live.py: 69.5% live vs 83.4% offline). TRIM_AT_COMMIT drops the leading
+# and trailing frames with no hand before the decision, which is the inference
+# half of the fix; AUG['margin'] below is the training half.
+TRIM_AT_COMMIT = True
 # below this a threshold cannot help; show the framing hint instead
 FRAMING_HAND_RATE_MIN = 0.35
 FRAMING_MIN_FRAMES = 12

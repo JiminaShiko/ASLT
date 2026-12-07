@@ -70,12 +70,22 @@ class Reading:
     top3: list[tuple[str, float]]
     certain: bool
     reason: str = ""
+    p_bg: float = 0.0          # P(OTHER): how much of the mass says "not a word"
 
     def as_dict(self) -> dict:
         return {"word": self.word, "p1": round(self.p1, 4),
                 "p2": round(self.p2, 4), "margin": round(self.margin, 4),
                 "top3": [[w, round(p, 4)] for w, p in self.top3],
-                "certain": self.certain, "reason": self.reason}
+                "certain": self.certain, "reason": self.reason,
+                "p_bg": round(self.p_bg, 4)}
+
+
+def p_other(probs: np.ndarray, labels: list[str]) -> float:
+    """P(OTHER) of one probability row; 0.0 when the class is not in the build."""
+    try:
+        return float(probs[labels.index(config.OTHER_LABEL)])
+    except ValueError:
+        return 0.0
 
 
 def decide(probs: np.ndarray, labels: list[str], pair_margins=None,
@@ -158,7 +168,11 @@ class WordPredictor:
                  net: "model.WordNet | None" = None,
                  meta: dict | None = None,
                  log=None,
-                 manual: bool = False) -> None:
+                 manual: bool = False,
+                 tta: bool | None = None,
+                 seg_readings: int | None = None,
+                 seg_top_k: int | None = None,
+                 trim: bool | None = None) -> None:
         self.log = log or config.logger_for("predictor")
         weights = weights or config.FOR_RELEASE
         loaded_from_file = net is None
@@ -205,6 +219,16 @@ class WordPredictor:
                          else min_conf)
         self.min_margin = (config.MARGIN_MIN if min_margin is None
                            else float(min_margin))
+        # a commit is the average of the segment's strongest readings, not the
+        # last one; 0 readings keeps the old read-at-the-cut behaviour
+        self.seg_readings = int(config.SEG_READINGS if seg_readings is None
+                                else seg_readings)
+        self.seg_top_k = max(1, int(config.SEG_TOP_K if seg_top_k is None
+                                    else seg_top_k))
+        self.tta = bool(config.MIRROR_TTA if tta is None else tta)
+        self.trim = bool(config.TRIM_AT_COMMIT if trim is None else trim)
+        # probability rows of the open segment, newest last
+        self._history: list[np.ndarray] = []
         self.pair_margins = pair_margins
         self.hedge_pairs = hedge_pairs
         self.buf_s = float(buffer_seconds or config.BUFFER_SECONDS)
@@ -231,11 +255,14 @@ class WordPredictor:
         self.state = "REST"
         self.log.info("loaded %s (%s, %d classes, feature v%s, %d features, "
                       "%d frames, stride %d, buffer %.1f s, gate p1 >= %.2f / "
-                      "margin >= %.2f)", self.weights.name,
+                      "margin >= %.2f, commit = top %d of last %d readings, "
+                      "mirror tta %s)", self.weights.name,
                       self.source, len(self.labels), self.fver,
                       self.net.arch.in_dim,
                       config.NUM_FRAMES, self.stride, self.buf_s,
-                      float(self.min_conf), float(self.min_margin))
+                      float(self.min_conf), float(self.min_margin),
+                      self.seg_top_k, self.seg_readings,
+                      "on" if self.tta else "off")
         if isinstance(self.net, model.Ensemble):
             self.log.info("ensemble: %d checkpoints averaged", len(self.net.nets))
         if self.stale:
@@ -266,7 +293,26 @@ class WordPredictor:
 
     def _decision_rows(self) -> list[np.ndarray]:
         """Contiguous window plus one end-context frame; debounce frames are not included."""
-        return (self.seg_rows + self._rest_rows[:1])[-self.buffer.maxlen:]
+        rows = (self.seg_rows + self._rest_rows[:1])[-self.buffer.maxlen:]
+        return self._trim_rows(rows) if self.trim else rows
+
+    def _trim_rows(self, rows: list[np.ndarray]) -> list[np.ndarray]:
+        """Drop leading/trailing frames with no hand at all.
+
+        Training samples were cut at the recorded sign window; the camera cuts
+        at hand-above-shoulder, so its window starts and ends with idle frames
+        the model never saw. Trimming to the first and last frame that has a
+        hand is the inference half of the same fix as AUG['margin'].
+        A window that is mostly empty is left alone - cropping it would invent
+        a clip the camera did not see.
+        """
+        if len(rows) < 6:
+            return rows
+        have = [any(landmarks.hand_present(r)) for r in rows]
+        idx = np.flatnonzero(np.asarray(have, dtype=bool))
+        if len(idx) < max(4, len(rows) // 4):
+            return rows
+        return list(rows[int(idx[0]): int(idx[-1]) + 1])
 
     def _append_segment(self, rows: list[np.ndarray]) -> None:
         self.seg_rows.extend(rows)
@@ -277,6 +323,7 @@ class WordPredictor:
         self._onset_rows.clear()
         self._rest_rows.clear()
         self._previous_row = None
+        self._history.clear()
         self.seg.reset()
         self.manual_open = False
 
@@ -302,8 +349,63 @@ class WordPredictor:
             return out
         return self._finish_segment()
 
+    def _aggregate_probs(self) -> np.ndarray | None:
+        """Mean of the K most confident of the last N readings of this segment.
+
+        A single window at the cut is the noisiest moment of the sign; the
+        readings taken while the hands were up carry the evidence the commit
+        needs. None means "no history" - the caller falls back to a live read.
+        """
+        if self.seg_readings <= 0 or not self._history:
+            return None
+        recent = self._history[-self.seg_readings:]
+        best = sorted(range(len(recent)),
+                      key=lambda i: -float(recent[i].max()))[:self.seg_top_k]
+        return np.mean([recent[i] for i in best], axis=0)
+
+    def _mirror_probs(self) -> np.ndarray | None:
+        """Probabilities of the current window mirrored left/right.
+
+        Training mirrors half of its clips, so the model treats a sign and its
+        mirror as one class; averaging the two readings at the commit is an
+        in-distribution pair, not a new kind of input.
+        """
+        rows = self._decision_rows()
+        if not rows or self.stale or len(rows) < self.seg.hold:
+            return None
+        arr = features.mirror_pack(np.stack(rows))
+        feats = features.sequence(arr, blocks=self._blocks(), version=self.fver)
+        return self.net.predict(feats[None])[0]
+
+    def _stability(self, word: str) -> float:
+        """Share of this segment's recent readings that named the same word.
+
+        An unknown sign is often read as a different word from frame to frame,
+        while a word the model knows is read the same way all through the sign.
+        """
+        recent = self._history[-self.seg_readings:] if self.seg_readings > 0 \
+            else self._history[-12:]
+        if not word or not recent:
+            return 0.0
+        same = sum(1 for p in recent if self.labels[int(np.argmax(p))] == word)
+        return same / len(recent)
+
     def _finish_segment(self) -> dict:
-        self.last = self._reading()  # read at the cut, never peak-pick
+        agg = self._aggregate_probs()
+        if agg is None:
+            self.last = self._reading()          # old path: read at the cut
+        else:
+            if self.tta:
+                mir = self._mirror_probs()
+                if mir is not None:
+                    agg = 0.5 * (agg + mir)
+            self.last = decide(agg, self.labels, self.pair_margins,
+                               self.hedge_pairs, self.min_conf,
+                               self.min_margin)
+            self.last.p_bg = p_other(agg, self.labels)
+        # read the segment's history before the cut clears it
+        consistency = round(self._stability(self.last.word), 3) \
+            if self.last is not None else 0.0
         committed = ""
         if commitable(self.last):
             committed = self.last.word
@@ -314,6 +416,7 @@ class WordPredictor:
         out = self.result()
         out.update(committed_word=committed, segment_cut=True,
                    hand_rate=rate,
+                   consistency=consistency,
                    hint=(config.FRAMING_HINT if rate is not None and
                          rate < config.FRAMING_HAND_RATE_MIN else ""))
         return out
@@ -396,8 +499,13 @@ class WordPredictor:
             return Reading("", 0.0, 0.0, 0.0, [], False, self.stale)
         feats = features.sequence(arr, blocks=self._blocks(), version=self.fver)
         probs = self.net.predict(feats[None])[0]
-        return decide(probs, self.labels, self.pair_margins, self.hedge_pairs,
-                      self.min_conf, self.min_margin)
+        # keep the segment's readings so the cut can average its best ones
+        self._history.append(probs)
+        del self._history[:-max(self.seg_readings, 32)]
+        r = decide(probs, self.labels, self.pair_margins, self.hedge_pairs,
+                   self.min_conf, self.min_margin)
+        r.p_bg = p_other(probs, self.labels)
+        return r
 
     def framing(self) -> tuple[float | None, str]:
         """(hand share of the live buffer, framing hint or ""); no hand = no info, not a guess."""
@@ -417,6 +525,7 @@ class WordPredictor:
                 "segment_cut": False,
                 "text": self.phrases.text(),
                 "p1": round(r.p1, 4) if r else 0.0,
+                "p_other": round(r.p_bg, 4) if r else 0.0,
                 "margin": round(r.margin, 4) if r else 0.0,
                 "reason": r.reason if r else "",
                 "display": ((r.word if r.certain else "uncertain")

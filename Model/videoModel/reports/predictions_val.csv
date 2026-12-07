@@ -1,494 +1,494 @@
 video,gloss,label,participant,kind,start,end,pred,p1,margin,top3,correct,committed,hedge_refused,refusal_reason
-744008724339543-EAT.mp4,EAT1,eat,P5,sign,10,75,eat,0.7133,0.6092,eat|bad|sleep,True,False,False,confidence 0.71 < 0.85
-7791424980867376-GOOD.mp4,GOOD,good,P12,sign,11,27,good,0.6833,0.4337,good|thanks|bad,True,False,False,confidence 0.68 < 0.85
-4096147054343935-PLEASE.mp4,PLEASE,please,P12,sign,10,15,my,0.9511,0.9353,my|please|happy,False,True,False,
-7071450710791192-DRINK.mp4,DRINK1,drink,P12,sign,10,36,drink,0.9523,0.9485,drink|me|bad,True,True,False,
-3043245354055728-SAD.mp4,SAD,sad,P12,sign,7,36,sad,0.8929,0.8436,sad|wait|want,True,True,False,
-5938307461368451-HOME.mp4,HOME,home,P12,sign,9,39,home,0.9457,0.9364,home|more|drink,True,True,False,
-5439490417710435-NAME.mp4,NAME,name,P12,sign,6,32,name,0.9847,0.9835,name|school|understand,True,True,False,
-05614933522741539-HELLO.mp4,HELLO,hello,P12,sign,6,42,hello,0.9566,0.9524,hello|why|bye,True,True,False,
-25163871214803346-BAD.mp4,BAD,bad,P5,sign,29,48,bad,0.9556,0.9508,bad|thanks|come,True,True,False,
-8534077485600235-HELP.mp4,HELP,help,P5,sign,22,60,help,0.897,0.8728,help|how|love,True,True,False,
-09691552256972735-HAPPY.mp4,HAPPY,happy,P5,sign,24,54,my,0.4747,0.1773,my|please|happy,False,False,False,confidence 0.47 < 0.85
-23909248218883028-LOVE.mp4,LOVE,love,P5,sign,24,53,love,0.4058,0.1173,love|help|who,True,False,False,confidence 0.41 < 0.85
-8618976665727696-GOOD.mp4,GOOD,good,P21,sign,26,35,good,0.4017,0.0251,good|thanks|bad,True,False,False,confidence 0.40 < 0.85
-8323715285073319-NO.mp4,NO,no,P21,sign,16,53,no,0.8307,0.744,no|where|water,True,False,False,confidence 0.83 < 0.85
-7861062216231951-SCHOOL.mp4,SCHOOL,school,P21,sign,25,47,school,0.9391,0.9288,school|stop|sorry,True,True,False,
-7875424216858471-DRINK 2.mp4,DRINK2,drink,P21,sign,6,33,drink,0.9317,0.9259,drink|home|bye,True,True,False,
-019466731254031755-BAD.mp4,BAD,bad,P21,sign,5,15,bad,0.9544,0.9502,bad|eat|good,True,True,False,
-07732970042675213-HAPPY.mp4,HAPPY,happy,P21,sign,9,36,happy,0.6189,0.2864,happy|my|please,True,False,False,confidence 0.62 < 0.85
-0392835216734122-EAT.mp4,EAT1,eat,P21,sign,8,32,eat,0.9236,0.917,eat|home|sleep,True,True,False,
-05163066213189427-FRIEND.mp4,FRIEND,friend,P21,sign,26,61,friend,0.8277,0.7763,friend|when|OTHER,True,False,False,confidence 0.83 < 0.85
-7300348171338833-LOVE.mp4,LOVE,love,P21,sign,8,37,love,0.936,0.9208,love|help|sorry,True,True,False,
-4843579408025589-GOOD.mp4,GOOD,good,P39,sign,42,58,good,0.8618,0.8167,good|thanks|my,True,False,True,good/thanks?
-9161842981344352-YES.mp4,YES,yes,P21,sign,7,38,yes,0.8625,0.8249,yes|bathroom|work,True,True,False,
-8038145060553852-DRINK.mp4,DRINK1,drink,P21,sign,11,37,drink,0.9217,0.9149,drink|hello|bad,True,True,False,
-29913355059297864-SAD.mp4,SAD,sad,P21,sign,6,32,sad,0.9643,0.9601,sad|wait|family,True,True,False,
-4111158323472113-HOME.mp4,HOME,home,P21,sign,7,41,home,0.8438,0.7904,home|drink|more,True,False,False,confidence 0.84 < 0.85
-0006320057552187119-THANK YOU.mp4,THANKYOU,thanks,P21,sign,4,14,good,0.8329,0.754,good|thanks|happy,False,False,False,confidence 0.83 < 0.85
-14082179940882456-EAT 2.mp4,EAT2,eat,P21,sign,9,33,eat,0.6719,0.5677,eat|home|sleep,True,False,False,confidence 0.67 < 0.85
-16004917375203398-FAMILY.mp4,FAMILY,family,P21,sign,4,42,family,0.9893,0.9884,family|me|want,True,True,False,
-15179467641851585-SORRY.mp4,SORRY,sorry,P21,sign,0,55,sorry,0.7406,0.5462,sorry|me|you,True,False,False,confidence 0.74 < 0.85
-42961246858695024-PLEASE.mp4,PLEASE,please,P21,sign,9,25,please,0.766,0.6417,please|happy|my,True,False,False,confidence 0.77 < 0.85
-8779944008396092-BYE.mp4,BYE,bye,P21,sign,5,23,bye,0.8037,0.7837,bye|stop|your,True,False,False,confidence 0.80 < 0.85
-9710569622157019-BYE.mp4,BYE,bye,P39,sign,49,83,bye,0.9115,0.8996,bye|no|my,True,True,False,
-6037747479203328-HELP.mp4,HELP,help,P21,sign,5,36,help,0.9329,0.9226,help|how|school,True,True,False,
-6442814975743945-NAME.mp4,NAME,name,P21,sign,10,32,name,0.9855,0.9842,name|school|understand,True,True,False,
-20675411351630046-HELLO.mp4,HELLO,hello,P21,sign,8,32,hello,0.8629,0.8399,hello|bye|understand,True,True,False,
-9715589334909431-YES.mp4,YES,yes,P21,sign,6,34,yes,0.9024,0.8919,yes|bathroom|like,True,True,False,
-36996117552353014-DRINK 2.mp4,DRINK2,drink,P21,sign,7,28,drink,0.8585,0.8165,drink|bye|hello,True,True,False,
-42327270691916885-YES.mp4,YES,yes,P39,sign,46,74,yes,0.858,0.8308,yes|me|need,True,True,False,
-049094629596487804-HOME.mp4,HOME,home,P39,sign,64,74,home,0.4935,0.3172,home|why|bye,True,False,False,confidence 0.49 < 0.85
-9031073980623976-NAME.mp4,NAME,name,P39,sign,0,142,REST,0.5293,0.3982,REST|me|why,False,False,False,confidence 0.53 < 0.85
-16493550450776628-HELLO.mp4,HELLO,hello,P39,sign,45,84,bye,0.2107,0.0496,bye|why|hello,False,False,False,confidence 0.21 < 0.85
-4656606080155459-NO.mp4,NO,no,P39,sign,42,79,no,0.9598,0.9488,no|where|bye,True,True,False,
-5470582351678035-DRINK 2.mp4,DRINK2,drink,P39,sign,52,102,drink,0.8987,0.8861,drink|who|bye,True,True,False,
-3698632660671215-HAPPY.mp4,HAPPY,happy,P39,sign,62,84,please,0.5215,0.2365,please|my|happy,False,False,False,confidence 0.52 < 0.85
-009883456113471967-EAT.mp4,EAT1,eat,P39,sign,63,95,eat,0.9194,0.9133,eat|more|stop,True,True,False,
-04551864995837951-SAD.mp4,SAD,sad,P39,sign,67,101,wait,0.6155,0.4921,wait|want|sad,False,False,False,confidence 0.62 < 0.85
-24442962392359258-SCHOOL.mp4,SCHOOL,school,P39,sign,48,77,school,0.9853,0.9833,school|my|sorry,True,True,False,
-29341979023390885-FRIEND.mp4,FRIEND,friend,P39,sign,46,77,friend,0.7323,0.5457,friend|when|you,True,False,False,confidence 0.73 < 0.85
-20482432773002457-LOVE.mp4,LOVE,love,P39,sign,45,77,love,0.9475,0.9375,love|help|sorry,True,True,False,
-06939945586940688-BAD.mp4,BAD,bad,P39,sign,48,61,water,0.4409,0.3833,water|thanks|bad,False,False,False,confidence 0.44 < 0.85
-44817736125778374-HELP.mp4,HELP,help,P39,sign,52,93,help,0.9392,0.9171,help|how|my,True,True,False,
-4396630789618088-EAT 2.mp4,EAT2,eat,P39,sign,41,77,eat,0.92,0.9149,eat|home|bad,True,True,False,
-9733795834896177-FAMILY.mp4,FAMILY,family,P39,sign,46,85,family,0.9875,0.9865,family|school|want,True,True,False,
-6387762756061144-SORRY.mp4,SORRY,sorry,P39,sign,0,133,sorry,0.9415,0.931,sorry|you|love,True,True,False,
-5938554372186748-EAT 2.mp4,EAT2,eat,P26,sign,8,34,come,0.3369,0.0238,come|eat|sleep,False,False,False,confidence 0.34 < 0.85
-7397889710801269-FAMILY.mp4,FAMILY,family,P26,sign,9,49,family,0.9855,0.9844,family|want|me,True,True,False,
-9220637121525757-SORRY.mp4,SORRY,sorry,P26,sign,0,79,sorry,0.9896,0.9883,sorry|me|you,True,False,True,sorry/me?
-25290749191933815-GOOD.mp4,GOOD,good,P26,sign,5,30,good,0.8215,0.7226,good|thanks|eat,True,False,False,confidence 0.82 < 0.85
-6330094542104612-PLEASE.mp4,PLEASE,please,P39,sign,49,64,please,0.903,0.8673,please|my|happy,True,True,False,
-7313509467149351-DRINK.mp4,DRINK1,drink,P39,sign,46,81,drink,0.9464,0.9418,drink|hello|me,True,True,False,
-16870669316247833-THANK YOU.mp4,THANKYOU,thanks,P39,sign,43,59,good,0.5881,0.4132,good|bad|thanks,False,False,False,confidence 0.59 < 0.85
-2631901034056372-LOVE.mp4,LOVE,love,P39,sign,41,71,love,0.9362,0.9252,love|help|sorry,True,True,False,
-8079226457278508-NO.mp4,NO,no,P26,sign,7,38,where,0.7975,0.7357,where|no|bathroom,False,False,False,confidence 0.80 < 0.85
-02185976473813267-SCHOOL.mp4,SCHOOL,school,P26,sign,6,48,school,0.6851,0.5733,school|family|stop,True,False,False,confidence 0.69 < 0.85
-6298947790810541-FRIEND.mp4,FRIEND,friend,P26,sign,9,47,friend,0.7609,0.6846,friend|when|who,True,False,False,confidence 0.76 < 0.85
-7628262965013866-BAD.mp4,BAD,bad,P26,sign,7,16,bad,0.642,0.4669,bad|hungry|eat,True,False,False,confidence 0.64 < 0.85
-26056519285644875-YES.mp4,YES,yes,P39,sign,36,69,yes,0.928,0.923,yes|like|need,True,True,False,
-6484470716683486-DRINK 2.mp4,DRINK2,drink,P39,sign,41,89,drink,0.8735,0.858,drink|who|you,True,True,False,
-7976564165646398-THANK YOU.mp4,THANKYOU,thanks,P26,sign,28,61,sad,0.309,0.0787,sad|thanks|good,False,False,False,confidence 0.31 < 0.85
-25439044778685105-LOVE.mp4,LOVE,love,P26,sign,13,69,sorry,0.6847,0.5111,sorry|love|hungry,False,False,False,confidence 0.68 < 0.85
-05859480723249688-PLEASE.mp4,PLEASE,please,P26,sign,10,32,please,0.7728,0.6323,please|my|happy,True,False,False,confidence 0.77 < 0.85
-37918472044314444-DRINK.mp4,DRINK1,drink,P26,sign,6,27,drink,0.8766,0.8504,drink|water|hello,True,True,False,
-9009874398583952-SAD.mp4,SAD,sad,P26,sign,4,29,sad,0.9671,0.962,sad|family|wait,True,True,False,
-5358205730570242-HOME.mp4,HOME,home,P26,sign,16,38,home,0.7538,0.6487,home|drink|eat,True,False,False,confidence 0.75 < 0.85
-1420689770801613-NAME.mp4,NAME,name,P26,sign,6,28,name,0.9765,0.9745,name|when|friend,True,True,False,
-020030442376253177-HELLO.mp4,HELLO,hello,P26,sign,4,28,hello,0.9224,0.9111,hello|bye|stop,True,True,False,
-2889010159260097-BYE.mp4,BYE,bye,P26,sign,4,23,bye,0.9018,0.8914,bye|hello|finish,True,True,False,
-8977694836593926-YES.mp4,YES,yes,P26,sign,4,35,yes,0.4199,0.2343,yes|bathroom|bye,True,False,False,confidence 0.42 < 0.85
-4382571867616978-HELP.mp4,HELP,help,P26,sign,8,37,help,0.9177,0.8951,help|how|my,True,True,False,
-7331110745964862-DRINK 2.mp4,DRINK2,drink,P26,sign,5,47,drink,0.8821,0.8669,drink|bye|home,True,True,False,
-6098755056170255-HAPPY.mp4,HAPPY,happy,P26,sign,24,50,my,0.9541,0.9317,my|please|happy,False,True,False,
-8779902440064791-EAT.mp4,EAT1,eat,P26,sign,9,40,eat,0.9378,0.93,eat|stop|bad,True,True,False,
-8218136220855874-HELP.mp4,HELP,help,P26,sign,5,40,help,0.941,0.9343,help|how|love,True,True,False,
-4328643376522927-WORK.mp4,WORK,work,P39,sign,65,85,work,0.948,0.9411,work|bathroom|love,True,True,False,
-6072418103340411-WORK.mp4,WORK,work,P26,sign,8,51,work,0.9514,0.9457,work|bathroom|love,True,True,False,
-895022317746502-MY.mp4,MY,my,P5,sign,32,36,please,0.6482,0.3648,please|my|happy,False,False,False,confidence 0.65 < 0.85
-4372505087382914-ME.mp4,ME,me,P5,sign,26,30,me,0.2988,0.163,me|hungry|please,True,False,False,confidence 0.30 < 0.85
-19418271966399425-WAIT.mp4,WAIT,wait,P5,sign,23,55,wait,0.5014,0.1659,wait|want|what,True,False,False,confidence 0.50 < 0.85
-32838564647007873-SLEEP.mp4,SLEEP,sleep,P5,sign,41,67,sleep,0.8356,0.8063,sleep|understand|home,True,False,False,confidence 0.84 < 0.85
-7530258985595248-WATER.mp4,WATER,water,P5,sign,3,69,water,0.8918,0.8833,water|my|you,True,True,False,
-16110924695348516-YOUR.mp4,YOUR,your,P5,sign,0,90,your,0.3649,0.2669,your|come|finish,True,False,False,confidence 0.36 < 0.85
-8724961433813252-HUNGRY.mp4,HUNGRY,hungry,P12,sign,12,23,hungry,0.7791,0.7538,hungry|help|my,True,False,False,confidence 0.78 < 0.85
-7404223141679687-WHERE.mp4,WHERE,where,P12,sign,8,38,where,0.9701,0.9671,where|no|you,True,True,False,
-8341336597329694-MORE.mp4,MORE,more,P12,sign,7,40,more,0.9603,0.9574,more|OTHER|eat,True,True,False,
-24758144482774802-WHO.mp4,WHO,who,P12,sign,5,31,who,0.7465,0.563,who|you|thirsty,True,False,False,confidence 0.75 < 0.85
-9717361996927067-UNDERSTAND.mp4,UNDERSTAND,understand,P12,sign,6,36,understand,0.9878,0.9866,understand|need|you,True,True,False,
-6220173213417262-WHY.mp4,WHY,why,P12,sign,5,35,why,0.8836,0.8358,why|hello|home,True,True,False,
-19039558672419843-WHEN.mp4,WHEN,when,P12,sign,6,37,when,0.9505,0.9433,when|friend|need,True,True,False,
-6229294436435182-YOU.mp4,YOU,you,P12,sign,6,36,you,0.9866,0.9854,you|need|where,True,True,False,
-9659002140360071-WANT 2.mp4,WANT1,want,P12,sign,3,20,want,0.9047,0.8769,want|what|wait,True,True,False,
-306250682526525-HUNGRY.mp4,HUNGRY,hungry,P21,sign,0,75,hungry,0.7508,0.6859,hungry|please|like,True,False,False,confidence 0.75 < 0.85
-8525529504952978-HUNGRY.mp4,HUNGRY,hungry,P39,sign,0,136,hungry,0.5836,0.4992,hungry|my|like,True,False,False,confidence 0.58 < 0.85
-11792300756428031-WHAT 1.mp4,WHAT2,what,P21,sign,15,31,what,0.6381,0.4729,what|want|stop,True,False,False,confidence 0.64 < 0.85
-2294900578606751-COME.mp4,COME,come,P21,sign,10,34,come,0.9866,0.9856,come|need|my,True,True,False,
-3211415289488089-MY.mp4,MY,my,P21,sign,9,16,my,0.9564,0.9435,my|happy|please,True,True,False,
-35429744496101856-ME.mp4,ME,me,P21,sign,0,52,me,0.9881,0.987,me|sorry|your,True,False,True,sorry/me?
-5419469718181713-WAIT.mp4,WAIT,wait,P21,sign,7,30,want,0.9551,0.9494,want|wait|what,False,True,False,
-4876077931735432-SLEEP.mp4,SLEEP,sleep,P21,sign,14,43,sleep,0.9196,0.9055,sleep|stop|why,True,True,False,
-414141284745577-WATER.mp4,WATER,water,P21,sign,9,32,water,0.7311,0.6008,water|your|school,True,False,False,confidence 0.73 < 0.85
-2596986287783567-YOUR.mp4,YOUR,your,P21,sign,10,34,your,0.9827,0.9813,your|me|my,True,True,False,
-3860077714893173-FINISH.mp4,FINISH,finish,P21,sign,6,31,finish,0.9206,0.9103,finish|bye|family,True,True,False,
-34697989347891944-WHERE.mp4,WHERE,where,P21,sign,9,30,where,0.9668,0.962,where|no|you,True,True,False,
-009299695590603507-MORE.mp4,MORE,more,P21,sign,11,34,more,0.9569,0.9537,more|OTHER|eat,True,True,False,
-9085692028177397-WANT 2.mp4,WANT1,want,P21,sign,5,16,want,0.7571,0.6083,want|wait|what,True,False,False,confidence 0.76 < 0.85
-04669408879006931-NEED.mp4,NEED,need,P21,sign,5,27,need,0.9825,0.9812,need|come|family,True,True,False,
-19643383002170656-YOU.mp4,YOU,you,P21,sign,11,18,you,0.9912,0.9904,you|sorry|me,True,True,False,
-6012173826569807-NOW.mp4,NOW,now,P21,sign,5,22,now,0.6389,0.3552,now|today|help,True,False,False,confidence 0.64 < 0.85
-8042345903835753-LIKE.mp4,LIKE,like,P21,sign,7,12,like,0.6986,0.5803,like|hungry|please,True,False,False,confidence 0.70 < 0.85
-6082022551291582-TODAY.mp4,TODAY,today,P21,sign,6,23,now,0.7662,0.5873,now|today|me,False,False,False,confidence 0.77 < 0.85
-6721385997956766-GO.mp4,GO,go,P21,sign,5,23,go,0.6665,0.5993,go|need|when,True,False,False,confidence 0.67 < 0.85
-3330583417668693-WANT.mp4,WANT2,want,P21,sign,12,35,want,0.8,0.7035,want|wait|what,True,False,False,confidence 0.80 < 0.85
-757798573449781-THIRSTY.mp4,THIRSTY,thirsty,P21,sign,5,18,thirsty,0.8382,0.7755,thirsty|who|you,True,False,False,confidence 0.84 < 0.85
-8290350631082379-WORK.mp4,WORK,work,P21,sign,5,35,work,0.9524,0.9482,work|bathroom|yes,True,True,False,
-6506737411983545-WHO.mp4,WHO,who,P21,sign,8,31,who,0.6807,0.4961,who|you|thirsty,True,False,False,confidence 0.68 < 0.85
-8071758688201891-UNDERSTAND.mp4,UNDERSTAND,understand,P21,sign,7,32,understand,0.9868,0.9856,understand|you|need,True,True,False,
-7508574803030745-WHY.mp4,WHY,why,P21,sign,8,36,why,0.9549,0.9484,why|go|hello,True,True,False,
-08729017928642491-WHEN.mp4,WHEN,when,P21,sign,6,30,when,0.9347,0.9214,when|friend|name,True,True,False,
-10542513580735968-HOW.mp4,HOW1,how,P21,sign,6,29,how,0.9527,0.9382,how|help|school,True,True,False,
-30879418056454777-NEED.mp4,NEED,need,P39,sign,56,76,need,0.9895,0.9887,need|you|understand,True,True,False,
-8203203237125376-NOW.mp4,NOW,now,P39,sign,63,72,today,0.5418,0.1644,today|now|help,False,False,False,confidence 0.54 < 0.85
-16373316542801275-LIKE.mp4,LIKE,like,P39,sign,39,47,like,0.6635,0.5271,like|hungry|please,True,False,False,confidence 0.66 < 0.85
-4382853991304725-STOP.mp4,STOP,stop,P21,sign,3,30,stop,0.7772,0.7302,stop|what|wait,True,False,False,confidence 0.78 < 0.85
-9106828060005678-WHAT 2.mp4,WHAT1,what,P21,sign,5,27,when,0.2371,0.0828,when|OTHER|what,False,False,False,confidence 0.24 < 0.85
-2363946724780117-BATHROOM.mp4,BATHROOM,bathroom,P21,sign,5,26,bathroom,0.6037,0.3992,bathroom|where|no,True,False,False,confidence 0.60 < 0.85
-8541893071831477-SLEEP.mp4,SLEEP,sleep,P21,sign,7,34,sleep,0.842,0.8022,sleep|come|why,True,False,False,confidence 0.84 < 0.85
-5103688507862052-SLEEP.mp4,SLEEP,sleep,P39,sign,60,87,sleep,0.9383,0.9293,sleep|eat|sad,True,True,False,
-9000660794636397-MORE.mp4,MORE,more,P39,sign,61,98,more,0.7879,0.7336,more|bathroom|work,True,False,False,confidence 0.79 < 0.85
-5788460385097332-WHO.mp4,WHO,who,P39,sign,49,81,who,0.723,0.5167,who|you|understand,True,False,False,confidence 0.72 < 0.85
-03174577769237463-WATER.mp4,WATER,water,P39,sign,56,85,water,0.8231,0.788,water|your|school,True,False,False,confidence 0.82 < 0.85
-7464906167030079-YOUR.mp4,YOUR,your,P39,sign,55,83,your,0.9713,0.9685,your|me|my,True,True,False,
-7903893233633115-UNDERSTAND.mp4,UNDERSTAND,understand,P39,sign,43,80,understand,0.978,0.9759,understand|need|my,True,True,False,
-5132756077874947-WHY.mp4,WHY,why,P39,sign,54,84,why,0.8292,0.789,why|come|now,True,False,False,confidence 0.83 < 0.85
-5407096343613205-WHEN.mp4,WHEN,when,P39,sign,48,88,you,0.202,0.0305,you|when|need,False,False,False,confidence 0.20 < 0.85
-35038040842137197-YOU.mp4,YOU,you,P39,sign,0,118,REST,0.6408,0.5978,REST|me|why,False,False,False,confidence 0.64 < 0.85
-629671692318208-THIRSTY.mp4,THIRSTY,thirsty,P39,sign,36,68,thirsty,0.9367,0.9315,thirsty|me|you,True,True,False,
-22914094527724194-TODAY.mp4,TODAY,today,P39,sign,49,58,today,0.7483,0.5841,today|now|what,True,False,False,confidence 0.75 < 0.85
-8782648080433364-WANT 2.mp4,WANT1,want,P39,sign,57,70,what,0.5584,0.2643,what|want|today,False,False,False,confidence 0.56 < 0.85
-10421760727572105-WANT.mp4,WANT2,want,P39,sign,59,81,want,0.7396,0.6197,want|what|help,True,False,False,confidence 0.74 < 0.85
-3702604002311216-GO.mp4,GO,go,P39,sign,42,59,go,0.7679,0.7115,go|where|when,True,False,False,confidence 0.77 < 0.85
-6809556328325521-COME.mp4,COME,come,P39,sign,52,72,come,0.9855,0.9845,come|why|me,True,True,False,
-37186838838285174-WHAT 1.mp4,WHAT2,what,P39,sign,0,119,what,0.4825,0.2614,what|today|now,True,False,False,confidence 0.48 < 0.85
-14107936727280213-MY.mp4,MY,my,P39,sign,58,84,my,0.9766,0.9688,my|please|happy,True,True,False,
-5724078705072562-ME.mp4,ME,me,P39,sign,0,109,me,0.9876,0.9867,me|sorry|you,True,False,True,sorry/me?
-5205785031120291-WAIT.mp4,WAIT,wait,P39,sign,47,76,wait,0.887,0.8625,wait|want|thanks,True,True,False,
-24803980252556834-FINISH.mp4,FINISH,finish,P39,sign,46,73,finish,0.9565,0.951,finish|bye|what,True,True,False,
-6997365376367899-WHERE.mp4,WHERE,where,P39,sign,46,74,where,0.9644,0.9613,where|no|you,True,True,False,
-6271713081961889-HOW.mp4,HOW1,how,P39,sign,0,126,how,0.5383,0.4454,how|help|happy,True,False,False,confidence 0.54 < 0.85
-49400025068696496-STOP.mp4,STOP,stop,P39,sign,37,78,stop,0.7832,0.7337,stop|sad|good,True,False,False,confidence 0.78 < 0.85
-873539016146136-WHAT 2.mp4,WHAT1,what,P39,sign,49,82,what,0.8453,0.8104,what|today|OTHER,True,False,False,confidence 0.85 < 0.85
-3622050510913253-BATHROOM.mp4,BATHROOM,bathroom,P39,sign,58,95,bathroom,0.9411,0.936,bathroom|where|more,True,True,False,
-5587884729767747-GO.mp4,GO,go,P26,sign,4,32,go,0.3815,0.2592,go|when|where,True,False,False,confidence 0.38 < 0.85
-43278703688513187-TODAY.mp4,TODAY,today,P26,sign,13,33,today,0.7972,0.673,today|now|what,True,False,False,confidence 0.80 < 0.85
-971003020665846-HOW.mp4,HOW1,how,P26,sign,14,45,how,0.9521,0.942,how|school|good,True,True,False,
-6405573667025386-BATHROOM.mp4,BATHROOM,bathroom,P26,sign,11,46,bathroom,0.9242,0.9146,bathroom|yes|why,True,True,False,
-8804372922780734-FINISH.mp4,FINISH,finish,P26,sign,8,40,finish,0.8909,0.8775,finish|what|bye,True,True,False,
-8727936955185542-HUNGRY.mp4,HUNGRY,hungry,P26,sign,11,17,hungry,0.8712,0.844,hungry|please|sorry,True,True,False,
-38702561454738094-WHEN.mp4,WHEN,when,P26,sign,11,47,need,0.9326,0.9181,need|when|you,False,True,False,
-298155207775465-YOU.mp4,YOU,you,P26,sign,4,32,you,0.8085,0.748,you|where|understand,True,False,False,confidence 0.81 < 0.85
-6330153558265055-NEED.mp4,NEED,need,P26,sign,10,42,need,0.6375,0.3323,need|where|you,True,False,False,confidence 0.64 < 0.85
-10928494959813584-NOW.mp4,NOW,now,P26,sign,6,37,today,0.2989,0.0629,today|what|now,False,False,False,confidence 0.30 < 0.85
-6682245340769342-MY.mp4,MY,my,P26,sign,0,55,my,0.9771,0.9678,my|please|hungry,True,True,False,
-03554605558492718-ME.mp4,ME,me,P26,sign,25,29,REST,0.273,0.0236,REST|yes|need,False,False,False,confidence 0.27 < 0.85
-9850177164607337-WATER.mp4,WATER,water,P26,sign,6,39,water,0.9339,0.9286,water|you|your,True,True,False,
-19532533865671398-WHERE.mp4,WHERE,where,P26,sign,6,33,where,0.9704,0.9682,where|you|school,True,True,False,
-6368510219023522-WAIT.mp4,WAIT,wait,P26,sign,10,37,want,0.9012,0.8838,want|what|wait,False,True,False,
-9036471590989446-SLEEP.mp4,SLEEP,sleep,P26,sign,11,41,sleep,0.7576,0.7133,sleep|why|come,True,False,False,confidence 0.76 < 0.85
-17984011488050022-MORE.mp4,MORE,more,P26,sign,4,33,more,0.9516,0.9471,more|school|OTHER,True,True,False,
-8040413047655517-WHO.mp4,WHO,who,P26,sign,6,26,who,0.8543,0.8079,who|you|water,True,True,False,
-6504234134902995-UNDERSTAND.mp4,UNDERSTAND,understand,P26,sign,7,27,understand,0.9896,0.9888,understand|need|me,True,True,False,
-38099175964004983-WHY.mp4,WHY,why,P26,sign,0,34,what,0.5124,0.3147,what|why|bathroom,False,False,False,confidence 0.51 < 0.85
-11163894424136789-LIKE.mp4,LIKE,like,P26,sign,9,28,hungry,0.4913,0.1799,hungry|like|my,False,False,False,confidence 0.49 < 0.85
-7757946316597986-STOP.mp4,STOP,stop,P26,sign,5,34,stop,0.5421,0.4451,stop|why|OTHER,True,False,False,confidence 0.54 < 0.85
-24519151833954478-WHAT 2.mp4,WHAT1,what,P26,sign,8,34,what,0.6945,0.547,what|go|why,True,False,False,confidence 0.69 < 0.85
-24064885357062593-COME.mp4,COME,come,P26,sign,12,33,why,0.4108,0.3093,why|come|now,False,False,False,confidence 0.41 < 0.85
-05608472883163529-WHAT 1.mp4,WHAT2,what,P26,sign,0,40,what,0.7432,0.641,what|want|stop,True,False,False,confidence 0.74 < 0.85
-8459253067700705-WANT.mp4,WANT2,want,P26,sign,5,32,what,0.6119,0.3401,what|want|need,False,False,False,confidence 0.61 < 0.85
-4174335657826118-THIRSTY.mp4,THIRSTY,thirsty,P26,sign,10,37,thirsty,0.9382,0.9304,thirsty|me|you,True,True,False,
-15592377033295812-YOUR.mp4,YOUR,your,P26,sign,4,30,your,0.982,0.9801,your|me|family,True,True,False,
-3964716837264739-WANT 2.mp4,WANT1,want,P26,sign,4,38,want,0.9758,0.9709,want|what|family,True,True,False,
-5285653456968582-TODAY.mp4,TODAY,today,P26,sign,6,46,today,0.7915,0.6673,today|now|what,True,False,False,confidence 0.79 < 0.85
-986022284412545-WHAT 1.mp4,WHAT2,what,P26,sign,7,34,what,0.7378,0.5636,what|want|stop,True,False,False,confidence 0.74 < 0.85
-34076966817997323-ME.mp4,ME,me,P26,sign,15,45,yes,0.4712,0.2931,yes|me|you,False,False,False,confidence 0.47 < 0.85
-5801873008829825-BECOME.mp4,BECOME,OTHER,P21,sign,4,21,school,0.9434,0.9385,school|family|my,False,True,False,
-9206093416692862-BECOME.mp4,BECOME,OTHER,P26,sign,18,51,stop,0.3194,0.0573,stop|sleep|eat,False,False,False,confidence 0.32 < 0.85
-5628743417976216-BECOME.mp4,BECOME,OTHER,P39,sign,49,66,school,0.8847,0.8746,school|stop|OTHER,False,True,False,
-2158316636761628-WORSE.mp4,WORSE,OTHER,P12,sign,15,32,what,0.4411,0.3142,what|name|friend,False,False,False,confidence 0.44 < 0.85
-7360167645765885-PICTURE.mp4,PICTURE,OTHER,P12,sign,8,40,family,0.561,0.417,family|your|school,False,False,False,confidence 0.56 < 0.85
-1876931251082059-CHALLENGE.mp4,CHALLENGE,OTHER,P12,sign,10,25,help,0.3478,0.2261,help|how|now,False,False,False,confidence 0.35 < 0.85
-7490141362142095-ISRAEL.mp4,ISRAEL,OTHER,P12,sign,7,43,eat,0.3809,0.3114,eat|help|come,False,False,False,confidence 0.38 < 0.85
-420703370707878-CALL ATTENTION.mp4,CALLATTENTION,OTHER,P12,sign,10,42,school,0.2788,0.0712,school|work|no,False,False,False,confidence 0.28 < 0.85
-6972348168635907-SKATE.mp4,SKATE,OTHER,P12,sign,6,34,today,0.5893,0.4278,today|now|what,False,False,False,confidence 0.59 < 0.85
-3189901604407168-SWITZERLAND.mp4,SWITZERLAND,OTHER,P12,sign,8,14,hungry,0.3726,0.2192,hungry|my|please,False,False,False,confidence 0.37 < 0.85
-9629974704309989-EYES AWAKE.mp4,EYESAWAKE,OTHER,P12,sign,4,45,bye,0.2433,0.0849,bye|hello|drink,False,False,False,confidence 0.24 < 0.85
-3627195076683567-SOFT.mp4,SOFT,OTHER,P5,sign,24,75,want,0.9171,0.8921,want|what|family,False,True,False,
-9112873996827953-CLAUSE.mp4,CLAUSE,OTHER,P5,sign,37,82,what,0.2683,0.052,what|why|go,False,False,False,confidence 0.27 < 0.85
-14684615781592747-WHITE.mp4,WHITE,OTHER,P5,sign,0,107,hungry,0.438,0.145,hungry|like|REST,False,False,False,confidence 0.44 < 0.85
-5463263435324657-ECLIPSE.mp4,ECLIPSE,OTHER,P5,sign,32,85,OTHER,0.1727,0.0741,OTHER|why|where,True,False,False,confidence 0.17 < 0.85
-8271922082195944-RELAX 2.mp4,RELAX2,OTHER,P5,sign,20,30,drink,0.3524,0.2289,drink|bad|who,False,False,False,confidence 0.35 < 0.85
-9240986778733573-BAND AID.mp4,BANDAID1,OTHER,P5,sign,50,69,me,0.2138,0.0281,me|yes|need,False,False,False,confidence 0.21 < 0.85
-8708260460513657-ESCAPE.mp4,ESCAPE,OTHER,P5,sign,17,48,go,0.2066,0.0683,go|OTHER|friend,False,False,False,confidence 0.21 < 0.85
-4666879490376399-CHOPSTICKS.mp4,CHOPSTICKS,OTHER,P5,sign,26,60,need,0.942,0.9346,need|me|you,False,True,False,
-4501586466567664-VOLLEYBALL.mp4,VOLLEYBALL,OTHER,P39,sign,29,81,bye,0.3152,0.1838,bye|finish|why,False,False,False,confidence 0.32 < 0.85
-8847853342216259-FRIDAY.mp4,FRIDAY,OTHER,P39,sign,41,85,stop,0.4554,0.2483,stop|what|why,False,False,False,confidence 0.46 < 0.85
-49430616168931074-PIANO.mp4,PIANO,OTHER,P39,sign,0,142,work,0.2364,0.0411,work|bathroom|OTHER,False,False,False,confidence 0.24 < 0.85
-4353542426756596-VOLLEYBALL.mp4,VOLLEYBALL,OTHER,P21,sign,28,66,hello,0.3653,0.1622,hello|bye|finish,False,False,False,confidence 0.37 < 0.85
-8738404409133997-FRIDAY.mp4,FRIDAY,OTHER,P21,sign,34,74,why,0.8017,0.7317,why|stop|home,False,False,False,confidence 0.80 < 0.85
-7321429634776062-PIANO.mp4,PIANO,OTHER,P21,sign,37,52,work,0.4395,0.1514,work|bathroom|more,False,False,False,confidence 0.44 < 0.85
-5412064852169387-CHALLENGE.mp4,CHALLENGE,OTHER,P21,sign,21,51,how,0.7758,0.6296,how|help|school,False,False,False,confidence 0.78 < 0.85
-3460692217935548-GOODY GOODY_SHOE_OPPOSITE.mp4,GOODYGOODYSHOEOPPOSITE,OTHER,P21,sign,37,63,bye,0.369,0.1643,bye|no|finish,False,False,False,confidence 0.37 < 0.85
-9151067360175265-GIRL.mp4,GIRL,OTHER,P21,sign,12,25,come,0.4474,0.3637,come|who|hungry,False,False,False,confidence 0.45 < 0.85
-6735292433767321-FINGER.mp4,FINGER,OTHER,P21,sign,15,47,understand,0.8531,0.8281,understand|why|OTHER,False,True,False,
-4516667671545582-SKI-CA.mp4,SKI-CA,OTHER,P21,sign,22,26,what,0.4733,0.391,what|now|today,False,False,False,confidence 0.47 < 0.85
-1326756149268411-DOESNT MATTER.mp4,DOESNTMATTER,OTHER,P21,sign,11,43,good,0.3711,0.2241,good|happy|how,False,False,False,confidence 0.37 < 0.85
-5493476652466431-LAND.mp4,LAND,OTHER,P21,sign,8,44,want,0.4025,0.1915,want|what|wait,False,False,False,confidence 0.40 < 0.85
-925840188110199-BLOUSE.mp4,BLOUSE,OTHER,P21,sign,6,17,come,0.225,0.0169,come|bye|REST,False,False,False,confidence 0.23 < 0.85
-28397460434529687-THIRD 2.mp4,THIRD2,OTHER,P21,sign,5,28,why,0.6016,0.4559,why|what|stop,False,False,False,confidence 0.60 < 0.85
-4808510007436755-JACKET 4.mp4,JACKET4,OTHER,P21,sign,7,52,come,0.4322,0.3269,come|me|now,False,False,False,confidence 0.43 < 0.85
-8721045904628515-DIVE.mp4,DIVE,OTHER,P21,sign,6,43,eat,0.1263,0.0026,eat|OTHER|stop,False,False,False,confidence 0.13 < 0.85
-6746268131448749-SNOB.mp4,SNOB,OTHER,P21,sign,5,29,you,0.67,0.538,you|where|who,False,False,False,confidence 0.67 < 0.85
-3853203771610949-LECTURE.mp4,LECTURE,OTHER,P21,sign,10,49,hello,0.5247,0.2185,hello|why|bye,False,False,False,confidence 0.52 < 0.85
-2185696606838088-CALL ATTENTION.mp4,CALLATTENTION,OTHER,P21,sign,6,32,bye,0.3554,0.1962,bye|no|work,False,False,False,confidence 0.36 < 0.85
-4225579791217846-BIG.mp4,BIG,OTHER,P21,sign,5,29,go,0.6629,0.5593,go|what|OTHER,False,False,False,confidence 0.66 < 0.85
-5612607126890121-EYES AWAKE.mp4,EYESAWAKE,OTHER,P21,sign,7,32,bye,0.5905,0.4751,bye|hello|drink,False,False,False,confidence 0.59 < 0.85
-7470180739854564-PICTURE.mp4,PICTURE,OTHER,P39,sign,42,88,school,0.4914,0.3539,school|your|stop,False,False,False,confidence 0.49 < 0.85
-5688698921446418-CHALLENGE.mp4,CHALLENGE,OTHER,P39,sign,59,92,help,0.7268,0.5558,help|how|school,False,False,False,confidence 0.73 < 0.85
-37669210387957475-GOODY GOODY_SHOE_OPPOSITE.mp4,GOODYGOODYSHOEOPPOSITE,OTHER,P39,sign,96,129,hello,0.198,0.0008,hello|bye|where,False,False,False,confidence 0.20 < 0.85
-5784415094855744-AVERAGE.mp4,AVERAGE,OTHER,P21,sign,9,42,school,0.6209,0.5206,school|stop|how,False,False,False,confidence 0.62 < 0.85
-9071214192313297-JOKE.mp4,JOKE,OTHER,P21,sign,4,26,friend,0.4233,0.0561,friend|name|OTHER,False,False,False,confidence 0.42 < 0.85
-4993933516304059-SMILE 2.mp4,SMILE2,OTHER,P21,sign,4,31,home,0.2415,0.14,home|OTHER|more,False,False,False,confidence 0.24 < 0.85
-6215151779646289-GUESS 2.mp4,GUESS2,OTHER,P21,sign,5,27,bye,0.2971,0.19,bye|hello|drink,False,False,False,confidence 0.30 < 0.85
-4620624831686744-TRUTH.mp4,TRUTH,OTHER,P21,sign,5,27,love,0.37,0.1155,love|help|friend,False,False,False,confidence 0.37 < 0.85
-44412915907780204-SOFT.mp4,SOFT,OTHER,P21,sign,5,27,want,0.9686,0.9603,want|what|family,False,True,False,
-21947947473280904-WHITE.mp4,WHITE,OTHER,P21,sign,0,47,hungry,0.3402,0.1268,hungry|please|like,False,False,False,confidence 0.34 < 0.85
-03302942644149032-WRESTLE.mp4,WRESTLE,OTHER,P21,sign,5,14,school,0.941,0.927,school|name|OTHER,False,True,False,
-33013019958035117-ALL OVER.mp4,ALLOVER,OTHER,P21,sign,6,37,your,0.7874,0.7397,your|water|school,False,False,False,confidence 0.79 < 0.85
-4425311208174918-SKATE.mp4,SKATE,OTHER,P21,sign,11,47,want,0.5782,0.4544,want|help|what,False,False,False,confidence 0.58 < 0.85
-5024248512920815-ECLIPSE.mp4,ECLIPSE,OTHER,P21,sign,4,44,why,0.1656,0.0339,why|OTHER|understand,False,False,False,confidence 0.17 < 0.85
-34578236274097507-FINE 2.mp4,FINE2,OTHER,P21,sign,7,31,my,0.3655,0.2129,my|like|hungry,False,False,False,confidence 0.37 < 0.85
-2609894056379676-CHOPSTICKS.mp4,CHOPSTICKS,OTHER,P21,sign,8,33,need,0.5644,0.5178,need|me|name,False,False,False,confidence 0.56 < 0.85
-8868048123170731-BAND AID.mp4,BANDAID1,OTHER,P21,sign,6,33,friend,0.3181,0.1024,friend|who|name,False,False,False,confidence 0.32 < 0.85
-5602490735925638-GUESS 2.mp4,GUESS2,OTHER,P39,sign,42,72,drink,0.2017,0.0022,drink|love|stop,False,False,False,confidence 0.20 < 0.85
-11061861669444051-TRUTH.mp4,TRUTH,OTHER,P39,sign,0,156,REST,0.2142,0.087,REST|hungry|help,False,False,False,confidence 0.21 < 0.85
-5230719818547347-MAGNET 3.mp4,MAGNET1,OTHER,P21,sign,14,54,more,0.1998,0.0421,more|OTHER|eat,False,False,False,confidence 0.20 < 0.85
-3337183543392723-DONT LIKE.mp4,DONTLIKE,OTHER,P21,sign,7,22,go,0.2743,0.0123,go|what|like,False,False,False,confidence 0.27 < 0.85
-38500515763491605-BASEBALL.mp4,BASEBALL,OTHER,P21,sign,7,34,help,0.1973,0.0047,help|friend|OTHER,False,False,False,confidence 0.20 < 0.85
-06700733498798539-GARAGE.mp4,GARAGE,OTHER,P21,sign,7,37,OTHER,0.217,0.0884,OTHER|help|more,True,False,False,confidence 0.22 < 0.85
-6863530509945319-CONCEPT.mp4,CONCEPT,OTHER,P21,sign,6,39,hello,0.8954,0.8793,hello|why|bye,False,True,False,
-08840661117685444-PAGE.mp4,PAGE,OTHER,P39,sign,60,78,work,0.3928,0.1602,work|yes|sorry,False,False,False,confidence 0.39 < 0.85
-061170951101995774-DOESNT MATTER.mp4,DOESNTMATTER,OTHER,P39,sign,0,145,happy,0.2518,0.0366,happy|like|please,False,False,False,confidence 0.25 < 0.85
-24186492028586848-LAND.mp4,LAND,OTHER,P39,sign,54,63,how,0.1703,0.0713,how|help|what,False,False,False,confidence 0.17 < 0.85
-4433029669400088-RELAX 2.mp4,RELAX2,OTHER,P21,sign,0,56,how,0.2303,0.0992,how|my|help,False,False,False,confidence 0.23 < 0.85
-1296188454239653-JACKET 4.mp4,JACKET4,OTHER,P21,sign,13,52,me,0.3917,0.1811,me|sorry|yes,False,False,False,confidence 0.39 < 0.85
-39513997967350933-DIVE.mp4,DIVE,OTHER,P21,sign,7,44,good,0.1261,0.0078,good|more|eat,False,False,False,confidence 0.13 < 0.85
-7347246066404238-BLOUSE.mp4,BLOUSE,OTHER,P39,sign,0,184,REST,0.5377,0.4195,REST|me|why,False,False,False,confidence 0.54 < 0.85
-4138184759229142-THIRD 2.mp4,THIRD2,OTHER,P39,sign,58,84,REST,0.2485,0.1626,REST|what|where,False,False,False,confidence 0.25 < 0.85
-5632228816363354-SWITZERLAND.mp4,SWITZERLAND,OTHER,P39,sign,0,159,hungry,0.4238,0.1628,hungry|sorry|me,False,False,False,confidence 0.42 < 0.85
-7240610566708248-GIRL.mp4,GIRL,OTHER,P39,sign,40,66,you,0.1213,0.0125,you|yes|who,False,False,False,confidence 0.12 < 0.85
-6893589483314919-MAGNET 3.mp4,MAGNET1,OTHER,P39,sign,47,108,OTHER,0.2856,0.0914,OTHER|stop|school,True,False,False,confidence 0.29 < 0.85
-9593954090245509-WRESTLE.mp4,WRESTLE,OTHER,P39,sign,50,74,school,0.9392,0.9279,school|name|OTHER,False,True,False,
-8746511802103558-RELAX 2.mp4,RELAX2,OTHER,P39,sign,41,72,my,0.2489,0.0746,my|please|hungry,False,False,False,confidence 0.25 < 0.85
-9400007775679999-DIVE.mp4,DIVE,OTHER,P39,sign,58,111,friend,0.4093,0.3132,friend|who|OTHER,False,False,False,confidence 0.41 < 0.85
-6442680378165011-WORSE.mp4,WORSE,OTHER,P39,sign,57,65,what,0.6543,0.4736,what|want|name,False,False,False,confidence 0.65 < 0.85
-09113443463465765-SKATE.mp4,SKATE,OTHER,P39,sign,79,106,want,0.4956,0.2746,want|what|today,False,False,False,confidence 0.50 < 0.85
-2194995540494482-ALL OVER.mp4,ALLOVER,OTHER,P39,sign,44,90,bye,0.5532,0.4885,bye|your|finish,False,False,False,confidence 0.55 < 0.85
-7545401037018284-AVERAGE.mp4,AVERAGE,OTHER,P39,sign,34,75,school,0.9477,0.9381,school|my|how,False,True,False,
-3042442930780034-ALL OVER_BODY.mp4,ALLOVERBODY,OTHER,P39,sign,35,61,sad,0.7849,0.7607,sad|sleep|why,False,False,False,confidence 0.78 < 0.85
-39452534330124855-HEAR 2.mp4,HEAR2,OTHER,P39,sign,37,79,bye,0.8201,0.7211,bye|hello|finish,False,False,False,confidence 0.82 < 0.85
-720409012359605-DISAPPOINT.mp4,DISAPPOINT,OTHER,P39,sign,55,85,thirsty,0.5998,0.3104,thirsty|who|hungry,False,False,False,confidence 0.60 < 0.85
-6781130107647655-SNOB.mp4,SNOB,OTHER,P39,sign,51,82,where,0.5755,0.5209,where|you|who,False,False,False,confidence 0.58 < 0.85
-719033765975817-LECTURE.mp4,LECTURE,OTHER,P39,sign,45,90,hello,0.4644,0.1996,hello|why|bye,False,False,False,confidence 0.46 < 0.85
-616705262650334-ISRAEL.mp4,ISRAEL,OTHER,P39,sign,29,52,eat,0.4448,0.382,eat|hungry|help,False,False,False,confidence 0.44 < 0.85
-06196342319478165-BIG.mp4,BIG,OTHER,P39,sign,51,81,go,0.525,0.3636,go|what|bathroom,False,False,False,confidence 0.52 < 0.85
-9537110754785798-EYES AWAKE.mp4,EYESAWAKE,OTHER,P39,sign,37,81,bye,0.679,0.5965,bye|hello|finish,False,False,False,confidence 0.68 < 0.85
-7706511460115826-JOKE.mp4,JOKE,OTHER,P39,sign,36,85,you,0.3325,0.0414,you|when|OTHER,False,False,False,confidence 0.33 < 0.85
-6578653224024125-SMILE 2.mp4,SMILE2,OTHER,P39,sign,34,80,more,0.2218,0.0508,more|OTHER|family,False,False,False,confidence 0.22 < 0.85
-9222886359736386-ECLIPSE.mp4,ECLIPSE,OTHER,P39,sign,49,107,understand,0.1843,0.0339,understand|OTHER|home,False,False,False,confidence 0.18 < 0.85
-33369156076325956-FINE 2.mp4,FINE2,OTHER,P39,sign,50,82,your,0.9256,0.9184,your|water|school,False,True,False,
-45803339806985366-ESCAPE.mp4,ESCAPE,OTHER,P39,sign,44,72,go,0.1647,0.0075,go|what|where,False,False,False,confidence 0.16 < 0.85
-0367652983565816-CHOPSTICKS.mp4,CHOPSTICKS,OTHER,P39,sign,38,77,need,0.6113,0.5466,need|name|REST,False,False,False,confidence 0.61 < 0.85
-8488425175148562-FINGER.mp4,FINGER,OTHER,P39,sign,38,82,understand,0.6484,0.5477,understand|where|need,False,False,False,confidence 0.65 < 0.85
-9252258762893482-AVERAGE.mp4,AVERAGE,OTHER,P39,sign,35,83,school,0.8732,0.8414,school|my|how,False,True,False,
-667376746384531-ALL OVER_BODY.mp4,ALLOVERBODY,OTHER,P39,sign,28,60,sad,0.1855,0.0086,sad|why|OTHER,False,False,False,confidence 0.19 < 0.85
-6238919375722007-HEAR 2.mp4,HEAR2,OTHER,P39,sign,32,73,bye,0.6499,0.4195,bye|hello|finish,False,False,False,confidence 0.65 < 0.85
-03024145767370201-DONT LIKE.mp4,DONTLIKE,OTHER,P39,sign,57,67,like,0.161,0.005,like|where|need,False,False,False,confidence 0.16 < 0.85
-5883303881298909-BASEBALL.mp4,BASEBALL,OTHER,P39,sign,59,79,work,0.4994,0.3701,work|friend|love,False,False,False,confidence 0.50 < 0.85
-819101666783697-GARAGE.mp4,GARAGE,OTHER,P39,sign,58,103,friend,0.2326,0.1035,friend|OTHER|more,False,False,False,confidence 0.23 < 0.85
-2291541786589728-CONCEPT.mp4,CONCEPT,OTHER,P39,sign,43,96,hello,0.8178,0.7534,hello|bye|why,False,False,False,confidence 0.82 < 0.85
-2432463380850849-CLAUSE.mp4,CLAUSE,OTHER,P26,sign,10,45,why,0.4987,0.3888,why|what|where,False,False,False,confidence 0.50 < 0.85
-638803071453157-WRESTLE.mp4,WRESTLE,OTHER,P26,sign,7,45,school,0.9582,0.9529,school|name|like,False,True,False,
-2525373094492307-ALL OVER.mp4,ALLOVER,OTHER,P26,sign,6,44,bye,0.2565,0.0318,bye|hello|drink,False,False,False,confidence 0.26 < 0.85
-09261094604926612-FINE 2.mp4,FINE2,OTHER,P26,sign,10,39,hungry,0.2796,0.1408,hungry|like|water,False,False,False,confidence 0.28 < 0.85
-15751605807965774-SKI-CA.mp4,SKI-CA,OTHER,P39,sign,47,53,what,0.4131,0.2566,what|today|OTHER,False,False,False,confidence 0.41 < 0.85
-6707961814643331-DOESNT MATTER.mp4,DOESNTMATTER,OTHER,P39,sign,57,83,happy,0.296,0.1633,happy|please|good,False,False,False,confidence 0.30 < 0.85
-3698808425020086-BLOUSE.mp4,BLOUSE,OTHER,P39,sign,38,48,REST,0.2281,0.0144,REST|bye|your,False,False,False,confidence 0.23 < 0.85
-13644697492397184-JOKE.mp4,JOKE,OTHER,P26,sign,18,58,when,0.2951,0.1903,when|go|name,False,False,False,confidence 0.30 < 0.85
-5289510713701053-ESCAPE.mp4,ESCAPE,OTHER,P26,sign,10,42,where,0.5236,0.4312,where|need|why,False,False,False,confidence 0.52 < 0.85
-47727751077906433-FINGER.mp4,FINGER,OTHER,P26,sign,8,37,why,0.5646,0.4514,why|need|where,False,False,False,confidence 0.56 < 0.85
-34376422032986476-ALL OVER_BODY.mp4,ALLOVERBODY,OTHER,P26,sign,8,28,why,0.2836,0.0122,why|come|stop,False,False,False,confidence 0.28 < 0.85
-5113055241755604-HEAR 2.mp4,HEAR2,OTHER,P26,sign,3,44,bye,0.3117,0.0039,bye|hello|stop,False,False,False,confidence 0.31 < 0.85
-17064719528355488-BASEBALL.mp4,BASEBALL,OTHER,P26,sign,8,54,work,0.7594,0.6763,work|bathroom|OTHER,False,False,False,confidence 0.76 < 0.85
-687722975500604-GARAGE.mp4,GARAGE,OTHER,P26,sign,13,55,school,0.4879,0.2677,school|more|OTHER,False,False,False,confidence 0.49 < 0.85
-7228938738157451-CONCEPT.mp4,CONCEPT,OTHER,P26,sign,8,50,hello,0.6255,0.476,hello|why|bye,False,False,False,confidence 0.63 < 0.85
-1166149659563962-VOLLEYBALL.mp4,VOLLEYBALL,OTHER,P26,sign,8,52,hello,0.351,0.1365,hello|bye|finish,False,False,False,confidence 0.35 < 0.85
-6660882923131668-FRIDAY.mp4,FRIDAY,OTHER,P26,sign,8,47,why,0.8074,0.7749,why|stop|what,False,False,False,confidence 0.81 < 0.85
-24535024458581267-PIANO.mp4,PIANO,OTHER,P26,sign,8,28,family,0.4654,0.2866,family|bye|your,False,False,False,confidence 0.47 < 0.85
-5294261495349164-PICTURE.mp4,PICTURE,OTHER,P26,sign,0,37,school,0.4691,0.3781,school|stop|your,False,False,False,confidence 0.47 < 0.85
-38002628149786877-BIG.mp4,BIG,OTHER,P26,sign,6,35,go,0.483,0.2875,go|what|OTHER,False,False,False,confidence 0.48 < 0.85
-9241776097672183-SMILE 2.mp4,SMILE2,OTHER,P26,sign,5,48,stop,0.1603,0.0346,stop|more|OTHER,False,False,False,confidence 0.16 < 0.85
-7652559284926073-GUESS 2.mp4,GUESS2,OTHER,P26,sign,5,41,bye,0.2137,0.1382,bye|come|drink,False,False,False,confidence 0.21 < 0.85
-25547357047109687-GIRL.mp4,GIRL,OTHER,P26,sign,7,11,come,0.5333,0.3974,come|why|me,False,False,False,confidence 0.53 < 0.85
-0028336370786044007-THIRD 2.mp4,THIRD2,OTHER,P26,sign,5,29,what,0.542,0.3874,what|why|wait,False,False,False,confidence 0.54 < 0.85
-283713867920921-JACKET 4.mp4,JACKET4,OTHER,P26,sign,9,60,REST,0.2125,0.1344,REST|come|help,False,False,False,confidence 0.21 < 0.85
-7030672253988128-SNOB.mp4,SNOB,OTHER,P26,sign,6,33,where,0.2671,0.1237,where|go|hello,False,False,False,confidence 0.27 < 0.85
-9110010217683278-LECTURE.mp4,LECTURE,OTHER,P26,sign,5,33,hello,0.5044,0.3653,hello|why|bye,False,False,False,confidence 0.50 < 0.85
-7534737742383781-WORSE.mp4,WORSE,OTHER,P26,sign,7,18,want,0.1637,0.0049,want|what|understand,False,False,False,confidence 0.16 < 0.85
-39072102417686616-DONT LIKE.mp4,DONTLIKE,OTHER,P26,sign,6,29,water,0.2153,0.0115,water|your|like,False,False,False,confidence 0.22 < 0.85
-6635544998374237-ISRAEL.mp4,ISRAEL,OTHER,P26,sign,11,35,help,0.235,0.0089,help|love|hungry,False,False,False,confidence 0.23 < 0.85
-3088196540097823-CALL ATTENTION.mp4,CALLATTENTION,OTHER,P26,sign,5,26,work,0.8112,0.7425,work|bathroom|yes,False,False,False,confidence 0.81 < 0.85
-45836221682944944-GOODY GOODY_SHOE_OPPOSITE.mp4,GOODYGOODYSHOEOPPOSITE,OTHER,P26,sign,8,53,need,0.3372,0.1417,need|bye|finish,False,False,False,confidence 0.34 < 0.85
-7931359438335495-TRUTH.mp4,TRUTH,OTHER,P26,sign,8,27,help,0.231,0.0782,help|name|school,False,False,False,confidence 0.23 < 0.85
-2707775151121894-BAND AID.mp4,BANDAID1,OTHER,P26,sign,7,43,who,0.2427,0.0505,who|work|yes,False,False,False,confidence 0.24 < 0.85
-9201357608439154-SKI-CA.mp4,SKI-CA,OTHER,P26,sign,7,42,what,0.1698,0.0033,what|today|bathroom,False,False,False,confidence 0.17 < 0.85
-7009782699708083-PAGE.mp4,PAGE,OTHER,P26,sign,6,37,how,0.3215,0.1244,how|help|friend,False,False,False,confidence 0.32 < 0.85
-1661957448577922-DISAPPOINT.mp4,DISAPPOINT,OTHER,P26,sign,8,32,who,0.59,0.3984,who|thirsty|you,False,False,False,confidence 0.59 < 0.85
-7245488351987153-MAGNET 3.mp4,MAGNET1,OTHER,P26,sign,3,39,OTHER,0.2479,0.1049,OTHER|sleep|sad,True,False,False,confidence 0.25 < 0.85
-8111166098719902-SWITZERLAND.mp4,SWITZERLAND,OTHER,P26,sign,19,27,sorry,0.6763,0.4482,sorry|hungry|love,False,False,False,confidence 0.68 < 0.85
-7978403046254783-LAND.mp4,LAND,OTHER,P26,sign,13,40,want,0.2027,0.0865,want|what|wait,False,False,False,confidence 0.20 < 0.85
-383284783209779-SOFT.mp4,SOFT,OTHER,P26,sign,6,48,want,0.9644,0.9592,want|what|family,False,True,False,
-3656541847508801-CLAUSE.mp4,CLAUSE,OTHER,P26,sign,5,36,why,0.3477,0.1391,why|what|where,False,False,False,confidence 0.35 < 0.85
-9951826983579728-WHITE.mp4,WHITE,OTHER,P26,sign,18,23,like,0.7283,0.6261,like|please|hungry,False,False,False,confidence 0.73 < 0.85
-3160212421871935-PAGE.mp4,PAGE,OTHER,P26,sign,4,43,more,0.3018,0.1172,more|what|stop,False,False,False,confidence 0.30 < 0.85
-9250586216839956-DISAPPOINT.mp4,DISAPPOINT,OTHER,P26,sign,0,65,REST,0.675,0.646,REST|why|me,False,False,False,confidence 0.68 < 0.85
-4808510007436755-JACKET 4.mp4,JACKET4,REST,P21,rest,67,77,REST,0.65,0.6177,REST|why|thanks,True,False,False,confidence 0.65 < 0.85
-8488425175148562-FINGER.mp4,FINGER,REST,P39,rest,24,35,REST,0.6642,0.6384,REST|why|me,True,False,False,confidence 0.66 < 0.85
-38702561454738094-WHEN.mp4,WHEN,REST,P26,rest,0,8,REST,0.6465,0.6189,REST|why|thanks,True,False,False,confidence 0.65 < 0.85
-4372505087382914-ME.mp4,ME,REST,P5,rest,67,83,REST,0.666,0.643,REST|why|me,True,False,False,confidence 0.67 < 0.85
-5289510713701053-ESCAPE.mp4,ESCAPE,REST,P26,rest,3,9,REST,0.6699,0.6409,REST|why|thanks,True,False,False,confidence 0.67 < 0.85
-6506737411983545-WHO.mp4,WHO,REST,P21,rest,39,44,REST,0.6619,0.6316,REST|why|thanks,True,False,False,confidence 0.66 < 0.85
-38002628149786877-BIG.mp4,BIG,REST,P26,rest,1,6,REST,0.6738,0.6509,REST|me|why,True,False,False,confidence 0.67 < 0.85
-4138184759229142-THIRD 2.mp4,THIRD2,REST,P39,rest,15,27,REST,0.663,0.6343,REST|why|me,True,False,False,confidence 0.66 < 0.85
-4174335657826118-THIRSTY.mp4,THIRSTY,REST,P26,rest,41,59,REST,0.659,0.6267,REST|why|thanks,True,False,False,confidence 0.66 < 0.85
-0367652983565816-CHOPSTICKS.mp4,CHOPSTICKS,REST,P39,rest,8,13,REST,0.6705,0.6461,REST|why|me,True,False,False,confidence 0.67 < 0.85
-6330094542104612-PLEASE.mp4,PLEASE,REST,P39,rest,90,115,REST,0.5232,0.4734,REST|hungry|why,True,False,False,confidence 0.52 < 0.85
-5407096343613205-WHEN.mp4,WHEN,REST,P39,rest,2,8,REST,0.6493,0.6191,REST|why|thanks,True,False,False,confidence 0.65 < 0.85
-33369156076325956-FINE 2.mp4,FINE2,REST,P39,rest,22,47,REST,0.3701,0.2867,REST|me|your,True,False,False,confidence 0.37 < 0.85
-6735292433767321-FINGER.mp4,FINGER,REST,P21,rest,52,56,REST,0.6673,0.6387,REST|why|me,True,False,False,confidence 0.67 < 0.85
-16493550450776628-HELLO.mp4,HELLO,REST,P39,rest,2,42,REST,0.6565,0.6254,REST|why|thanks,True,False,False,confidence 0.66 < 0.85
-05859480723249688-PLEASE.mp4,PLEASE,REST,P26,rest,34,53,my,0.503,0.3704,my|please|hungry,False,False,False,confidence 0.50 < 0.85
-2609894056379676-CHOPSTICKS.mp4,CHOPSTICKS,REST,P21,rest,0,7,like,0.3063,0.0522,like|hungry|REST,False,False,False,confidence 0.31 < 0.85
-414141284745577-WATER.mp4,WATER,REST,P21,rest,2,6,REST,0.6491,0.6175,REST|why|thanks,True,False,False,confidence 0.65 < 0.85
-24519151833954478-WHAT 2.mp4,WHAT1,REST,P26,rest,62,85,REST,0.6694,0.6437,REST|why|me,True,False,False,confidence 0.67 < 0.85
-757798573449781-THIRSTY.mp4,THIRSTY,REST,P21,rest,1,5,REST,0.6784,0.6546,REST|me|why,True,False,False,confidence 0.68 < 0.85
-49400025068696496-STOP.mp4,STOP,REST,P39,rest,87,107,REST,0.6788,0.6544,REST|me|why,True,False,False,confidence 0.68 < 0.85
-39072102417686616-DONT LIKE.mp4,DONTLIKE,REST,P26,rest,29,55,REST,0.3386,0.2082,REST|come|yes,True,False,False,confidence 0.34 < 0.85
-7240610566708248-GIRL.mp4,GIRL,REST,P39,rest,68,108,REST,0.6645,0.6288,REST|why|me,True,False,False,confidence 0.66 < 0.85
-9222886359736386-ECLIPSE.mp4,ECLIPSE,REST,P39,rest,9,30,REST,0.6665,0.637,REST|why|me,True,False,False,confidence 0.67 < 0.85
-3330583417668693-WANT.mp4,WANT2,REST,P21,rest,2,8,REST,0.4555,0.2726,REST|yes|why,True,False,False,confidence 0.46 < 0.85
-15592377033295812-YOUR.mp4,YOUR,REST,P26,rest,0,4,REST,0.6635,0.635,REST|why|thanks,True,False,False,confidence 0.66 < 0.85
-7978403046254783-LAND.mp4,LAND,REST,P26,rest,6,13,me,0.3905,0.106,me|REST|thanks,False,False,False,confidence 0.39 < 0.85
-7534737742383781-WORSE.mp4,WORSE,REST,P26,rest,33,39,like,0.6935,0.6432,like|name|friend,False,False,False,confidence 0.69 < 0.85
-9222886359736386-ECLIPSE.mp4,ECLIPSE,REST,P39,rest,112,131,REST,0.6694,0.6422,REST|why|me,True,False,False,confidence 0.67 < 0.85
-5412064852169387-CHALLENGE.mp4,CHALLENGE,REST,P21,rest,1,16,REST,0.6543,0.6201,REST|why|thanks,True,False,False,confidence 0.65 < 0.85
-06700733498798539-GARAGE.mp4,GARAGE,REST,P21,rest,1,6,REST,0.6837,0.6583,REST|me|why,True,False,False,confidence 0.68 < 0.85
-19039558672419843-WHEN.mp4,WHEN,REST,P12,rest,39,48,REST,0.6486,0.6092,REST|why|thanks,True,False,False,confidence 0.65 < 0.85
-6215151779646289-GUESS 2.mp4,GUESS2,REST,P21,rest,0,5,REST,0.4866,0.3868,REST|like|me,True,False,False,confidence 0.49 < 0.85
-7071450710791192-DRINK.mp4,DRINK1,REST,P12,rest,39,44,REST,0.6453,0.6089,REST|why|yes,True,False,False,confidence 0.65 < 0.85
-6298947790810541-FRIEND.mp4,FRIEND,REST,P26,rest,1,9,REST,0.6558,0.6313,REST|why|thanks,True,False,False,confidence 0.66 < 0.85
-4328643376522927-WORK.mp4,WORK,REST,P39,rest,9,19,REST,0.6639,0.6354,REST|why|me,True,False,False,confidence 0.66 < 0.85
-8977694836593926-YES.mp4,YES,REST,P26,rest,42,56,REST,0.6744,0.6462,REST|why|thanks,True,False,False,confidence 0.67 < 0.85
-819101666783697-GARAGE.mp4,GARAGE,REST,P39,rest,36,56,REST,0.3728,0.2714,REST|help|hungry,True,False,False,confidence 0.37 < 0.85
-7791424980867376-GOOD.mp4,GOOD,REST,P12,rest,31,53,happy,0.2041,0.0697,happy|thanks|REST,False,False,False,confidence 0.20 < 0.85
-47727751077906433-FINGER.mp4,FINGER,REST,P26,rest,0,7,REST,0.4217,0.3608,REST|why|bathroom,True,False,False,confidence 0.42 < 0.85
-9733795834896177-FAMILY.mp4,FAMILY,REST,P39,rest,92,121,REST,0.682,0.6588,REST|why|me,True,False,False,confidence 0.68 < 0.85
-4666879490376399-CHOPSTICKS.mp4,CHOPSTICKS,REST,P5,rest,62,70,REST,0.7158,0.6785,REST|why|me,True,False,False,confidence 0.72 < 0.85
-3160212421871935-PAGE.mp4,PAGE,REST,P26,rest,45,68,REST,0.6628,0.6343,REST|why|thanks,True,False,False,confidence 0.66 < 0.85
-3698632660671215-HAPPY.mp4,HAPPY,REST,P39,rest,121,158,REST,0.5846,0.5303,REST|why|yes,True,False,False,confidence 0.58 < 0.85
-5470582351678035-DRINK 2.mp4,DRINK2,REST,P39,rest,114,133,REST,0.661,0.6313,REST|why|me,True,False,False,confidence 0.66 < 0.85
-03174577769237463-WATER.mp4,WATER,REST,P39,rest,145,155,REST,0.662,0.6315,REST|why|thanks,True,False,False,confidence 0.66 < 0.85
-34376422032986476-ALL OVER_BODY.mp4,ALLOVERBODY,REST,P26,rest,0,8,REST,0.6607,0.6276,REST|why|thanks,True,False,False,confidence 0.66 < 0.85
-38002628149786877-BIG.mp4,BIG,REST,P26,rest,39,46,REST,0.6589,0.6321,REST|why|thanks,True,False,False,confidence 0.66 < 0.85
-7397889710801269-FAMILY.mp4,FAMILY,REST,P26,rest,1,6,REST,0.6667,0.6396,REST|why|me,True,False,False,confidence 0.67 < 0.85
-39452534330124855-HEAR 2.mp4,HEAR2,REST,P39,rest,79,107,REST,0.6675,0.6421,REST|me|why,True,False,False,confidence 0.67 < 0.85
-8738404409133997-FRIDAY.mp4,FRIDAY,REST,P21,rest,74,88,REST,0.6601,0.6324,REST|why|thanks,True,False,False,confidence 0.66 < 0.85
-10928494959813584-NOW.mp4,NOW,REST,P26,rest,0,5,REST,0.64,0.6116,REST|why|thanks,True,False,False,confidence 0.64 < 0.85
-9009874398583952-SAD.mp4,SAD,REST,P26,rest,37,56,REST,0.6607,0.6298,REST|why|thanks,True,False,False,confidence 0.66 < 0.85
-6972348168635907-SKATE.mp4,SKATE,REST,P12,rest,44,55,REST,0.5165,0.4503,REST|why|bathroom,True,False,False,confidence 0.52 < 0.85
-23909248218883028-LOVE.mp4,LOVE,REST,P5,rest,57,90,REST,0.4832,0.3938,REST|me|why,True,False,False,confidence 0.48 < 0.85
-3698808425020086-BLOUSE.mp4,BLOUSE,REST,P39,rest,9,29,REST,0.6462,0.6152,REST|why|thanks,True,False,False,confidence 0.65 < 0.85
-5439490417710435-NAME.mp4,NAME,REST,P12,rest,0,4,REST,0.6368,0.5972,REST|why|thanks,True,False,False,confidence 0.64 < 0.85
-8323715285073319-NO.mp4,NO,REST,P21,rest,1,16,REST,0.6668,0.6369,REST|why|thanks,True,False,False,confidence 0.67 < 0.85
-8218136220855874-HELP.mp4,HELP,REST,P26,rest,0,5,REST,0.6621,0.6319,REST|why|thanks,True,False,False,confidence 0.66 < 0.85
-1876931251082059-CHALLENGE.mp4,CHALLENGE,REST,P12,rest,29,37,help,0.883,0.8566,help|how|sorry,False,True,False,
-7404223141679687-WHERE.mp4,WHERE,REST,P12,rest,42,52,REST,0.637,0.5997,REST|why|yes,True,False,False,confidence 0.64 < 0.85
-7240610566708248-GIRL.mp4,GIRL,REST,P39,rest,8,21,REST,0.6648,0.635,REST|why|thanks,True,False,False,confidence 0.66 < 0.85
-6484470716683486-DRINK 2.mp4,DRINK2,REST,P39,rest,32,37,REST,0.6709,0.6438,REST|why|me,True,False,False,confidence 0.67 < 0.85
-23909248218883028-LOVE.mp4,LOVE,REST,P5,rest,0,18,REST,0.6499,0.6214,REST|why|thanks,True,False,False,confidence 0.65 < 0.85
-638803071453157-WRESTLE.mp4,WRESTLE,REST,P26,rest,0,4,REST,0.6668,0.637,REST|why|thanks,True,False,False,confidence 0.67 < 0.85
-14107936727280213-MY.mp4,MY,REST,P39,rest,98,105,REST,0.6709,0.6441,REST|why|me,True,False,False,confidence 0.67 < 0.85
-5788460385097332-WHO.mp4,WHO,REST,P39,rest,112,119,REST,0.6585,0.6264,REST|why|thanks,True,False,False,confidence 0.66 < 0.85
-34697989347891944-WHERE.mp4,WHERE,REST,P21,rest,0,6,REST,0.6545,0.6245,REST|why|thanks,True,False,False,confidence 0.65 < 0.85
-7071450710791192-DRINK.mp4,DRINK1,REST,P12,rest,2,8,REST,0.6494,0.6129,REST|why|thanks,True,False,False,confidence 0.65 < 0.85
-9106828060005678-WHAT 2.mp4,WHAT1,REST,P21,rest,0,5,REST,0.683,0.6582,REST|why|me,True,False,False,confidence 0.68 < 0.85
-9850177164607337-WATER.mp4,WATER,REST,P26,rest,1,6,REST,0.6701,0.6445,REST|why|me,True,False,False,confidence 0.67 < 0.85
-2185696606838088-CALL ATTENTION.mp4,CALLATTENTION,REST,P21,rest,0,4,REST,0.6788,0.6539,REST|why|me,True,False,False,confidence 0.68 < 0.85
-7009782699708083-PAGE.mp4,PAGE,REST,P26,rest,47,63,REST,0.6718,0.6479,REST|me|why,True,False,False,confidence 0.67 < 0.85
-03302942644149032-WRESTLE.mp4,WRESTLE,REST,P21,rest,0,5,REST,0.6833,0.6606,REST|why|me,True,False,False,confidence 0.68 < 0.85
-08840661117685444-PAGE.mp4,PAGE,REST,P39,rest,24,47,REST,0.5533,0.5084,REST|why|help,True,False,False,confidence 0.55 < 0.85
-3627195076683567-SOFT.mp4,SOFT,REST,P5,rest,81,86,REST,0.6513,0.6218,REST|why|thanks,True,False,False,confidence 0.65 < 0.85
-4225579791217846-BIG.mp4,BIG,REST,P21,rest,38,45,REST,0.6595,0.6231,REST|why|thanks,True,False,False,confidence 0.66 < 0.85
-16870669316247833-THANK YOU.mp4,THANKYOU,REST,P39,rest,62,117,my,0.2762,0.177,my|REST|thanks,False,False,False,confidence 0.28 < 0.85
-6037747479203328-HELP.mp4,HELP,REST,P21,rest,36,48,REST,0.6528,0.6278,REST|why|me,True,False,False,confidence 0.65 < 0.85
-1166149659563962-VOLLEYBALL.mp4,VOLLEYBALL,REST,P26,rest,0,7,REST,0.6771,0.6521,REST|me|why,True,False,False,confidence 0.68 < 0.85
-9717361996927067-UNDERSTAND.mp4,UNDERSTAND,REST,P12,rest,0,6,yes,0.8226,0.8093,yes|like|REST,False,False,False,confidence 0.82 < 0.85
-44817736125778374-HELP.mp4,HELP,REST,P39,rest,11,39,REST,0.662,0.6349,REST|why|me,True,False,False,confidence 0.66 < 0.85
-0028336370786044007-THIRD 2.mp4,THIRD2,REST,P26,rest,0,4,REST,0.6649,0.6375,REST|why|thanks,True,False,False,confidence 0.66 < 0.85
-8203203237125376-NOW.mp4,NOW,REST,P39,rest,3,46,REST,0.6746,0.649,REST|why|me,True,False,False,confidence 0.67 < 0.85
-819101666783697-GARAGE.mp4,GARAGE,REST,P39,rest,104,114,REST,0.6048,0.499,REST|me|why,True,False,False,confidence 0.60 < 0.85
-019466731254031755-BAD.mp4,BAD,REST,P21,rest,43,49,REST,0.6794,0.6533,REST|me|why,True,False,False,confidence 0.68 < 0.85
-744008724339543-EAT.mp4,EAT1,REST,P5,rest,1,7,REST,0.6417,0.6057,REST|me|why,True,False,False,confidence 0.64 < 0.85
-4396630789618088-EAT 2.mp4,EAT2,REST,P39,rest,19,39,REST,0.6754,0.6504,REST|why|me,True,False,False,confidence 0.68 < 0.85
-06196342319478165-BIG.mp4,BIG,REST,P39,rest,85,105,REST,0.669,0.6445,REST|why|me,True,False,False,confidence 0.67 < 0.85
-0392835216734122-EAT.mp4,EAT1,REST,P21,rest,34,53,REST,0.6521,0.6203,REST|why|thanks,True,False,False,confidence 0.65 < 0.85
-9710569622157019-BYE.mp4,BYE,REST,P39,rest,88,123,REST,0.666,0.6405,REST|why|me,True,False,False,confidence 0.67 < 0.85
-4174335657826118-THIRSTY.mp4,THIRSTY,REST,P26,rest,0,8,REST,0.6485,0.6164,REST|why|thanks,True,False,False,confidence 0.65 < 0.85
-0392835216734122-EAT.mp4,EAT1,REST,P21,rest,0,8,REST,0.6638,0.6345,REST|why|thanks,True,False,False,confidence 0.66 < 0.85
-29341979023390885-FRIEND.mp4,FRIEND,REST,P39,rest,18,39,REST,0.6553,0.6238,REST|why|thanks,True,False,False,confidence 0.66 < 0.85
-30879418056454777-NEED.mp4,NEED,REST,P39,rest,94,132,REST,0.632,0.5874,REST|me|yes,True,False,False,confidence 0.63 < 0.85
-5407096343613205-WHEN.mp4,WHEN,REST,P39,rest,109,126,REST,0.667,0.6381,REST|why|thanks,True,False,False,confidence 0.67 < 0.85
-6368510219023522-WAIT.mp4,WAIT,REST,P26,rest,0,10,REST,0.6679,0.6364,REST|me|why,True,False,False,confidence 0.67 < 0.85
-09261094604926612-FINE 2.mp4,FINE2,REST,P26,rest,39,65,REST,0.5925,0.5448,REST|me|thanks,True,False,False,confidence 0.59 < 0.85
-6098755056170255-HAPPY.mp4,HAPPY,REST,P26,rest,55,77,REST,0.6654,0.6344,REST|why|me,True,False,False,confidence 0.67 < 0.85
-8271922082195944-RELAX 2.mp4,RELAX2,REST,P5,rest,60,78,REST,0.6358,0.6028,REST|why|thanks,True,False,False,confidence 0.64 < 0.85
-9151067360175265-GIRL.mp4,GIRL,REST,P21,rest,25,48,me,0.5122,0.2393,me|you|need,False,False,False,confidence 0.51 < 0.85
-8779902440064791-EAT.mp4,EAT1,REST,P26,rest,0,9,REST,0.4308,0.3621,REST|why|yes,True,False,False,confidence 0.43 < 0.85
-36996117552353014-DRINK 2.mp4,DRINK2,REST,P21,rest,29,55,REST,0.6586,0.6306,REST|why|me,True,False,False,confidence 0.66 < 0.85
-8541893071831477-SLEEP.mp4,SLEEP,REST,P21,rest,2,7,REST,0.6729,0.6462,REST|why|me,True,False,False,confidence 0.67 < 0.85
-9241776097672183-SMILE 2.mp4,SMILE2,REST,P26,rest,52,69,REST,0.6636,0.6376,REST|why|me,True,False,False,confidence 0.66 < 0.85
-420703370707878-CALL ATTENTION.mp4,CALLATTENTION,REST,P12,rest,0,8,REST,0.6373,0.6039,REST|why|thanks,True,False,False,confidence 0.64 < 0.85
-020030442376253177-HELLO.mp4,HELLO,REST,P26,rest,0,4,REST,0.6654,0.6361,REST|why|me,True,False,False,confidence 0.67 < 0.85
-383284783209779-SOFT.mp4,SOFT,REST,P26,rest,1,5,REST,0.6638,0.6381,REST|why|thanks,True,False,False,confidence 0.66 < 0.85
-24535024458581267-PIANO.mp4,PIANO,REST,P26,rest,1,6,REST,0.6709,0.6452,REST|why|me,True,False,False,confidence 0.67 < 0.85
-8868048123170731-BAND AID.mp4,BANDAID1,REST,P21,rest,0,6,hungry,0.2481,0.1243,hungry|REST|like,False,False,False,confidence 0.25 < 0.85
-3853203771610949-LECTURE.mp4,LECTURE,REST,P21,rest,1,9,REST,0.6584,0.6305,REST|why|thanks,True,False,False,confidence 0.66 < 0.85
-667376746384531-ALL OVER_BODY.mp4,ALLOVERBODY,REST,P39,rest,70,113,REST,0.482,0.3697,REST|yes|why,True,False,False,confidence 0.48 < 0.85
-7470180739854564-PICTURE.mp4,PICTURE,REST,P39,rest,98,144,REST,0.5418,0.4884,REST|me|why,True,False,False,confidence 0.54 < 0.85
-9241776097672183-SMILE 2.mp4,SMILE2,REST,P26,rest,0,5,REST,0.6556,0.6294,REST|why|thanks,True,False,False,confidence 0.66 < 0.85
-09261094604926612-FINE 2.mp4,FINE2,REST,P26,rest,2,8,REST,0.66,0.6277,REST|why|me,True,False,False,confidence 0.66 < 0.85
-28397460434529687-THIRD 2.mp4,THIRD2,REST,P21,rest,1,5,REST,0.6646,0.6349,REST|why|thanks,True,False,False,confidence 0.66 < 0.85
-6405573667025386-BATHROOM.mp4,BATHROOM,REST,P26,rest,1,10,REST,0.6669,0.6404,REST|why|me,True,False,False,confidence 0.67 < 0.85
-4225579791217846-BIG.mp4,BIG,REST,P21,rest,0,5,REST,0.6711,0.6438,REST|why|me,True,False,False,confidence 0.67 < 0.85
-45836221682944944-GOODY GOODY_SHOE_OPPOSITE.mp4,GOODYGOODYSHOEOPPOSITE,REST,P26,rest,1,6,REST,0.6606,0.6294,REST|why|thanks,True,False,False,confidence 0.66 < 0.85
-8071758688201891-UNDERSTAND.mp4,UNDERSTAND,REST,P21,rest,33,51,REST,0.6558,0.622,REST|why|thanks,True,False,False,confidence 0.66 < 0.85
-6072418103340411-WORK.mp4,WORK,REST,P26,rest,2,7,REST,0.6653,0.6401,REST|why|me,True,False,False,confidence 0.67 < 0.85
-7530258985595248-WATER.mp4,WATER,REST,P5,rest,69,94,REST,0.6343,0.6032,REST|me|why,True,False,False,confidence 0.63 < 0.85
-19643383002170656-YOU.mp4,YOU,REST,P21,rest,21,25,you,0.9828,0.9807,you|where|sorry,False,True,False,
-986022284412545-WHAT 1.mp4,WHAT2,REST,P26,rest,42,51,REST,0.6667,0.6401,REST|why|me,True,False,False,confidence 0.67 < 0.85
-05608472883163529-WHAT 1.mp4,WHAT2,REST,P26,rest,59,70,REST,0.665,0.6391,REST|why|thanks,True,False,False,confidence 0.67 < 0.85
-0367652983565816-CHOPSTICKS.mp4,CHOPSTICKS,REST,P39,rest,82,117,REST,0.6303,0.5769,REST|why|me,True,False,False,confidence 0.63 < 0.85
-9710569622157019-BYE.mp4,BYE,REST,P39,rest,17,34,REST,0.6766,0.648,REST|why|me,True,False,False,confidence 0.68 < 0.85
-5024248512920815-ECLIPSE.mp4,ECLIPSE,REST,P21,rest,0,4,REST,0.6767,0.6483,REST|why|thanks,True,False,False,confidence 0.68 < 0.85
-7652559284926073-GUESS 2.mp4,GUESS2,REST,P26,rest,56,65,REST,0.6522,0.6258,REST|why|thanks,True,False,False,confidence 0.65 < 0.85
-43278703688513187-TODAY.mp4,TODAY,REST,P26,rest,46,84,REST,0.6075,0.5338,REST|why|help,True,False,False,confidence 0.61 < 0.85
-9110010217683278-LECTURE.mp4,LECTURE,REST,P26,rest,0,5,your,0.9001,0.8908,your|my|REST,False,True,False,
-1661957448577922-DISAPPOINT.mp4,DISAPPOINT,REST,P26,rest,2,7,REST,0.6857,0.6394,REST|me|thanks,True,False,False,confidence 0.69 < 0.85
-009883456113471967-EAT.mp4,EAT1,REST,P39,rest,32,50,REST,0.6657,0.6396,REST|why|me,True,False,False,confidence 0.67 < 0.85
-9201357608439154-SKI-CA.mp4,SKI-CA,REST,P26,rest,43,69,REST,0.6023,0.551,REST|why|help,True,False,False,confidence 0.60 < 0.85
-1326756149268411-DOESNT MATTER.mp4,DOESNTMATTER,REST,P21,rest,1,9,REST,0.6485,0.6165,REST|why|thanks,True,False,False,confidence 0.65 < 0.85
-5205785031120291-WAIT.mp4,WAIT,REST,P39,rest,77,105,REST,0.4988,0.4372,REST|help|why,True,False,False,confidence 0.50 < 0.85
-20675411351630046-HELLO.mp4,HELLO,REST,P21,rest,33,37,REST,0.6651,0.6354,REST|why|thanks,True,False,False,confidence 0.67 < 0.85
-10928494959813584-NOW.mp4,NOW,REST,P26,rest,47,64,REST,0.6573,0.6304,REST|why|thanks,True,False,False,confidence 0.66 < 0.85
-5938554372186748-EAT 2.mp4,EAT2,REST,P26,rest,1,6,REST,0.6729,0.6483,REST|why|me,True,False,False,confidence 0.67 < 0.85
-16493550450776628-HELLO.mp4,HELLO,REST,P39,rest,92,118,REST,0.6682,0.6393,REST|why|me,True,False,False,confidence 0.67 < 0.85
-3160212421871935-PAGE.mp4,PAGE,REST,P26,rest,0,4,REST,0.6551,0.6266,REST|why|thanks,True,False,False,confidence 0.66 < 0.85
-11163894424136789-LIKE.mp4,LIKE,REST,P26,rest,0,9,REST,0.6794,0.6522,REST|why|me,True,False,False,confidence 0.68 < 0.85
-3702604002311216-GO.mp4,GO,REST,P39,rest,7,13,REST,0.665,0.6362,REST|why|me,True,False,False,confidence 0.66 < 0.85
-5103688507862052-SLEEP.mp4,SLEEP,REST,P39,rest,93,98,REST,0.6547,0.6288,REST|why|me,True,False,False,confidence 0.65 < 0.85
-1876931251082059-CHALLENGE.mp4,CHALLENGE,REST,P12,rest,5,9,REST,0.6537,0.6197,REST|why|thanks,True,False,False,confidence 0.65 < 0.85
-6298947790810541-FRIEND.mp4,FRIEND,REST,P26,rest,47,71,REST,0.6412,0.6144,REST|why|thanks,True,False,False,confidence 0.64 < 0.85
-8111166098719902-SWITZERLAND.mp4,SWITZERLAND,REST,P26,rest,1,15,REST,0.659,0.6279,REST|why|thanks,True,False,False,confidence 0.66 < 0.85
-8534077485600235-HELP.mp4,HELP,REST,P5,rest,64,89,REST,0.5601,0.4823,REST|yes|why,True,False,False,confidence 0.56 < 0.85
-7490141362142095-ISRAEL.mp4,ISRAEL,REST,P12,rest,0,7,REST,0.6388,0.6029,REST|why|yes,True,False,False,confidence 0.64 < 0.85
-11792300756428031-WHAT 1.mp4,WHAT2,REST,P21,rest,60,64,REST,0.661,0.6317,REST|why|thanks,True,False,False,confidence 0.66 < 0.85
+744008724339543-EAT.mp4,EAT1,eat,P5,sign,10,75,eat,0.9426,0.9342,eat|sleep|bad,True,True,False,
+7791424980867376-GOOD.mp4,GOOD,good,P12,sign,11,27,good,0.7974,0.6591,good|thanks|bad,True,False,False,confidence 0.80 < 0.85
+4096147054343935-PLEASE.mp4,PLEASE,please,P12,sign,10,15,my,0.9796,0.9754,my|please|school,False,True,False,
+7071450710791192-DRINK.mp4,DRINK1,drink,P12,sign,10,36,drink,0.9627,0.9583,drink|bad|understand,True,True,False,
+3043245354055728-SAD.mp4,SAD,sad,P12,sign,7,36,sad,0.9351,0.9257,sad|family|thanks,True,True,False,
+5938307461368451-HOME.mp4,HOME,home,P12,sign,9,39,home,0.9561,0.949,home|more|drink,True,True,False,
+5439490417710435-NAME.mp4,NAME,name,P12,sign,6,32,name,0.9857,0.9844,name|need|understand,True,True,False,
+05614933522741539-HELLO.mp4,HELLO,hello,P12,sign,6,42,hello,0.9545,0.949,hello|why|bye,True,True,False,
+25163871214803346-BAD.mp4,BAD,bad,P5,sign,29,48,bad,0.9672,0.9643,bad|come|eat,True,True,False,
+8534077485600235-HELP.mp4,HELP,help,P5,sign,22,60,help,0.9378,0.9127,help|how|love,True,True,False,
+09691552256972735-HAPPY.mp4,HAPPY,happy,P5,sign,24,54,happy,0.4081,0.0472,happy|please|come,True,False,False,confidence 0.41 < 0.85
+23909248218883028-LOVE.mp4,LOVE,love,P5,sign,24,53,help,0.6774,0.5611,help|love|who,False,False,False,confidence 0.68 < 0.85
+8618976665727696-GOOD.mp4,GOOD,good,P21,sign,26,35,good,0.6537,0.4486,good|thanks|bad,True,False,False,confidence 0.65 < 0.85
+8323715285073319-NO.mp4,NO,no,P21,sign,16,53,no,0.8157,0.7482,no|where|water,True,False,False,confidence 0.82 < 0.85
+7861062216231951-SCHOOL.mp4,SCHOOL,school,P21,sign,25,47,school,0.9552,0.951,school|my|need,True,True,False,
+7875424216858471-DRINK 2.mp4,DRINK2,drink,P21,sign,6,33,drink,0.9256,0.9168,drink|home|bad,True,True,False,
+019466731254031755-BAD.mp4,BAD,bad,P21,sign,5,15,bad,0.9376,0.9322,bad|good|come,True,True,False,
+07732970042675213-HAPPY.mp4,HAPPY,happy,P21,sign,9,36,happy,0.931,0.9252,happy|my|good,True,True,False,
+0392835216734122-EAT.mp4,EAT1,eat,P21,sign,8,32,eat,0.9417,0.9343,eat|home|come,True,True,False,
+05163066213189427-FRIEND.mp4,FRIEND,friend,P21,sign,26,61,friend,0.929,0.9194,friend|OTHER|when,True,True,False,
+7300348171338833-LOVE.mp4,LOVE,love,P21,sign,8,37,love,0.9749,0.9711,love|work|sorry,True,True,False,
+4843579408025589-GOOD.mp4,GOOD,good,P39,sign,42,58,good,0.9203,0.8873,good|thanks|bad,True,False,True,good/thanks?
+9161842981344352-YES.mp4,YES,yes,P21,sign,7,38,yes,0.9009,0.8857,yes|work|bathroom,True,True,False,
+8038145060553852-DRINK.mp4,DRINK1,drink,P21,sign,11,37,drink,0.9568,0.9524,drink|bad|me,True,True,False,
+29913355059297864-SAD.mp4,SAD,sad,P21,sign,6,32,sad,0.8977,0.8865,sad|family|sleep,True,True,False,
+4111158323472113-HOME.mp4,HOME,home,P21,sign,7,41,home,0.9197,0.908,home|more|drink,True,True,False,
+0006320057552187119-THANK YOU.mp4,THANKYOU,thanks,P21,sign,4,14,good,0.9368,0.9153,good|thanks|my,False,False,True,good/thanks?
+14082179940882456-EAT 2.mp4,EAT2,eat,P21,sign,9,33,eat,0.8556,0.8276,eat|home|sleep,True,True,False,
+16004917375203398-FAMILY.mp4,FAMILY,family,P21,sign,4,42,family,0.9894,0.9887,family|me|want,True,True,False,
+15179467641851585-SORRY.mp4,SORRY,sorry,P21,sign,0,55,sorry,0.9731,0.9693,sorry|me|you,True,False,True,sorry/me?
+42961246858695024-PLEASE.mp4,PLEASE,please,P21,sign,9,25,please,0.7824,0.6825,please|happy|my,True,False,False,confidence 0.78 < 0.85
+8779944008396092-BYE.mp4,BYE,bye,P21,sign,5,23,bye,0.9386,0.9337,bye|finish|drink,True,True,False,
+9710569622157019-BYE.mp4,BYE,bye,P39,sign,49,83,bye,0.9534,0.949,bye|yes|come,True,True,False,
+6037747479203328-HELP.mp4,HELP,help,P21,sign,5,36,help,0.9597,0.955,help|how|love,True,True,False,
+6442814975743945-NAME.mp4,NAME,name,P21,sign,10,32,name,0.9853,0.984,name|understand|need,True,True,False,
+20675411351630046-HELLO.mp4,HELLO,hello,P21,sign,8,32,hello,0.9304,0.9227,hello|bye|finish,True,True,False,
+9715589334909431-YES.mp4,YES,yes,P21,sign,6,34,yes,0.9133,0.9045,yes|work|bathroom,True,True,False,
+36996117552353014-DRINK 2.mp4,DRINK2,drink,P21,sign,7,28,drink,0.934,0.9246,drink|bye|home,True,True,False,
+42327270691916885-YES.mp4,YES,yes,P39,sign,46,74,yes,0.9297,0.924,yes|need|bad,True,True,False,
+049094629596487804-HOME.mp4,HOME,home,P39,sign,64,74,home,0.8344,0.7971,home|more|why,True,False,False,confidence 0.83 < 0.85
+9031073980623976-NAME.mp4,NAME,name,P39,sign,0,142,REST,0.7247,0.6859,REST|me|why,False,False,False,confidence 0.72 < 0.85
+16493550450776628-HELLO.mp4,HELLO,hello,P39,sign,45,84,why,0.1916,0.0386,why|hello|bye,False,False,False,confidence 0.19 < 0.85
+4656606080155459-NO.mp4,NO,no,P39,sign,42,79,no,0.9587,0.955,no|where|bye,True,True,False,
+5470582351678035-DRINK 2.mp4,DRINK2,drink,P39,sign,52,102,drink,0.8623,0.8178,drink|bye|home,True,True,False,
+3698632660671215-HAPPY.mp4,HAPPY,happy,P39,sign,62,84,happy,0.7657,0.6467,happy|please|my,True,False,False,confidence 0.77 < 0.85
+009883456113471967-EAT.mp4,EAT1,eat,P39,sign,63,95,eat,0.949,0.9438,eat|home|stop,True,True,False,
+04551864995837951-SAD.mp4,SAD,sad,P39,sign,67,101,want,0.8964,0.8637,want|wait|sad,False,True,False,
+24442962392359258-SCHOOL.mp4,SCHOOL,school,P39,sign,48,77,school,0.9881,0.9869,school|my|sorry,True,True,False,
+29341979023390885-FRIEND.mp4,FRIEND,friend,P39,sign,46,77,friend,0.9507,0.9276,friend|when|name,True,True,False,
+20482432773002457-LOVE.mp4,LOVE,love,P39,sign,45,77,love,0.9787,0.9763,love|work|help,True,True,False,
+06939945586940688-BAD.mp4,BAD,bad,P39,sign,48,61,bad,0.2917,0.0398,bad|water|my,True,False,False,confidence 0.29 < 0.85
+44817736125778374-HELP.mp4,HELP,help,P39,sign,52,93,help,0.9576,0.9427,help|how|love,True,True,False,
+4396630789618088-EAT 2.mp4,EAT2,eat,P39,sign,41,77,eat,0.9411,0.9321,eat|home|come,True,True,False,
+9733795834896177-FAMILY.mp4,FAMILY,family,P39,sign,46,85,family,0.9911,0.9904,family|understand|me,True,True,False,
+6387762756061144-SORRY.mp4,SORRY,sorry,P39,sign,0,133,sorry,0.9326,0.9139,sorry|love|me,True,True,False,
+5938554372186748-EAT 2.mp4,EAT2,eat,P26,sign,8,34,eat,0.7272,0.6847,eat|come|sleep,True,False,False,confidence 0.73 < 0.85
+7397889710801269-FAMILY.mp4,FAMILY,family,P26,sign,9,49,family,0.986,0.985,family|me|sorry,True,True,False,
+9220637121525757-SORRY.mp4,SORRY,sorry,P26,sign,0,79,sorry,0.9898,0.9888,sorry|school|me,True,True,False,
+25290749191933815-GOOD.mp4,GOOD,good,P26,sign,5,30,good,0.8431,0.7429,good|thanks|bad,True,False,False,confidence 0.84 < 0.85
+6330094542104612-PLEASE.mp4,PLEASE,please,P39,sign,49,64,please,0.9036,0.8866,please|happy|my,True,True,False,
+7313509467149351-DRINK.mp4,DRINK1,drink,P39,sign,46,81,drink,0.9163,0.8976,drink|bye|home,True,True,False,
+16870669316247833-THANK YOU.mp4,THANKYOU,thanks,P39,sign,43,59,bad,0.5801,0.3343,bad|good|thanks,False,False,False,confidence 0.58 < 0.85
+2631901034056372-LOVE.mp4,LOVE,love,P39,sign,41,71,love,0.975,0.9714,love|work|sorry,True,True,False,
+8079226457278508-NO.mp4,NO,no,P26,sign,7,38,where,0.8185,0.7609,where|no|bathroom,False,False,False,confidence 0.82 < 0.85
+02185976473813267-SCHOOL.mp4,SCHOOL,school,P26,sign,6,48,school,0.2094,0.0358,school|no|family,True,False,False,confidence 0.21 < 0.85
+6298947790810541-FRIEND.mp4,FRIEND,friend,P26,sign,9,47,when,0.4344,0.1037,when|friend|understand,False,False,False,confidence 0.43 < 0.85
+7628262965013866-BAD.mp4,BAD,bad,P26,sign,7,16,bad,0.8803,0.8619,bad|hungry|eat,True,True,False,
+26056519285644875-YES.mp4,YES,yes,P39,sign,36,69,yes,0.9224,0.9168,yes|work|bad,True,True,False,
+6484470716683486-DRINK 2.mp4,DRINK2,drink,P39,sign,41,89,drink,0.9091,0.8936,drink|bye|understand,True,True,False,
+7976564165646398-THANK YOU.mp4,THANKYOU,thanks,P26,sign,28,61,thanks,0.352,0.2448,thanks|sad|good,True,False,False,confidence 0.35 < 0.85
+25439044778685105-LOVE.mp4,LOVE,love,P26,sign,13,69,sorry,0.7353,0.6572,sorry|love|me,False,False,False,confidence 0.74 < 0.85
+05859480723249688-PLEASE.mp4,PLEASE,please,P26,sign,10,32,please,0.8811,0.8498,please|my|happy,True,True,False,
+37918472044314444-DRINK.mp4,DRINK1,drink,P26,sign,6,27,drink,0.9291,0.9186,drink|bad|water,True,True,False,
+9009874398583952-SAD.mp4,SAD,sad,P26,sign,4,29,sad,0.9276,0.9114,sad|family|sleep,True,True,False,
+5358205730570242-HOME.mp4,HOME,home,P26,sign,16,38,home,0.9385,0.9294,home|more|drink,True,True,False,
+1420689770801613-NAME.mp4,NAME,name,P26,sign,6,28,name,0.9846,0.9831,name|need|understand,True,True,False,
+020030442376253177-HELLO.mp4,HELLO,hello,P26,sign,4,28,hello,0.9421,0.9372,hello|bye|family,True,True,False,
+2889010159260097-BYE.mp4,BYE,bye,P26,sign,4,23,bye,0.91,0.9003,bye|finish|family,True,True,False,
+8977694836593926-YES.mp4,YES,yes,P26,sign,4,35,yes,0.5752,0.4807,yes|bathroom|bye,True,False,False,confidence 0.58 < 0.85
+4382571867616978-HELP.mp4,HELP,help,P26,sign,8,37,help,0.9674,0.9604,help|how|good,True,True,False,
+7331110745964862-DRINK 2.mp4,DRINK2,drink,P26,sign,5,47,drink,0.9478,0.9406,drink|bye|home,True,True,False,
+6098755056170255-HAPPY.mp4,HAPPY,happy,P26,sign,24,50,my,0.8927,0.8289,my|please|school,False,True,False,
+8779902440064791-EAT.mp4,EAT1,eat,P26,sign,9,40,eat,0.9542,0.9489,eat|home|more,True,True,False,
+8218136220855874-HELP.mp4,HELP,help,P26,sign,5,40,help,0.9533,0.9466,help|love|come,True,True,False,
+4328643376522927-WORK.mp4,WORK,work,P39,sign,65,85,work,0.9706,0.9671,work|yes|bathroom,True,True,False,
+6072418103340411-WORK.mp4,WORK,work,P26,sign,8,51,work,0.9703,0.9675,work|yes|bathroom,True,True,False,
+895022317746502-MY.mp4,MY,my,P5,sign,32,36,please,0.9384,0.9307,please|my|hungry,False,True,False,
+4372505087382914-ME.mp4,ME,me,P5,sign,26,30,come,0.3437,0.2375,come|REST|sorry,False,False,False,confidence 0.34 < 0.85
+19418271966399425-WAIT.mp4,WAIT,wait,P5,sign,23,55,wait,0.8962,0.8768,wait|want|sad,True,True,False,
+32838564647007873-SLEEP.mp4,SLEEP,sleep,P5,sign,41,67,sleep,0.8784,0.8596,sleep|come|eat,True,True,False,
+7530258985595248-WATER.mp4,WATER,water,P5,sign,3,69,water,0.9253,0.9197,water|your|school,True,True,False,
+16110924695348516-YOUR.mp4,YOUR,your,P5,sign,0,90,stop,0.293,0.2025,stop|me|your,False,False,False,confidence 0.29 < 0.85
+8724961433813252-HUNGRY.mp4,HUNGRY,hungry,P12,sign,12,23,hungry,0.4632,0.3315,hungry|happy|help,True,False,False,confidence 0.46 < 0.85
+7404223141679687-WHERE.mp4,WHERE,where,P12,sign,8,38,where,0.9627,0.959,where|you|no,True,True,False,
+8341336597329694-MORE.mp4,MORE,more,P12,sign,7,40,more,0.9634,0.9601,more|OTHER|eat,True,True,False,
+24758144482774802-WHO.mp4,WHO,who,P12,sign,5,31,who,0.9592,0.9495,who|you|water,True,True,False,
+9717361996927067-UNDERSTAND.mp4,UNDERSTAND,understand,P12,sign,6,36,understand,0.9887,0.9875,understand|name|me,True,True,False,
+6220173213417262-WHY.mp4,WHY,why,P12,sign,5,35,why,0.9336,0.9198,why|hello|home,True,True,False,
+19039558672419843-WHEN.mp4,WHEN,when,P12,sign,6,37,when,0.958,0.9536,when|need|friend,True,True,False,
+6229294436435182-YOU.mp4,YOU,you,P12,sign,6,36,you,0.9868,0.9857,you|sorry|need,True,True,False,
+9659002140360071-WANT 2.mp4,WANT1,want,P12,sign,3,20,want,0.8654,0.8311,want|wait|what,True,True,False,
+306250682526525-HUNGRY.mp4,HUNGRY,hungry,P21,sign,0,75,hungry,0.8018,0.773,hungry|please|sorry,True,False,False,confidence 0.80 < 0.85
+8525529504952978-HUNGRY.mp4,HUNGRY,hungry,P39,sign,0,136,hungry,0.8389,0.8176,hungry|please|sorry,True,False,False,confidence 0.84 < 0.85
+11792300756428031-WHAT 1.mp4,WHAT2,what,P21,sign,15,31,what,0.8421,0.8163,what|want|stop,True,False,False,confidence 0.84 < 0.85
+2294900578606751-COME.mp4,COME,come,P21,sign,10,34,come,0.9897,0.9888,come|sorry|bathroom,True,True,False,
+3211415289488089-MY.mp4,MY,my,P21,sign,9,16,my,0.8949,0.8635,my|happy|school,True,True,False,
+35429744496101856-ME.mp4,ME,me,P21,sign,0,52,me,0.9882,0.9873,me|sorry|understand,True,False,True,sorry/me?
+5419469718181713-WAIT.mp4,WAIT,wait,P21,sign,7,30,want,0.9697,0.9668,want|me|family,False,True,False,
+4876077931735432-SLEEP.mp4,SLEEP,sleep,P21,sign,14,43,sleep,0.935,0.9267,sleep|come|why,True,True,False,
+414141284745577-WATER.mp4,WATER,water,P21,sign,9,32,water,0.9288,0.9199,water|your|school,True,True,False,
+2596986287783567-YOUR.mp4,YOUR,your,P21,sign,10,34,your,0.9856,0.9843,your|me|sorry,True,True,False,
+3860077714893173-FINISH.mp4,FINISH,finish,P21,sign,6,31,finish,0.929,0.9162,finish|bye|go,True,True,False,
+34697989347891944-WHERE.mp4,WHERE,where,P21,sign,9,30,where,0.9683,0.9648,where|you|no,True,True,False,
+009299695590603507-MORE.mp4,MORE,more,P21,sign,11,34,more,0.959,0.9554,more|OTHER|eat,True,True,False,
+9085692028177397-WANT 2.mp4,WANT1,want,P21,sign,5,16,want,0.9778,0.9758,want|your|wait,True,True,False,
+04669408879006931-NEED.mp4,NEED,need,P21,sign,5,27,need,0.9883,0.9873,need|my|you,True,True,False,
+19643383002170656-YOU.mp4,YOU,you,P21,sign,11,18,you,0.991,0.9902,you|need|sorry,True,True,False,
+6012173826569807-NOW.mp4,NOW,now,P21,sign,5,22,today,0.8661,0.7942,today|now|help,False,False,True,now/today?
+8042345903835753-LIKE.mp4,LIKE,like,P21,sign,7,12,like,0.7069,0.5391,like|hungry|my,True,False,False,confidence 0.71 < 0.85
+6082022551291582-TODAY.mp4,TODAY,today,P21,sign,6,23,today,0.4658,0.0189,today|now|me,True,False,False,confidence 0.47 < 0.85
+6721385997956766-GO.mp4,GO,go,P21,sign,5,23,go,0.8656,0.8375,go|no|OTHER,True,True,False,
+3330583417668693-WANT.mp4,WANT2,want,P21,sign,12,35,want,0.967,0.9641,want|your|name,True,True,False,
+757798573449781-THIRSTY.mp4,THIRSTY,thirsty,P21,sign,5,18,thirsty,0.8965,0.8867,thirsty|hungry|friend,True,True,False,
+8290350631082379-WORK.mp4,WORK,work,P21,sign,5,35,work,0.9671,0.9632,work|yes|bathroom,True,True,False,
+6506737411983545-WHO.mp4,WHO,who,P21,sign,8,31,who,0.9509,0.9396,who|you|understand,True,True,False,
+8071758688201891-UNDERSTAND.mp4,UNDERSTAND,understand,P21,sign,7,32,understand,0.9871,0.9856,understand|me|name,True,True,False,
+7508574803030745-WHY.mp4,WHY,why,P21,sign,8,36,why,0.9548,0.9488,why|go|now,True,True,False,
+08729017928642491-WHEN.mp4,WHEN,when,P21,sign,6,30,when,0.9604,0.9554,when|friend|name,True,True,False,
+10542513580735968-HOW.mp4,HOW1,how,P21,sign,6,29,how,0.9633,0.9522,how|help|my,True,True,False,
+30879418056454777-NEED.mp4,NEED,need,P39,sign,56,76,need,0.9902,0.9894,need|my|you,True,True,False,
+8203203237125376-NOW.mp4,NOW,now,P39,sign,63,72,today,0.9115,0.8752,today|now|what,False,False,True,now/today?
+16373316542801275-LIKE.mp4,LIKE,like,P39,sign,39,47,like,0.5127,0.2383,like|hungry|please,True,False,False,confidence 0.51 < 0.85
+4382853991304725-STOP.mp4,STOP,stop,P21,sign,3,30,stop,0.8949,0.8837,stop|school|more,True,True,False,
+9106828060005678-WHAT 2.mp4,WHAT1,what,P21,sign,5,27,when,0.6112,0.5382,when|what|friend,False,False,False,confidence 0.61 < 0.85
+2363946724780117-BATHROOM.mp4,BATHROOM,bathroom,P21,sign,5,26,bathroom,0.9172,0.8963,bathroom|where|more,True,True,False,
+8541893071831477-SLEEP.mp4,SLEEP,sleep,P21,sign,7,34,sleep,0.7392,0.5859,sleep|come|why,True,False,False,confidence 0.74 < 0.85
+5103688507862052-SLEEP.mp4,SLEEP,sleep,P39,sign,60,87,sleep,0.9586,0.9551,sleep|come|eat,True,True,False,
+9000660794636397-MORE.mp4,MORE,more,P39,sign,61,98,more,0.928,0.9177,more|work|how,True,True,False,
+5788460385097332-WHO.mp4,WHO,who,P39,sign,49,81,who,0.8602,0.8264,who|you|understand,True,True,False,
+03174577769237463-WATER.mp4,WATER,water,P39,sign,56,85,water,0.8267,0.7864,water|your|like,True,False,False,confidence 0.83 < 0.85
+7464906167030079-YOUR.mp4,YOUR,your,P39,sign,55,83,your,0.962,0.9574,your|me|want,True,True,False,
+7903893233633115-UNDERSTAND.mp4,UNDERSTAND,understand,P39,sign,43,80,understand,0.9846,0.9833,understand|come|name,True,True,False,
+5132756077874947-WHY.mp4,WHY,why,P39,sign,54,84,why,0.8233,0.7802,why|come|now,True,False,False,confidence 0.82 < 0.85
+5407096343613205-WHEN.mp4,WHEN,when,P39,sign,48,88,need,0.3531,0.0282,need|when|you,False,False,False,confidence 0.35 < 0.85
+35038040842137197-YOU.mp4,YOU,you,P39,sign,0,118,REST,0.744,0.7072,REST|why|me,False,False,False,confidence 0.74 < 0.85
+629671692318208-THIRSTY.mp4,THIRSTY,thirsty,P39,sign,36,68,thirsty,0.9343,0.9284,thirsty|name|friend,True,True,False,
+22914094527724194-TODAY.mp4,TODAY,today,P39,sign,49,58,today,0.8901,0.8506,today|now|what,True,False,True,now/today?
+8782648080433364-WANT 2.mp4,WANT1,want,P39,sign,57,70,what,0.8215,0.7817,what|want|today,False,False,False,confidence 0.82 < 0.85
+10421760727572105-WANT.mp4,WANT2,want,P39,sign,59,81,want,0.9557,0.95,want|family|name,True,True,False,
+3702604002311216-GO.mp4,GO,go,P39,sign,42,59,go,0.9022,0.8816,go|when|OTHER,True,True,False,
+6809556328325521-COME.mp4,COME,come,P39,sign,52,72,come,0.9809,0.9798,come|bathroom|sorry,True,True,False,
+37186838838285174-WHAT 1.mp4,WHAT2,what,P39,sign,0,119,what,0.5948,0.4149,what|today|come,True,False,False,confidence 0.59 < 0.85
+14107936727280213-MY.mp4,MY,my,P39,sign,58,84,my,0.9852,0.9826,my|please|school,True,True,False,
+5724078705072562-ME.mp4,ME,me,P39,sign,0,109,me,0.9898,0.9889,me|sorry|understand,True,False,True,sorry/me?
+5205785031120291-WAIT.mp4,WAIT,wait,P39,sign,47,76,wait,0.7249,0.632,wait|thanks|want,True,False,False,confidence 0.72 < 0.85
+24803980252556834-FINISH.mp4,FINISH,finish,P39,sign,46,73,finish,0.9226,0.9094,finish|bye|what,True,True,False,
+6997365376367899-WHERE.mp4,WHERE,where,P39,sign,46,74,where,0.9628,0.9597,where|you|like,True,True,False,
+6271713081961889-HOW.mp4,HOW1,how,P39,sign,0,126,how,0.9016,0.8885,how|my|happy,True,True,False,
+49400025068696496-STOP.mp4,STOP,stop,P39,sign,37,78,stop,0.9072,0.8944,stop|more|eat,True,True,False,
+873539016146136-WHAT 2.mp4,WHAT1,what,P39,sign,49,82,what,0.9108,0.8893,what|today|stop,True,True,False,
+3622050510913253-BATHROOM.mp4,BATHROOM,bathroom,P39,sign,58,95,bathroom,0.8971,0.8861,bathroom|more|where,True,True,False,
+5587884729767747-GO.mp4,GO,go,P26,sign,4,32,go,0.2911,0.2031,go|where|bathroom,True,False,False,confidence 0.29 < 0.85
+43278703688513187-TODAY.mp4,TODAY,today,P26,sign,13,33,today,0.9026,0.8792,today|what|now,True,True,False,
+971003020665846-HOW.mp4,HOW1,how,P26,sign,14,45,how,0.947,0.9389,how|good|school,True,True,False,
+6405573667025386-BATHROOM.mp4,BATHROOM,bathroom,P26,sign,11,46,bathroom,0.8771,0.8614,bathroom|work|yes,True,True,False,
+8804372922780734-FINISH.mp4,FINISH,finish,P26,sign,8,40,finish,0.8625,0.8446,finish|bye|what,True,True,False,
+8727936955185542-HUNGRY.mp4,HUNGRY,hungry,P26,sign,11,17,hungry,0.944,0.9322,hungry|please|help,True,True,False,
+38702561454738094-WHEN.mp4,WHEN,when,P26,sign,11,47,need,0.9762,0.9734,need|when|you,False,True,False,
+298155207775465-YOU.mp4,YOU,you,P26,sign,4,32,you,0.8957,0.8583,you|need|understand,True,True,False,
+6330153558265055-NEED.mp4,NEED,need,P26,sign,10,42,need,0.8862,0.8452,need|you|where,True,True,False,
+10928494959813584-NOW.mp4,NOW,now,P26,sign,6,37,what,0.3448,0.0502,what|today|why,False,False,False,confidence 0.34 < 0.85
+6682245340769342-MY.mp4,MY,my,P26,sign,0,55,my,0.9916,0.9902,my|please|understand,True,True,False,
+03554605558492718-ME.mp4,ME,me,P26,sign,25,29,REST,0.3287,0.1868,REST|yes|why,False,False,False,confidence 0.33 < 0.85
+9850177164607337-WATER.mp4,WATER,water,P26,sign,6,39,water,0.9359,0.9307,water|your|school,True,True,False,
+19532533865671398-WHERE.mp4,WHERE,where,P26,sign,6,33,where,0.9564,0.9523,where|bathroom|like,True,True,False,
+6368510219023522-WAIT.mp4,WAIT,wait,P26,sign,10,37,want,0.9044,0.8915,want|wait|what,False,True,False,
+9036471590989446-SLEEP.mp4,SLEEP,sleep,P26,sign,11,41,sleep,0.8089,0.7774,sleep|come|stop,True,False,False,confidence 0.81 < 0.85
+17984011488050022-MORE.mp4,MORE,more,P26,sign,4,33,more,0.963,0.96,more|OTHER|home,True,True,False,
+8040413047655517-WHO.mp4,WHO,who,P26,sign,6,26,who,0.9644,0.9579,who|you|water,True,True,False,
+6504234134902995-UNDERSTAND.mp4,UNDERSTAND,understand,P26,sign,7,27,understand,0.9882,0.987,understand|me|name,True,True,False,
+38099175964004983-WHY.mp4,WHY,why,P26,sign,0,34,what,0.4438,0.3495,what|why|go,False,False,False,confidence 0.44 < 0.85
+11163894424136789-LIKE.mp4,LIKE,like,P26,sign,9,28,like,0.6493,0.5638,like|hungry|water,True,False,False,confidence 0.65 < 0.85
+7757946316597986-STOP.mp4,STOP,stop,P26,sign,5,34,stop,0.4252,0.1653,stop|why|go,True,False,False,confidence 0.43 < 0.85
+24519151833954478-WHAT 2.mp4,WHAT1,what,P26,sign,8,34,what,0.9232,0.9167,what|OTHER|go,True,True,False,
+24064885357062593-COME.mp4,COME,come,P26,sign,12,33,why,0.3983,0.2772,why|come|what,False,False,False,confidence 0.40 < 0.85
+05608472883163529-WHAT 1.mp4,WHAT2,what,P26,sign,0,40,what,0.8641,0.8498,what|want|why,True,True,False,
+8459253067700705-WANT.mp4,WANT2,want,P26,sign,5,32,what,0.825,0.7966,what|want|today,False,False,False,confidence 0.83 < 0.85
+4174335657826118-THIRSTY.mp4,THIRSTY,thirsty,P26,sign,10,37,thirsty,0.9447,0.9366,thirsty|me|sorry,True,True,False,
+15592377033295812-YOUR.mp4,YOUR,your,P26,sign,4,30,your,0.981,0.9794,your|family|me,True,True,False,
+3964716837264739-WANT 2.mp4,WANT1,want,P26,sign,4,38,want,0.9727,0.97,want|name|family,True,True,False,
+5285653456968582-TODAY.mp4,TODAY,today,P26,sign,6,46,today,0.9035,0.8763,today|what|now,True,True,False,
+986022284412545-WHAT 1.mp4,WHAT2,what,P26,sign,7,34,what,0.8845,0.8713,what|want|why,True,True,False,
+34076966817997323-ME.mp4,ME,me,P26,sign,15,45,yes,0.3878,0.2564,yes|REST|me,False,False,False,confidence 0.39 < 0.85
+5801873008829825-BECOME.mp4,BECOME,OTHER,P21,sign,4,21,school,0.977,0.9751,school|my|need,False,True,False,
+9206093416692862-BECOME.mp4,BECOME,OTHER,P26,sign,18,51,sleep,0.6706,0.5855,sleep|eat|stop,False,False,False,confidence 0.67 < 0.85
+5628743417976216-BECOME.mp4,BECOME,OTHER,P39,sign,49,66,school,0.4935,0.4016,school|water|more,False,False,False,confidence 0.49 < 0.85
+2158316636761628-WORSE.mp4,WORSE,OTHER,P12,sign,15,32,what,0.7968,0.7616,what|name|OTHER,False,False,False,confidence 0.80 < 0.85
+7360167645765885-PICTURE.mp4,PICTURE,OTHER,P12,sign,8,40,family,0.5216,0.4344,family|school|your,False,False,False,confidence 0.52 < 0.85
+1876931251082059-CHALLENGE.mp4,CHALLENGE,OTHER,P12,sign,10,25,today,0.2109,0.0229,today|help|how,False,False,False,confidence 0.21 < 0.85
+7490141362142095-ISRAEL.mp4,ISRAEL,OTHER,P12,sign,7,43,help,0.2719,0.0806,help|eat|who,False,False,False,confidence 0.27 < 0.85
+420703370707878-CALL ATTENTION.mp4,CALLATTENTION,OTHER,P12,sign,10,42,school,0.2613,0.1282,school|no|more,False,False,False,confidence 0.26 < 0.85
+6972348168635907-SKATE.mp4,SKATE,OTHER,P12,sign,6,34,today,0.7366,0.6586,today|what|when,False,False,False,confidence 0.74 < 0.85
+3189901604407168-SWITZERLAND.mp4,SWITZERLAND,OTHER,P12,sign,8,14,hungry,0.627,0.4387,hungry|please|my,False,False,False,confidence 0.63 < 0.85
+9629974704309989-EYES AWAKE.mp4,EYESAWAKE,OTHER,P12,sign,4,45,drink,0.2932,0.0845,drink|bye|hello,False,False,False,confidence 0.29 < 0.85
+3627195076683567-SOFT.mp4,SOFT,OTHER,P5,sign,24,75,want,0.8244,0.7315,want|what|name,False,False,False,confidence 0.82 < 0.85
+9112873996827953-CLAUSE.mp4,CLAUSE,OTHER,P5,sign,37,82,why,0.2958,0.0828,why|what|go,False,False,False,confidence 0.30 < 0.85
+14684615781592747-WHITE.mp4,WHITE,OTHER,P5,sign,0,107,like,0.5766,0.5129,like|you|REST,False,False,False,confidence 0.58 < 0.85
+5463263435324657-ECLIPSE.mp4,ECLIPSE,OTHER,P5,sign,32,85,why,0.2485,0.1127,why|understand|go,False,False,False,confidence 0.25 < 0.85
+8271922082195944-RELAX 2.mp4,RELAX2,OTHER,P5,sign,20,30,bad,0.6435,0.4535,bad|drink|eat,False,False,False,confidence 0.64 < 0.85
+9240986778733573-BAND AID.mp4,BANDAID1,OTHER,P5,sign,50,69,need,0.3506,0.1591,need|yes|REST,False,False,False,confidence 0.35 < 0.85
+8708260460513657-ESCAPE.mp4,ESCAPE,OTHER,P5,sign,17,48,go,0.4984,0.393,go|OTHER|friend,False,False,False,confidence 0.50 < 0.85
+4666879490376399-CHOPSTICKS.mp4,CHOPSTICKS,OTHER,P5,sign,26,60,need,0.981,0.9793,need|me|my,False,True,False,
+4501586466567664-VOLLEYBALL.mp4,VOLLEYBALL,OTHER,P39,sign,29,81,OTHER,0.1243,0.0194,OTHER|family|finish,True,False,False,confidence 0.12 < 0.85
+8847853342216259-FRIDAY.mp4,FRIDAY,OTHER,P39,sign,41,85,what,0.3029,0.0492,what|stop|family,False,False,False,confidence 0.30 < 0.85
+49430616168931074-PIANO.mp4,PIANO,OTHER,P39,sign,0,142,work,0.9369,0.9315,work|yes|more,False,True,False,
+4353542426756596-VOLLEYBALL.mp4,VOLLEYBALL,OTHER,P21,sign,28,66,hello,0.51,0.4196,hello|finish|bye,False,False,False,confidence 0.51 < 0.85
+8738404409133997-FRIDAY.mp4,FRIDAY,OTHER,P21,sign,34,74,why,0.8993,0.8826,why|stop|home,False,True,False,
+7321429634776062-PIANO.mp4,PIANO,OTHER,P21,sign,37,52,work,0.46,0.2554,work|more|OTHER,False,False,False,confidence 0.46 < 0.85
+5412064852169387-CHALLENGE.mp4,CHALLENGE,OTHER,P21,sign,21,51,how,0.628,0.4281,how|help|come,False,False,False,confidence 0.63 < 0.85
+3460692217935548-GOODY GOODY_SHOE_OPPOSITE.mp4,GOODYGOODYSHOEOPPOSITE,OTHER,P21,sign,37,63,no,0.8833,0.8733,no|OTHER|bye,False,True,False,
+9151067360175265-GIRL.mp4,GIRL,OTHER,P21,sign,12,25,come,0.8282,0.8147,come|sorry|understand,False,False,False,confidence 0.83 < 0.85
+6735292433767321-FINGER.mp4,FINGER,OTHER,P21,sign,15,47,understand,0.4855,0.412,understand|come|now,False,False,False,confidence 0.49 < 0.85
+4516667671545582-SKI-CA.mp4,SKI-CA,OTHER,P21,sign,22,26,what,0.5055,0.3939,what|today|when,False,False,False,confidence 0.51 < 0.85
+1326756149268411-DOESNT MATTER.mp4,DOESNTMATTER,OTHER,P21,sign,11,43,happy,0.2886,0.0989,happy|good|how,False,False,False,confidence 0.29 < 0.85
+5493476652466431-LAND.mp4,LAND,OTHER,P21,sign,8,44,what,0.7982,0.7618,what|want|more,False,False,False,confidence 0.80 < 0.85
+925840188110199-BLOUSE.mp4,BLOUSE,OTHER,P21,sign,6,17,bye,0.5001,0.3599,bye|come|bad,False,False,False,confidence 0.50 < 0.85
+28397460434529687-THIRD 2.mp4,THIRD2,OTHER,P21,sign,5,28,what,0.3204,0.1772,what|why|come,False,False,False,confidence 0.32 < 0.85
+4808510007436755-JACKET 4.mp4,JACKET4,OTHER,P21,sign,7,52,come,0.7914,0.7362,come|me|bathroom,False,False,False,confidence 0.79 < 0.85
+8721045904628515-DIVE.mp4,DIVE,OTHER,P21,sign,6,43,more,0.3173,0.1134,more|eat|OTHER,False,False,False,confidence 0.32 < 0.85
+6746268131448749-SNOB.mp4,SNOB,OTHER,P21,sign,5,29,you,0.9828,0.9806,you|who|need,False,True,False,
+3853203771610949-LECTURE.mp4,LECTURE,OTHER,P21,sign,10,49,why,0.5692,0.3002,why|hello|understand,False,False,False,confidence 0.57 < 0.85
+2185696606838088-CALL ATTENTION.mp4,CALLATTENTION,OTHER,P21,sign,6,32,no,0.2878,0.0553,no|bye|work,False,False,False,confidence 0.29 < 0.85
+4225579791217846-BIG.mp4,BIG,OTHER,P21,sign,5,29,go,0.6598,0.6195,go|why|OTHER,False,False,False,confidence 0.66 < 0.85
+5612607126890121-EYES AWAKE.mp4,EYESAWAKE,OTHER,P21,sign,7,32,bye,0.7,0.6375,bye|drink|hello,False,False,False,confidence 0.70 < 0.85
+7470180739854564-PICTURE.mp4,PICTURE,OTHER,P39,sign,42,88,school,0.3295,0.1497,school|water|your,False,False,False,confidence 0.33 < 0.85
+5688698921446418-CHALLENGE.mp4,CHALLENGE,OTHER,P39,sign,59,92,help,0.4762,0.1138,help|how|come,False,False,False,confidence 0.48 < 0.85
+37669210387957475-GOODY GOODY_SHOE_OPPOSITE.mp4,GOODYGOODYSHOEOPPOSITE,OTHER,P39,sign,96,129,no,0.6873,0.6168,no|finish|where,False,False,False,confidence 0.69 < 0.85
+5784415094855744-AVERAGE.mp4,AVERAGE,OTHER,P21,sign,9,42,stop,0.5072,0.3372,stop|school|more,False,False,False,confidence 0.51 < 0.85
+9071214192313297-JOKE.mp4,JOKE,OTHER,P21,sign,4,26,friend,0.7593,0.6863,friend|name|help,False,False,False,confidence 0.76 < 0.85
+4993933516304059-SMILE 2.mp4,SMILE2,OTHER,P21,sign,4,31,home,0.3142,0.2284,home|family|no,False,False,False,confidence 0.31 < 0.85
+6215151779646289-GUESS 2.mp4,GUESS2,OTHER,P21,sign,5,27,stop,0.5131,0.4424,stop|bye|love,False,False,False,confidence 0.51 < 0.85
+4620624831686744-TRUTH.mp4,TRUTH,OTHER,P21,sign,5,27,friend,0.2747,0.115,friend|love|help,False,False,False,confidence 0.27 < 0.85
+44412915907780204-SOFT.mp4,SOFT,OTHER,P21,sign,5,27,want,0.984,0.9823,want|name|what,False,True,False,
+21947947473280904-WHITE.mp4,WHITE,OTHER,P21,sign,0,47,like,0.5875,0.4664,like|please|come,False,False,False,confidence 0.59 < 0.85
+03302942644149032-WRESTLE.mp4,WRESTLE,OTHER,P21,sign,5,14,school,0.9737,0.9707,school|name|you,False,True,False,
+33013019958035117-ALL OVER.mp4,ALLOVER,OTHER,P21,sign,6,37,water,0.4005,0.1391,water|your|school,False,False,False,confidence 0.40 < 0.85
+4425311208174918-SKATE.mp4,SKATE,OTHER,P21,sign,11,47,today,0.534,0.4428,today|what|want,False,False,False,confidence 0.53 < 0.85
+5024248512920815-ECLIPSE.mp4,ECLIPSE,OTHER,P21,sign,4,44,why,0.5046,0.3956,why|understand|go,False,False,False,confidence 0.50 < 0.85
+34578236274097507-FINE 2.mp4,FINE2,OTHER,P21,sign,7,31,water,0.4286,0.2319,water|school|my,False,False,False,confidence 0.43 < 0.85
+2609894056379676-CHOPSTICKS.mp4,CHOPSTICKS,OTHER,P21,sign,8,33,need,0.6876,0.5891,need|me|you,False,False,False,confidence 0.69 < 0.85
+8868048123170731-BAND AID.mp4,BANDAID1,OTHER,P21,sign,6,33,friend,0.6617,0.6133,friend|OTHER|go,False,False,False,confidence 0.66 < 0.85
+5602490735925638-GUESS 2.mp4,GUESS2,OTHER,P39,sign,42,72,work,0.2677,0.1051,work|bye|drink,False,False,False,confidence 0.27 < 0.85
+11061861669444051-TRUTH.mp4,TRUTH,OTHER,P39,sign,0,156,OTHER,0.1418,0.0263,OTHER|come|REST,True,False,False,confidence 0.14 < 0.85
+5230719818547347-MAGNET 3.mp4,MAGNET1,OTHER,P21,sign,14,54,more,0.3511,0.211,more|eat|OTHER,False,False,False,confidence 0.35 < 0.85
+3337183543392723-DONT LIKE.mp4,DONTLIKE,OTHER,P21,sign,7,22,like,0.6927,0.5804,like|go|when,False,False,False,confidence 0.69 < 0.85
+38500515763491605-BASEBALL.mp4,BASEBALL,OTHER,P21,sign,7,34,friend,0.2612,0.0671,friend|work|OTHER,False,False,False,confidence 0.26 < 0.85
+06700733498798539-GARAGE.mp4,GARAGE,OTHER,P21,sign,7,37,help,0.2883,0.1636,help|OTHER|school,False,False,False,confidence 0.29 < 0.85
+6863530509945319-CONCEPT.mp4,CONCEPT,OTHER,P21,sign,6,39,hello,0.9385,0.9299,hello|why|understand,False,True,False,
+08840661117685444-PAGE.mp4,PAGE,OTHER,P39,sign,60,78,work,0.7371,0.5666,work|yes|please,False,False,False,confidence 0.74 < 0.85
+061170951101995774-DOESNT MATTER.mp4,DOESNTMATTER,OTHER,P39,sign,0,145,happy,0.3828,0.2256,happy|please|like,False,False,False,confidence 0.38 < 0.85
+24186492028586848-LAND.mp4,LAND,OTHER,P39,sign,54,63,what,0.3937,0.2564,what|want|more,False,False,False,confidence 0.39 < 0.85
+4433029669400088-RELAX 2.mp4,RELAX2,OTHER,P21,sign,0,56,my,0.2153,0.0658,my|how|help,False,False,False,confidence 0.22 < 0.85
+1296188454239653-JACKET 4.mp4,JACKET4,OTHER,P21,sign,13,52,yes,0.1779,0.0038,yes|me|REST,False,False,False,confidence 0.18 < 0.85
+39513997967350933-DIVE.mp4,DIVE,OTHER,P21,sign,7,44,more,0.1598,0.0399,more|how|eat,False,False,False,confidence 0.16 < 0.85
+7347246066404238-BLOUSE.mp4,BLOUSE,OTHER,P39,sign,0,184,REST,0.7073,0.6678,REST|me|why,False,False,False,confidence 0.71 < 0.85
+4138184759229142-THIRD 2.mp4,THIRD2,OTHER,P39,sign,58,84,REST,0.4001,0.3221,REST|like|what,False,False,False,confidence 0.40 < 0.85
+5632228816363354-SWITZERLAND.mp4,SWITZERLAND,OTHER,P39,sign,0,159,sorry,0.7286,0.6756,sorry|hungry|please,False,False,False,confidence 0.73 < 0.85
+7240610566708248-GIRL.mp4,GIRL,OTHER,P39,sign,40,66,yes,0.4707,0.3935,yes|come|work,False,False,False,confidence 0.47 < 0.85
+6893589483314919-MAGNET 3.mp4,MAGNET1,OTHER,P39,sign,47,108,more,0.2828,0.0273,more|school|OTHER,False,False,False,confidence 0.28 < 0.85
+9593954090245509-WRESTLE.mp4,WRESTLE,OTHER,P39,sign,50,74,school,0.7816,0.7466,school|more|name,False,False,False,confidence 0.78 < 0.85
+8746511802103558-RELAX 2.mp4,RELAX2,OTHER,P39,sign,41,72,more,0.1513,0.0173,more|good|stop,False,False,False,confidence 0.15 < 0.85
+9400007775679999-DIVE.mp4,DIVE,OTHER,P39,sign,58,111,who,0.2904,0.0995,who|love|work,False,False,False,confidence 0.29 < 0.85
+6442680378165011-WORSE.mp4,WORSE,OTHER,P39,sign,57,65,what,0.8532,0.8309,what|want|OTHER,False,True,False,
+09113443463465765-SKATE.mp4,SKATE,OTHER,P39,sign,79,106,what,0.7246,0.5953,what|want|today,False,False,False,confidence 0.72 < 0.85
+2194995540494482-ALL OVER.mp4,ALLOVER,OTHER,P39,sign,44,90,bye,0.2712,0.0798,bye|no|family,False,False,False,confidence 0.27 < 0.85
+7545401037018284-AVERAGE.mp4,AVERAGE,OTHER,P39,sign,34,75,school,0.9854,0.984,school|my|more,False,True,False,
+3042442930780034-ALL OVER_BODY.mp4,ALLOVERBODY,OTHER,P39,sign,35,61,why,0.5605,0.3957,why|sad|sleep,False,False,False,confidence 0.56 < 0.85
+39452534330124855-HEAR 2.mp4,HEAR2,OTHER,P39,sign,37,79,bye,0.8302,0.772,bye|hello|finish,False,False,False,confidence 0.83 < 0.85
+720409012359605-DISAPPOINT.mp4,DISAPPOINT,OTHER,P39,sign,55,85,thirsty,0.912,0.9047,thirsty|me|name,False,True,False,
+6781130107647655-SNOB.mp4,SNOB,OTHER,P39,sign,51,82,who,0.2194,0.0224,who|where|no,False,False,False,confidence 0.22 < 0.85
+719033765975817-LECTURE.mp4,LECTURE,OTHER,P39,sign,45,90,why,0.6537,0.4394,why|hello|family,False,False,False,confidence 0.65 < 0.85
+616705262650334-ISRAEL.mp4,ISRAEL,OTHER,P39,sign,29,52,help,0.2887,0.1319,help|love|eat,False,False,False,confidence 0.29 < 0.85
+06196342319478165-BIG.mp4,BIG,OTHER,P39,sign,51,81,go,0.4648,0.3266,go|what|when,False,False,False,confidence 0.46 < 0.85
+9537110754785798-EYES AWAKE.mp4,EYESAWAKE,OTHER,P39,sign,37,81,bye,0.7574,0.7002,bye|hello|drink,False,False,False,confidence 0.76 < 0.85
+7706511460115826-JOKE.mp4,JOKE,OTHER,P39,sign,36,85,name,0.3493,0.1207,name|when|what,False,False,False,confidence 0.35 < 0.85
+6578653224024125-SMILE 2.mp4,SMILE2,OTHER,P39,sign,34,80,go,0.2262,0.1041,go|more|OTHER,False,False,False,confidence 0.23 < 0.85
+9222886359736386-ECLIPSE.mp4,ECLIPSE,OTHER,P39,sign,49,107,why,0.3922,0.2694,why|go|understand,False,False,False,confidence 0.39 < 0.85
+33369156076325956-FINE 2.mp4,FINE2,OTHER,P39,sign,50,82,water,0.6911,0.5728,water|your|school,False,False,False,confidence 0.69 < 0.85
+45803339806985366-ESCAPE.mp4,ESCAPE,OTHER,P39,sign,44,72,go,0.4936,0.4175,go|OTHER|what,False,False,False,confidence 0.49 < 0.85
+0367652983565816-CHOPSTICKS.mp4,CHOPSTICKS,OTHER,P39,sign,38,77,need,0.9296,0.9223,need|come|me,False,True,False,
+8488425175148562-FINGER.mp4,FINGER,OTHER,P39,sign,38,82,where,0.2787,0.0605,where|understand|need,False,False,False,confidence 0.28 < 0.85
+9252258762893482-AVERAGE.mp4,AVERAGE,OTHER,P39,sign,35,83,school,0.981,0.9791,school|more|my,False,True,False,
+667376746384531-ALL OVER_BODY.mp4,ALLOVERBODY,OTHER,P39,sign,28,60,why,0.7366,0.6782,why|sad|sleep,False,False,False,confidence 0.74 < 0.85
+6238919375722007-HEAR 2.mp4,HEAR2,OTHER,P39,sign,32,73,bye,0.7877,0.6824,bye|hello|finish,False,False,False,confidence 0.79 < 0.85
+03024145767370201-DONT LIKE.mp4,DONTLIKE,OTHER,P39,sign,57,67,like,0.6563,0.602,like|bad|me,False,False,False,confidence 0.66 < 0.85
+5883303881298909-BASEBALL.mp4,BASEBALL,OTHER,P39,sign,59,79,work,0.9308,0.921,work|love|you,False,True,False,
+819101666783697-GARAGE.mp4,GARAGE,OTHER,P39,sign,58,103,help,0.2409,0.1063,help|friend|more,False,False,False,confidence 0.24 < 0.85
+2291541786589728-CONCEPT.mp4,CONCEPT,OTHER,P39,sign,43,96,hello,0.9341,0.9247,hello|why|understand,False,True,False,
+2432463380850849-CLAUSE.mp4,CLAUSE,OTHER,P26,sign,10,45,why,0.8581,0.8436,why|hello|understand,False,True,False,
+638803071453157-WRESTLE.mp4,WRESTLE,OTHER,P26,sign,7,45,school,0.9048,0.8945,school|name|more,False,True,False,
+2525373094492307-ALL OVER.mp4,ALLOVER,OTHER,P26,sign,6,44,finish,0.2445,0.136,finish|bye|hello,False,False,False,confidence 0.24 < 0.85
+09261094604926612-FINE 2.mp4,FINE2,OTHER,P26,sign,10,39,like,0.3229,0.1899,like|water|my,False,False,False,confidence 0.32 < 0.85
+15751605807965774-SKI-CA.mp4,SKI-CA,OTHER,P39,sign,47,53,what,0.8529,0.8306,what|OTHER|go,False,True,False,
+6707961814643331-DOESNT MATTER.mp4,DOESNTMATTER,OTHER,P39,sign,57,83,happy,0.7963,0.7516,happy|how|good,False,False,False,confidence 0.80 < 0.85
+3698808425020086-BLOUSE.mp4,BLOUSE,OTHER,P39,sign,38,48,bye,0.1716,0.0519,bye|REST|more,False,False,False,confidence 0.17 < 0.85
+13644697492397184-JOKE.mp4,JOKE,OTHER,P26,sign,18,58,when,0.2535,0.0789,when|name|friend,False,False,False,confidence 0.25 < 0.85
+5289510713701053-ESCAPE.mp4,ESCAPE,OTHER,P26,sign,10,42,where,0.7584,0.7099,where|when|need,False,False,False,confidence 0.76 < 0.85
+47727751077906433-FINGER.mp4,FINGER,OTHER,P26,sign,8,37,why,0.3707,0.2205,why|where|when,False,False,False,confidence 0.37 < 0.85
+34376422032986476-ALL OVER_BODY.mp4,ALLOVERBODY,OTHER,P26,sign,8,28,why,0.6303,0.5232,why|stop|what,False,False,False,confidence 0.63 < 0.85
+5113055241755604-HEAR 2.mp4,HEAR2,OTHER,P26,sign,3,44,bye,0.3813,0.2376,bye|hello|stop,False,False,False,confidence 0.38 < 0.85
+17064719528355488-BASEBALL.mp4,BASEBALL,OTHER,P26,sign,8,54,work,0.9659,0.9628,work|bathroom|yes,False,True,False,
+687722975500604-GARAGE.mp4,GARAGE,OTHER,P26,sign,13,55,school,0.7215,0.6276,school|more|stop,False,False,False,confidence 0.72 < 0.85
+7228938738157451-CONCEPT.mp4,CONCEPT,OTHER,P26,sign,8,50,hello,0.6827,0.5096,hello|why|understand,False,False,False,confidence 0.68 < 0.85
+1166149659563962-VOLLEYBALL.mp4,VOLLEYBALL,OTHER,P26,sign,8,52,hello,0.6875,0.6479,hello|why|bye,False,False,False,confidence 0.69 < 0.85
+6660882923131668-FRIDAY.mp4,FRIDAY,OTHER,P26,sign,8,47,why,0.8062,0.7752,why|what|come,False,False,False,confidence 0.81 < 0.85
+24535024458581267-PIANO.mp4,PIANO,OTHER,P26,sign,8,28,family,0.72,0.6772,family|no|bye,False,False,False,confidence 0.72 < 0.85
+5294261495349164-PICTURE.mp4,PICTURE,OTHER,P26,sign,0,37,school,0.2036,0.0207,school|water|no,False,False,False,confidence 0.20 < 0.85
+38002628149786877-BIG.mp4,BIG,OTHER,P26,sign,6,35,go,0.2966,0.1247,go|why|when,False,False,False,confidence 0.30 < 0.85
+9241776097672183-SMILE 2.mp4,SMILE2,OTHER,P26,sign,5,48,stop,0.1584,0.0355,stop|go|eat,False,False,False,confidence 0.16 < 0.85
+7652559284926073-GUESS 2.mp4,GUESS2,OTHER,P26,sign,5,41,bye,0.2468,0.1292,bye|stop|drink,False,False,False,confidence 0.25 < 0.85
+25547357047109687-GIRL.mp4,GIRL,OTHER,P26,sign,7,11,come,0.8956,0.8855,come|need|understand,False,True,False,
+0028336370786044007-THIRD 2.mp4,THIRD2,OTHER,P26,sign,5,29,what,0.7405,0.688,what|why|come,False,False,False,confidence 0.74 < 0.85
+283713867920921-JACKET 4.mp4,JACKET4,OTHER,P26,sign,9,60,REST,0.233,0.1258,REST|come|bathroom,False,False,False,confidence 0.23 < 0.85
+7030672253988128-SNOB.mp4,SNOB,OTHER,P26,sign,6,33,where,0.3145,0.1052,where|when|go,False,False,False,confidence 0.31 < 0.85
+9110010217683278-LECTURE.mp4,LECTURE,OTHER,P26,sign,5,33,hello,0.4869,0.1493,hello|why|stop,False,False,False,confidence 0.49 < 0.85
+7534737742383781-WORSE.mp4,WORSE,OTHER,P26,sign,7,18,name,0.2189,0.1,name|want|OTHER,False,False,False,confidence 0.22 < 0.85
+39072102417686616-DONT LIKE.mp4,DONTLIKE,OTHER,P26,sign,6,29,water,0.6433,0.5815,water|like|your,False,False,False,confidence 0.64 < 0.85
+6635544998374237-ISRAEL.mp4,ISRAEL,OTHER,P26,sign,11,35,help,0.7398,0.6979,help|love|hungry,False,False,False,confidence 0.74 < 0.85
+3088196540097823-CALL ATTENTION.mp4,CALLATTENTION,OTHER,P26,sign,5,26,work,0.7432,0.7094,work|more|bathroom,False,False,False,confidence 0.74 < 0.85
+45836221682944944-GOODY GOODY_SHOE_OPPOSITE.mp4,GOODYGOODYSHOEOPPOSITE,OTHER,P26,sign,8,53,bye,0.5727,0.4768,bye|finish|no,False,False,False,confidence 0.57 < 0.85
+7931359438335495-TRUTH.mp4,TRUTH,OTHER,P26,sign,8,27,want,0.1779,0.0386,want|name|like,False,False,False,confidence 0.18 < 0.85
+2707775151121894-BAND AID.mp4,BANDAID1,OTHER,P26,sign,7,43,work,0.6664,0.6006,work|who|yes,False,False,False,confidence 0.67 < 0.85
+9201357608439154-SKI-CA.mp4,SKI-CA,OTHER,P26,sign,7,42,today,0.2612,0.1059,today|what|OTHER,False,False,False,confidence 0.26 < 0.85
+7009782699708083-PAGE.mp4,PAGE,OTHER,P26,sign,6,37,friend,0.2061,0.084,friend|more|how,False,False,False,confidence 0.21 < 0.85
+1661957448577922-DISAPPOINT.mp4,DISAPPOINT,OTHER,P26,sign,8,32,who,0.7394,0.7093,who|you|thirsty,False,False,False,confidence 0.74 < 0.85
+7245488351987153-MAGNET 3.mp4,MAGNET1,OTHER,P26,sign,3,39,sad,0.3198,0.2103,sad|understand|sleep,False,False,False,confidence 0.32 < 0.85
+8111166098719902-SWITZERLAND.mp4,SWITZERLAND,OTHER,P26,sign,19,27,sorry,0.3379,0.0205,sorry|hungry|love,False,False,False,confidence 0.34 < 0.85
+7978403046254783-LAND.mp4,LAND,OTHER,P26,sign,13,40,what,0.4025,0.232,what|more|stop,False,False,False,confidence 0.40 < 0.85
+383284783209779-SOFT.mp4,SOFT,OTHER,P26,sign,6,48,want,0.968,0.9649,want|wait|name,False,True,False,
+3656541847508801-CLAUSE.mp4,CLAUSE,OTHER,P26,sign,5,36,why,0.759,0.7375,why|OTHER|hello,False,False,False,confidence 0.76 < 0.85
+9951826983579728-WHITE.mp4,WHITE,OTHER,P26,sign,18,23,like,0.8421,0.8009,like|hungry|my,False,False,False,confidence 0.84 < 0.85
+3160212421871935-PAGE.mp4,PAGE,OTHER,P26,sign,4,43,what,0.5238,0.4291,what|go|more,False,False,False,confidence 0.52 < 0.85
+9250586216839956-DISAPPOINT.mp4,DISAPPOINT,OTHER,P26,sign,0,65,REST,0.7223,0.681,REST|why|me,False,False,False,confidence 0.72 < 0.85
+4808510007436755-JACKET 4.mp4,JACKET4,REST,P21,rest,67,77,REST,0.6684,0.6064,REST|why|help,True,False,False,confidence 0.67 < 0.85
+8488425175148562-FINGER.mp4,FINGER,REST,P39,rest,24,35,REST,0.6597,0.596,REST|why|help,True,False,False,confidence 0.66 < 0.85
+38702561454738094-WHEN.mp4,WHEN,REST,P26,rest,0,8,REST,0.6925,0.6377,REST|why|help,True,False,False,confidence 0.69 < 0.85
+4372505087382914-ME.mp4,ME,REST,P5,rest,67,83,REST,0.7103,0.6645,REST|why|yes,True,False,False,confidence 0.71 < 0.85
+5289510713701053-ESCAPE.mp4,ESCAPE,REST,P26,rest,3,9,REST,0.6758,0.6162,REST|why|help,True,False,False,confidence 0.68 < 0.85
+6506737411983545-WHO.mp4,WHO,REST,P21,rest,39,44,REST,0.6485,0.5795,REST|why|help,True,False,False,confidence 0.65 < 0.85
+38002628149786877-BIG.mp4,BIG,REST,P26,rest,1,6,REST,0.7084,0.6599,REST|why|help,True,False,False,confidence 0.71 < 0.85
+4138184759229142-THIRD 2.mp4,THIRD2,REST,P39,rest,15,27,REST,0.6792,0.6209,REST|why|help,True,False,False,confidence 0.68 < 0.85
+4174335657826118-THIRSTY.mp4,THIRSTY,REST,P26,rest,41,59,REST,0.6363,0.5601,REST|why|help,True,False,False,confidence 0.64 < 0.85
+0367652983565816-CHOPSTICKS.mp4,CHOPSTICKS,REST,P39,rest,8,13,REST,0.6789,0.6216,REST|why|help,True,False,False,confidence 0.68 < 0.85
+6330094542104612-PLEASE.mp4,PLEASE,REST,P39,rest,90,115,REST,0.5519,0.4932,REST|yes|why,True,False,False,confidence 0.55 < 0.85
+5407096343613205-WHEN.mp4,WHEN,REST,P39,rest,2,8,REST,0.6407,0.5668,REST|why|help,True,False,False,confidence 0.64 < 0.85
+33369156076325956-FINE 2.mp4,FINE2,REST,P39,rest,22,47,REST,0.6114,0.5752,REST|me|hungry,True,False,False,confidence 0.61 < 0.85
+6735292433767321-FINGER.mp4,FINGER,REST,P21,rest,52,56,REST,0.6608,0.5971,REST|why|help,True,False,False,confidence 0.66 < 0.85
+16493550450776628-HELLO.mp4,HELLO,REST,P39,rest,2,42,REST,0.6437,0.5709,REST|why|help,True,False,False,confidence 0.64 < 0.85
+05859480723249688-PLEASE.mp4,PLEASE,REST,P26,rest,34,53,please,0.2777,0.1304,please|my|REST,False,False,False,confidence 0.28 < 0.85
+2609894056379676-CHOPSTICKS.mp4,CHOPSTICKS,REST,P21,rest,0,7,REST,0.279,0.0636,REST|like|please,True,False,False,confidence 0.28 < 0.85
+414141284745577-WATER.mp4,WATER,REST,P21,rest,2,6,REST,0.6737,0.6128,REST|why|help,True,False,False,confidence 0.67 < 0.85
+24519151833954478-WHAT 2.mp4,WHAT1,REST,P26,rest,62,85,REST,0.702,0.6519,REST|why|yes,True,False,False,confidence 0.70 < 0.85
+757798573449781-THIRSTY.mp4,THIRSTY,REST,P21,rest,1,5,REST,0.6868,0.6316,REST|why|help,True,False,False,confidence 0.69 < 0.85
+49400025068696496-STOP.mp4,STOP,REST,P39,rest,87,107,REST,0.6834,0.629,REST|why|help,True,False,False,confidence 0.68 < 0.85
+39072102417686616-DONT LIKE.mp4,DONTLIKE,REST,P26,rest,29,55,REST,0.5909,0.5189,REST|yes|why,True,False,False,confidence 0.59 < 0.85
+7240610566708248-GIRL.mp4,GIRL,REST,P39,rest,68,108,REST,0.6901,0.6412,REST|why|me,True,False,False,confidence 0.69 < 0.85
+9222886359736386-ECLIPSE.mp4,ECLIPSE,REST,P39,rest,9,30,REST,0.6607,0.5953,REST|why|help,True,False,False,confidence 0.66 < 0.85
+3330583417668693-WANT.mp4,WANT2,REST,P21,rest,2,8,REST,0.3733,0.2167,REST|yes|why,True,False,False,confidence 0.37 < 0.85
+15592377033295812-YOUR.mp4,YOUR,REST,P26,rest,0,4,REST,0.6655,0.6029,REST|why|help,True,False,False,confidence 0.67 < 0.85
+7978403046254783-LAND.mp4,LAND,REST,P26,rest,6,13,me,0.3909,0.0866,me|REST|your,False,False,False,confidence 0.39 < 0.85
+7534737742383781-WORSE.mp4,WORSE,REST,P26,rest,33,39,like,0.597,0.4693,like|friend|name,False,False,False,confidence 0.60 < 0.85
+9222886359736386-ECLIPSE.mp4,ECLIPSE,REST,P39,rest,112,131,REST,0.6841,0.6303,REST|why|help,True,False,False,confidence 0.68 < 0.85
+5412064852169387-CHALLENGE.mp4,CHALLENGE,REST,P21,rest,1,16,REST,0.6426,0.5694,REST|why|help,True,False,False,confidence 0.64 < 0.85
+06700733498798539-GARAGE.mp4,GARAGE,REST,P21,rest,1,6,REST,0.7106,0.6653,REST|why|me,True,False,False,confidence 0.71 < 0.85
+19039558672419843-WHEN.mp4,WHEN,REST,P12,rest,39,48,REST,0.6606,0.5991,REST|why|me,True,False,False,confidence 0.66 < 0.85
+6215151779646289-GUESS 2.mp4,GUESS2,REST,P21,rest,0,5,REST,0.5805,0.5351,REST|please|like,True,False,False,confidence 0.58 < 0.85
+7071450710791192-DRINK.mp4,DRINK1,REST,P12,rest,39,44,REST,0.6817,0.6273,REST|why|me,True,False,False,confidence 0.68 < 0.85
+6298947790810541-FRIEND.mp4,FRIEND,REST,P26,rest,1,9,REST,0.6963,0.6454,REST|why|me,True,False,False,confidence 0.70 < 0.85
+4328643376522927-WORK.mp4,WORK,REST,P39,rest,9,19,REST,0.6498,0.5801,REST|why|help,True,False,False,confidence 0.65 < 0.85
+8977694836593926-YES.mp4,YES,REST,P26,rest,42,56,REST,0.6901,0.6346,REST|why|help,True,False,False,confidence 0.69 < 0.85
+819101666783697-GARAGE.mp4,GARAGE,REST,P39,rest,36,56,REST,0.5647,0.5243,REST|yes|hungry,True,False,False,confidence 0.56 < 0.85
+7791424980867376-GOOD.mp4,GOOD,REST,P12,rest,31,53,happy,0.3685,0.182,happy|please|thanks,False,False,False,confidence 0.37 < 0.85
+47727751077906433-FINGER.mp4,FINGER,REST,P26,rest,0,7,REST,0.44,0.3718,REST|help|why,True,False,False,confidence 0.44 < 0.85
+9733795834896177-FAMILY.mp4,FAMILY,REST,P39,rest,92,121,REST,0.6809,0.6238,REST|why|help,True,False,False,confidence 0.68 < 0.85
+4666879490376399-CHOPSTICKS.mp4,CHOPSTICKS,REST,P5,rest,62,70,REST,0.7461,0.7131,REST|why|me,True,False,False,confidence 0.75 < 0.85
+3160212421871935-PAGE.mp4,PAGE,REST,P26,rest,45,68,REST,0.6792,0.6194,REST|why|help,True,False,False,confidence 0.68 < 0.85
+3698632660671215-HAPPY.mp4,HAPPY,REST,P39,rest,121,158,REST,0.6093,0.5535,REST|yes|me,True,False,False,confidence 0.61 < 0.85
+5470582351678035-DRINK 2.mp4,DRINK2,REST,P39,rest,114,133,REST,0.6648,0.6009,REST|why|help,True,False,False,confidence 0.66 < 0.85
+03174577769237463-WATER.mp4,WATER,REST,P39,rest,145,155,REST,0.6824,0.6269,REST|why|yes,True,False,False,confidence 0.68 < 0.85
+34376422032986476-ALL OVER_BODY.mp4,ALLOVERBODY,REST,P26,rest,0,8,REST,0.6666,0.6023,REST|why|help,True,False,False,confidence 0.67 < 0.85
+38002628149786877-BIG.mp4,BIG,REST,P26,rest,39,46,REST,0.6877,0.6322,REST|why|help,True,False,False,confidence 0.69 < 0.85
+7397889710801269-FAMILY.mp4,FAMILY,REST,P26,rest,1,6,REST,0.6747,0.616,REST|why|help,True,False,False,confidence 0.67 < 0.85
+39452534330124855-HEAR 2.mp4,HEAR2,REST,P39,rest,79,107,REST,0.6938,0.6458,REST|why|me,True,False,False,confidence 0.69 < 0.85
+8738404409133997-FRIDAY.mp4,FRIDAY,REST,P21,rest,74,88,REST,0.6663,0.607,REST|why|help,True,False,False,confidence 0.67 < 0.85
+10928494959813584-NOW.mp4,NOW,REST,P26,rest,0,5,REST,0.6853,0.6274,REST|why|help,True,False,False,confidence 0.69 < 0.85
+9009874398583952-SAD.mp4,SAD,REST,P26,rest,37,56,REST,0.6717,0.6082,REST|why|help,True,False,False,confidence 0.67 < 0.85
+6972348168635907-SKATE.mp4,SKATE,REST,P12,rest,44,55,REST,0.5603,0.4879,REST|why|like,True,False,False,confidence 0.56 < 0.85
+23909248218883028-LOVE.mp4,LOVE,REST,P5,rest,57,90,REST,0.6297,0.5949,REST|why|me,True,False,False,confidence 0.63 < 0.85
+3698808425020086-BLOUSE.mp4,BLOUSE,REST,P39,rest,9,29,REST,0.6441,0.5719,REST|why|help,True,False,False,confidence 0.64 < 0.85
+5439490417710435-NAME.mp4,NAME,REST,P12,rest,0,4,REST,0.6617,0.5977,REST|why|help,True,False,False,confidence 0.66 < 0.85
+8323715285073319-NO.mp4,NO,REST,P21,rest,1,16,REST,0.6463,0.5727,REST|why|help,True,False,False,confidence 0.65 < 0.85
+8218136220855874-HELP.mp4,HELP,REST,P26,rest,0,5,REST,0.6716,0.6077,REST|why|help,True,False,False,confidence 0.67 < 0.85
+1876931251082059-CHALLENGE.mp4,CHALLENGE,REST,P12,rest,29,37,help,0.8811,0.8525,help|love|my,False,True,False,
+7404223141679687-WHERE.mp4,WHERE,REST,P12,rest,42,52,REST,0.6652,0.6034,REST|why|me,True,False,False,confidence 0.67 < 0.85
+7240610566708248-GIRL.mp4,GIRL,REST,P39,rest,8,21,REST,0.6557,0.5884,REST|why|help,True,False,False,confidence 0.66 < 0.85
+6484470716683486-DRINK 2.mp4,DRINK2,REST,P39,rest,32,37,REST,0.6521,0.5855,REST|why|help,True,False,False,confidence 0.65 < 0.85
+23909248218883028-LOVE.mp4,LOVE,REST,P5,rest,0,18,REST,0.6774,0.6195,REST|why|help,True,False,False,confidence 0.68 < 0.85
+638803071453157-WRESTLE.mp4,WRESTLE,REST,P26,rest,0,4,REST,0.6866,0.6309,REST|why|help,True,False,False,confidence 0.69 < 0.85
+14107936727280213-MY.mp4,MY,REST,P39,rest,98,105,REST,0.667,0.6046,REST|why|help,True,False,False,confidence 0.67 < 0.85
+5788460385097332-WHO.mp4,WHO,REST,P39,rest,112,119,REST,0.647,0.5774,REST|why|help,True,False,False,confidence 0.65 < 0.85
+34697989347891944-WHERE.mp4,WHERE,REST,P21,rest,0,6,REST,0.6746,0.6152,REST|why|help,True,False,False,confidence 0.67 < 0.85
+7071450710791192-DRINK.mp4,DRINK1,REST,P12,rest,2,8,REST,0.6718,0.6099,REST|why|help,True,False,False,confidence 0.67 < 0.85
+9106828060005678-WHAT 2.mp4,WHAT1,REST,P21,rest,0,5,REST,0.6792,0.6238,REST|why|help,True,False,False,confidence 0.68 < 0.85
+9850177164607337-WATER.mp4,WATER,REST,P26,rest,1,6,REST,0.6679,0.6065,REST|why|help,True,False,False,confidence 0.67 < 0.85
+2185696606838088-CALL ATTENTION.mp4,CALLATTENTION,REST,P21,rest,0,4,REST,0.6823,0.6242,REST|why|help,True,False,False,confidence 0.68 < 0.85
+7009782699708083-PAGE.mp4,PAGE,REST,P26,rest,47,63,REST,0.6918,0.6392,REST|why|help,True,False,False,confidence 0.69 < 0.85
+03302942644149032-WRESTLE.mp4,WRESTLE,REST,P21,rest,0,5,REST,0.6965,0.6476,REST|why|me,True,False,False,confidence 0.70 < 0.85
+08840661117685444-PAGE.mp4,PAGE,REST,P39,rest,24,47,REST,0.7421,0.7154,REST|me|why,True,False,False,confidence 0.74 < 0.85
+3627195076683567-SOFT.mp4,SOFT,REST,P5,rest,81,86,REST,0.6846,0.6281,REST|why|help,True,False,False,confidence 0.68 < 0.85
+4225579791217846-BIG.mp4,BIG,REST,P21,rest,38,45,REST,0.671,0.6105,REST|why|help,True,False,False,confidence 0.67 < 0.85
+16870669316247833-THANK YOU.mp4,THANKYOU,REST,P39,rest,62,117,my,0.6794,0.6151,my|please|you,False,False,False,confidence 0.68 < 0.85
+6037747479203328-HELP.mp4,HELP,REST,P21,rest,36,48,REST,0.6963,0.6613,REST|why|me,True,False,False,confidence 0.70 < 0.85
+1166149659563962-VOLLEYBALL.mp4,VOLLEYBALL,REST,P26,rest,0,7,REST,0.6994,0.6513,REST|why|yes,True,False,False,confidence 0.70 < 0.85
+9717361996927067-UNDERSTAND.mp4,UNDERSTAND,REST,P12,rest,0,6,yes,0.8404,0.8257,yes|work|bad,False,False,False,confidence 0.84 < 0.85
+44817736125778374-HELP.mp4,HELP,REST,P39,rest,11,39,REST,0.6548,0.5879,REST|why|help,True,False,False,confidence 0.65 < 0.85
+0028336370786044007-THIRD 2.mp4,THIRD2,REST,P26,rest,0,4,REST,0.6708,0.6089,REST|why|help,True,False,False,confidence 0.67 < 0.85
+8203203237125376-NOW.mp4,NOW,REST,P39,rest,3,46,REST,0.6811,0.6222,REST|why|help,True,False,False,confidence 0.68 < 0.85
+819101666783697-GARAGE.mp4,GARAGE,REST,P39,rest,104,114,REST,0.6609,0.6205,REST|me|why,True,False,False,confidence 0.66 < 0.85
+019466731254031755-BAD.mp4,BAD,REST,P21,rest,43,49,REST,0.6866,0.6401,REST|why|me,True,False,False,confidence 0.69 < 0.85
+744008724339543-EAT.mp4,EAT1,REST,P5,rest,1,7,REST,0.7422,0.7079,REST|why|me,True,False,False,confidence 0.74 < 0.85
+4396630789618088-EAT 2.mp4,EAT2,REST,P39,rest,19,39,REST,0.6563,0.592,REST|why|help,True,False,False,confidence 0.66 < 0.85
+06196342319478165-BIG.mp4,BIG,REST,P39,rest,85,105,REST,0.6687,0.6096,REST|why|help,True,False,False,confidence 0.67 < 0.85
+0392835216734122-EAT.mp4,EAT1,REST,P21,rest,34,53,REST,0.6687,0.6063,REST|why|help,True,False,False,confidence 0.67 < 0.85
+9710569622157019-BYE.mp4,BYE,REST,P39,rest,88,123,REST,0.6826,0.6302,REST|why|me,True,False,False,confidence 0.68 < 0.85
+4174335657826118-THIRSTY.mp4,THIRSTY,REST,P26,rest,0,8,REST,0.6345,0.5563,REST|why|help,True,False,False,confidence 0.63 < 0.85
+0392835216734122-EAT.mp4,EAT1,REST,P21,rest,0,8,REST,0.6706,0.6078,REST|why|help,True,False,False,confidence 0.67 < 0.85
+29341979023390885-FRIEND.mp4,FRIEND,REST,P39,rest,18,39,REST,0.648,0.5765,REST|why|help,True,False,False,confidence 0.65 < 0.85
+30879418056454777-NEED.mp4,NEED,REST,P39,rest,94,132,REST,0.6592,0.5782,REST|me|yes,True,False,False,confidence 0.66 < 0.85
+5407096343613205-WHEN.mp4,WHEN,REST,P39,rest,109,126,REST,0.6632,0.598,REST|why|help,True,False,False,confidence 0.66 < 0.85
+6368510219023522-WAIT.mp4,WAIT,REST,P26,rest,0,10,REST,0.7247,0.6894,REST|why|help,True,False,False,confidence 0.72 < 0.85
+09261094604926612-FINE 2.mp4,FINE2,REST,P26,rest,39,65,REST,0.6603,0.6217,REST|me|why,True,False,False,confidence 0.66 < 0.85
+6098755056170255-HAPPY.mp4,HAPPY,REST,P26,rest,55,77,REST,0.6653,0.6006,REST|why|help,True,False,False,confidence 0.67 < 0.85
+8271922082195944-RELAX 2.mp4,RELAX2,REST,P5,rest,60,78,REST,0.6745,0.6116,REST|why|help,True,False,False,confidence 0.67 < 0.85
+9151067360175265-GIRL.mp4,GIRL,REST,P21,rest,25,48,you,0.4304,0.1435,you|need|me,False,False,False,confidence 0.43 < 0.85
+8779902440064791-EAT.mp4,EAT1,REST,P26,rest,0,9,REST,0.5558,0.5102,REST|why|help,True,False,False,confidence 0.56 < 0.85
+36996117552353014-DRINK 2.mp4,DRINK2,REST,P21,rest,29,55,REST,0.652,0.5824,REST|why|help,True,False,False,confidence 0.65 < 0.85
+8541893071831477-SLEEP.mp4,SLEEP,REST,P21,rest,2,7,REST,0.6799,0.6206,REST|why|help,True,False,False,confidence 0.68 < 0.85
+9241776097672183-SMILE 2.mp4,SMILE2,REST,P26,rest,52,69,REST,0.6898,0.6345,REST|why|help,True,False,False,confidence 0.69 < 0.85
+420703370707878-CALL ATTENTION.mp4,CALLATTENTION,REST,P12,rest,0,8,REST,0.6604,0.5947,REST|why|help,True,False,False,confidence 0.66 < 0.85
+020030442376253177-HELLO.mp4,HELLO,REST,P26,rest,0,4,REST,0.6795,0.621,REST|why|help,True,False,False,confidence 0.68 < 0.85
+383284783209779-SOFT.mp4,SOFT,REST,P26,rest,1,5,REST,0.6913,0.6347,REST|why|help,True,False,False,confidence 0.69 < 0.85
+24535024458581267-PIANO.mp4,PIANO,REST,P26,rest,1,6,REST,0.7023,0.6531,REST|why|yes,True,False,False,confidence 0.70 < 0.85
+8868048123170731-BAND AID.mp4,BANDAID1,REST,P21,rest,0,6,REST,0.3658,0.243,REST|need|come,True,False,False,confidence 0.37 < 0.85
+3853203771610949-LECTURE.mp4,LECTURE,REST,P21,rest,1,9,REST,0.6741,0.6157,REST|why|help,True,False,False,confidence 0.67 < 0.85
+667376746384531-ALL OVER_BODY.mp4,ALLOVERBODY,REST,P39,rest,70,113,REST,0.4826,0.3461,REST|yes|why,True,False,False,confidence 0.48 < 0.85
+7470180739854564-PICTURE.mp4,PICTURE,REST,P39,rest,98,144,REST,0.7122,0.6744,REST|why|yes,True,False,False,confidence 0.71 < 0.85
+9241776097672183-SMILE 2.mp4,SMILE2,REST,P26,rest,0,5,REST,0.6907,0.6343,REST|why|help,True,False,False,confidence 0.69 < 0.85
+09261094604926612-FINE 2.mp4,FINE2,REST,P26,rest,2,8,REST,0.6892,0.6345,REST|why|help,True,False,False,confidence 0.69 < 0.85
+28397460434529687-THIRD 2.mp4,THIRD2,REST,P21,rest,1,5,REST,0.6683,0.6031,REST|why|help,True,False,False,confidence 0.67 < 0.85
+6405573667025386-BATHROOM.mp4,BATHROOM,REST,P26,rest,1,10,REST,0.6958,0.6442,REST|why|help,True,False,False,confidence 0.70 < 0.85
+4225579791217846-BIG.mp4,BIG,REST,P21,rest,0,5,REST,0.679,0.6182,REST|why|help,True,False,False,confidence 0.68 < 0.85
+45836221682944944-GOODY GOODY_SHOE_OPPOSITE.mp4,GOODYGOODYSHOEOPPOSITE,REST,P26,rest,1,6,REST,0.6644,0.5989,REST|why|help,True,False,False,confidence 0.66 < 0.85
+8071758688201891-UNDERSTAND.mp4,UNDERSTAND,REST,P21,rest,33,51,REST,0.6446,0.5726,REST|why|help,True,False,False,confidence 0.64 < 0.85
+6072418103340411-WORK.mp4,WORK,REST,P26,rest,2,7,REST,0.696,0.6443,REST|why|yes,True,False,False,confidence 0.70 < 0.85
+7530258985595248-WATER.mp4,WATER,REST,P5,rest,69,94,REST,0.7174,0.6793,REST|why|me,True,False,False,confidence 0.72 < 0.85
+19643383002170656-YOU.mp4,YOU,REST,P21,rest,21,25,you,0.9814,0.9795,you|need|sorry,False,True,False,
+986022284412545-WHAT 1.mp4,WHAT2,REST,P26,rest,42,51,REST,0.6882,0.6337,REST|why|help,True,False,False,confidence 0.69 < 0.85
+05608472883163529-WHAT 1.mp4,WHAT2,REST,P26,rest,59,70,REST,0.6842,0.6268,REST|why|help,True,False,False,confidence 0.68 < 0.85
+0367652983565816-CHOPSTICKS.mp4,CHOPSTICKS,REST,P39,rest,82,117,REST,0.7369,0.6967,REST|why|yes,True,False,False,confidence 0.74 < 0.85
+9710569622157019-BYE.mp4,BYE,REST,P39,rest,17,34,REST,0.6713,0.6101,REST|why|help,True,False,False,confidence 0.67 < 0.85
+5024248512920815-ECLIPSE.mp4,ECLIPSE,REST,P21,rest,0,4,REST,0.6789,0.6169,REST|why|help,True,False,False,confidence 0.68 < 0.85
+7652559284926073-GUESS 2.mp4,GUESS2,REST,P26,rest,56,65,REST,0.6783,0.6191,REST|why|help,True,False,False,confidence 0.68 < 0.85
+43278703688513187-TODAY.mp4,TODAY,REST,P26,rest,46,84,REST,0.7119,0.6471,REST|why|yes,True,False,False,confidence 0.71 < 0.85
+9110010217683278-LECTURE.mp4,LECTURE,REST,P26,rest,0,5,your,0.6157,0.5527,your|me|family,False,False,False,confidence 0.62 < 0.85
+1661957448577922-DISAPPOINT.mp4,DISAPPOINT,REST,P26,rest,2,7,REST,0.7663,0.7419,REST|me|why,True,False,False,confidence 0.77 < 0.85
+009883456113471967-EAT.mp4,EAT1,REST,P39,rest,32,50,REST,0.6782,0.6207,REST|why|help,True,False,False,confidence 0.68 < 0.85
+9201357608439154-SKI-CA.mp4,SKI-CA,REST,P26,rest,43,69,REST,0.6255,0.5607,REST|why|yes,True,False,False,confidence 0.63 < 0.85
+1326756149268411-DOESNT MATTER.mp4,DOESNTMATTER,REST,P21,rest,1,9,REST,0.6688,0.6036,REST|why|help,True,False,False,confidence 0.67 < 0.85
+5205785031120291-WAIT.mp4,WAIT,REST,P39,rest,77,105,REST,0.3771,0.2877,REST|yes|why,True,False,False,confidence 0.38 < 0.85
+20675411351630046-HELLO.mp4,HELLO,REST,P21,rest,33,37,REST,0.6628,0.6019,REST|why|help,True,False,False,confidence 0.66 < 0.85
+10928494959813584-NOW.mp4,NOW,REST,P26,rest,47,64,REST,0.6789,0.6189,REST|why|help,True,False,False,confidence 0.68 < 0.85
+5938554372186748-EAT 2.mp4,EAT2,REST,P26,rest,1,6,REST,0.705,0.6572,REST|why|yes,True,False,False,confidence 0.71 < 0.85
+16493550450776628-HELLO.mp4,HELLO,REST,P39,rest,92,118,REST,0.6626,0.5992,REST|why|help,True,False,False,confidence 0.66 < 0.85
+3160212421871935-PAGE.mp4,PAGE,REST,P26,rest,0,4,REST,0.6927,0.6386,REST|why|help,True,False,False,confidence 0.69 < 0.85
+11163894424136789-LIKE.mp4,LIKE,REST,P26,rest,0,9,REST,0.6961,0.6405,REST|why|help,True,False,False,confidence 0.70 < 0.85
+3702604002311216-GO.mp4,GO,REST,P39,rest,7,13,REST,0.6629,0.5992,REST|why|help,True,False,False,confidence 0.66 < 0.85
+5103688507862052-SLEEP.mp4,SLEEP,REST,P39,rest,93,98,REST,0.682,0.6304,REST|why|help,True,False,False,confidence 0.68 < 0.85
+1876931251082059-CHALLENGE.mp4,CHALLENGE,REST,P12,rest,5,9,REST,0.6717,0.6103,REST|why|help,True,False,False,confidence 0.67 < 0.85
+6298947790810541-FRIEND.mp4,FRIEND,REST,P26,rest,47,71,REST,0.6903,0.6411,REST|why|me,True,False,False,confidence 0.69 < 0.85
+8111166098719902-SWITZERLAND.mp4,SWITZERLAND,REST,P26,rest,1,15,REST,0.6622,0.5979,REST|why|help,True,False,False,confidence 0.66 < 0.85
+8534077485600235-HELP.mp4,HELP,REST,P5,rest,64,89,REST,0.5876,0.4991,REST|yes|why,True,False,False,confidence 0.59 < 0.85
+7490141362142095-ISRAEL.mp4,ISRAEL,REST,P12,rest,0,7,REST,0.6595,0.5919,REST|why|help,True,False,False,confidence 0.66 < 0.85
+11792300756428031-WHAT 1.mp4,WHAT2,REST,P21,rest,60,64,REST,0.6582,0.5914,REST|why|help,True,False,False,confidence 0.66 < 0.85

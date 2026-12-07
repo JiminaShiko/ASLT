@@ -1,0 +1,310 @@
+{
+ "val": {
+  "word_clips": 193,
+  "commits": 168,
+  "precision": 0.8630952380952381,
+  "typed_share": 0.8341968911917098,
+  "recall": 0.7357512953367875,
+  "other_clips": 150,
+  "other_slip": 0.42,
+  "rest_clips": 150,
+  "rest_slip": 0.0,
+  "mean_p1_at_cut": 0.838609693877551,
+  "floor_sweep": [
+   {
+    "floor": 0.5,
+    "commits": 260,
+    "precision": 0.5769230769230769,
+    "typed_share": 0.8826530612244898,
+    "recall": 0.7653061224489796,
+    "other_slip": 0.5403726708074534,
+    "rest_slip": null
+   },
+   {
+    "floor": 0.55,
+    "commits": 249,
+    "precision": 0.5983935742971888,
+    "typed_share": 0.8775510204081632,
+    "recall": 0.7602040816326531,
+    "other_slip": 0.4782608695652174,
+    "rest_slip": null
+   },
+   {
+    "floor": 0.6,
+    "commits": 239,
+    "precision": 0.606694560669456,
+    "typed_share": 0.8571428571428571,
+    "recall": 0.7397959183673469,
+    "other_slip": 0.4409937888198758,
+    "rest_slip": null
+   },
+   {
+    "floor": 0.65,
+    "commits": 224,
+    "precision": 0.6383928571428571,
+    "typed_share": 0.8418367346938775,
+    "recall": 0.7295918367346939,
+    "other_slip": 0.36645962732919257,
+    "rest_slip": null
+   },
+   {
+    "floor": 0.7,
+    "commits": 212,
+    "precision": 0.6698113207547169,
+    "typed_share": 0.826530612244898,
+    "recall": 0.7244897959183674,
+    "other_slip": 0.3105590062111801,
+    "rest_slip": null
+   },
+   {
+    "floor": 0.75,
+    "commits": 202,
+    "precision": 0.6881188118811881,
+    "typed_share": 0.8061224489795918,
+    "recall": 0.7091836734693877,
+    "other_slip": 0.2732919254658385,
+    "rest_slip": null
+   },
+   {
+    "floor": 0.8,
+    "commits": 187,
+    "precision": 0.7165775401069518,
+    "typed_share": 0.7755102040816326,
+    "recall": 0.6836734693877551,
+    "other_slip": 0.21739130434782608,
+    "rest_slip": null
+   },
+   {
+    "floor": 0.85,
+    "commits": 179,
+    "precision": 0.7374301675977654,
+    "typed_share": 0.7602040816326531,
+    "recall": 0.673469387755102,
+    "other_slip": 0.18633540372670807,
+    "rest_slip": null
+   },
+   {
+    "floor": 0.9,
+    "commits": 147,
+    "precision": 0.782312925170068,
+    "typed_share": 0.6428571428571429,
+    "recall": 0.5867346938775511,
+    "other_slip": 0.13043478260869565,
+    "rest_slip": null
+   }
+  ],
+  "worst_words": [
+   {
+    "word": "me",
+    "n": 5,
+    "typed": 0.0,
+    "right": 0.0
+   },
+   {
+    "word": "love",
+    "n": 5,
+    "typed": 1.0,
+    "right": 0.6
+   },
+   {
+    "word": "want",
+    "n": 7,
+    "typed": 1.0,
+    "right": 0.7142857142857143
+   },
+   {
+    "word": "what",
+    "n": 7,
+    "typed": 0.8571428571428571,
+    "right": 0.7142857142857143
+   },
+   {
+    "word": "sleep",
+    "n": 5,
+    "typed": 0.8,
+    "right": 0.8
+   },
+   {
+    "word": "eat",
+    "n": 7,
+    "typed": 1.0,
+    "right": 1.0
+   },
+   {
+    "word": "yes",
+    "n": 5,
+    "typed": 1.0,
+    "right": 1.0
+   },
+   {
+    "word": "drink",
+    "n": 9,
+    "typed": 1.0,
+    "right": 1.0
+   },
+   {
+    "word": "help",
+    "n": 5,
+    "typed": 1.0,
+    "right": 1.0
+   }
+  ]
+ },
+ "test": {
+  "word_clips": 646,
+  "commits": 543,
+  "precision": 0.9042357274401474,
+  "typed_share": 0.7925696594427245,
+  "recall": 0.7244582043343654,
+  "other_clips": 297,
+  "other_slip": 0.45791245791245794,
+  "rest_clips": 300,
+  "rest_slip": 0.0,
+  "mean_p1_at_cut": 0.8299734693877551,
+  "floor_sweep": [
+   {
+    "floor": 0.5,
+    "commits": 753,
+    "precision": 0.6812749003984063,
+    "typed_share": 0.9042386185243328,
+    "recall": 0.8053375196232339,
+    "other_slip": 0.5496894409937888,
+    "rest_slip": null
+   },
+   {
+    "floor": 0.55,
+    "commits": 728,
+    "precision": 0.6936813186813187,
+    "typed_share": 0.8901098901098901,
+    "recall": 0.792778649921507,
+    "other_slip": 0.5,
+    "rest_slip": null
+   },
+   {
+    "floor": 0.6,
+    "commits": 687,
+    "precision": 0.7147016011644832,
+    "typed_share": 0.8524332810047096,
+    "recall": 0.7708006279434851,
+    "other_slip": 0.4472049689440994,
+    "rest_slip": null
+   },
+   {
+    "floor": 0.65,
+    "commits": 661,
+    "precision": 0.7307110438729199,
+    "typed_share": 0.8351648351648352,
+    "recall": 0.7582417582417582,
+    "other_slip": 0.40062111801242234,
+    "rest_slip": null
+   },
+   {
+    "floor": 0.7,
+    "commits": 630,
+    "precision": 0.7428571428571429,
+    "typed_share": 0.8021978021978022,
+    "recall": 0.7346938775510204,
+    "other_slip": 0.3695652173913043,
+    "rest_slip": null
+   },
+   {
+    "floor": 0.75,
+    "commits": 601,
+    "precision": 0.7637271214642263,
+    "typed_share": 0.7786499215070644,
+    "recall": 0.7205651491365777,
+    "other_slip": 0.32608695652173914,
+    "rest_slip": null
+   },
+   {
+    "floor": 0.8,
+    "commits": 550,
+    "precision": 0.7927272727272727,
+    "typed_share": 0.7315541601255887,
+    "recall": 0.6844583987441131,
+    "other_slip": 0.2608695652173913,
+    "rest_slip": null
+   },
+   {
+    "floor": 0.85,
+    "commits": 485,
+    "precision": 0.8309278350515464,
+    "typed_share": 0.6640502354788069,
+    "recall": 0.6326530612244898,
+    "other_slip": 0.19254658385093168,
+    "rest_slip": null
+   },
+   {
+    "floor": 0.9,
+    "commits": 395,
+    "precision": 0.8658227848101265,
+    "typed_share": 0.5525902668759811,
+    "recall": 0.5368916797488226,
+    "other_slip": 0.13354037267080746,
+    "rest_slip": null
+   }
+  ],
+  "worst_words": [
+   {
+    "word": "me",
+    "n": 13,
+    "typed": 0.07692307692307693,
+    "right": 0.0
+   },
+   {
+    "word": "thanks",
+    "n": 12,
+    "typed": 0.4166666666666667,
+    "right": 0.08333333333333333
+   },
+   {
+    "word": "like",
+    "n": 12,
+    "typed": 0.25,
+    "right": 0.16666666666666666
+   },
+   {
+    "word": "sorry",
+    "n": 12,
+    "typed": 0.3333333333333333,
+    "right": 0.3333333333333333
+   },
+   {
+    "word": "hungry",
+    "n": 12,
+    "typed": 0.5,
+    "right": 0.3333333333333333
+   },
+   {
+    "word": "my",
+    "n": 13,
+    "typed": 0.6153846153846154,
+    "right": 0.38461538461538464
+   },
+   {
+    "word": "good",
+    "n": 12,
+    "typed": 0.6666666666666666,
+    "right": 0.5
+   },
+   {
+    "word": "love",
+    "n": 12,
+    "typed": 0.5,
+    "right": 0.5
+   },
+   {
+    "word": "need",
+    "n": 12,
+    "typed": 0.75,
+    "right": 0.5
+   },
+   {
+    "word": "what",
+    "n": 25,
+    "typed": 0.68,
+    "right": 0.56
+   }
+  ]
+ }
+}
