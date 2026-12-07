@@ -24,21 +24,27 @@ body:has(.feedback-admin) {
 }
 
 :root[data-theme="dark"] .feedback-admin {
-  --toolbar-bg: #1a2a20;
-  --status-bg: #22362a;
+  --toolbar-bg: var(--surface);
+  --status-bg: var(--surface);
   --status-selected-bg: #9eb091;
   --status-ring: #455846;
   --status-selected-ink: #16261c;
   --feedback-accent: #92b99a;
   --contact-accent: #b1bd87;
-  --card-start: #293d30;
-  --card-end: #1d3025;
-  --contact-start: #333e2c;
-  --contact-end: #253324;
+  --card-start: var(--surface);
+  --card-end: var(--surface);
+  --contact-start: var(--surface);
+  --contact-end: var(--surface);
+  --paper: var(--surface);
   --pending-bg: #4c3c26;
   --pending-ink: #f0d599;
   --star-ink: #efd095;
   color-scheme: dark;
+}
+
+:root[data-theme="dark"] .feedback-admin .feedback-hero {
+  background: var(--surface);
+  border-color: var(--border);
 }
 
 .feedback-admin .feedback-hero {

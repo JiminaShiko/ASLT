@@ -102,7 +102,7 @@
 }
 
 .settings-button:disabled {
-  cursor: wait;
+  cursor: wait!important;
   opacity: .65;
 }
 

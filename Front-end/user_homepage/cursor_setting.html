@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><style id="signrest-no-scrollbar">*{scrollbar-width:none!important;-ms-overflow-style:none!important}*::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}*::-webkit-scrollbar-thumb,*::-webkit-scrollbar-track{display:none!important;background:transparent!important}</style>
+<head><style id="signrest-no-scrollbar">*{scrollbar-width:none!important;-ms-overflow-style:none!important}*::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}*::-webkit-scrollbar-thumb,*::-webkit-scrollbar-track{display:none!important;background:transparent!important}</style><link rel="stylesheet" href="/assets/css/cursor.css">
   <link rel="icon" type="image/png" href="/assets/images/signrest-favicon.png" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -258,7 +258,7 @@
       border: 1.5px solid #233824;
       background: rgba(232, 240, 226, 0.55);
       overflow: hidden;
-      cursor: crosshair;
+      cursor: crosshair!important;
       box-shadow: 0 10px 26px rgba(15, 28, 16, 0.12);
       transition: height 0.45s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.35s ease, border-color 0.35s ease;
     }
@@ -351,7 +351,7 @@
       width: 210px;
       height: 210px;
       margin-top: -35px;
-      cursor: grab;
+      cursor: grab!important;
       pointer-events: auto;
       transform-origin: 50% 35px;
       touch-action: none;
@@ -365,7 +365,7 @@
 
     .paper-tag-draggable.is-dragging {
       transition: none;
-      cursor: grabbing;
+      cursor: grabbing!important;
     }
 
     @keyframes tagWindSway {

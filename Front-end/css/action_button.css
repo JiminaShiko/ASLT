@@ -33,7 +33,7 @@
 
 .signrest-action-button:disabled {
   opacity: 0.85;
-  cursor: wait;
+  cursor: wait!important;
 }
 @media (prefers-reduced-motion: reduce) {
   .signrest-action-button { transition: none; }

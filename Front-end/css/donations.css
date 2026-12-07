@@ -1,7 +1,8 @@
 /* signrest: hide every scrollbar (admin + user) */
 *{scrollbar-width:none!important;-ms-overflow-style:none!important}*::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}*::-webkit-scrollbar-thumb,*::-webkit-scrollbar-track{display:none!important;background:transparent!important}
-body:has(.giving[data-giving^="admin"]) {margin:0;background:#f5f8f0}
-html[data-theme="dark"] body:has(.giving[data-giving^="admin"]) {background:#17271d}
+body:has(.giving[data-giving^="admin"]) {margin:0;background:var(--bg)}
+html[data-theme="dark"] body:has(.giving[data-giving^="admin"]) {background:var(--bg)}
+html[data-theme="dark"] .giving[data-giving^="admin"] {--paper: var(--surface)}
 .giving {
   --ink: #233d2a; --muted: #526851; --paper: #f8faf3; --line: #c7d4bf;
   --tint: #e9efdf; --accent: #345d40; --button-ink: #fff;
