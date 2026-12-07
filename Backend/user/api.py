@@ -1060,10 +1060,13 @@ def predict_photo_route():
         settings = (validate_number_settings(data.get("settings"))
                     if model == "numbers" else
                     validate_settings(data.get("settings")))
+        started = time.perf_counter()
         result = predict_photo(decode_image(data["image"]), settings, model)
+        latency_ms = round((time.perf_counter() - started) * 1000)
         if result.get("hand_found") and result.get("text") not in (None, "", "nothing"):
             record_translation(
-                SIGN_TO_TEXT, "photo", result["text"], confidence=result.get("confidence")
+                SIGN_TO_TEXT, "photo", result["text"], confidence=result.get("confidence"),
+                result_type="photo", latency_ms=latency_ms,
             )
         return jsonify(result)
     except Exception as error:

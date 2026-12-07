@@ -73,21 +73,28 @@ function render(){saveState();let p=pages.find(p=>p[0]===state.page);document.ti
 function logout(){if(['logs','materials'].includes(state.page)){toast('Use your application’s sign-out page to end your session.');return}document.getElementById('app').hidden=true;document.getElementById('app').style.display='none';let d=document.createElement('div');d.id='signed-out';d.className='card login-state';d.innerHTML=icon('leaf')+'<h1>See you soon.</h1><p>You’ve left the mock Admin Portal.<br>Your community will be here when you return.</p><button class="btn" onclick="returnToDemo()">Return to demo</button>';document.body.appendChild(d)}
 function returnToDemo(){document.getElementById('signed-out')?.remove();document.getElementById('app').hidden=false;document.getElementById('app').style.display='';navigate('overview')}
 
-let logPage=1, logMode='all', searchTimer;
+let logPage=1, logModel='all', searchTimer;
 const logPageSize=5;
-let apiState={evaluations:[],total:0,low:0,evaluationStatus:'loading',logStatus:'loading',evaluationError:'',logError:''};
-let logRequest, evaluationRequest;
-function changeLogMode(value){logMode=value;logPage=1;loadTranslations()}
+let apiState={models:[],evaluations:[],total:0,low:0,evaluationStatus:'loading',logStatus:'loading',evaluationError:'',logError:''};
+let logRequest, evaluationRequest, modelRequest;
+function changeLogModel(value){logModel=value;logPage=1;loadTranslations()}
 function moveLogPage(step){logPage=Math.max(1,Math.min(Math.max(1,Math.ceil(apiState.total/logPageSize)),logPage+step));loadTranslations()}
-function resetLogFilters(){state.query='';state.filter='all';logMode='all';logPage=1;document.getElementById('search').value='';loadTranslations()}
+function resetLogFilters(){state.query='';state.filter='all';logModel='all';logPage=1;document.getElementById('search').value='';loadTranslations()}
 function dateLabel(value){if(!value)return '—';const d=new Date(value);return Number.isNaN(d.getTime())?'—':d.toLocaleString()}
 function confidenceLabel(value){return value===null?'Not available':value.toFixed(1)+'%'}
+function accuracyLabel(value){return value===null?'—':value.toFixed(1)+'%'}
 function statusBlock(status,error,empty,retry){
  if(status==='loading')return '<p class="empty" role="status">Loading records…</p>';
  if(status==='error')return '<div class="empty" role="alert">'+esc(error)+' <button class="text-button" onclick="'+retry+'()">Retry</button></div>';
  return '<p class="empty">'+empty+'</p>';
 }
 function updateConnection(){if(state.page==='overview'){const el=document.getElementById('connection-status');if(el){el.textContent=overviewState.status==='error'?'Connection unavailable':overviewState.status==='loading'?'Connecting…':'Connected';el.parentElement.dataset.state=overviewState.status}return}if(state.page==='materials'){const el=document.getElementById('connection-status');if(el)el.textContent=materialState.status==='error'?'Connection unavailable':materialState.status==='loading'?'Connecting…':'Connected';return}const el=document.getElementById('connection-status');if(el)el.textContent=apiState.logStatus==='error'||apiState.evaluationStatus==='error'?'Connection unavailable':apiState.logStatus==='loading'||apiState.evaluationStatus==='loading'?'Connecting…':'Connected'}
+async function loadModels(){
+ modelRequest?.abort();const controller=new AbortController();modelRequest=controller;
+ try{const items=await window.SignrestAPI.models(controller.signal);if(controller.signal.aborted)return;apiState.models=items}
+ catch(error){if(controller.signal.aborted)return;apiState.models=[];apiState.evaluationError=error.message||'Unable to load the model list.'}
+ renderContent();
+}
 async function loadEvaluations(){
  evaluationRequest?.abort();const controller=new AbortController();evaluationRequest=controller;
  apiState.evaluationStatus='loading';apiState.evaluations=[];renderContent();updateConnection();
@@ -99,26 +106,45 @@ async function loadTranslations(){
  logRequest?.abort();const controller=new AbortController();logRequest=controller;
  document.getElementById('modal').close();document.getElementById('modal-fields').innerHTML='';
  apiState.logStatus='loading';state.logs=[];apiState.total=0;apiState.low=0;renderContent();updateConnection();
- try{const result=await window.SignrestAPI.translations({page:logPage,page_size:logPageSize,q:state.query,mode:logMode,confidence:state.filter},controller.signal);if(controller.signal.aborted)return;state.logs=result.items;apiState.total=result.total;apiState.low=result.lowConfidenceTotal;apiState.logStatus='ready'}
+ try{const result=await window.SignrestAPI.predictionLogs({page:logPage,page_size:logPageSize,q:state.query,model_key:logModel,confidence_filter:state.filter},controller.signal);if(controller.signal.aborted)return;state.logs=result.items;apiState.total=result.total;apiState.low=result.lowConfidenceTotal;apiState.logStatus='ready'}
  catch(error){if(controller.signal.aborted)return;apiState.logStatus='error';apiState.logError=error.message||'Unable to reach FastAPI.'}
  renderContent();updateConnection();
 }
 function accuracyView(){
  const logs=state.logs,last=Math.max(1,Math.ceil(apiState.total/logPageSize)),start=(logPage-1)*logPageSize;
+ const modeOptions='<option value="all" '+(logModel==='all'?'selected':'')+'>All modes</option>'+apiState.models.map(m=>'<option value="'+esc(m.key)+'" '+(m.key===logModel?'selected':'')+'>'+esc(m.name)+'</option>').join('');
+ const cards=apiState.evaluations.map((e,i)=>'<article class="card evaluation"><div class="kpi-top"><span>'+esc(e.name)+'</span><span class="icon-box '+(i%2?'tan':'')+'">'+icon('shield')+'</span></div><div class="kpi-value">'+accuracyLabel(e.accuracy)+'</div><p>'+esc(e.version||'Version not recorded')+(e.protocol?' · '+esc(e.protocol):'')+'</p><div class="evaluation-meta"><span>'+(e.correct===null||e.correct===undefined?'—':esc(e.correct))+' / '+(e.samples===null||e.samples===undefined?'—':esc(e.samples))+' correct</span><span>'+esc(dateLabel(e.evaluatedAt))+'</span></div></article>').join('');
+ const rows=logs.map(l=>'<tr style="cursor:pointer" onclick="showLogDetails(\''+esc(l.id)+'\')"><td><strong>'+esc(l.id)+'</strong><small class="log-time">'+esc(dateLabel(l.createdAt))+'</small></td><td>'+person(l.user)+'</td><td>'+esc(l.mode)+'<small class="log-time">'+esc(l.source)+'</small></td><td>'+esc(l.output)+'</td><td>'+badge(confidenceLabel(l.confidence),l.low?'coral':'')+'</td><td><button class="icon-button" aria-label="View '+esc(l.id)+'" title="View prediction details" data-log-id="'+esc(l.id)+'" onclick="event.stopPropagation();showLogDetails(this.dataset.logId)">'+icon('arrow')+'</button></td></tr>');
  return '<h1 class="view-title">AI Accuracy & Logs</h1>'+
  '<div class="evaluation-heading"><h2>Model evaluations</h2><button class="text-button" onclick="loadEvaluations();loadTranslations()">Refresh '+icon('arrow')+'</button></div>'+
- (apiState.evaluationStatus==='ready'&&apiState.evaluations.length?'<div class="evaluation-grid">'+apiState.evaluations.map((e,i)=>'<article class="card evaluation"><div class="kpi-top"><span>'+esc(e.name)+'</span><span class="icon-box '+(i%2?'tan':'')+'">'+icon('shield')+'</span></div><div class="kpi-value">'+confidenceLabel(e.accuracy)+'</div><p>'+esc(e.version||'Version not recorded')+'</p><div class="evaluation-meta"><span>'+esc(e.correct??'—')+' / '+esc(e.samples??'—')+' correct</span><span>'+esc(dateLabel(e.evaluatedAt))+'</span></div></article>').join('')+'</div>':statusBlock(apiState.evaluationStatus,apiState.evaluationError,'No model evaluations recorded.','loadEvaluations'))+
- '<div class="logs-heading"><div><h2>Translation prediction logs</h2><p>'+(apiState.logStatus==='ready'?apiState.total+' records · ':'')+'Read-only</p></div>'+(apiState.logStatus==='ready'?'<span class="badge amber">'+apiState.low+' low-confidence predictions</span>':'')+'</div>'+
- '<div class="toolbar">'+pills([['all','All predictions'],['uncertain','Below 75%'],['high','75% and above']])+'<div class="log-controls"><select class="period" aria-label="Translation mode" onchange="changeLogMode(this.value)">'+['all','Sign to Text','Text to Sign'].map(m=>'<option value="'+m+'" '+(m===logMode?'selected':'')+'>'+(m==='all'?'All modes':m)+'</option>').join('')+'</select><button class="text-button" onclick="resetLogFilters()">Reset filters</button></div></div>'+
- (apiState.logStatus==='ready'?table(['Record / Time','User','Mode / Source','Prediction','Confidence','Details'],logs.map(l=>'<tr><td><strong>'+esc(l.id)+'</strong><small class="log-time">'+esc(dateLabel(l.createdAt))+'</small></td><td>'+person(l.user)+'</td><td>'+esc(l.mode)+'<small class="log-time">'+esc(l.source)+'</small></td><td>'+esc(l.output)+'</td><td>'+badge(confidenceLabel(l.confidence),l.confidence===null?'neutral':l.confidence<75?'coral':'')+'</td><td><button class="icon-button" aria-label="View '+esc(l.id)+'" title="View prediction details" data-log-id="'+esc(l.id)+'" onclick="showLogDetails(this.dataset.logId)">'+icon('arrow')+'</button></td></tr>')):statusBlock(apiState.logStatus,apiState.logError,'','loadTranslations'))+
+ (apiState.evaluationStatus==='ready'&&apiState.evaluations.length?'<div class="evaluation-grid">'+cards+'</div>':statusBlock(apiState.evaluationStatus,apiState.evaluationError,'No model evaluations recorded.','loadEvaluations'))+
+ '<div class="logs-heading"><div><h2>Translation prediction logs</h2><p>'+(apiState.logStatus==='ready'?apiState.total+' records · ':'')+'Read-only</p></div>'+(apiState.logStatus==='ready'?'<button type="button" class="badge amber" style="border:0;cursor:pointer" title="Show predictions below 75%" onclick="setFilter(\'below_75\')">'+apiState.low+' low-confidence predictions</button>':'')+'</div>'+
+ '<div class="toolbar">'+pills([['all','All predictions'],['below_75','Below 75%'],['gte_75','75% and above']])+'<div class="log-controls"><select class="period" aria-label="Translation mode" onchange="changeLogModel(this.value)">'+modeOptions+'</select><button class="text-button" onclick="resetLogFilters()">Reset filters</button></div></div>'+
+ (apiState.logStatus==='ready'?table(['Record / Time','User','Mode / Source','Prediction','Confidence','Details'],rows):statusBlock(apiState.logStatus,apiState.logError,'','loadTranslations'))+
  '<div class="log-pagination"><span>'+(logs.length?start+1:0)+'–'+Math.min(start+logs.length,apiState.total)+' of '+apiState.total+' predictions</span><div><button class="icon-button" aria-label="Previous page" onclick="moveLogPage(-1)" '+(logPage===1||apiState.logStatus!=='ready'?'disabled':'')+'>'+icon('arrow').replace('<svg ','<svg class="previous-arrow" ')+'</button><span>Page '+logPage+' of '+last+'</span><button class="icon-button" aria-label="Next page" onclick="moveLogPage(1)" '+(logPage>=last||apiState.logStatus!=='ready'?'disabled':'')+'>'+icon('arrow')+'</button></div></div>';
 }
-function showLogDetails(id){
- const log=state.logs.find(l=>l.id===id);if(!log)return;
- document.getElementById('modal-title').textContent='Prediction '+log.id;
- document.getElementById('modal-fields').innerHTML='<dl class="log-details">'+[['User',log.user],['Date',dateLabel(log.createdAt)],['Translation mode',log.mode],['Input source',log.source],['Predicted output',log.output],['Confidence',confidenceLabel(log.confidence)]].map(([key,value])=>'<div><dt>'+esc(key)+'</dt><dd>'+esc(value)+'</dd></div>').join('')+'</dl>';
+async function showLogDetails(id){
+ const detailId=Number(id), fields=document.getElementById('modal-fields');
+ document.getElementById('modal-title').textContent='Prediction '+id;
+ fields.innerHTML='<p class="empty" role="status">Loading prediction…</p>';
  document.querySelector('#modal-form .form-actions').hidden=true;
  document.getElementById('modal').showModal();
+ try{const item=await window.SignrestAPI.predictionLog(detailId);renderLogDetails(item)}
+ catch(error){fields.innerHTML='<p class="empty" role="alert">'+esc(error.message||'Unable to load this prediction.')+'</p>'}
+}
+function renderLogDetails(item){
+ const confidence=item.confidence_score===null||item.confidence_score===undefined?null:Number(item.confidence_score);
+ const rows=[['User',item.user_name||'Unknown user'],['Date',dateLabel(item.created_at)],['Model',item.model],['Model version',item.model_version||'—'],['Input source',item.source||'—'],['Predicted output',item.predicted_text||'—'],['Confidence',confidenceLabel(confidence)],['Latency',item.latency_ms===null||item.latency_ms===undefined?'—':item.latency_ms+' ms']];
+ const flags=(item.feedback||[]).map(f=>'<li><strong>'+esc(f.actual_label)+'</strong> · '+(f.is_correct?'Correct':'Incorrect')+(f.notes?' · '+esc(f.notes):'')+' <small>'+esc(f.source)+' · '+esc(dateLabel(f.created_at))+(f.reviewed_by?' · '+esc(f.reviewed_by):'')+'</small></li>').join('');
+ document.getElementById('modal-fields').innerHTML='<dl class="log-details">'+rows.map(([key,value])=>'<div><dt>'+esc(key)+'</dt><dd>'+esc(value)+'</dd></div>').join('')+'</dl>'+
+  '<div class="flag-block"><h3>Flag as incorrect</h3><p class="log-time">Saved against this prediction for review.</p><div class="form-grid"><label>True label<input id="flag-label" maxlength="100" placeholder="What was actually signed?"></label><label>Notes<input id="flag-notes" maxlength="255" placeholder="Optional context"></label></div><button class="btn" type="button" onclick="submitLogFlag('+Number(item.translation_id)+')">Save flag</button>'+(flags?'<ul class="flag-list">'+flags+'</ul>':'')+'</div>';
+}
+async function submitLogFlag(id){
+ const label=document.getElementById('flag-label'), notes=document.getElementById('flag-notes');
+ const actualLabel=((label&&label.value)||'').trim();
+ if(!actualLabel){toast('Enter the true label first.');if(label)label.focus();return}
+ try{await window.SignrestAPI.flagPrediction(id,{actual_label:actualLabel,is_correct:false,notes:((notes&&notes.value)||'').trim()||undefined});toast('Prediction flagged.');const item=await window.SignrestAPI.predictionLog(id);renderLogDetails(item)}
+ catch(error){toast(error.message||'The flag could not be saved.')}
 }
 
 document.getElementById('modal-close').innerHTML=icon('close');
@@ -127,7 +153,7 @@ if (state.page === 'overview') {
   window.adminPageReady = loadOverview();
 }
 if (state.page === 'logs') {
-  window.adminPageReady = Promise.allSettled([loadEvaluations(), loadTranslations()]);
+  window.adminPageReady = Promise.allSettled([loadModels(), loadEvaluations(), loadTranslations()]);
 }
 if(state.page==='materials'){document.getElementById('search').setAttribute('aria-label','Search materials');document.getElementById('search').placeholder='Search materials…';loadMaterials()}
 let savedTheme = 'light';

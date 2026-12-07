@@ -11,7 +11,7 @@ if str(BACKEND_DIR) not in sys.path:
 
 from config.database.db_connection import get_db_connection  # noqa: E402
 from config.environment import load_environment  # noqa: E402
-from admin.accuracy import admin_accuracy_bp  # noqa: E402
+from admin.accuracy import admin_accuracy_bp, ensure_ai_logging_schema  # noqa: E402
 from admin.overview import admin_overview_bp  # noqa: E402
 from admin.profile import admin_profile_bp  # noqa: E402
 from admin.user_management import (  # noqa: E402
@@ -128,6 +128,7 @@ ensure_admin_quiz_schema()
 ensure_profile_cover_schema()
 ensure_donation_schema()
 ensure_feedback_schema()
+ensure_ai_logging_schema()
 start_notification_cleanup()
 
 

@@ -35,12 +35,21 @@ connected to the Flask API. Cursor Effects still shows a coming-soon message.
 Light mode uses sage and parchment; dark mode uses the original deep forest palette.
 Theme choice is saved only in this browser's localStorage. Overview data comes
 from the Flask `/api/admin/overview` endpoint and the configured MySQL database.
-AI Accuracy & Logs does not use sample records or browser-stored records. It
-reads `/api/admin/model-accuracy` (latest row per model in `model_accuracy`) and
-`/api/admin/translations` (paged, filtered prediction log) from Flask.
-Authentication uses the existing application session. Translations are written
-to the `translations` table by the translation endpoints themselves, so the log
-only ever shows real predictions. No AI training or prediction review is added.
+AI Accuracy & Logs does not use sample records or browser-stored records. The
+model list comes from `Backend/config/ai_models.py` (the registry the loaders
+read too) via `/api/admin/ai/models`; cards read the latest `model_accuracy` row
+per model through `/api/admin/ai/evaluations`; the log is
+`/api/admin/ai/prediction-logs` (paged, model + confidence filters) with details
+and admin flags at `/api/admin/ai/prediction-logs/<id>`. Authentication uses the
+existing application session. Translations are written to the `translations`
+table by the translation endpoints themselves, so the log only ever shows real
+predictions; corrections go to `prediction_feedback`. No AI training is added
+here.
+
+The 0.75 low-confidence threshold lives once, in `Backend/config/ai_models.py`.
+Schema additions (nullable `model_version`/`latency_ms`, `eval_protocol`,
+`prediction_feedback`) are applied at startup by `ensure_ai_logging_schema()` and
+in `Diagrams/ER/migrations/2026-12-07_ai_accuracy_logs.sql`.
 Profile Settings is reachable and loads the signed-in administrator's profile
 from Flask. Profile edits, photo upload, and password changes still need
 backend endpoints.
@@ -55,7 +64,7 @@ Copy accuracy.html and materials.html alongside admin_dashboard.html, and replac
 
 ## Connect your FastAPI application
 
-See FASTAPI_CONNECTION.md for the exact response contract based on your existing users, translations, and model_accuracy tables. There are no schema changes or new tables required.
+See FASTAPI_CONNECTION.md for the original mock response contract. The live endpoints are under `/api/admin/ai/*` and are listed above; the only schema change is the additive migration in `Diagrams/ER/migrations/`.
 
 Default API base: /api/admin on the same host as the HTML pages. To use a different API host, add this before js/api.js in accuracy.html or materials.html (replace the example with your real URL):
 
