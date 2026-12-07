@@ -136,7 +136,7 @@
       "min_frames": 4, "max_frames": 96
     },
     "OTHER": {
-      "what": "capped deterministic sample of non-vocabulary signs, official split only; a single class has to cover every sign the model cannot say, so it needs many glosses, not many clips of a few",
+      "what": "capped deterministic sample of non-vocabulary signs, official split only; a single class has to cover every sign the model cannot say. NOTE: cap_train is coupled to the cache - the extractor work list is built from this cap and src/dataset.py keeps only planned rows, so changing it repoints which OOV videos are selected and needs a matching src.extract run before training. Measured 2026-12-06: 900 (300 glosses, 887 clips) vs 2400 (800 glosses, 2358 clips, +2212 clips extracted) - the bigger set was WORSE at every point of the live floor curve (test: 70.2% typed / 26.4% OOV slip vs 73.2% / 26.1%), so gloss count is not what limits rejection; 900 is kept.",
       "cap_train": 900, "cap_val": 150, "cap_test": 300,
       "per_gloss_max": 3, "seed": 20261116
     }

@@ -2,7 +2,7 @@
  "verified": true,
  "source_split": "test",
  "n_samples": 64,
- "max_prob_difference": 6.9e-07,
+ "max_prob_difference": 9.5e-07,
  "same_top1": "64/64",
  "opset": 17,
  "input": [
@@ -15,6 +15,6 @@
   1,
   50
  ],
- "onnx_mb": 4.64,
- "weights_mb": 1.56
+ "onnx_mb": 1.55,
+ "weights_mb": 1.55
 }

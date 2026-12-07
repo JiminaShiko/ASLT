@@ -829,9 +829,10 @@ def logic_test(args) -> int:
     pv2.close()
 
     # 8 - the API contract
-    keys = {"state", "top3", "committed_word", "text", "p1", "margin",
-            "reason", "buffer_frames", "decision_frames", "segment_frames",
-            "hand_in_frame", "segment_cut", "display", "hand_rate", "hint"}
+    keys = {"state", "top3", "committed_word", "text", "p1", "p_other",
+            "margin", "reason", "buffer_frames", "decision_frames",
+            "segment_frames", "hand_in_frame", "segment_cut", "display",
+            "hand_rate", "hint"}
     check("update() returns exactly the documented keys",
           set(got[-1]) == keys, sorted(set(got[-1]) ^ keys))
     check("top3 is three (label, prob) pairs",

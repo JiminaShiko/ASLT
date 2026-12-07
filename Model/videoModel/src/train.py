@@ -55,7 +55,23 @@ class Batcher:
 
     def row(self, i: int, augment: bool,
             rng: np.random.Generator | None) -> np.ndarray:
-        arr = self.sp.packed(i).astype(np.float32)
+        """One sample as [T, D]; with augment=True a sign may keep idle margins.
+
+        The recorded sample is the sign window alone, but the camera's
+        hand-above-shoulder cut also hands the model the idle frames around it,
+        which costs ~14 points of live recall (see docs/REBUILD_PLAN.md). With
+        probability 0.5 the window is widened by up to AUG['margin'] of its own
+        length on each side, clipped to the clip, so the model sees both.
+        """
+        r = self.sp.samples.iloc[i]
+        arr = self.sp.arrays[r["video"]]
+        s, e = int(r["start"]), int(r["end"])
+        margin = float(config.AUG.get("margin", 0.0) or 0.0)
+        if (augment and margin > 0 and str(r["kind"]) == "sign" and rng is not None
+                and rng.random() < 0.5):
+            pad = int(round((e - s) * rng.uniform(0.0, margin)))
+            s, e = max(0, s - pad), min(int(arr.shape[0]), e + pad)
+        arr = np.asarray(arr[s:e], dtype=np.float32)
         return features.sequence(arr, augment=augment, rng=rng,
                                  blocks=self.blocks, version=self.version)
 

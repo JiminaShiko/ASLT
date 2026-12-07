@@ -466,6 +466,10 @@ landmark level:
 feature level:
   frame_dropout  AUG['frame_dropout'] of frames repeat the previous frame
   velocity scale velocity block x U(AUG['speed']) (0.8-1.2)
+window level (sign samples only):
+  margin         p=0.5, extend the window by up to AUG['margin'] of its own
+                 length on each side, clipped to the clip - the camera's
+                 hand-above-shoulder cut carries that idle framing
 """.strip()
 
 

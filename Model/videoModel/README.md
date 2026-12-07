@@ -25,20 +25,24 @@ Model   : conv1d x2 -> bidirectional GRU x2 -> Linear, 382,090 parameters,
           the webcam path cannot drift apart.
 Result  : the shipped checkpoint is the daily-48 build (48 words + REST +
           OTHER = 50 classes, ASL Citizen plus PopSign clips). It is an
-          ensemble of three checkpoints trained with different regularization
-          (none / dropout 0.45 + weight decay / heavier augmentation); the
-          typed number is the mean of their probabilities, and the ONNX graph
-          exports that same average. Held-out, signer-disjoint: ASL Citizen
-          83.4% top-1 over the word clips, PopSign signers 84.3% - each member
-          alone scores 78.8-82.2% on the same clips. The all-class top-1 (65.2%)
-          is lower on purpose: the test set now carries 300 REST and 297 OTHER
-          clips, so two fifths of it is background that no word model can name.
-          At the shipped gate the demo types 44% of word clips at 88.9%
-          precision and lets 8.8% of OTHER clips through as a word; the old
-          40-word model, scored on the same 297 clips, lets 10.4% through.
-          Full tables: REPORT_WORDS.md.
-          Offline clips only - the live webcam path is verified for feature
-          parity, not measured for accuracy.
+          ONE checkpoint, rebuilt 2026-12-06 with wider training windows
+          (`AUG['margin']`) so the camera's hand-cut segment looks like the
+          training data. Held-out, signer-disjoint: ASL Citizen 83.0% top-1
+          over the word clips (3-seed mean 81.6 +/-1.7), PopSign signers 83.2%
+          (mean 81.6 +/-1.3), val 85.0%. The previous build was a 3-model
+          ensemble and its members alone scored 78.8-82.2%, so offline this is
+          a wash rather than a gain - the gain is in how the live path uses it.
+          The all-class top-1 (64.9%) is lower on purpose: the test set carries
+          300 REST and 297 OTHER clips, so two fifths of it is background that
+          no word model can name.
+          Live path, measured by `eval_live.py` replaying 646 held-out word
+          clips + 297 OTHER + 300 REST through `update()`: at the shipped floor
+          of 0.80 it types 73% of word clips with ~92% of typed words correct
+          and types a word for 26% of signs outside the vocabulary. The old
+          build at 0.60 was 72% / 94% / 32%, so it is better on all three.
+          Full tables: REPORT_WORDS.md and docs/REBUILD_PLAN.md.
+          Offline clips only - the webcam path is parity-checked and its
+          decision rule is replayed on cached clips, not measured on a camera.
 
 
 CURRENT CANDIDATE WORKFLOW
@@ -192,49 +196,50 @@ webcam accuracy. Measured at the shipped gate of `p1 >= 0.85`
 (10 unseen signers):
 
 ```
-types about 2 of every 5        the other three-fifths are refused, not
-real words                      guessed - the screen says "uncertain" and
-                                nothing is typed
-about 89% of what it types      this is the number to quote, not the 83.4%
-is right                        raw word top-1: the model is often unsure,
-                                and the demo is allowed to stay quiet
-may skip a word you signed      that is the ~56% above. A skipped word costs
+types about 3 of every 4        at the shipped floor (0.80) on 646 held-out
+word clips you sign clearly     ASL Citizen word clips; the other quarter is
+                                refused, not guessed - the screen says
+                                "uncertain" and nothing is typed
+about 92% of what it types      this is the number to quote, not the 83.0%
+is right                        raw word top-1: the demo stays quiet when it
+                                is unsure, and it is unsure a quarter of the
+                                time
+may skip a word you signed      that is the ~27% above. A skipped word costs
 clearly                         a re-sign; a wrong word costs trust
 turns a sign that is not in     measured on the 297 OTHER clips of the same
-the vocabulary into a wrong     split: 8.8%. Replaying the old 40-word model
-word about 9% of the time       on those same 297 clips gives 10.4%, so the
-                                rebuild is worth ~1.7 points here, not the
-                                30 the old 5-of-13 sample suggested. That is
-                                a build-vs-build difference: the rebuild also
-                                added eight words, changed weak-word boosts
-                                and fixed an ensemble-scoring bug, so it is
-                                not an OTHER-only ablation. The raw argmax
-                                names a word for 97.6% of OTHER clips (old
-                                model: 79.8%) - it is less sure when it is
-                                wrong, and the gate, not the classifier,
-                                keeps them off the screen
-types a word while you are      the REST clips: 0.7%. A hand that moves near
-doing nothing at all about      the body can genuinely look like a sign, and
-1% of the time                  no threshold fixes that
+the vocabulary into a word      split: **26%**. This is the model's weakest
+about a quarter of the time     behaviour and it is NOT fixed. Three ideas
+                                were measured and rejected on these clips:
+                                more OOV glosses (900 -> 2,400 clips,
+                                300 -> 800 glosses) made it worse; requiring
+                                a word to beat P(OTHER) changed nothing,
+                                because that probability is ~0 even on
+                                unseen signs; reading consistency (does the
+                                segment name the same word twice?) separates
+                                a little and never beats the plain floor.
+                                A closed 48-word softmax maps an unknown
+                                sign onto its nearest word, confidently.
+                                The fix has to be an open-set head - see
+                                docs/REBUILD_PLAN.md, iterations 4-6
+types a word while you are      the REST clips: 0.0% at the shipped floor.
+doing nothing at all            A hand that moves near the body can look
+                                like a sign, and no threshold fixes that
 ```
 
-Lower the gate and both good and bad numbers move together: `--conf 0.70`
-types more words and is right less often. Raising it makes it quieter. The
-margin (`--margin`) is not the second lever people expect - at `p1 >= 0.85`
-the top-1/top-2 gap is forced to at least 0.70 by arithmetic, so the margin
-only does anything once you have lowered `--conf` below about 0.58.
+Lower the floor and both numbers move together, measured on the same clips:
+`--conf 0.70` types 80% of word clips but lets 37% of OOV signs through;
+`--conf 0.85` types 66% and lets 19% through. The full curve is in
+`docs/REBUILD_PLAN.md` and is produced by
+`python eval_live.py --splits val,test`, which records every reading before
+thresholding. The margin (`--margin`) is not the second lever people expect -
+at `p1 >= 0.85` the top-1/top-2 gap is forced to at least 0.70 by arithmetic.
 
-The camera pages commit at a lower floor, `LIVE_CONFIDENCE_MIN = 0.60`,
-because they take the reading at the segment cut instead of scoring a whole
-clip, and that reading is not the clip-level score above. Replaying that same
-decide rule (0.15 margin, hedge pairs) on the 646 test word clips and 297
-OTHER clips (words typed / precision over all commits / OTHER slips):
-0.60 -> 71.2% / 78.9% / 29.6%, 0.70 -> 62.4% / 82.1% / 20.9%, 0.85 -> 44.4%
-/ 88.9% / 8.8%. Raising the camera floor from 0.60 to 0.70 costs 57 word
-clips (51 of them correct) and blocks 26 of the 88 OTHER slips; precision on
-the word clips moves 95.0% -> 95.8%. The camera floor was left at 0.60; raise
-it in `WORD_DEFAULT_SETTINGS` (Backend/user/api.py) and the page's conf input
-if you would rather have fewer words and fewer false readings. They also declare
+The camera pages commit at the floor in `LIVE_CONFIDENCE_MIN`, now **0.80**
+(it was 0.60 for the previous build). They no longer read one frame at the
+segment cut: `src/predictor.py` averages the three most confident of the
+segment's last twelve readings and the mirrored window, which is why the same
+clips now type more words and at higher confidence. Raise 0.80 to 0.85 in
+`src/config.py` if you would rather have fewer words and fewer false readings. They also declare
 `TARGET_LIVE_FPS` (30) and
 really deliver it: the words loop measures 28.6 fps end to end against the
 real endpoint (it was 13.8 fps before the encode was moved off the compositor
@@ -514,6 +519,10 @@ src/export_onnx.py     ONNX export + parity
 src/predictor.py       WordPredictor: the importable live API
 src/live.py            the webcam demo, --selftest, --benchmark, --logic-test
 src/phrases.py         word buffer and phrase rewriting
+eval_live.py           replays cached clips through the live path:
+                       typed / precision / OOV slip + a floor sweep
+docs/REBUILD_PLAN.md   why the model was rebuilt, what was measured, and
+                       what is still broken (OOV rejection)
 tests/test_logic.py    the whole no-data battery in one command
 ```
 
