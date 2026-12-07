@@ -62,77 +62,78 @@ body.dark-mode .giving, html[data-theme="dark"] .giving {
 .giving dd {margin:0;overflow-wrap:anywhere}
 .giving dt {color:var(--muted)}
 .giving .donation-details {
-  width:min(400px,calc(100% - 24px));
+  width:min(500px,calc(100% - 20px));
   max-height:calc(100dvh - 24px);
-  padding:0;
+  padding:26px 4px 4px;
   border:0;
   border-radius:0;
   box-shadow:none;
   background:transparent;
 }
-.donation-details::backdrop {background:#12251ac4;backdrop-filter:blur(3px)}
-.donation-tag {
-  --tag-outline:polygon(0 100%,0 103px,13% 82px,16% 59px,24% 38px,15% 25px,15% 5px,21% 0,33% 0,44% 17px,57% 17px,71% 28px,81% 49px,88% 85px,100% 101px,100% 100%);
+.donation-details::backdrop {background:#12251a9e;backdrop-filter:blur(5px)}
+.donation-detail-card {
   position:relative;
-  isolation:isolate;
-  padding:134px clamp(22px,7vw,42px) 38px;
-  min-height:530px;
-  display:flex;
-  flex-direction:column;
-  color:var(--ink);
-}
-.donation-tag::before {
-  content:"";
-  position:absolute;
-  inset:0;
-  z-index:-1;
-  border-style:solid;
-  border-width:155px 12px 15px;
-  border-image:url("/assets/images/Donation_Details_Card.jpg") 295 15 20 fill / 155px 12px 15px stretch;
-  clip-path:var(--tag-outline);
-  filter:grayscale(.55);
-  opacity:.46;
-}
-.donation-tag::after {
-  content:"";
-  position:absolute;
-  inset:0;
-  z-index:-2;
+  padding:54px clamp(16px,5vw,30px) 24px;
+  border:1px solid var(--line);
+  border-radius:22px;
   background:var(--paper);
-  clip-path:var(--tag-outline);
+  background:color-mix(in srgb,var(--paper) 94%,transparent);
 }
-.donation-tag .donation-tag-heading {
-  display:flex;align-items:center;justify-content:space-between;gap:12px;
-  position:static;background:transparent;border:0;padding:0;margin:0 0 16px;
+.donation-detail-card h2 {
+  position:absolute;
+  inset-block-start:0;
+  inset-inline:0;
+  width:max-content;
+  max-width:calc(100% - 28px);
+  margin-inline:auto;
+  padding:9px clamp(16px,5vw,38px) 10px;
+  transform:translateY(-50%);
+  border:1px solid #687354;
+  border-radius:13px;
+  background:#4d573d;
+  color:#faf9ed;
+  font:600 clamp(1.18rem,5vw,1.55rem)/1.2 'Playfair Display',Georgia,serif;
+  text-align:center;
 }
-.donation-tag h2 {font-size:clamp(1.55rem,6vw,2rem);color:var(--ink)}
-.donation-tag-heading img {width:88px;height:72px;object-fit:contain}
-.donation-tag .giving-close {position:absolute;right:18px;top:104px;background:var(--paper)}
-.donation-tag [data-dialog-body] {flex:1;display:flex;flex-direction:column;gap:18px}
-.donation-tag dl {display:grid;grid-template-columns:minmax(0,1fr);gap:0;margin:0}
-.donation-tag dl > div {display:grid;grid-template-columns:35% minmax(0,1fr);gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
-.donation-tag dt {font:500 .81rem/1.5 Inter,system-ui,sans-serif;color:var(--ink)}
-.donation-tag dd {font:600 .88rem/1.45 Inter,system-ui,sans-serif}
-.donation-tag .giving-actions {margin:0;overflow-wrap:anywhere}
-.tag-actions {display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:14px}
-.donation-tag .tag-actions > * {
-  flex:1;display:grid;place-content:center;text-align:center;
-  border:0;border-radius:5px;padding:10px;min-height:44px;
-  background:var(--accent);color:var(--button-ink);cursor:pointer;
-  font:600 .8rem/1.25 Inter,system-ui,sans-serif;text-decoration:none;
+.donation-detail-card .giving-close {
+  position:absolute;
+  inset-block-start:14px;
+  inset-inline-end:14px;
+  background:var(--paper);
 }
-.tag-actions > :is(:hover,:focus-visible) {text-decoration:underline;text-underline-offset:3px}
-@media(min-width:380px) {
-  .tag-actions:has(> :nth-child(3)) {display:grid;grid-template-columns:repeat(4,1fr);gap:0}
-  .tag-actions:has(> :nth-child(3)) > * {
-    grid-row:1;grid-column:1 / span 2;height:100px;border-radius:0;
-    clip-path:polygon(50% 0,100% 100%,0 100%);padding:44px 20% 4px;
-  }
-  .tag-actions:has(> :nth-child(3)) > :nth-child(2) {
-    grid-column:2 / span 2;clip-path:polygon(0 0,100% 0,50% 100%);
-    padding:4px 20% 44px;background:var(--tint);color:var(--ink);
-  }
-  .tag-actions:has(> :nth-child(3)) > :nth-child(3) {grid-column:3 / span 2}
+.donation-detail-card [data-dialog-body] {display:grid;gap:16px}
+.donation-detail-card dl {grid-template-columns:minmax(0,1fr);gap:0;margin:0}
+.donation-detail-card dl > div {
+  display:grid;
+  grid-template-columns:minmax(0,35%) minmax(0,1fr);
+  gap:10px;
+  padding:9px 0;
+  border-bottom:1px solid var(--line);
+}
+.donation-detail-card dt {font:500 .81rem/1.5 Inter,system-ui,sans-serif;overflow-wrap:anywhere}
+.donation-detail-card dd {font:600 .88rem/1.45 Inter,system-ui,sans-serif}
+.donation-detail-card .giving-actions {margin:0;overflow-wrap:anywhere}
+.donation-detail-actions {display:flex;gap:8px;flex-wrap:wrap}
+.donation-detail-actions .giving-btn {
+  display:grid;
+  place-items:center;
+  flex:1 1 112px;
+  min-height:44px;
+  padding:8px 10px;
+  border-radius:10px;
+  color:var(--ink);
+  background:var(--paper);
+  font:600 .8rem/1.3 Inter,system-ui,sans-serif;
+  text-align:center;
+  text-decoration:none;
+}
+.donation-detail-actions .giving-btn.primary {background:var(--accent);color:var(--button-ink)}
+.donation-detail-actions .giving-btn:hover {text-decoration:underline}
+.donation-detail-card :is(button,a,textarea):focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+.donation-detail-actions button[aria-busy="true"] {display:block}
+@media(max-width:380px) {
+  .donation-detail-card {padding-top:64px}
+  .donation-detail-card .giving-close {inset-block-start:28px}
 }
 .giving .giving-error {color:#8d3938}
 body.dark-mode .giving .giving-error, html[data-theme="dark"] .giving .giving-error {color:#ffbcb5}
@@ -158,71 +159,112 @@ body.dark-mode .giving .giving-error, html[data-theme="dark"] .giving .giving-er
 @media(max-width:560px) {.giving-notice-head {flex-wrap:wrap;row-gap:3px}.giving-notice-date {width:100%;margin-left:0;padding-left:0}}
 @media(prefers-reduced-motion:reduce) {.giving-notice-chevron {transition:none}}
 
-/* The cord crosses the tag shoulder and sits over the brass eyelet. */
+/* Admin notification popover */
 .notification-card {
-  position:relative;isolation:isolate;box-sizing:border-box;
-  width:min(292px,calc(100vw - 24px));max-width:100%;height:auto;
-  max-height:calc(100dvh - 86px);overflow:auto;
-  margin-inline:auto 0;padding:56px 16px 15px;border:0;color:#f3eddb;background:transparent;
-  transform-origin:50% 0;filter:drop-shadow(0 10px 12px #142a2040);
+  --notice-surface:#f7f9f2;
+  --notice-control:#e8efe4;
+  --notice-selected:#e2ecdf;
+  --notice-line:#d8e0d4;
+  --notice-danger:#833d35;
+  box-sizing:border-box;
+  width:min(352px,calc(100vw - 24px));
+  max-width:100%;
+  max-height:calc(100dvh - 86px);
+  margin-inline:auto 0;
+  padding:0;
+  overflow:auto;
+  border:1px solid var(--notice-line);
+  border-radius:16px;
+  background:var(--notice-surface);
+  color:var(--ink);
+  box-shadow:0 12px 30px #132b2140;
+  font:400 .85rem/1.45 Inter,system-ui,sans-serif;
 }
-.notification-card::before {
-  content:"";position:absolute;inset:17px 0 0;z-index:-2;pointer-events:none;
-  border-radius:0 0 11px 11px;
-  clip-path:polygon(0 10px,16% 0,84% 0,100% 10px,100% 100%,0 100%);
-  background:radial-gradient(circle at 50% 19px,#15271c 0 4px,#af842c 5px,#deba5c 7px,#865f21 8px,transparent 9px),
-    linear-gradient(150deg,#305d44,#183a2a);
-}
-.notification-card::after {
-  content:"";position:absolute;inset:25px 6px 6px;z-index:-1;
-  border:1px dashed #e8e1c445;border-radius:6px;pointer-events:none;
-}
-.notice-cord {
-  position:absolute;top:2px;left:50%;width:19px;height:39px;
-  transform:translateX(-50%);border:3px solid #203f2c;
-  border-radius:50% 50% 48% 48% / 62% 62% 38% 38%;
+html[data-theme="dark"] .notification-card {
+  --notice-surface:#192c22;
+  --notice-control:#294235;
+  --notice-selected:#2b4938;
+  --notice-line:#3d5446;
+  --notice-danger:#6f3730;
+  color-scheme:dark;
 }
 .notification-card .inbox-heading {
-  display:flex;align-items:center;justify-content:space-between;gap:8px;
-  padding-bottom:8px;margin-bottom:10px;border-bottom:1px solid #edebd62b;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:10px 14px 10px 16px;
+  background:#24503a;
+  color:#f5f7ee;
 }
-.notification-card .inbox-heading h2 {margin:0;color:inherit;font:600 1.25rem/1.1 Georgia,serif}
-.notification-card .inbox-heading button {background:transparent;border:0;color:inherit;font-size:22px;cursor:pointer;padding:0 6px}
+.notification-card .inbox-heading h2 {margin:0;color:inherit;font:600 1rem/1.3 Inter,system-ui,sans-serif}
+.notification-card .inbox-heading button {
+  display:grid;place-items:center;width:32px;height:32px;padding:0;
+  border:0;border-radius:8px;background:transparent;color:inherit;font-size:22px;line-height:1;cursor:pointer;
+}
+.notification-card .inbox-heading button:hover {background:#ffffff20}
+
+.notification-card .notice-tools {
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;
+  gap:8px;padding:10px 12px;border-bottom:1px solid var(--notice-line);
+}
+.notification-card .notice-date-filter,
+.notification-card .notice-date-filter label,
+.notification-card .notice-select-actions {display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.notification-card .notice-date-filter label {font:600 .75rem Inter,system-ui,sans-serif}
+.notification-card .notice-date-filter input {
+  width:auto;max-width:100%;min-height:34px;padding:4px 6px;border-color:var(--notice-line);
+  background:var(--notice-surface);color:var(--ink);font-size:.78rem;
+}
+.notification-card .notice-select-actions {margin-inline-start:auto}
+.notification-card .notice-tools .giving-btn,
+.notification-card .notice-pagination .giving-btn {
+  min-height:34px;padding:4px 9px;border:1px solid var(--notice-line);border-radius:8px;
+  background:var(--notice-control);color:var(--ink);font:600 .75rem/1.25 Inter,system-ui,sans-serif;
+}
+.notification-card .notice-select-actions .giving-btn:last-child:not(:disabled) {
+  background:var(--notice-danger);border-color:var(--notice-danger);color:#fff;
+}
+.notification-card :is(button,input,a):focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+.notification-card .inbox-heading button:focus-visible {outline-color:#f5f7ee}
+.notification-card .notice-selection-status {width:100%;margin:0;color:var(--muted);font-size:.75rem}
+.notification-card .notice-selection-status:empty {display:none}
+
 .notification-card [data-list] {
-  max-height:clamp(64px,calc(100dvh - 300px),340px);overflow:auto;
-  overscroll-behavior:contain;overflow-wrap:anywhere;color:#e4e9da;
-  font-size:.84rem;scrollbar-width:thin;scrollbar-color:#899779 transparent;
+  max-height:clamp(64px,calc(100dvh - 278px),360px);
+  overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere;color:var(--muted);
 }
-.notification-card .giving-notice {
-  margin:0 0 6px;width:100%;border:1px solid #bbc7ae;border-radius:0;background:#f5f7ef;
+.notification-card [data-list]:not(:has(.giving-notice)) {padding:12px 16px}
+.notification-card .giving-notice {border-color:var(--notice-line)}
+.notification-card .giving-notice.is-selecting {
+  display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;
+}
+.notification-card .giving-notice:has(.notice-checkbox:checked) {background:var(--notice-selected)}
+.notification-card .notice-checkbox {
+  width:16px;height:16px;margin:0 0 0 14px;accent-color:var(--accent);cursor:pointer;
 }
 .notification-card .giving-notice-head {
   display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
-  gap:4px 8px;min-height:52px;padding:8px 12px 8px 18px;color:#172d1a;
-  background:transparent;border-radius:0;
+  gap:3px 12px;min-height:58px;padding:9px 16px 9px 28px;border-radius:0;color:var(--ink);
 }
-.notification-card .giving-notice-title {font:600 .86rem/1.2 Georgia,serif}
+.notification-card .giving-notice-head:hover {background:var(--notice-control)}
+.notification-card .giving-notice-head:focus-visible {outline-offset:-2px}
+.notification-card .giving-notice-title {grid-column:1;grid-row:1;font:600 .83rem/1.35 Inter,system-ui,sans-serif}
 .notification-card .giving-notice-date {
-  grid-column:1/-1;margin:0;padding:0;white-space:normal;color:#1f3523;font-size:.67rem;
+  grid-column:1;grid-row:2;width:auto;margin:0;padding:0;
+  white-space:normal;color:var(--muted);font-size:.72rem;
 }
-.notification-card .is-unread .giving-notice-head::before {left:6px;background:#29462d}
-.notification-card .giving-notice-body {border-top:1px solid #d9e0d1;padding:8px 12px;font-size:.82rem;color:#263b27}
-.notification-card .giving-notice-body a {color:#285436}
-.notification-card .giving-notice-head:focus-visible {outline-color:#304f34;outline-offset:-2px}
-.notification-card .notice-pagination {
-  margin-top:8px;display:flex;align-items:center;justify-content:space-between;
-  font:600 .74rem/1.25 system-ui,sans-serif;color:#f3eddb;
-}
-.notification-card .notice-pagination[hidden] {display:none}
-.notification-card .notice-pagination button {min-height:26px;padding:3px 8px;font-size:.72rem;background:#edf1df;color:#263b27}
-@media(prefers-reduced-motion:no-preference) {
-  .notification-card:popover-open,.notification-card:not([popover]) {animation:notice-tag-drop 780ms ease-out both}
-  @keyframes notice-tag-drop {
-    0% {opacity:0;transform:translateY(-80px) rotate(-8deg)}
-    50% {opacity:1;transform:translateY(3px) rotate(4deg)}
-    75% {transform:translateY(-1px) rotate(-2deg)}
-    100% {transform:translateY(0) rotate(0)}
-  }
+.notification-card .giving-notice-chevron {grid-column:2;grid-row:1 / 3;color:var(--muted)}
+.notification-card .is-unread .giving-notice-head::before {inset-inline-start:13px;top:15px;width:6px;height:6px}
+.notification-card .is-selecting .giving-notice-head {padding-inline-start:22px}
+.notification-card .is-selecting.is-unread .giving-notice-head::before {inset-inline-start:8px}
+.notification-card .giving-notice-body {padding:2px 16px 12px 28px;font-size:.82rem;color:var(--ink)}
+.notification-card .is-selecting .giving-notice-body {grid-column:1 / -1;padding-inline-start:52px}
+
+.notification-card .notice-pagination:not([hidden]) {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:8px 12px;border-top:1px solid var(--notice-line);
+  color:var(--muted);font:600 .75rem/1.25 Inter,system-ui,sans-serif;
 }
 
 /* ---------- Donor page: the payment card (left, scrolls on its own) and the tree (right) ---------- */
@@ -475,9 +517,6 @@ html[data-theme="dark"] .giving-empty, body.dark-mode .giving-empty {color:#b3c5
 .giving[data-giving="donor"] .giving-pay-card .pay-field :is(input:not([type=hidden]),select,textarea) {border-radius:8px;padding:8px 10px}
 .giving[data-giving="donor"] .giving-pay-card select {background-position:right 8px center}
 .giving .giving-pay-tabs button.is-on {box-shadow:inset 0 1px 2px #fff7, inset 0 -2px 4px #1b342224, 0 5px 14px #192e231c}
-.notification-card .giving-notice {border-radius:8px;box-shadow:inset 0 1px 2px #fff7, inset 0 -2px 4px #1b342224, 0 5px 14px #192e231c;overflow:hidden}
-.notification-card .giving-notice-head {grid-template-columns:minmax(0,1fr) auto auto}
-.notification-card .giving-notice-date {grid-column:3;grid-row:1;align-self:center;text-align:right;width:auto;white-space:nowrap}
 .rail-pill[data-open-view="trees"] .rail-arrow {position:relative;left:7px}
 
 .tree-insects {

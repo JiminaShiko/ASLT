@@ -95,6 +95,67 @@ class FeedbackTests(unittest.TestCase):
         self.assertEqual((item["rating"], item["user_name"]), (4, "learner"))
         self.assertEqual(response.json["counts"], {"pending": 1, "answered": 0, "all": 1})
 
+    def test_admin_loads_older_entries_without_duplicates_and_searches_beyond_the_first_page(self):
+        self.connection.db.executemany(
+            """INSERT INTO feedbacks (feedback_id,user_id,kind,message,rating_score,status,created_at)
+               VALUES (?,1,?,?,5,'pending',?)""",
+            [
+                (1, "feedback", "Old entry with no timestamp", None),
+                (2, "feedback", "Older lesson suggestion", "2026-12-01 09:00:00"),
+                (3, "feedback", "Another lesson suggestion", "2026-12-02 09:00:00"),
+                (4, "feedback", "Latest lesson suggestion", "2026-12-02 09:00:00"),
+                (5, "contact", "Older contact message", "2026-12-02 09:00:00"),
+            ],
+        )
+        self.login(99)
+        url = "/api/admin/feedback?kind=feedback&limit=2"
+        first = self.client.get(url).json
+        self.assertEqual([item["feedback_id"] for item in first["items"]], [4, 3])
+        self.assertEqual(first["next_before"], 3)
+        self.connection.db.execute(
+            """INSERT INTO feedbacks (user_id,kind,message,status,created_at)
+               VALUES (1,'feedback','New arrival','pending','2026-12-03 09:00:00')"""
+        )
+        older = self.client.get(f"{url}&before={first['next_before']}").json
+        self.assertEqual([item["feedback_id"] for item in older["items"]], [2, 1])
+        self.assertIsNone(older["next_before"])
+
+        search = self.client.get(f"{url}&q=OLDER").json
+        self.assertEqual([item["feedback_id"] for item in search["items"]], [2])
+        linked = self.client.get("/api/admin/feedback?status=all&entry=1").json
+        self.assertEqual([item["feedback_id"] for item in linked["items"]], [1])
+
+    def test_admin_filters_by_local_submission_date_and_pages_through_matching_entries(self):
+        self.connection.db.executemany(
+            """INSERT INTO feedbacks (user_id,kind,message,status,created_at)
+               VALUES (1,?,?,?,?)""",
+            [
+                ("contact", "Before the date", "pending", "2026-12-01 17:29:59"),
+                ("contact", "First entry", "pending", "2026-12-01 17:30:00"),
+                *(("contact", "Matching entry", "pending", "2026-12-02 09:00:00") for _ in range(5)),
+                ("contact", "Answered entry", "answered", "2026-12-02 09:00:00"),
+                ("feedback", "Other section", "pending", "2026-12-02 09:00:00"),
+                ("contact", "After the date", "pending", "2026-12-02 17:30:00"),
+            ],
+        )
+        self.login(99)
+        date_range = {
+            "created_from": "2026-12-02T00:00:00+06:30",
+            "created_before": "2026-12-03T00:00:00+06:30",
+            "kind": "contact",
+            "limit": 5,
+        }
+        first = self.client.get("/api/admin/feedback", query_string=date_range).json
+        self.assertEqual([item["feedback_id"] for item in first["items"]], [7, 6, 5, 4, 3])
+        self.assertEqual(first["counts"], {"pending": 6, "answered": 1, "all": 7})
+        second = self.client.get("/api/admin/feedback",
+                                 query_string={**date_range, "before": first["next_before"]}).json
+        self.assertEqual([item["feedback_id"] for item in second["items"]], [2])
+        self.assertIsNone(second["next_before"])
+        matches = self.client.get("/api/admin/feedback", query_string={**date_range, "q": "first"}).json
+        self.assertEqual(matches["counts"]["pending"], 1)
+        self.assertEqual(matches["items"][0]["message"], "First entry")
+
     def test_reply_notifies_the_author_and_moves_the_row(self):
         ident = self.send().json["feedback_id"]
         self.login(99)

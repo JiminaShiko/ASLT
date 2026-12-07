@@ -3,49 +3,73 @@
 <link rel="stylesheet" href="/admin-dashboard/css/portal-theme.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/donations.css">
 <link rel="stylesheet" href="/admin-dashboard/css/feedback.css">
 </head>
 <body><section class="giving feedback-admin" data-feedback-admin>
-  <link rel="stylesheet" href="/css/donations.css">
-
-  <header class="giving-title">
+  <header class="feedback-hero">
     <h1>Feedback</h1>
-    <p>Star ratings and messages from learners, plus Contact Us mail from the official inbox.</p>
+    <p>Review learner feedback and reply to Contact Us messages.</p>
   </header>
 
-  <nav class="giving-tabs" role="tablist" aria-label="Feedback status">
-    <button class="giving-tab" role="tab" data-tab="pending" data-tone="amber" aria-selected="true">
-      <span class="ring"><svg viewBox="0 0 24 24"><path d="M21 4H3v13h4v4l5-4h9z M7 8h10 M7 12h6"/></svg></span>
-      Needs reply</button>
-    <button class="giving-tab" role="tab" data-tab="answered" data-tone="green" aria-selected="false">
-      <span class="ring"><svg viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></svg></span>
-      Answered</button>
-    <button class="giving-tab" role="tab" data-tab="all" data-tone="sage" aria-selected="false">
-      <span class="ring"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span>
-      All messages</button>
-  </nav>
-
-  <section class="giving-panel">
-    <header>
-      <h2>Messages <span class="feedback-total" data-total></span></h2>
-      <div class="feedback-tools">
-        <label class="feedback-kind">
-          <select id="kindFilter" aria-label="Filter messages by type">
-            <option value="all">All messages</option>
-            <option value="feedback">Feedback</option>
-            <option value="contact">Contact messages</option>
-          </select>
-        </label>
-        <label class="feedback-search">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
-          <input id="search" type="search" placeholder="Search messages" aria-label="Search messages" autocomplete="off">
-        </label>
+  <div class="feedback-toolbar">
+    <div class="feedback-status-filters" role="group" aria-label="Filter by reply status">
+      <button type="button" data-tab="pending" aria-pressed="true">
+        <span class="feedback-status-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 1.5"/></svg>
+        </span>
+        Needs reply
+      </button>
+      <button type="button" data-tab="answered" aria-pressed="false">
+        <span class="feedback-status-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></svg>
+        </span>
+        Answered
+      </button>
+      <button type="button" data-tab="all" aria-pressed="false">
+        <span class="feedback-status-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h13M4 18h9"/></svg>
+        </span>
+        All
+      </button>
+    </div>
+    <div class="feedback-tools">
+      <div class="feedback-date-filter">
+        <label for="feedback-date">Submitted on</label>
+        <input id="feedback-date" type="date">
+        <button class="giving-btn" type="button" data-clear-date hidden>Clear date</button>
       </div>
-    </header>
-    <div data-list aria-live="polite">Loading feedback…</div>
+      <label class="feedback-search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+        <input id="search" type="search" placeholder="Search inbox" aria-label="Search inbox" autocomplete="off">
+      </label>
+    </div>
+  </div>
+
+  <div class="feedback-list-bar">
+    <p class="feedback-total" data-total role="status">Loading inbox…</p>
+    <div class="feedback-filters feedback-kind-switch" role="group" aria-label="Inbox section">
+      <button id="learner-feedback-option" type="button" data-kind="feedback" aria-pressed="true" aria-controls="learner-feedback">Learner feedback</button>
+      <button id="contact-messages-option" type="button" data-kind="contact" aria-pressed="false" aria-controls="contact-messages">Contact messages</button>
+    </div>
+  </div>
+
+  <section id="learner-feedback" class="feedback-section" data-section="feedback" aria-labelledby="learner-feedback-option" tabindex="-1">
+    <div class="feedback-list" data-list></div>
   </section>
 
-  <p class="giving-feedback" data-status role="status"></p>
+  <section id="contact-messages" class="feedback-section feedback-section-contact" data-section="contact" aria-labelledby="contact-messages-option" tabindex="-1" hidden>
+    <div class="feedback-list" data-list></div>
+  </section>
+
+  <div class="feedback-pagination">
+    <nav class="feedback-page-controls" aria-label="Inbox pages" data-pages hidden>
+      <button class="giving-btn" type="button" data-previous disabled>Previous</button>
+      <span data-page role="status">Page 1</span>
+      <button class="giving-btn" type="button" data-next disabled>Next</button>
+    </nav>
+    <p class="giving-feedback" data-status role="status"></p>
+  </div>
 
   <dialog class="giving-dialog feedback-detail" aria-labelledby="feedback-detail-title">
     <header>
