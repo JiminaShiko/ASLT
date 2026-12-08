@@ -4,6 +4,7 @@ import time
 import secrets
 from datetime import datetime
 from flask import Blueprint, request, jsonify, session, send_from_directory
+from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.utils import secure_filename
 
 from config.cloudinary import upload_to_cloudinary
@@ -77,6 +78,57 @@ def get_profile():
             return jsonify({"user": _format_user_row(row)})
     finally:
         conn.close()
+
+
+@user_profile_bp.route("/api/profile/change-password", methods=["POST"])
+def change_user_password():
+    user_id = _current_user_id()
+    if not user_id:
+        return jsonify({"success": False, "message": "Authentication required."}), 401
+
+    data = request.get_json(silent=True) or {}
+    current_password = data.get("current_password")
+    new_password = data.get("new_password")
+    confirm_password = data.get("confirm_password")
+    if not all(isinstance(value, str) and value for value in
+               (current_password, new_password, confirm_password)):
+        return jsonify({"success": False, "message": "Please complete all password fields."}), 400
+    if len(new_password) < 8:
+        return jsonify({"success": False, "message": "New password must contain at least 8 characters."}), 400
+    if not re.search(r"[A-Z]", new_password):
+        return jsonify({"success": False, "message": "New password must contain at least one uppercase letter."}), 400
+    if not re.search(r"\d", new_password):
+        return jsonify({"success": False, "message": "New password must contain at least one number."}), 400
+    if not re.search(r"[^A-Za-z0-9]", new_password):
+        return jsonify({"success": False, "message": "New password must contain at least one special character."}), 400
+    if new_password != confirm_password:
+        return jsonify({"success": False, "message": "New password and confirmation do not match."}), 400
+    if current_password == new_password:
+        return jsonify({"success": False, "message": "Your new password must be different from your current password."}), 400
+
+    conn = None
+    try:
+        conn = get_db_connection()
+        with conn.cursor(dictionary=True) as cur:
+            cur.execute("SELECT user_id, password_hash FROM users WHERE user_id = %s LIMIT 1", (user_id,))
+            user = cur.fetchone()
+            if not user:
+                return jsonify({"success": False, "message": "User profile not found."}), 404
+            if not check_password_hash(user.get("password_hash") or "", current_password):
+                return jsonify({"success": False, "message": "Current password is incorrect."}), 401
+            cur.execute(
+                "UPDATE users SET password_hash = %s, updated_at = %s WHERE user_id = %s",
+                (generate_password_hash(new_password), datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S"), user_id),
+            )
+            conn.commit()
+        return jsonify({"success": True, "message": "Password updated successfully."}), 200
+    except Exception:
+        if conn:
+            conn.rollback()
+        return jsonify({"success": False, "message": "Could not update password."}), 500
+    finally:
+        if conn:
+            conn.close()
 
 
 @user_profile_bp.route("/api/profile/update", methods=["POST"])

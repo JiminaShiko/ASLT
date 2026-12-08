@@ -576,9 +576,10 @@
       inset: 0;
       z-index: 70;
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       justify-content: center;
       padding: 20px;
+      overflow-y: auto;
       background: rgba(16, 28, 18, 0.34);
       backdrop-filter: blur(6px);
       -webkit-backdrop-filter: blur(6px);
@@ -592,11 +593,19 @@
       position: relative;
       width: 100%;
       max-width: 720px;
+      max-height: calc(100vh - 40px);
+      max-height: calc(100dvh - 40px);
+      box-sizing: border-box;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      margin: auto 0;
       padding: 22px 26px;
       border-radius: 20px;
       background: var(--card-glass);
       border: 1.5px solid var(--card-border);
       box-shadow: 0 20px 50px rgba(15, 28, 16, 0.28);
+      scrollbar-width: thin;
+      scrollbar-color: var(--input-line) transparent;
       animation: modalPopIn 0.26s cubic-bezier(0.22, 1.25, 0.36, 1);
     }
 
@@ -804,6 +813,49 @@
       color: #245c2c;
     }
 
+    .profile-security-panel {
+      margin-top: 18px;
+      padding: 16px 18px 15px;
+      border: 1px solid rgba(83, 116, 75, 0.32);
+      border-radius: 17px;
+      background: linear-gradient(135deg, rgba(215, 228, 202, 0.5), rgba(239, 242, 226, 0.52));
+      box-shadow: inset 0 1px rgba(255,255,255,.45);
+    }
+    .profile-security-heading-row { display: flex; align-items: center; gap: 10px; margin-bottom: 3px; }
+    .profile-security-mark { display: grid; place-items: center; flex: 0 0 31px; width: 31px; height: 31px; border: 1px solid rgba(79, 111, 64, .28); border-radius: 50%; color: var(--forest-deep); background: rgba(255,255,255,.42); }
+    .profile-security-mark svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    .profile-security-heading { margin: 0; font-size: .98rem; }
+    .profile-security-intro { margin: 0 0 13px 41px; font: 400 .76rem/1.5 'Inter', sans-serif; color: var(--ink-muted); }
+    .profile-password-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .profile-password-field { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+    .profile-password-field label { font: 600 .72rem 'Inter', sans-serif; }
+    .profile-password-control { box-sizing: border-box; display: flex; flex: 0 0 auto; align-items: center; gap: 8px; width: 100%; min-width: 0; height: 40px; padding: 0 10px; border: 1px solid rgba(72, 101, 61, .28); border-radius: 10px; background: rgba(255,255,255,.52); transition: border-color .16s ease, box-shadow .16s ease, background .16s ease; }
+    .profile-password-control:focus-within { border-color: var(--forest-btn); box-shadow: 0 0 0 3px rgba(111,138,78,.14); }
+    .profile-password-control input { display: block; flex: 1 1 auto; width: 0; min-width: 0; height: 100%; box-sizing: border-box; padding: 0; border: 0; outline: 0; background: transparent; color: var(--ink-dark); font: 400 .8rem 'Lora', Georgia, serif; }
+    .profile-password-reveal { flex: 0 0 auto; padding: 4px 0 4px 5px; border: 0; background: transparent; color: var(--ink-muted); font: 600 .65rem 'Inter', sans-serif; cursor: pointer; }
+    .profile-password-reveal:hover { color: var(--forest-btn); }
+    .profile-password-rules { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; color: var(--ink-muted); font: 400 .65rem 'Inter', sans-serif; }
+    .profile-password-rules span { padding: 5px 8px; border: 1px solid rgba(72, 101, 61, .18); border-radius: 999px; background: rgba(255,255,255,.28); white-space: nowrap; }
+    .profile-password-rules span::before { content: '○'; margin-right: 5px; color: #8d8d70; }
+    .profile-password-rules span.is-met { color: var(--forest-deep); border-color: rgba(76, 118, 59, .34); background: rgba(133, 166, 105, .18); }
+    .profile-password-rules span.is-met::before { content: '✓'; color: #4d7b3d; }
+    .profile-password-actions { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(72, 101, 61, .16); }
+    .profile-password-actions .btn-sage-solid { min-height: 36px; padding: 7px 18px; background: var(--forest-btn); box-shadow: 0 4px 10px rgba(32,62,33,.14); }
+    .profile-password-actions .btn-sage-solid:hover:enabled { background: var(--forest-btn-hover); }
+    .profile-password-status { margin: 0; min-height: 18px; font: 500 .72rem 'Inter', sans-serif; }
+    .profile-password-status.error { color: #b53030; }
+    .profile-password-status.success { color: #245c2c; }
+    body.dark-mode .profile-password-status.success { color: #9be0a5; }
+    body.dark-mode .profile-security-panel { border-color: rgba(161,194,147,.2); background: linear-gradient(135deg, rgba(48,70,50,.72), rgba(30,49,35,.82)); box-shadow: inset 0 1px rgba(255,255,255,.035); }
+    body.dark-mode .profile-modal-backdrop { background: rgba(5, 13, 9, 0.72); }
+    body.dark-mode .profile-security-mark { color: #b7d19e; border-color: rgba(169,198,146,.24); background: rgba(12,29,18,.3); }
+    body.dark-mode .profile-password-control { border-color: rgba(169,198,146,.24); background: rgba(8,23,15,.24); }
+    body.dark-mode .profile-password-control:focus-within { border-color: #91b878; box-shadow: 0 0 0 3px rgba(145,184,120,.13); }
+    body.dark-mode .profile-password-rules span { border-color: rgba(169,198,146,.17); background: rgba(8,23,15,.2); }
+    body.dark-mode .profile-password-rules span.is-met { color: #d6e9c9; border-color: rgba(148,189,122,.35); background: rgba(103,144,79,.2); }
+    body.dark-mode .profile-password-actions { border-top-color: rgba(169,198,146,.15); }
+    @media (max-width: 620px) { .profile-password-grid { grid-template-columns: 1fr; } .profile-security-panel { padding: 14px; } .profile-security-intro { margin-left: 0; } .profile-password-actions { align-items: flex-start; flex-direction: column; } .profile-password-actions .btn-sage-solid { align-self: flex-end; } }
+
     body.dark-mode .profile-status-msg.success {
       color: #9be0a5;
     }
@@ -838,6 +890,13 @@
       }
       .edit-grid {
         grid-template-columns: 1fr;
+        gap: 12px;
+      }
+      .profile-edit-modal {
+        padding: 18px;
+      }
+      .profile-security-panel {
+        margin-top: 14px;
       }
       .lace-stats-bar {
         grid-template-columns: 1fr;
@@ -993,6 +1052,36 @@
           </div>
         </div>
 
+        <section class="profile-security-panel" aria-labelledby="profileSecurityTitle">
+          <div class="profile-security-heading-row">
+            <span class="profile-security-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21s7-3.8 7-10V5l-7-3-7 3v6c0 6.2 7 10 7 10Z"/><path d="m9 12 2 2 4-4"/></svg></span>
+            <h3 id="profileSecurityTitle" class="profile-security-heading">Password &amp; security</h3>
+          </div>
+          <p class="profile-security-intro">Confirm your current password, then choose a new one that meets each requirement.</p>
+          <div class="profile-password-grid">
+            <div class="profile-password-field">
+              <label for="currentPasswordInput">Current password</label>
+              <div class="profile-password-control"><input id="currentPasswordInput" type="password" autocomplete="current-password"><button class="profile-password-reveal" type="button" data-reveal-password="currentPasswordInput">Show</button></div>
+            </div>
+            <div class="profile-password-field">
+              <label for="newPasswordInput">New password</label>
+              <div class="profile-password-control"><input id="newPasswordInput" type="password" autocomplete="new-password"><button class="profile-password-reveal" type="button" data-reveal-password="newPasswordInput">Show</button></div>
+            </div>
+            <div class="profile-password-field">
+              <label for="confirmPasswordInput">Confirm new password</label>
+              <div class="profile-password-control"><input id="confirmPasswordInput" type="password" autocomplete="new-password"><button class="profile-password-reveal" type="button" data-reveal-password="confirmPasswordInput">Show</button></div>
+            </div>
+          </div>
+          <div id="passwordRequirements" class="profile-password-rules" aria-live="polite">
+            <span data-rule="length">At least 8 characters</span><span data-rule="upper">One uppercase letter</span>
+            <span data-rule="number">One number</span><span data-rule="special">One special character</span>
+          </div>
+          <div class="profile-password-actions">
+            <p id="passwordChangeStatus" class="profile-password-status" role="status" aria-live="polite"></p>
+            <button type="button" id="changePasswordBtn" class="btn-sage-solid">Update password</button>
+          </div>
+        </section>
+
         <div class="edit-actions-row">
           <p id="profileEditStatus" class="profile-status-msg" role="status" aria-live="polite"></p>
           <div class="edit-buttons-right">
@@ -1038,6 +1127,11 @@
   const saveProfileBtnLabel = document.getElementById("saveProfileBtnLabel");
   const saveProfileBtnSpinner = document.getElementById("saveProfileBtnSpinner");
   const statusMsg = document.getElementById("profileEditStatus");
+  const currentPasswordInput = document.getElementById("currentPasswordInput");
+  const newPasswordInput = document.getElementById("newPasswordInput");
+  const confirmPasswordInput = document.getElementById("confirmPasswordInput");
+  const passwordStatus = document.getElementById("passwordChangeStatus");
+  const changePasswordBtn = document.getElementById("changePasswordBtn");
 
   const otpBox = document.getElementById("emailOtpBox");
   const otpTargetEmail = document.getElementById("otpTargetEmail");
@@ -1238,6 +1332,7 @@
     otpInput.value = "";
     clearFieldErrors();
     setStatus("", "");
+    clearPasswordForm();
     editBackdrop.hidden = false;
     usernameInput.focus();
   }
@@ -1252,7 +1347,23 @@
     otpBox.hidden = true;
     clearFieldErrors();
     setStatus("", "");
+    clearPasswordForm();
     editBackdrop.hidden = true;
+  }
+
+  function setPasswordStatus(text, kind) {
+    passwordStatus.textContent = text || "";
+    passwordStatus.className = "profile-password-status" + (kind ? " " + kind : "");
+  }
+
+  function clearPasswordForm() {
+    [currentPasswordInput, newPasswordInput, confirmPasswordInput].forEach(input => {
+      input.value = "";
+      input.type = "password";
+    });
+    editBackdrop.querySelectorAll("[data-reveal-password]").forEach(button => { button.textContent = "Show"; });
+    editBackdrop.querySelectorAll("#passwordRequirements [data-rule]").forEach(rule => rule.classList.remove("is-met"));
+    setPasswordStatus("", "");
   }
 
   openEditBtn.addEventListener("click", openEditModal);
@@ -1269,6 +1380,86 @@
   });
   usernameInput.addEventListener("input", () => {
     usernameInlineError.textContent = "";
+  });
+
+  editBackdrop.querySelectorAll("[data-reveal-password]").forEach(button => {
+    button.addEventListener("click", () => {
+      const input = document.getElementById(button.dataset.revealPassword);
+      if (!input) return;
+      input.type = input.type === "password" ? "text" : "password";
+      button.textContent = input.type === "password" ? "Show" : "Hide";
+    });
+  });
+
+  function passwordRules(value) {
+    return {
+      length: value.length >= 8,
+      upper: /[A-Z]/.test(value),
+      number: /[0-9]/.test(value),
+      special: /[^A-Za-z0-9\s]/.test(value)
+    };
+  }
+
+  newPasswordInput.addEventListener("input", () => {
+    const rules = passwordRules(newPasswordInput.value);
+    editBackdrop.querySelectorAll("#passwordRequirements [data-rule]").forEach(rule => {
+      rule.classList.toggle("is-met", Boolean(rules[rule.dataset.rule]));
+    });
+  });
+
+  async function submitPasswordChange() {
+    const currentPassword = currentPasswordInput.value;
+    const newPassword = newPasswordInput.value;
+    const confirmPassword = confirmPasswordInput.value;
+    setPasswordStatus("", "");
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      setPasswordStatus("Please fill in all password fields.", "error");
+      return;
+    }
+    const rules = passwordRules(newPassword);
+    if (!Object.values(rules).every(Boolean)) {
+      setPasswordStatus("New password must meet all four security requirements.", "error");
+      newPasswordInput.focus();
+      return;
+    }
+    if (currentPassword === newPassword) {
+      setPasswordStatus("New password must be different from your current password.", "error");
+      newPasswordInput.focus();
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordStatus("New password and confirmation do not match.", "error");
+      confirmPasswordInput.focus();
+      return;
+    }
+
+    changePasswordBtn.disabled = true;
+    try {
+      const res = await fetch(API_BASE + "/api/profile/change-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: API_CREDENTIALS,
+        body: JSON.stringify({ current_password: currentPassword, new_password: newPassword, confirm_password: confirmPassword })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || "Unable to update password. Please try again.");
+      clearPasswordForm();
+      setPasswordStatus("Your password has been updated.", "success");
+    } catch (err) {
+      setPasswordStatus(err.message || "Unable to update password. Please try again.", "error");
+    } finally {
+      changePasswordBtn.disabled = false;
+    }
+  }
+
+  changePasswordBtn.addEventListener("click", submitPasswordChange);
+  [currentPasswordInput, newPasswordInput, confirmPasswordInput].forEach(input => {
+    input.addEventListener("keydown", event => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        submitPasswordChange();
+      }
+    });
   });
 
   chooseAvatarBtn.addEventListener("click", () => avatarFileInput.click());
