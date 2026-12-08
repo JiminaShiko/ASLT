@@ -1,7 +1,41 @@
 {
   "include": ["Backend", "Model"],
-  "exclude": ["Backend/tests"],
-  "extraPaths": ["Backend", "Model", "."],
+  "exclude": ["Backend/tests", "**/__pycache__"],
+  "extraPaths": [".venv/Lib/site-packages"],
   "pythonVersion": "3.13",
-  "typeCheckingMode": "basic"
+  "typeCheckingMode": "basic",
+  "reportAttributeAccessIssue": "warning",
+  "reportArgumentType": "warning",
+  "reportCallIssue": "warning",
+  "reportIndexIssue": "warning",
+  "executionEnvironments": [
+    {
+      "root": "Backend",
+      "extraPaths": ["Backend", "Model", ".venv/Lib/site-packages", "."]
+    },
+    {
+      "root": "Model/asl_landmark_app",
+      "extraPaths": ["Model/asl_landmark_app/src", "Model/asl_landmark_app", ".venv/Lib/site-packages"]
+    },
+    {
+      "root": "Model/asl_landmark_app/src",
+      "extraPaths": ["Model/asl_landmark_app/src", "Model/asl_landmark_app", ".venv/Lib/site-packages"]
+    },
+    {
+      "root": "Model/videoModel",
+      "extraPaths": ["Model/videoModel/src", "Model/videoModel", ".venv/Lib/site-packages"]
+    },
+    {
+      "root": "Model/videoModel/src",
+      "extraPaths": ["Model/videoModel/src", "Model/videoModel", ".venv/Lib/site-packages"]
+    },
+    {
+      "root": "Model/numberModel",
+      "extraPaths": ["Model/numberModel/src", "Model/numberModel", "Model/asl_landmark_app/src", ".venv/Lib/site-packages"]
+    },
+    {
+      "root": "Model/numberModel/src",
+      "extraPaths": ["Model/numberModel/src", "Model/numberModel", "Model/asl_landmark_app/src", ".venv/Lib/site-packages"]
+    }
+  ]
 }

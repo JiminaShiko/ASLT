@@ -2160,6 +2160,7 @@ def drill_phase(cap, det, recovery, backend, labels, args, target: str, prof: st
             if how in ("direct_0.3", "flip_0.3"):
                 st["retry"] += 1
             if res.landmarks is not None:
+                assert probs is not None
                 st["hand"] += 1
                 # raw argmax: the drill measures the opinion, not the gate's verdict
                 st["top1"][labels[int(probs.argmax())]] += 1
@@ -2522,7 +2523,7 @@ def main() -> int:
                 drawn = lfilter(lms, ts_ms / 1000.0) if lfilter is not None else lms
             call = blank_call()
             if lms is not None:
-                if not args.no_landmarks:
+                if not args.no_landmarks and drawn is not None:
                     hb.draw_landmarks(frame, drawn[:, :2])
                 feats = normalize.features(lms)
                 probs = backend(feats)

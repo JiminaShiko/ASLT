@@ -2,14 +2,22 @@
 import sqlite3
 import io
 import unittest
-from typing import Any
+from typing import Any, cast
 from unittest.mock import patch
 
 from flask import Flask, g
+from werkzeug.test import TestResponse
 
 from admin.quiz_router import admin_quiz_bp
 from user.learning import learning_bp
 from PIL import Image
+
+
+def response_json(response: TestResponse) -> dict[str, Any]:
+    payload = response.get_json()
+    if not isinstance(payload, dict):
+        raise AssertionError("Expected a JSON object response")
+    return cast(dict[str, Any], payload)
 
 
 class Cursor:
@@ -112,8 +120,8 @@ class QuizWorkflowTests(unittest.TestCase):
                     "correct": 0}
         response = self.client.post("/api/admin/quiz/managed-quizzes", headers={"X-Signrest-Request": "admin"},
                                     json={"title": "Test", "status": "active", "questions": [question] * 10})
-        self.assertEqual(response.status_code, 201, response.get_json())
-        return response.get_json()["quiz_id"]
+        self.assertEqual(response.status_code, 201, response_json(response))
+        return response_json(response)["quiz_id"]
 
     def test_review_unlocks_after_third_submission_and_aggregates_matching_questions(self):
         quiz_id = self.create_quiz()
@@ -121,7 +129,7 @@ class QuizWorkflowTests(unittest.TestCase):
         self.sign_in(1, "user")
         with patch("config.realtime.publish_quizzes_changed"), patch("config.realtime.publish_ranking_changed"):
             for turn in range(1, 4):
-                attempt = self.client.post(f"/api/quizzes/{quiz_id}/attempts").json
+                attempt = response_json(self.client.post(f"/api/quizzes/{quiz_id}/attempts"))
                 self.assertEqual(self.client.get(review_url).status_code, 403)
                 for index, question in enumerate(attempt["questions"]):
                     self.client.post(f"/api/quiz-attempts/{attempt['attempt_id']}/answer",
@@ -135,15 +143,16 @@ class QuizWorkflowTests(unittest.TestCase):
                 "INSERT INTO quiz_attempts (quiz_id,user_id,attempt_number,status,question_snapshot,answer_state) "
                 "SELECT quiz_id,2,1,status,question_snapshot,answer_state FROM quiz_attempts WHERE attempt_id=?", (attempt_id,))
             self.connection.db.execute("UPDATE quiz_questions SET correct_answer='2' WHERE quiz_id=?", (quiz_id,))
-        listing = self.client.get("/api/quizzes").json["quizzes"][0]
+        listing = response_json(self.client.get("/api/quizzes"))["quizzes"][0]
         self.assertTrue(listing["review_available"])
         review = self.client.get(review_url)
         self.assertEqual(review.status_code, 200)
-        self.assertEqual([item["number"] for item in review.json["attempts"]], [1, 2, 3])
-        self.assertEqual([len(item["questions"]) for item in review.json["attempts"]], [10, 10, 10])
-        self.assertEqual(review.json["attempts"][0]["questions"][0]["your_key"], "0")
-        own = review.json["attempts"][-1]["questions"][0]
-        community = review.json["frequent"][0]
+        review_data = response_json(review)
+        self.assertEqual([item["number"] for item in review_data["attempts"]], [1, 2, 3])
+        self.assertEqual([len(item["questions"]) for item in review_data["attempts"]], [10, 10, 10])
+        self.assertEqual(review_data["attempts"][0]["questions"][0]["your_key"], "0")
+        own = review_data["attempts"][-1]["questions"][0]
+        community = review_data["frequent"][0]
         for question in (own, community):
             self.assertEqual([choice["value"] for choice in question["options"]], ["A", "B", "C", "D"])
             self.assertEqual(question["correct_key"], "0")
@@ -159,25 +168,25 @@ class QuizWorkflowTests(unittest.TestCase):
         headers = {"X-Signrest-Request": "finish-quiz"}
         self.sign_in(1, "user")
         self.assertEqual(self.client.post(url + "/finalize", headers=headers).status_code, 409)
-        attempt = self.client.post(url + "/attempts").json
+        attempt = response_json(self.client.post(url + "/attempts"))
         for question in attempt["questions"]:
             self.client.post(f"/api/quiz-attempts/{attempt['attempt_id']}/answer",
                              json={"question_id": question["question_id"], "answer": "0"})
         with patch("config.realtime.publish_quizzes_changed"), patch("config.realtime.publish_ranking_changed"):
             self.assertEqual(self.client.post(f"/api/quiz-attempts/{attempt['attempt_id']}/finish").status_code, 200)
-            draft = self.client.post(url + "/attempts").json
+            draft = response_json(self.client.post(url + "/attempts"))
             self.assertEqual(self.client.get(url + "/review").status_code, 403)
             self.assertEqual(self.client.post(url + "/finalize").status_code, 403)
             self.assertEqual(self.client.post(url + "/finalize", headers=headers).status_code, 200)
             self.assertEqual(self.client.post(url + "/finalize", headers=headers).status_code, 200)
         self.assertEqual(self.client.post(url + "/attempts").status_code, 409)
         self.assertEqual(self.client.post(f"/api/quiz-attempts/{draft['attempt_id']}/finish").status_code, 409)
-        row = self.client.get("/api/quizzes").json["quizzes"][0]
+        row = response_json(self.client.get("/api/quizzes"))["quizzes"][0]
         self.assertTrue(row["finished"] and row["review_available"])
         self.assertEqual(row["attempts_remaining"], 0)
         self.assertFalse(row["in_progress"])
         self.assertEqual(len(row["results"]), 1)
-        review = self.client.get(url + "/review").json
+        review = response_json(self.client.get(url + "/review"))
         self.assertEqual([item["number"] for item in review["attempts"]], [1])
         self.assertEqual(len(review["attempts"][0]["questions"]), 10)
 
@@ -199,7 +208,7 @@ class QuizWorkflowTests(unittest.TestCase):
             self.assertEqual(resumed["attempt_id"], attempt["attempt_id"])
             self.assertEqual(resumed["answers"][str(first)], "0")
             if number == 1:
-                listing = self.client.get("/api/quizzes").get_json()["quizzes"][0]
+                listing = response_json(self.client.get("/api/quizzes"))["quizzes"][0]
                 self.assertEqual(listing["progress"], {"answered": 1, "total": 10})
                 self.sign_in(2, "user")
                 denied = self.client.post(f"/api/quiz-attempts/{attempt['attempt_id']}/answer", json={"question_id": first, "answer": "0"})
@@ -209,17 +218,17 @@ class QuizWorkflowTests(unittest.TestCase):
                 result = self.client.post(f"/api/quiz-attempts/{attempt['attempt_id']}/answer", json={"question_id": question["question_id"], "answer": "0"})
                 self.assertEqual(result.status_code, 200)
             result = self.client.post(f"/api/quiz-attempts/{attempt['attempt_id']}/finish")
-            self.assertEqual(result.get_json()["score"], 10)
+            self.assertEqual(response_json(result)["score"], 10)
             self.assertEqual(self.client.post(f"/api/quiz-attempts/{attempt['attempt_id']}/finish").status_code, 200)
         self.assertEqual(self.client.post(f"/api/quizzes/{quiz_id}/attempts").status_code, 409)
         self.assertEqual(self.connection.db.execute("SELECT COUNT(*) FROM quiz_results").fetchone()[0], 3)
-        listing = self.client.get("/api/quizzes").get_json()["quizzes"][0]
+        listing = response_json(self.client.get("/api/quizzes"))["quizzes"][0]
         self.assertEqual(len(listing["results"]), 3)
         self.assertEqual(listing["best_result"]["best_score"], 10)
         with patch("user.learning.ensure_learning_progress_table"):
             rank = self.client.get("/api/learning/rank")
         self.assertEqual(rank.status_code, 200)
-        self.assertEqual(rank.get_json()["quiz_percent"], 100.0)
+        self.assertEqual(response_json(rank)["quiz_percent"], 100.0)
 
     def test_media_upload_is_limited_to_admin_and_valid_files(self):
         self.sign_in(99, "admin")
@@ -230,7 +239,7 @@ class QuizWorkflowTests(unittest.TestCase):
             response = self.client.post("/api/admin/quiz/media", headers={"X-Signrest-Request": "admin"},
                                         data={"file": (content, "question.png")})
         self.assertEqual(response.status_code, 201)
-        self.assertEqual(response.get_json()["type"], "image")
+        self.assertEqual(response_json(response)["type"], "image")
         upload.assert_called_once()
         invalid = self.client.post("/api/admin/quiz/media", headers={"X-Signrest-Request": "admin"},
                                    data={"file": (io.BytesIO(b"not an image"), "bad.png")})
@@ -246,7 +255,7 @@ class QuizWorkflowTests(unittest.TestCase):
         created = self.client.post("/api/admin/quiz/managed-quizzes", headers=headers,
                                    json={"title": "Draft", "status": "draft", "questions": []})
         self.assertEqual(created.status_code, 201)
-        quiz_id = created.get_json()["quiz_id"]
+        quiz_id = response_json(created)["quiz_id"]
         question = {"kind": "multiple_choice", "text": "Choose a sign", "media_type": "image",
                     "media_url": "https://example.test/prompt.png", "correct": 1,
                     "options": [{"type": "text", "value": "A"},
@@ -256,7 +265,7 @@ class QuizWorkflowTests(unittest.TestCase):
         data = {"title": "Published", "status": "active", "questions": [question] * 10}
         response = self.client.put(f"/api/admin/quiz/managed-quizzes/{quiz_id}", headers=headers, json=data)
         self.assertEqual(response.status_code, 200, response.get_json())
-        details = self.client.get(f"/api/admin/quiz/managed-quizzes/{quiz_id}").get_json()["item"]
+        details = response_json(self.client.get(f"/api/admin/quiz/managed-quizzes/{quiz_id}"))["item"]
         self.assertEqual(details["status"], "active")
         self.assertEqual(details["questions"][0]["options"][1]["type"], "video")
         self.sign_in(1, "user")

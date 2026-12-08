@@ -407,7 +407,7 @@ html[data-theme="dark"] .notification-card {
 
 /* Payment card, from the reference: soft glass, capsule switch, underlined fields */
 .giving-pay {display:grid;gap:8px;min-width:0}
-.giving-pay-card {display:flex;flex-direction:column;min-height:0;max-height:min(760px,calc(100dvh - 174px));padding:clamp(14px,1.7vw,20px);border-radius:20px;border:1px solid rgba(255,255,255,.6);background:linear-gradient(160deg,rgba(251,252,244,.92),rgba(227,235,214,.84));box-shadow:0 14px 34px rgba(30,48,24,.18);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
+.giving-pay-card {display:flex;flex-direction:column;min-height:0;max-height:min(760px,calc(100dvh - 234px - var(--stage-bottom-pad, 30px)));padding:clamp(14px,1.7vw,20px);border-radius:20px;border:1px solid rgba(255,255,255,.6);background:linear-gradient(160deg,rgba(251,252,244,.92),rgba(227,235,214,.84));box-shadow:0 14px 34px rgba(30,48,24,.18);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
 .giving-pay-tabs {position:relative;flex:none;display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:999px;background:rgba(255,255,255,.44);border:1px solid rgba(120,140,100,.3)}
 .giving-pay-tabs button {position:relative;z-index:1;padding:9px 4px;border:0;border-radius:999px;background:none;color:#3b4d31;font:600 .84rem 'Lora',Georgia,serif;cursor:pointer;transition:color .18s ease}
 .giving-pay-thumb {

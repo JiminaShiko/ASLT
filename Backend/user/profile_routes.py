@@ -90,8 +90,9 @@ def change_user_password():
     current_password = data.get("current_password")
     new_password = data.get("new_password")
     confirm_password = data.get("confirm_password")
-    if not all(isinstance(value, str) and value for value in
-               (current_password, new_password, confirm_password)):
+    if (not isinstance(current_password, str) or not current_password
+            or not isinstance(new_password, str) or not new_password
+            or not isinstance(confirm_password, str) or not confirm_password):
         return jsonify({"success": False, "message": "Please complete all password fields."}), 400
     if len(new_password) < 8:
         return jsonify({"success": False, "message": "New password must contain at least 8 characters."}), 400
@@ -114,7 +115,7 @@ def change_user_password():
             user = cur.fetchone()
             if not user:
                 return jsonify({"success": False, "message": "User profile not found."}), 404
-            if not check_password_hash(user.get("password_hash") or "", current_password):
+            if not check_password_hash(str(user.get("password_hash") or ""), current_password):
                 return jsonify({"success": False, "message": "Current password is incorrect."}), 401
             cur.execute(
                 "UPDATE users SET password_hash = %s, updated_at = %s WHERE user_id = %s",

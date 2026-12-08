@@ -398,6 +398,7 @@
       grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
       gap: 10px;
       max-height: calc(100vh - 325px);
+      max-height: calc(100dvh - 325px);
       min-height: 210px;
       overflow-y: auto;
       padding: 4px 4px 8px 4px;
@@ -610,7 +611,7 @@
     }
 
     /* Leave room for the shared walking sprout mascot that lives in the dashboard shell. */
-    .learn-split { margin-bottom: calc(clamp(108px, 11.2vw, 140px) + 30px + env(safe-area-inset-bottom)); }
+    .learn-split { margin-bottom: calc(clamp(108px, 11.2vw, 140px) + 8px - var(--stage-bottom-pad, 30px)); }
 
     /* =========================================================
        QUIZ SELECTION & QUIZ PLAYER MODALS
@@ -701,7 +702,11 @@
     .quiz-review-item p {margin:6px 0}
     .quiz-review-media {display:block;max-width:100%;max-height:168px;margin:6px 0;object-fit:contain}
     @media (min-width:901px) {
-      .learn-split {height:clamp(490px,calc(100dvh - 175px),760px)}
+      /* Fit the hub and its mascot into the viewport instead of always
+         overflowing by a fixed amount. */
+      .learn-split {
+        height: clamp(400px, calc(100dvh - 129px - clamp(108px, 11.2vw, 140px)), 760px);
+      }
     }
     @media (max-width:900px) {
       .learn-assessments {grid-template-rows:auto auto}

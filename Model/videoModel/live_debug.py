@@ -72,15 +72,19 @@ class HolisticTracker:
         self.det = self.vision.HolisticLandmarker.create_from_options(opts)
 
     def reset(self):
-        self.det.close()
+        if self.det is not None:
+            self.det.close()
         self.ts = -1
         self._create()
 
     def close(self):
-        self.det.close()
+        if self.det is not None:
+            self.det.close()
 
     def detect(self, rgb):
         import mediapipe as mp
+        if self.det is None:
+            raise RuntimeError("Holistic landmarker has not been initialized")
         ts = max(int(time.perf_counter() * 1000), self.ts + 1)
         self.ts = ts
         res = self.det.detect_for_video(mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb), ts)

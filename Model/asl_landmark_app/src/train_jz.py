@@ -310,7 +310,7 @@ def _curve(probs: np.ndarray, y: np.ndarray, name: str,
             worst = min(per) if per else None
         row = {"threshold": round(float(t), 2), "fired": n, "precision": prec,
                "recall": recall, "worst_signer": worst}
-        if clip_ids is not None:
+        if clip_ids is not None and strokes is not None and clip_is_cls is not None:
             fired_ids = np.unique(strokes[fire])
             s_tp = sum(1 for q in fired_ids if clip_is_cls[q])
             s_pos = sum(1 for q in clip_ids if clip_is_cls[q])
@@ -492,6 +492,8 @@ def main() -> int:
     for sd in range(args.seeds):
         net_sd, mean, std = fit(X, y, seed=sd, epochs=args.epochs)
         nets.append(net_sd.state_dict())
+    if mean is None or std is None:
+        raise RuntimeError("no J/Z model seeds were trained")
     meta = {
         "kind": "jz-stroke-head",
         "feature_version": JF.FEATURE_VERSION,

@@ -9,6 +9,8 @@ from user.contact import contact_bp
 
 
 class ContactTests(unittest.TestCase):
+    send_email: MagicMock
+
     def setUp(self):
         app = Flask(__name__)
         app.config.update(TESTING=True, SECRET_KEY="test")

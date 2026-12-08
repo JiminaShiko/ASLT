@@ -25,7 +25,7 @@ html[data-theme="dark"] .feedback-page, body.dark-mode .feedback-page {
 .feedback-back:hover {transform: translateX(-3px); opacity: .84}
 .feedback-back:focus-visible {outline: 2px solid var(--fb-ink); outline-offset: 2px; border-radius: 6px}
 
-.feedback-compose {min-height:100svh}
+.feedback-compose {min-height:calc(100svh - 100px)}
 .feedback-card {
   --fb-message-height:230px;
   --fb-field-gap:11px;

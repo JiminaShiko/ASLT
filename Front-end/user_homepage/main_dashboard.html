@@ -81,6 +81,7 @@
       position: relative;
       z-index: 5;
       min-height: 100vh;
+      min-height: 100dvh;
       width: 100%;
       display: flex;
       flex-direction: column;
@@ -831,196 +832,16 @@
     }
 
     .pages-stage {
+      /* Bottom padding only has to clear the floating dock; keeping it small
+         stops short pages from gaining a scrollbar at 125%/150% scaling. */
+      --stage-bottom-pad: clamp(26px, 4.4vh, 34px);
       flex: 1;
       width: 100%;
       max-width: 1040px;
       margin: 0 auto;
-      padding: 2px 28px 66px 28px;
+      padding: 2px 28px var(--stage-bottom-pad) 28px;
       position: relative;
       z-index: 10;
-    }
-
-    .page-skeleton {
-      --skeleton-base: #c9d8bd;
-      --skeleton-highlight: #e2ead8;
-      --tree-shadow: #769578;
-      --tree-leaves: #9ab58a;
-      --tree-sun: #c0d0a2;
-      --tree-wood: #736959;
-      --skeleton-card: rgba(235, 241, 228, .86);
-      --tree-sky: #e2e8d6;
-      --tree-light: #f6edd3;
-      --tree-hill: #c5d2b5;
-      padding: clamp(16px, 3vw, 30px);
-      display: flex;
-      flex-direction: column;
-      gap: 20px;
-      overflow: hidden;
-      position: relative;
-      background: transparent;
-    }
-
-    body.dark-mode .page-skeleton {
-      --skeleton-base: #405640;
-      --skeleton-highlight: #536c50;
-      --tree-shadow: #41604f;
-      --tree-leaves: #627f62;
-      --tree-sun: #899b71;
-      --tree-wood: #9a8d72;
-      --tree-sky: #283c36;
-      --tree-light: #495747;
-      --tree-hill: #374f42;
-      --skeleton-card: rgba(24, 39, 29, .84);
-    }
-
-    .page-skeleton-label {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      padding: 0;
-      margin: -1px;
-      overflow: hidden;
-      clip: rect(0, 0, 0, 0);
-      white-space: nowrap;
-      border: 0;
-    }
-
-    .page-skeleton-layout {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      height: clamp(380px, 57vh, 530px);
-      gap: clamp(10px, 2vw, 20px);
-    }
-
-    .page-skeleton-tree-panel,
-    .page-skeleton-content {
-      min-width: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-
-    .page-skeleton-tree-panel {
-      position: relative;
-      overflow: hidden;
-      border-radius: 20px;
-      background:
-        radial-gradient(ellipse 130% 24% at 12% 115%, var(--tree-hill) 98%, transparent 100%),
-        radial-gradient(ellipse 110% 29% at 108% 112%, var(--tree-hill) 98%, transparent 100%),
-        radial-gradient(ellipse at 80% 22%, var(--tree-light), var(--tree-sky) 78%);
-    }
-
-    .page-skeleton-tree {
-      position: absolute;
-      inset: 0;
-      background: none;
-      animation: treeBreath 4.6s ease-in-out infinite;
-    }
-
-    .page-skeleton-tree svg {
-      display: block;
-      height: 100%;
-      width: auto;
-      aspect-ratio: 145 / 250;
-      overflow: hidden;
-    }
-
-    .page-skeleton-content {
-      display: grid;
-      grid-template-rows: minmax(0, 1.15fr) minmax(0, .9fr) minmax(0, 1fr);
-      gap: 18px;
-    }
-
-    .skeleton-card {
-      min-width: 0;
-      min-height: 0;
-      padding: clamp(10px, 2vw, 22px);
-      border-radius: 20px;
-      background: var(--skeleton-card);
-    }
-
-    .skeleton-card-main {
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      gap: 14px;
-    }
-
-    .skeleton-line {
-      height: 15px;
-      border-radius: 99px;
-      background: linear-gradient(105deg, var(--skeleton-base) 24%, var(--skeleton-highlight) 48%, var(--skeleton-base) 72%);
-      background-size: 220% 100%;
-      animation: skeletonDrift 3.8s ease-in-out infinite;
-    }
-
-    .skeleton-line.title { height: 24px; width: 52%; }
-    .skeleton-line.long { width: 92%; }
-    .skeleton-line.medium { width: 72%; }
-    .skeleton-line.short { width: 48%; }
-
-    .skeleton-card-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 18px;
-    }
-
-    .skeleton-card-small {
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      gap: 14px;
-    }
-
-    .skeleton-card-wide {
-      display: flex;
-      align-items: center;
-      gap: 20px;
-    }
-
-    .skeleton-avatar {
-      width: 72px;
-      height: 72px;
-      flex: none;
-      border-radius: 16px;
-      background: linear-gradient(105deg, var(--skeleton-base) 24%, var(--skeleton-highlight) 48%, var(--skeleton-base) 72%);
-      background-size: 220% 100%;
-      animation: skeletonDrift 3.8s ease-in-out infinite;
-    }
-
-    .skeleton-wide-lines {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      gap: 15px;
-    }
-
-    @keyframes skeletonDrift {
-      0%, 100% { background-position: 100% 0; opacity: .78; }
-      50% { background-position: 0 0; opacity: 1; }
-    }
-
-    @keyframes treeBreath {
-      0%, 100% { opacity: .68; }
-      50% { opacity: .92; }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .page-skeleton *,
-      .page-skeleton *::before,
-      .page-skeleton *::after {
-        animation: none !important;
-      }
-    }
-
-    @media (max-width: 720px) {
-      .page-skeleton { padding: 8px 0; }
-      .page-skeleton-layout { height: clamp(240px, 75vw, 380px); }
-      .page-skeleton-content, .skeleton-card-row, .skeleton-card-wide { gap: 8px; }
-      .page-skeleton-tree-panel, .skeleton-card { border-radius: 14px; }
-      .skeleton-line { height: 8px; }
-      .skeleton-line.title { height: 12px; }
-      .skeleton-avatar { width: clamp(20px, 6vw, 40px); height: auto; aspect-ratio: 1; }
     }
 
     /* Keep the outgoing snapshot in place while the next page opens over it. */
@@ -1038,9 +859,18 @@
       ::view-transition-new(root) { animation: none; }
     }
 
+    @media (max-width: 1120px) {
+      /* The floating dock overlaps the stage once the 1040px column no longer
+         leaves a side margin, so keep the old clearance on narrower screens. */
+      .pages-stage {
+        --stage-bottom-pad: 66px;
+      }
+    }
+
     @media (max-width: 768px) {
       .pages-stage {
-        padding: 4px 16px 68px 16px;
+        --stage-bottom-pad: 68px;
+        padding: 4px 16px var(--stage-bottom-pad) 16px;
       }
       .right-floating-dock {
         right: 34px;
@@ -1235,6 +1065,10 @@
       background-size: 220% 100%;
     }
     @media (prefers-reduced-motion: reduce) { .noti-skel-bar { animation: none; } }
+    @keyframes skeletonDrift {
+      0%, 100% { background-position: 100% 0; opacity: .78; }
+      50% { background-position: 0 0; opacity: 1; }
+    }
 
     .dock-more-circle { letter-spacing: 0; }
     .dock-more-circle svg { width: 17px; height: 17px; opacity: 0.92; }
@@ -1260,6 +1094,7 @@
     .rank-scroll .rank-row {box-shadow:inset 0 1px 2px #fff7, inset 0 -2px 4px #1b342224, 0 5px 14px #192e231c}
   </style>
   <link rel="stylesheet" href="/css/user_dark_palette.css">
+  <link rel="stylesheet" href="/css/page-skeleton.css">
 </head>
 <body data-user-palette="field-guide">
 
@@ -1438,73 +1273,20 @@
     <div id="drawerBackdrop" class="drawer-backdrop"></div>
     <div id="sidebarMount"></div>
 
-    <main class="pages-stage" id="pagesContainer">
-      <div class="page-skeleton" role="status" aria-label="Loading Signrest page">
-        <span class="page-skeleton-label">Loading your page</span>
-        <div class="page-skeleton-layout" aria-hidden="true">
-          <section class="page-skeleton-tree-panel">
-            <div class="page-skeleton-tree">
-              <svg viewBox="143 31 145 250" preserveAspectRatio="xMinYMid meet" aria-hidden="true" focusable="false">
-                <defs>
-                  <path id="oak-foliage" d="M-47 7q-9-8-4-17-4-9 7-14 1-10 13-11 3-10 15-8 8-12 19-7 10-7 19 2 12-2 16 10 13 0 14 12 11 7 5 17 5 10-6 15-4 11-17 9-9 9-21 4-12 7-21 0-14 6-22-4-13 1-17-8z"/>
-                </defs>
-                <ellipse cx="149" cy="273" rx="56" ry="4" fill="var(--tree-shadow)" opacity=".2"/>
-                <g fill="var(--tree-shadow)">
-                  <use href="#oak-foliage" transform="translate(75 157) rotate(-9) scale(.93 .77)"/>
-                  <use href="#oak-foliage" transform="translate(115 140) scale(1.1 .92)"/>
-                  <use href="#oak-foliage" transform="translate(184 131) rotate(-12) scale(1.26 1.05)"/>
-                  <use href="#oak-foliage" transform="translate(229 147) rotate(8) scale(.92 .76)"/>
-                </g>
-                <g fill="var(--tree-wood)">
-                  <!-- The trunk tapers through the crown and flares into the surface roots. -->
-                  <path d="M113 273q17-6 20-20c6-26 7-47 1-68-5-18-13-34-27-53 16 14 24 27 32 41 1-24-3-47-11-70 12 22 18 45 20 69 6-15 14-31 28-47-12 23-18 42-21 63-4 24-4 43 0 62 2 13 8 18 23 23-12 0-21-3-28-5l-7 6-5-5q-11 4-25 4z"/>
-                  <path d="M143 216c-9-18-27-30-46-39-16-7-29-17-40-33 14 14 29 22 44 27-8-10-12-20-15-31 8 15 16 26 26 34 12 7 23 13 30 22z"/>
-                  <path d="M147 203c7-20 21-35 42-48 15-10 25-26 29-43-1 17-6 28-15 39 12-3 24-9 37-19-12 14-27 22-43 27-22 11-35 29-48 53z"/>
-                </g>
-                <g fill="var(--tree-leaves)">
-                  <use href="#oak-foliage" transform="translate(66 135) rotate(-17) scale(.82 .62)"/>
-                  <use href="#oak-foliage" transform="translate(104 110) rotate(-19) scale(1.03 .84)"/>
-                  <use href="#oak-foliage" transform="translate(151 81) rotate(7) scale(1.04 .95)"/>
-                  <use href="#oak-foliage" transform="translate(204 102) rotate(15) scale(.99 .8)"/>
-                  <use href="#oak-foliage" transform="translate(243 132) rotate(9) scale(.65 .58)"/>
-                </g>
-                <g fill="var(--tree-sun)" opacity=".78">
-                  <use href="#oak-foliage" transform="translate(139 68) rotate(-16) scale(.69 .54)"/>
-                  <use href="#oak-foliage" transform="translate(94 102) rotate(-22) scale(.63 .45)"/>
-                </g>
-              </svg>
-            </div>
-          </section>
-          <div class="page-skeleton-content">
-            <div class="skeleton-card skeleton-card-main">
-              <div class="skeleton-line title"></div>
-              <div class="skeleton-line long"></div>
-              <div class="skeleton-line medium"></div>
-            </div>
-            <div class="skeleton-card-row">
-              <div class="skeleton-card skeleton-card-small">
-                <div class="skeleton-line medium"></div>
-                <div class="skeleton-line short"></div>
-              </div>
-              <div class="skeleton-card skeleton-card-small">
-                <div class="skeleton-line short"></div>
-                <div class="skeleton-line medium"></div>
-              </div>
-            </div>
-            <div class="skeleton-card skeleton-card-wide">
-              <div class="skeleton-avatar"></div>
-              <div class="skeleton-wide-lines">
-                <div class="skeleton-line medium"></div>
-                <div class="skeleton-line long"></div>
-              </div>
-            </div>
-          </div>
+    <main class="pages-stage" id="pagesContainer" aria-busy="true">
+      <div class="page-skeleton" id="pageSkeletonFallback" role="status" aria-label="Loading your page">
+        <span class="page-skeleton-label">Loading your page…</span>
+        <div class="sk-card sk-col">
+          <span class="sk-line sk-title" style="width: 38%"></span>
+          <span class="sk-line" style="width: 82%"></span>
+          <span class="sk-line" style="width: 64%"></span>
         </div>
       </div>
     </main>
 
   </div>
 
+  <script src="/js/page_skeleton.js"></script>
   <script>
     const DASHBOARD_ASSETS = {
       logo:     "../assets/images/logo.png",
@@ -2406,12 +2188,22 @@
     const sharedPageScripts = new Set(["/js/session_presence.js", "/js/account_realtime.js"]
       .map(path => new URL(path, location.origin).href));
 
+    function showPageSkeleton(pageKey) {
+      const builder = window.SignrestPageSkeleton;
+      if (!builder) return;
+      pagesContainer.replaceChildren(builder.build(pageKey));
+      pagesContainer.setAttribute("aria-busy", "true");
+    }
+
     async function loadPage(pageKey, revealOrigin) {
       setActiveDockCircle(pageKey);
       const fileUrl = PAGE_ROUTES[pageKey];
       const request = ++latestPageRequest;
       pageTransition?.skipTransition();
       fallbackReveal?.cancel();
+      // A new page starts at its own top, never where the previous one ended.
+      if (window.scrollY) window.scrollTo(0, 0);
+      showPageSkeleton(pageKey);
 
       try {
         const res = await fetch(fileUrl);
@@ -2454,6 +2246,7 @@
         function swapPage() {
           if (request !== latestPageRequest) return;
           pagesContainer.replaceChildren(content);
+          pagesContainer.removeAttribute("aria-busy");
           initialization = runPageScripts();
         }
 
@@ -2483,11 +2276,12 @@
           fallbackReveal = pagesContainer.animate([
             {clipPath: `circle(0px at ${x}px ${y}px)`},
             {clipPath: `circle(${radius}px at ${x}px ${y}px)`}
-          ], {duration: 240, easing: "ease-out"});
+          ], {duration: 300, easing: "cubic-bezier(.28, .08, .28, 1)"});
         }
         await initialization;
       } catch (err) {
         if (request !== latestPageRequest) return;
+        pagesContainer.removeAttribute("aria-busy");
         pagesContainer.innerHTML = `<p>Error loading ${pageKey} page.</p>`;
       }
     }
@@ -2498,6 +2292,7 @@
 
     (async function initDashboard() {
       applyDashboardTheme();
+      showPageSkeleton(getCurrentPageKey());
       await loadUserFromDatabase();
       await loadUserCursorEffects();
       await loadProfileDrawer();

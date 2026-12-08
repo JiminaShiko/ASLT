@@ -1,26 +1,28 @@
 /* signrest: hide every scrollbar (admin + user) */
 *{scrollbar-width:none!important;-ms-overflow-style:none!important}*::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}*::-webkit-scrollbar-thumb,*::-webkit-scrollbar-track{display:none!important;background:transparent!important}
-.page-skeleton span, .quiz-skeleton-row span {
+
+/* In-page placeholder used by the quiz library while it loads its rows. */
+.quiz-skeleton-row span {
   --skeleton-tint: color-mix(in oklab, var(--sage) 14%, var(--surface));
   background: linear-gradient(105deg, var(--skeleton-tint) 30%, color-mix(in oklab, var(--sage) 30%, var(--surface)) 50%, var(--skeleton-tint) 70%);
   background-size: 250% 100%;
 }
-.page-skeleton .skeleton-mark, .quiz-skeleton-row .skeleton-mark {
+.quiz-skeleton-row .skeleton-mark {
   flex: none;
-  width: 48px;
+  width: 44px;
   height: 48px;
   background-image: linear-gradient(105deg, var(--sage) 30%, color-mix(in oklab, var(--sage) 45%, var(--surface)) 50%, var(--sage) 70%);
+  background-size: 250% 100%;
   mask: url("/assets/images/logo_bgremove.png") center / contain no-repeat;
 }
-.quiz-skeleton-row .skeleton-mark { width: 44px; }
 @media (prefers-reduced-motion: no-preference) {
-  .page-skeleton span, .quiz-skeleton-row span {
+  .quiz-skeleton-row span {
     transform-origin: center bottom;
     animation: forest-shimmer 2.4s ease-in-out infinite,
       skeleton-sway 4.8s ease-in-out var(--sway-delay, -1.2s) infinite;
   }
-  .page-skeleton span:nth-child(2), .quiz-skeleton-row span:nth-child(2) { --sway-delay: -.8s; }
-  .page-skeleton span:nth-child(3), .quiz-skeleton-row span:nth-child(3) { --sway-delay: -.4s; }
+  .quiz-skeleton-row span:nth-child(2) { --sway-delay: -.8s; }
+  .quiz-skeleton-row span:nth-child(3) { --sway-delay: -.4s; }
   @keyframes skeleton-sway {
     0%, 100% { transform: translateX(-2px) skewX(-1deg); }
     50% { transform: translateX(2px) skewX(1deg); }
@@ -31,6 +33,8 @@
   }
 }
 
+/* The page skeleton lives above the iframe until the destination document is
+   ready. Its silhouette is built per route by js/page-skeleton.js. */
 .admin-page-view { position: relative; isolation: isolate; flex: 1; min-height: 0; }
 #adminPageLoading {
   position: absolute;
@@ -48,31 +52,4 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-.page-skeleton {
-  display: grid;
-  height: 100%;
-  grid-template-rows: auto minmax(0, 2fr) minmax(0, 3fr);
-  gap: clamp(14px, 2.5vw, 28px);
-}
-.page-skeleton > div {
-  display: flex;
-  gap: 16px;
-  padding: clamp(16px, 3vw, 32px);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface);
-}
-.page-skeleton span { display: block; border-radius: 8px; }
-.skeleton-heading { align-items: center; min-height: 108px; }
-.skeleton-heading span:last-child { width: min(54%, 280px); height: 21px; }
-.skeleton-tiles span { flex: 1; }
-.skeleton-lines { flex-direction: column; justify-content: space-evenly; }
-.skeleton-lines span { width: 86%; height: 14px; margin-block: 7px; }
-.skeleton-lines span:nth-child(2) { width: 68%; }
-.skeleton-lines span:last-child { width: 76%; }
-@media (max-height: 480px) {
-  .page-skeleton > div { padding: 10px 16px; gap: 8px; }
-  .skeleton-heading { min-height: 0; }
-  .skeleton-lines span { margin-block: 0; }
 }

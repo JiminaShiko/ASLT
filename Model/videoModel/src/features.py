@@ -299,7 +299,7 @@ def sequence(arr: np.ndarray, num_frames: int | None = None,
         arr = _augment_landmarks(arr, rng)
 
     T = len(arr)
-    if augment and T > 6:
+    if augment and rng is not None and T > 6:
         span = float(rng.uniform(*config.AUG["speed"]))
         keep = int(np.clip(round(T / span), max(6, T // 2), T))
         start = int(rng.integers(0, T - keep + 1)) if keep < T else 0

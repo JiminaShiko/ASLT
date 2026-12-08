@@ -191,8 +191,9 @@ def hand_rate_per_word(man: pd.DataFrame | None) -> list[tuple[str, float, int, 
 
 def rates_are_cached(man: pd.DataFrame | None) -> bool:
     """True when the manifest carries the signing-window rate."""
-    return (man is not None and "hand_rate_seg" in man.columns
-            and pd.to_numeric(man["hand_rate_seg"], errors="coerce").notna().any())
+    return bool(man is not None and "hand_rate_seg" in man.columns
+                and pd.to_numeric(man["hand_rate_seg"], errors="coerce")
+                .notna().any())
 
 
 def gate_point(d: dict) -> str:

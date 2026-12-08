@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="/admin-dashboard/css/style.css">
 <link rel="stylesheet" href="/admin-dashboard/css/sidebar-toggle.css">
 <link rel="stylesheet" href="/admin-dashboard/css/forest-loading.css">
+<link rel="stylesheet" href="/admin-dashboard/css/page-skeleton.css">
 <style>
   html, body { height: 100%; }
   body { margin: 0; overflow: hidden; background: var(--bg); }
@@ -104,12 +105,19 @@
   <div class="admin-page-view">
     <div id="adminPageLoading" role="status">
       <span class="loading-announcement">Loading page…</span>
-      <div class="page-skeleton" aria-hidden="true">
-        <div class="skeleton-heading">
-          <span class="skeleton-mark"></span><span></span>
+      <div class="page-skeleton" aria-hidden="true" data-page="overview">
+        <div class="sk-admin-page">
+          <div class="sk-card sk-hero">
+            <span class="sk-line sk-title" style="width:38%"></span>
+            <span class="sk-line sk-tiny" style="width:56%"></span>
+          </div>
+          <div class="sk-metrics">
+            <div class="sk-card sk-metric"><span class="sk-line" style="width:58%"></span><span class="sk-line sk-value" style="width:44%"></span></div>
+            <div class="sk-card sk-metric"><span class="sk-line" style="width:52%"></span><span class="sk-line sk-value" style="width:38%"></span></div>
+            <div class="sk-card sk-metric"><span class="sk-line" style="width:62%"></span><span class="sk-line sk-value" style="width:46%"></span></div>
+            <div class="sk-card sk-metric"><span class="sk-line" style="width:48%"></span><span class="sk-line sk-value" style="width:34%"></span></div>
+          </div>
         </div>
-        <div class="skeleton-tiles"><span></span><span></span><span></span></div>
-        <div class="skeleton-lines"><span></span><span></span><span></span></div>
       </div>
     </div>
     <iframe id="adminPageFrame" title="Admin page" inert></iframe>
@@ -125,6 +133,7 @@
     <button class="btn" type="submit" value="logout">Log out</button>
   </form>
 </dialog>
+<script src="/admin-dashboard/js/page-skeleton.js"></script>
 <script>
 (function () {
   "use strict";
@@ -139,6 +148,8 @@
   inbox.addEventListener("beforetoggle", positionInbox);
   window.addEventListener("resize", positionInbox);
   var pageLoading = document.getElementById("adminPageLoading");
+  var skeletonHost = pageLoading.querySelector(".page-skeleton");
+  var loadingAnnouncement = pageLoading.querySelector(".loading-announcement");
   var navigationId = 0;
   var requestedUrl;
   var app = document.getElementById("app");
@@ -177,6 +188,18 @@
     "/admin-dashboard/cursor_settings.html": "effects",
     "/admin-dashboard/profile.html": "profile"
   };
+  var PAGE_LABELS = {
+    overview: "overview",
+    logs: "AI accuracy & logs",
+    materials: "sign materials",
+    quiz: "quiz manager",
+    donations: "donations",
+    feedback: "feedback",
+    notifications: "notifications",
+    users: "users & sessions",
+    effects: "cursor effects",
+    profile: "profile settings"
+  };
   var current = PAGES[location.pathname] || "overview";
   var currentSearch = location.search || "";
 
@@ -204,14 +227,25 @@
     }
   }
 
+  function paintPageSkeleton(page) {
+    var key = FILES[page] ? page : "overview";
+    if (skeletonHost && window.SignrestAdminSkeleton) {
+      window.SignrestAdminSkeleton.render(skeletonHost, key);
+    }
+    if (loadingAnnouncement) {
+      loadingAnnouncement.textContent = "Loading " + (PAGE_LABELS[key] || key) + "…";
+    }
+  }
+
   function setPageLoading(loading) {
     pageLoading.hidden = !loading;
     frame.inert = loading;
   }
 
-  function loadFrame(url) {
+  function loadFrame(url, page) {
     navigationId++;
     requestedUrl = url;
+    paintPageSkeleton(page || current);
     setPageLoading(true);
     searchObserver?.disconnect();
     pageSearch = null;
@@ -230,7 +264,7 @@
     if (remember) history.pushState({ signrestAdminPage: page, signrestAdminSearch: search }, "", shellPath(page) + search);
     current = page;
     currentSearch = search;
-    loadFrame(frameUrl(page, search));
+    loadFrame(frameUrl(page, search), page);
     markActive();
     closeMobile();
   }
@@ -458,7 +492,7 @@
 
   try { applyTheme(localStorage.getItem("signrest_theme") || "light"); } catch (error) {}
   markActive();
-  loadFrame(frameUrl(current, currentSearch));
+  loadFrame(frameUrl(current, currentSearch), current);
   loadHeaderProfile();
 })();
 </script>

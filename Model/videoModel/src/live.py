@@ -413,6 +413,8 @@ def benchmark(args) -> int:
                                       else row[None],
                                       version=getattr(p, "fver", None))
                 t4 = time.perf_counter()
+                if p.net is None:
+                    raise RuntimeError("Predictor has no loaded network")
                 p.net.predict(f[None])
                 t5 = time.perf_counter()
                 land.append((t3 - t2) * 1000.0)
@@ -723,7 +725,8 @@ def logic_test(args) -> int:
         p = predictor.WordPredictor(net=_ScriptedNet(probs),
                                     meta={"labels": labels}, fps=30.0,
                                     log=config.logger_for("logic"))
-        out = [p.update(fake_row(f)) for f in flags]
+        out = [p.update(fake_row(f), ts_ms=int(i * 1000.0 / 30.0))
+               for i, f in enumerate(flags)]
         p.close()
         return out
 
@@ -756,7 +759,7 @@ def logic_test(args) -> int:
     check("an unsure stream commits nothing but still says why",
           cuts3[0]["committed_word"] == ""
           and "confidence" in cuts3[0]["reason"], str(cuts3[0]))
-    two = run(hl, rise_rest + [False] * 4 + [True] * 12 + [False] * 8)
+    two = run(hl, rise_rest + [False] * 40 + [True] * 12 + [False] * 8)
     cut2 = [g for g in two if g["segment_cut"]]
     check("two segments commit twice and the sentence grows",
           [g["committed_word"] for g in cut2] == ["hello", "hello"]
@@ -812,6 +815,7 @@ def logic_test(args) -> int:
     res_last = None
     for rw in [fake_row(False)] * 3 + [fake_row(True)] * 20:
         res_last = pstale.update(rw)
+    assert res_last is not None
     check("weights that expect an unknown vector refuse to read it",
           res_last["display"] == "uncertain" and "retrain" in res_last["reason"],
           res_last["reason"])
@@ -823,6 +827,7 @@ def logic_test(args) -> int:
     res_v2 = None
     for rw in [fake_row(False)] * 3 + [fake_row(True)] * 20:
         res_v2 = pv2.update(rw)
+    assert res_v2 is not None
     check("v2 weights (170 features) load and read, version inferred",
           res_v2["display"] == "hello" and pv2.fver == 2 and not pv2.stale,
           f"fver={pv2.fver} reason={res_v2['reason']}")

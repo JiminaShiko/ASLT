@@ -24,6 +24,7 @@ import json
 import os
 import sys
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "3")
 os.environ.setdefault("GLOG_minloglevel", "2")
@@ -38,7 +39,10 @@ import pandas as pd  # noqa: E402
 
 from src import config, dataset, extract, vocab  # noqa: E402
 
-_PRED = None
+if TYPE_CHECKING:
+    from src.predictor import WordPredictor
+
+_PRED: WordPredictor | None = None
 _SPLIT_VOCAB = None
 
 
@@ -99,11 +103,14 @@ def _run_one(task: dict) -> dict:
         rows = arr[task["start"]:task["end"]]
     if len(rows) == 0:
         return {**task, "frames": 0, "commits": [], "p1s": [], "states": {}}
-    _PRED.reset()
+    if _PRED is None:
+        raise RuntimeError("Predictor has not been initialized")
+    pred = _PRED
+    pred.reset()
     commits, p1s, states, cuts = [], [], {}, []
     last = None
     for i, row in enumerate(rows):
-        out = _PRED.update(row, ts_ms=int(i * 1000 / _PRED.fps))
+        out = pred.update(row, ts_ms=int(i * 1000 / pred.fps))
         states[out["state"]] = states.get(out["state"], 0) + 1
         if out["segment_cut"]:
             p1s.append(float(out.get("p1") or 0.0))
@@ -113,7 +120,7 @@ def _run_one(task: dict) -> dict:
             cuts.append(_cut(out, task))
     if last is None:
         # the clip ended while the hands were still up: flush the open segment
-        out = _PRED.end_segment() if _PRED.manual_open else None
+        out = pred.end_segment() if pred.manual_open else None
         if out is not None:
             p1s.append(float(out.get("p1") or 0.0))
             if out["committed_word"]:

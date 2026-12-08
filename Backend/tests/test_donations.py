@@ -4,6 +4,7 @@ import sqlite3
 import unittest
 from datetime import datetime, timedelta
 from decimal import Decimal
+from typing import Any, cast
 from unittest.mock import patch
 
 from flask import Flask
@@ -11,10 +12,18 @@ from mysql.connector import IntegrityError
 from PIL import Image
 from pypdf import PdfReader
 from reportlab.pdfgen.canvas import Canvas
+from werkzeug.test import TestResponse
 
 from user.donations import STRIPE_RETURN_PATH, delete_expired_notifications, donations_bp
 from user.learning import learning_bp
 from test_quiz_workflow import Connection, Cursor
+
+
+def response_json(response: TestResponse) -> dict[str, Any]:
+    payload = response.get_json()
+    if not isinstance(payload, dict):
+        raise AssertionError("Expected a JSON object response")
+    return cast(dict[str, Any], payload)
 
 
 class DonationCursor(Cursor):
@@ -103,12 +112,12 @@ class DonationWorkflowTests(unittest.TestCase):
                                 headers={"X-Signrest-Request": "admin"})
 
     def inbox(self):
-        return self.client.get("/api/notifications").get_json()["notifications"]
+        return response_json(self.client.get("/api/notifications"))["notifications"]
 
     def test_evidence_confirmation_and_voucher(self):
         self.assertEqual(self.submit().status_code, 201)
         self.assertEqual(self.client.get("/api/donations/1/voucher").status_code, 404)
-        self.assertIsNone(self.client.get("/api/learning/rank").json["donation_rank"])
+        self.assertIsNone(response_json(self.client.get("/api/learning/rank"))["donation_rank"])
         self.assertEqual(self.review("request_evidence", "Please show the transaction date.").status_code, 200)
         self.assertEqual(self.inbox()[0]["type"], "donation_pending")
         self.assertIn("donation=1", self.mail.call_args.args[3])
@@ -117,7 +126,8 @@ class DonationWorkflowTests(unittest.TestCase):
         self.assertEqual(self.client.post("/api/donations/1/evidence", data={"files":[image_file() for _ in range(5)]}).status_code, 400)
         self.assertEqual(self.client.post("/api/donations/1/evidence", data={"files":pdf_file(),"note":"See attached."}).status_code, 200)
         self.assertEqual(self.client.post("/api/donations/1/evidence", data={"note":"again"}).status_code, 409)
-        self.assertTrue(self.review("confirm", message="Thanks for supporting Signrest!").json["email_sent"])
+        self.assertTrue(response_json(self.review(
+            "confirm", message="Thanks for supporting Signrest!"))["email_sent"])
         self.assertEqual(self.inbox()[0]["type"], "donation_evidence")
         self.assertEqual(self.review("confirm").status_code, 409)
         self.assertEqual(self.mail.call_count, 2)
@@ -130,7 +140,7 @@ class DonationWorkflowTests(unittest.TestCase):
         self.assertEqual(self.mail.call_args.kwargs["pdf_attachment"][0], "Signrest-donation-voucher.pdf")
         self.assertEqual(self.inbox()[0]["message"], "Thanks for supporting Signrest!")
         self.assertEqual(self.inbox()[0]["has_voucher"], 1)
-        self.assertEqual(self.client.get("/api/learning/rank").json["donation_rank"], 1)
+        self.assertEqual(response_json(self.client.get("/api/learning/rank"))["donation_rank"], 1)
 
     def test_paid_stripe_return_issues_one_voucher(self):
         checkout_id = "cs_test_voucher123"
@@ -144,7 +154,7 @@ class DonationWorkflowTests(unittest.TestCase):
         for _ in range(2):
             response = self.client.get(url)
             self.assertEqual(response.location, "/home?page=donation&donation=1&stripe=success")
-        donation = self.client.get("/api/donations/1").json
+        donation = response_json(self.client.get("/api/donations/1"))
         self.assertRegex(donation["voucher_no"], r"^SR-[A-F0-9]{20}$")
         voucher = self.client.get("/api/donations/1/voucher")
         self.assertEqual(voucher.status_code, 200)
@@ -162,7 +172,7 @@ class DonationWorkflowTests(unittest.TestCase):
                 (100 + day, stamp, stamp),
             )
         self.login(1)
-        data = self.client.get("/api/donations").get_json()
+        data = response_json(self.client.get("/api/donations"))
         self.assertEqual(len(data["certificates"]), 1)
         tree = data["certificates"][0]
         self.assertEqual((tree["index"], tree["count"]), (1, 10))
@@ -181,7 +191,7 @@ class DonationWorkflowTests(unittest.TestCase):
         self.login(99)
         response = self.client.post("/api/admin/donations/110/email",
                                     headers={"X-Signrest-Request": "admin"})
-        self.assertTrue(response.json["email_sent"])
+        self.assertTrue(response_json(response)["email_sent"])
         self.assertEqual(self.mail.call_args.kwargs["pdf_attachment"][0], "Signrest-donation-voucher.pdf")
         self.assertEqual(self.mail.call_args.kwargs["attachments"][0][0], "Signrest-tree-1-certificate.pdf")
 
@@ -192,16 +202,16 @@ class DonationWorkflowTests(unittest.TestCase):
         self.login(1)
         self.client.post("/api/donations/1/evidence", data={"note":"Review date 25/11"})
         self.mail.return_value = False, "Delivery error"
-        self.assertEqual(self.review("reject", "Receipt could not be verified.").json,
+        self.assertEqual(response_json(self.review("reject", "Receipt could not be verified.")),
                          {"status":"rejected","email_sent":False})
         self.mail.return_value = True, ""
         response = self.client.post("/api/admin/donations/1/email", headers={"X-Signrest-Request":"admin"})
-        self.assertTrue(response.json["email_sent"])
+        self.assertTrue(response_json(response)["email_sent"])
         self.assertEqual(self.review("confirm").status_code, 409)
         self.login(1)
         self.assertEqual(self.inbox()[0]["message"], "Receipt could not be verified.")
         self.assertEqual(self.client.post("/api/donations/1/evidence", data={"note":"again"}).status_code, 409)
-        self.assertIsNone(self.client.get("/api/learning/rank").json["donation_rank"])
+        self.assertIsNone(response_json(self.client.get("/api/learning/rank"))["donation_rank"])
 
     def test_week_old_notifications_expire_for_all_recipients(self):
         current = datetime(2026, 12, 1, 12)
@@ -214,7 +224,7 @@ class DonationWorkflowTests(unittest.TestCase):
         )
         self.login(1)
         self.assertEqual([n["notification_id"] for n in self.inbox()], [2])
-        self.assertEqual(self.client.get("/api/notifications/unread").json["count"], 1)
+        self.assertEqual(response_json(self.client.get("/api/notifications/unread"))["count"], 1)
         delete_expired_notifications()
         remaining = self.conn.db.execute("SELECT notification_id FROM notifications ORDER BY notification_id")
         self.assertEqual([row[0] for row in remaining], [2, 4])
@@ -230,7 +240,7 @@ class DonationWorkflowTests(unittest.TestCase):
         response = self.client.post("/api/notifications/delete", json={"ids":[donor_notice, admin_notice]})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(self.inbox(), [])
-        self.assertEqual(self.client.get("/api/notifications/unread").json["count"], 0)
+        self.assertEqual(response_json(self.client.get("/api/notifications/unread"))["count"], 0)
         self.assertEqual(self.client.get("/api/donations/1/voucher").status_code, 200)
         self.login(99)
         self.assertEqual(self.inbox()[0]["notification_id"], admin_notice)
@@ -250,10 +260,10 @@ class DonationWorkflowTests(unittest.TestCase):
         self.client.post("/api/notifications/1/read")
         self.login(99)
         self.assertEqual(self.inbox()[0]["is_read"], 0)
-        self.assertEqual(self.client.get("/api/notifications/unread").json["count"], 1)
+        self.assertEqual(response_json(self.client.get("/api/notifications/unread"))["count"], 1)
         self.client.post("/api/notifications/1/read")
         self.assertEqual(self.inbox()[0]["is_read"], 1)
-        self.assertEqual(self.client.get("/api/notifications/unread").json["count"], 0)
+        self.assertEqual(response_json(self.client.get("/api/notifications/unread"))["count"], 0)
         self.assertEqual(self.client.post("/api/admin/donations/1/review",json={"action":"confirm"}).status_code, 403)
 
     def test_leaderboard_includes_inactive_excludes_banned_and_caps_giving(self):
@@ -263,9 +273,9 @@ class DonationWorkflowTests(unittest.TestCase):
         self.submit(amount="900000")
         self.review("confirm")
         self.login(1)
-        self.assertEqual(self.client.get("/api/learning/rank").json["donation_rank"], 1)
+        self.assertEqual(response_json(self.client.get("/api/learning/rank"))["donation_rank"], 1)
         self.login(24)
-        result = self.client.get("/api/leaderboard").json
+        result = response_json(self.client.get("/api/leaderboard"))
         self.assertEqual(len(result["leaders"]), 20)
         self.assertEqual(result["personal_rank"], 23)
         self.assertNotIn("Banned", [row["username"] for row in result["leaders"]])
@@ -280,24 +290,24 @@ class DonationWorkflowTests(unittest.TestCase):
 
     def test_tree_grows_with_confirmed_donations_and_claim_resets_it(self):
         self.submit()
-        tree = self.client.get("/api/donations").get_json()["tree"]
+        tree = response_json(self.client.get("/api/donations"))["tree"]
         self.assertEqual(tree["stage"], 0)
         self.assertFalse(tree["claimable"])
         self.assertTrue(tree["seed_required"])
         seeded = self.client.post("/api/donations/tree/seed", json={"tree_type": "japanese-maple", "cycle": 0})
-        self.assertEqual(seeded.json["tree"]["tree_type"], "japanese-maple")
+        self.assertEqual(response_json(seeded)["tree"]["tree_type"], "japanese-maple")
         self.review("confirm")
         self.login(1)
-        self.assertEqual(self.client.get("/api/donations/tree").get_json()["tree"]["stage"], 1)
+        self.assertEqual(response_json(self.client.get("/api/donations/tree"))["tree"]["stage"], 1)
         self.assertEqual(self.client.post("/api/donations/tree/claim").status_code, 400)
         self.conn.db.execute("INSERT INTO donations (user_id, status) VALUES (1, 'confirmed')")
         self.conn.db.executemany("INSERT INTO donations (user_id, status) VALUES (1, 'confirmed')",
                                  [() for _ in range(8)])
-        self.assertTrue(self.client.get("/api/donations/tree").get_json()["tree"]["claimable"])
+        self.assertTrue(response_json(self.client.get("/api/donations/tree"))["tree"]["claimable"])
         claimed = self.client.post("/api/donations/tree/claim")
         self.assertEqual(claimed.status_code, 200)
-        self.assertEqual(claimed.get_json()["claimed_tag"], "Seedling Patron")
-        after = claimed.get_json()["tree"]
+        self.assertEqual(response_json(claimed)["claimed_tag"], "Seedling Patron")
+        after = response_json(claimed)["tree"]
         self.assertEqual(after["stage"], 0)
         self.assertEqual(after["trees_collected"], 1)
         self.assertEqual(after["special_tag"], "Seedling Patron")
@@ -310,14 +320,15 @@ class DonationWorkflowTests(unittest.TestCase):
         self.conn.db.executemany("INSERT INTO donations (user_id, status) VALUES (1, 'confirmed')",
                                  [() for _ in range(10)])
         self.login(1)
-        claimed = self.client.post("/api/donations/tree/claim").json["tree"]
+        claimed = response_json(self.client.post("/api/donations/tree/claim"))["tree"]
         self.assertEqual((claimed["stage"], claimed["tree_type"]), (0, None))
         for species in ("oak", "japanese-maple"):
             saved = self.client.post("/api/donations/tree/seed",
                                      json={"tree_type": species, "cycle": 1})
             self.assertEqual(saved.status_code, 200)
-            self.assertEqual((saved.json["tree"]["stage"], saved.json["tree"]["tree_type"]), (0, species))
-        after = self.client.get("/api/donations/tree").json["tree"]
+            saved_tree = response_json(saved)["tree"]
+            self.assertEqual((saved_tree["stage"], saved_tree["tree_type"]), (0, species))
+        after = response_json(self.client.get("/api/donations/tree"))["tree"]
         self.assertEqual(after["tree_type"], "japanese-maple")
         self.assertEqual(after["collected_tree_types"], ["oak"])
 
@@ -325,26 +336,28 @@ class DonationWorkflowTests(unittest.TestCase):
         self.conn.db.executemany("INSERT INTO donations (user_id, status) VALUES (1, 'confirmed')",
                                  [() for _ in range(12)])
         self.login(1)
-        tree = self.client.get("/api/donations/tree").json["tree"]
+        tree = response_json(self.client.get("/api/donations/tree"))["tree"]
         self.assertEqual((tree["tree_type"], tree["stage"]), ("oak", 10))
         self.assertEqual(self.client.post("/api/donations/tree/seed",
                                           json={"tree_type": "japanese-maple", "cycle": 0}).status_code, 409)
-        after = self.client.post("/api/donations/tree/claim").json["tree"]
+        after = response_json(self.client.post("/api/donations/tree/claim"))["tree"]
         self.assertEqual(after["collected_tree_types"], ["oak"])
         self.assertEqual((after["stage"], after["saved_growth"]), (0, 2))
-        picked = self.client.post("/api/donations/tree/seed",
-                                  json={"tree_type": "japanese-maple", "cycle": 1}).json["tree"]
+        picked = response_json(self.client.post(
+            "/api/donations/tree/seed",
+            json={"tree_type": "japanese-maple", "cycle": 1}))["tree"]
         self.assertEqual((picked["tree_type"], picked["stage"]), ("japanese-maple", 2))
 
     def test_confirmation_before_seed_saves_progress(self):
         self.assertEqual(self.submit().status_code, 201)
         self.assertEqual(self.review("confirm").status_code, 200)
         self.login(1)
-        state = self.client.get("/api/donations/tree").json["tree"]
+        state = response_json(self.client.get("/api/donations/tree"))["tree"]
         self.assertTrue(state["seed_required"])
         self.assertEqual((state["stage"], state["saved_growth"]), (0, 1))
-        picked = self.client.post("/api/donations/tree/seed",
-                                  json={"tree_type": "japanese-maple", "cycle": 0}).json["tree"]
+        picked = response_json(self.client.post(
+            "/api/donations/tree/seed",
+            json={"tree_type": "japanese-maple", "cycle": 0}))["tree"]
         self.assertEqual((picked["tree_type"], picked["stage"]), ("japanese-maple", 1))
 
     def test_alert_is_sent_only_after_commit(self):

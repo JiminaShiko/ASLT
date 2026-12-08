@@ -137,7 +137,8 @@ def mine():
     promises that an answer also appears on the feedback page, so both are listed.
     A reply is the team's, so the administrator who wrote it is not identified here.
     """
-    where = [KIND_FILTERS.get(request.args.get("kind"), "")]
+    kind = request.args.get("kind", "")
+    where = [KIND_FILTERS.get(kind, "")]
     params = [g.account["user_id"]]
     dates = []
     for name, clause in (("created_from", "AND f.created_at >= %s"),

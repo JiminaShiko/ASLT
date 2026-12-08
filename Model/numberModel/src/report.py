@@ -38,6 +38,8 @@ def _shared():
     import importlib.util
     spec = importlib.util.spec_from_file_location(
         "asl_shared_train", config.SHARED_SRC / "train.py")
+    if spec is None or spec.loader is None:
+        raise ImportError(f"Cannot load shared trainer from {config.SHARED_SRC / 'train.py'}")
     mod = importlib.util.module_from_spec(spec)
     sys.modules["asl_shared_train"] = mod
     spec.loader.exec_module(mod)
@@ -132,10 +134,10 @@ def write_report(cfg, cross, pooled_y, pooled_p, pairs, blocksplit, groups,
         for lab in wide.index:
             cells = []
             for c in cols:
-                v, k = wide.loc[lab, c], cnts.loc[lab, c]
-                if pd.isna(v):
+                v, k = wide.at[lab, c], cnts.at[lab, c]
+                if bool(pd.isna(v)):
                     cells.append("–")
-                elif (not pd.isna(k)) and k < S.SMALL_CELL_N:
+                elif not bool(pd.isna(k)) and float(k) < S.SMALL_CELL_N:
                     cells.append(f"{100 * v:.0f}% ({int(k)})")
                 else:
                     cells.append(f"{100 * v:.1f}%")

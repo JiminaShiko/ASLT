@@ -254,10 +254,12 @@ def t_features():
           features.sequence(arr, blocks=["pose", "pose"]).shape[1]
           == features.FEATURE_BLOCKS["pose"][1]
           and len(features.block_columns(["hands", "hands"])) == 84)
+    selected_columns = features.block_columns(["velocity", "pose"])
+    if isinstance(selected_columns, slice):
+        raise AssertionError("Selected feature blocks should return column indices")
     check(S, "the block order in the output is the canonical one",
-          list(features.block_columns(["velocity", "pose"]))
-          == sorted(set(int(c) for c in features.block_columns(
-              ["velocity", "pose"]))))
+          list(selected_columns)
+          == sorted(set(int(c) for c in selected_columns)))
     # --- feature v3: short detector dropouts are bridged, real absences are not
     li = {n: i for i, n in enumerate(features.SEG_NAMES)}
     segc = features.block_columns(["segment"])

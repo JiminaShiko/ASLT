@@ -165,7 +165,7 @@ class WordPredictor:
                  min_margin: float | None = None,
                  pair_margins=None,
                  hedge_pairs=None,
-                 net: "model.WordNet | None" = None,
+                  net: "model.PredictiveNet | None" = None,
                  meta: dict | None = None,
                  log=None,
                  manual: bool = False,
@@ -186,7 +186,9 @@ class WordPredictor:
                     "  python -m src.extract --splits train,val,test --workers 4\n"
                     "  python -m src.train")
             net, meta = model.load_release(weights)
-        self.net, self.meta = net, dict(meta or {})
+        assert net is not None
+        self.net: model.PredictiveNet = net
+        self.meta = dict(meta or {})
         self.weights = Path(weights)
         self.source = "from file" if loaded_from_file else "in memory"
         labels = self.meta.get("labels")
@@ -427,6 +429,10 @@ class WordPredictor:
         return run
 
     def _finish_segment(self) -> dict:
+        rows = self._decision_rows()
+        self._decision_frames = len(rows)
+        self._decision_hand_rate = (landmarks.hand_share(np.stack(rows))
+                                    if rows else None)
         agg = self._aggregate_probs()
         if agg is None:
             self.last = self._reading()          # old path: read at the cut
@@ -476,13 +482,15 @@ class WordPredictor:
 
     def update(self, frame_or_landmarks: np.ndarray,
                ts_ms: int | None = None) -> dict:
-        row = self._row(frame_or_landmarks, ts_ms)
+        frame_ms = (float(ts_ms) if ts_ms is not None
+                    else time.monotonic() * 1000.0)
+        frame_ms = max(frame_ms, self._last_ms + 1.0)
+        row = self._row(frame_or_landmarks, int(frame_ms))
         if row is None:
             return self.result()
         # One clock for the run/cooldown rules: the frame's own time when the
         # caller gives one (video replay), else the moment it arrived (camera).
-        self._last_ms = (time.monotonic() * 1000.0 if ts_ms is None
-                         else float(ts_ms))
+        self._last_ms = frame_ms
         self._frame_i += 1
         self.buffer.append(row)
         if self.manual:

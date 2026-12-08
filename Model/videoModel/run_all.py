@@ -212,7 +212,7 @@ def main(argv=None) -> int:
         extra += ["--blocks", a.blocks]
     a.train_arg = extra
 
-    print(__doc__.split("\n\n")[0])
+    print((__doc__ or "").split("\n\n")[0])
     print(f"\nfolder   : {config.ROOT}")
     print(f"dataset  : {config.DATASET_DIR} (read only)")
     print(f"free disk: {config.free_bytes(config.ROOT) / 1e9:.1f} GB on this "

@@ -1,4 +1,4 @@
-"""Test the trained ASL digit model with a photo or webcam.
+r"""Test the trained ASL digit model with a photo or webcam.
 
 Run from Model/numberModel:
     python src/predict.py --image path\to\hand.jpg
