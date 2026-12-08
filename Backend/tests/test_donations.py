@@ -53,6 +53,7 @@ class DonationWorkflowTests(unittest.TestCase):
         self.addCleanup(self.conn.db.close)
         self.conn.db.executescript("""
             ALTER TABLE users ADD COLUMN email TEXT;
+            ALTER TABLE users ADD COLUMN donation_tree_types TEXT;
             UPDATE users SET email='sample@example.test',username='Sample' WHERE user_id=1;
             DROP TABLE donations;
             CREATE TABLE donations (
@@ -71,6 +72,8 @@ class DonationWorkflowTests(unittest.TestCase):
         self.store = self.patch("user.donations.store_proof", return_value="signrest/donation-proofs/mock.png")
         self.discard = self.patch("user.donations.discard_proof")
         self.mail = self.patch("user.donations.send_email", return_value=(True, ""))
+        self.patch("user.donations.realtime.publish_notification")
+        self.patch("user.donations.realtime.publish_donation_changed")
         app = Flask(__name__)
         app.config.update(TESTING=True, SECRET_KEY="test")
         app.register_blueprint(donations_bp)
@@ -234,6 +237,9 @@ class DonationWorkflowTests(unittest.TestCase):
         tree = self.client.get("/api/donations").get_json()["tree"]
         self.assertEqual(tree["stage"], 0)
         self.assertFalse(tree["claimable"])
+        self.assertTrue(tree["seed_required"])
+        seeded = self.client.post("/api/donations/tree/seed", json={"tree_type": "japanese-maple", "cycle": 0})
+        self.assertEqual(seeded.json["tree"]["tree_type"], "japanese-maple")
         self.review("confirm")
         self.login(1)
         self.assertEqual(self.client.get("/api/donations/tree").get_json()["tree"]["stage"], 1)
@@ -249,6 +255,51 @@ class DonationWorkflowTests(unittest.TestCase):
         self.assertEqual(after["stage"], 0)
         self.assertEqual(after["trees_collected"], 1)
         self.assertEqual(after["special_tag"], "Seedling Patron")
+        self.assertEqual(after["collected_tree_types"], ["japanese-maple"])
+        self.assertTrue(after["seed_required"])
+        self.assertEqual(self.client.post("/api/donations/tree/seed",
+                                          json={"tree_type": "oak", "cycle": 0}).status_code, 409)
+
+    def test_next_seed_can_be_selected_and_changed_before_growth(self):
+        self.conn.db.executemany("INSERT INTO donations (user_id, status) VALUES (1, 'confirmed')",
+                                 [() for _ in range(10)])
+        self.login(1)
+        claimed = self.client.post("/api/donations/tree/claim").json["tree"]
+        self.assertEqual((claimed["stage"], claimed["tree_type"]), (0, None))
+        for species in ("oak", "japanese-maple"):
+            saved = self.client.post("/api/donations/tree/seed",
+                                     json={"tree_type": species, "cycle": 1})
+            self.assertEqual(saved.status_code, 200)
+            self.assertEqual((saved.json["tree"]["stage"], saved.json["tree"]["tree_type"]), (0, species))
+        after = self.client.get("/api/donations/tree").json["tree"]
+        self.assertEqual(after["tree_type"], "japanese-maple")
+        self.assertEqual(after["collected_tree_types"], ["oak"])
+
+    def test_existing_oak_cannot_be_replaced_and_overflow_waits_for_next_seed(self):
+        self.conn.db.executemany("INSERT INTO donations (user_id, status) VALUES (1, 'confirmed')",
+                                 [() for _ in range(12)])
+        self.login(1)
+        tree = self.client.get("/api/donations/tree").json["tree"]
+        self.assertEqual((tree["tree_type"], tree["stage"]), ("oak", 10))
+        self.assertEqual(self.client.post("/api/donations/tree/seed",
+                                          json={"tree_type": "japanese-maple", "cycle": 0}).status_code, 409)
+        after = self.client.post("/api/donations/tree/claim").json["tree"]
+        self.assertEqual(after["collected_tree_types"], ["oak"])
+        self.assertEqual((after["stage"], after["saved_growth"]), (0, 2))
+        picked = self.client.post("/api/donations/tree/seed",
+                                  json={"tree_type": "japanese-maple", "cycle": 1}).json["tree"]
+        self.assertEqual((picked["tree_type"], picked["stage"]), ("japanese-maple", 2))
+
+    def test_confirmation_before_seed_saves_progress(self):
+        self.assertEqual(self.submit().status_code, 201)
+        self.assertEqual(self.review("confirm").status_code, 200)
+        self.login(1)
+        state = self.client.get("/api/donations/tree").json["tree"]
+        self.assertTrue(state["seed_required"])
+        self.assertEqual((state["stage"], state["saved_growth"]), (0, 1))
+        picked = self.client.post("/api/donations/tree/seed",
+                                  json={"tree_type": "japanese-maple", "cycle": 0}).json["tree"]
+        self.assertEqual((picked["tree_type"], picked["stage"]), ("japanese-maple", 1))
 
     def test_alert_is_sent_only_after_commit(self):
         events = []

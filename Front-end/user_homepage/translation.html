@@ -552,34 +552,15 @@
       font: inherit;
     }
     .history-token-button:hover { background: var(--sage-100, #e8f0e5); }
-    .upload-model-panel {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
-      gap: 8px 12px;
-      margin: 0 auto 14px;
-      padding: 10px 14px;
-      border: 1.5px solid var(--sage-bar-border);
-      border-radius: 16px;
-      background: rgba(203, 214, 188, 0.48);
-      color: var(--typed-text-color);
+    .upload-model-wrap {
+      display:flex;
+      justify-content:center;
+      margin:0 0 10px;
     }
-    body.dark-mode .upload-model-panel { background: rgba(34, 52, 39, 0.68); }
-    .upload-model-panel label { font-weight: 600; }
-    .upload-model-select {
-      min-width: 220px;
-      max-width: 100%;
-      padding: 8px 34px 8px 12px;
-      border: 1.5px solid var(--sage-bar-border);
-      border-radius: 11px;
-      background: var(--cam-bg);
-      color: var(--typed-text-color);
-      font: 500 0.9rem 'Lora', Georgia, serif;
-      cursor: pointer;
+    .upload-model-wrap .model-mode-btn:focus-visible {
+      outline:2px solid var(--forest-mid);
+      outline-offset:2px;
     }
-    .upload-model-select:focus-visible { outline: 2px solid var(--forest-mid); outline-offset: 2px; }
-    .upload-model-hint { flex-basis: 100%; margin: 0; text-align: center; font-size: 0.78rem; opacity: 0.78; }
     .upload-icon-choice:disabled { opacity: 0.38; filter: grayscale(0.8); cursor: not-allowed; transform: none !important; }
     .prediction-info-dialog {
       position: fixed;
@@ -1773,19 +1754,31 @@
 
   <div id="panel-upload" class="flow-panel" role="tabpanel" aria-labelledby="tab-upload" hidden>
     <div class="mode-switcher-slot"></div>
-    <div class="botanical-card">
-      <div class="upload-model-panel">
-        <label for="upload-model">Recognition model</label>
-        <select id="upload-model" class="upload-model-select">
-          <option value="letters">ASL letters</option>
-          <option value="numbers">ASL numbers</option>
-          <option value="words">ASL words (video)</option>
-        </select>
-        <p class="upload-model-hint" id="upload-model-hint">Choose the model that matches the sign in your media.</p>
+    <div class="upload-model-wrap">
+      <div class="model-mode-seg" role="group" aria-label="Upload recognition model">
+        <button type="button" class="model-mode-btn active"
+                data-upload-model="letters" aria-pressed="true" aria-label="Letters" title="Letters (A–Z)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m4 19 8-15 8 15M7 13h10" />
+          </svg>
+        </button>
+        <button type="button" class="model-mode-btn"
+                data-upload-model="words" aria-pressed="false" aria-label="Words" title="Whole-word signs" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 5.5h12a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H9l-5 3v-3.5a3 3 0 0 1-3-3v-5.5a3 3 0 0 1 3-3Z" />
+            <path d="M8 10.5h.01M12 10.5h.01M16 10.5h.01" />
+          </svg>
+        </button>
+        <button type="button" class="model-mode-btn"
+                data-upload-model="numbers" aria-pressed="false" aria-label="Numbers" title="Digits (0-9)" disabled>
+          <span class="mode-t-glyph">123</span>
+        </button>
       </div>
+    </div>
+    <div class="botanical-card">
       <div class="drop-zone" id="drop">
         <p id="upload-prompt" style="font-size:1.05rem; font-weight:600; margin-bottom:4px;">Upload a photo or video of a letter sign</p>
-        <p id="upload-drop-hint" style="font-size:0.85rem; opacity:0.78; margin-bottom:16px;">Drag a file here, or choose one below.</p>
+        <p id="upload-drop-hint" aria-live="polite" style="font-size:0.85rem; opacity:0.78; margin-bottom:16px;">Drag a file here, or choose one below.</p>
         <div style="display:flex; justify-content:center; gap:16px;">
           <button type="button" id="pick-photo" class="upload-icon-choice photo-choice" title="Choose Photo" aria-label="Choose Photo">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -2644,7 +2637,7 @@
   let wordModelAvailable = false;
   let numberModelAvailable = false;
 
-  const modelModeButtons = Array.from(document.querySelectorAll(".model-mode-btn"));
+  const modelModeButtons = Array.from(document.querySelectorAll(".model-mode-wrap .model-mode-btn"));
   const lettersSettings = document.getElementById("letters-settings");
   const wordsSettings = document.getElementById("words-settings");
   const numbersSettings = document.getElementById("numbers-settings");
@@ -3983,8 +3976,8 @@
   const filePhoto = document.getElementById("file-photo");
   const fileVideo = document.getElementById("file-video");
   const dropZone = document.getElementById("drop");
-  const uploadModelSelect = document.getElementById("upload-model");
-  const uploadModelHint = document.getElementById("upload-model-hint");
+  const uploadModelButtons = document.querySelectorAll("[data-upload-model]");
+  let selectedUploadModel = "letters";
   const uploadPrompt = document.getElementById("upload-prompt");
   const uploadDropHint = document.getElementById("upload-drop-hint");
   const photoPickerButton = document.getElementById("pick-photo");
@@ -3995,13 +3988,17 @@
   let lastPickedType = "photo";
 
   function updateUploadModelControls() {
-    const wordOption = uploadModelSelect.querySelector('option[value="words"]');
-    const numberOption = uploadModelSelect.querySelector('option[value="numbers"]');
-    if (wordOption) wordOption.disabled = !wordModelAvailable;
-    if (numberOption) numberOption.disabled = !numberModelAvailable;
-    if (uploadModelSelect.selectedOptions[0]?.disabled) uploadModelSelect.value = "letters";
+    const available = {letters:true, words:wordModelAvailable, numbers:numberModelAvailable};
+    if (!available[selectedUploadModel]) selectedUploadModel = "letters";
+    uploadModelButtons.forEach(button => {
+      const model = button.dataset.uploadModel;
+      const selected = model === selectedUploadModel;
+      button.disabled = !available[model];
+      button.classList.toggle("active", selected);
+      button.setAttribute("aria-pressed", String(selected));
+    });
 
-    const wordsSelected = uploadModelSelect.value === "words";
+    const wordsSelected = selectedUploadModel === "words";
     photoPickerButton.disabled = wordsSelected;
     filePhoto.disabled = wordsSelected;
     uploadPrompt.textContent = wordsSelected
@@ -4010,9 +4007,6 @@
     uploadDropHint.textContent = wordsSelected
       ? "The words model needs video. Drag a clip here, or choose a video below."
       : "Drag a photo or video here, or choose one below.";
-    uploadModelHint.textContent = wordsSelected
-      ? "ASL words uses video; sign, then lower your hands to finish the clip."
-      : "Letters and numbers use a photo or a frame from a video.";
     if (anotherUploadBtn) {
       anotherUploadBtn.textContent = wordsSelected
         ? "Try another video"
@@ -4045,19 +4039,24 @@
     return result;
   }
 
-  uploadModelSelect.addEventListener("change", () => {
+  uploadModelButtons.forEach(button => button.addEventListener("click", () => {
+    const model = button.dataset.uploadModel;
+    if (model === selectedUploadModel || button.disabled) return;
+    selectedUploadModel = model;
     updateUploadModelControls();
     uploadStatus.textContent = "";
     uploadStatus.className = "status-line";
     if (!currentMedia || !currentFile) return;
-    if (uploadModelSelect.value === "words" && !(currentMedia instanceof HTMLVideoElement)) {
+    if (model === "words" && !(currentMedia instanceof HTMLVideoElement)) {
+      uploadRunId += 1;
+      setScopedLoading(uploadLoadingOverlay, false);
       uploadStatus.textContent = "Choose a video clip to use the ASL words model.";
       uploadStatus.className = "status-line error";
       uploadResult.innerHTML = "";
       return;
     }
     translateUploadedMedia(currentMedia, currentFile);
-  });
+  }));
 
   updateUploadModelControls();
 
@@ -4095,7 +4094,7 @@
 
   async function translateUploadedMedia(el, file) {
     const runId = ++uploadRunId;
-    const uploadModel = uploadModelSelect.value;
+    const uploadModel = selectedUploadModel;
     uploadStatus.textContent = "";
     uploadStatus.className = "status-line";
     uploadResult.innerHTML = "";
@@ -4178,8 +4177,14 @@
       uploadStatus.className = "status-line error";
       return;
     }
-    if (uploadModelSelect.value === "words" && isImage) {
-      uploadModelHint.textContent = "ASL words needs a video clip. Select a video or choose Letters or Numbers for this photo.";
+    if (selectedUploadModel === "words" && isImage) {
+      const message = "ASL words needs a video clip. Select a video or choose Letters or Numbers for this photo.";
+      if (currentMedia) {
+        uploadStatus.textContent = message;
+        uploadStatus.className = "status-line error";
+      } else {
+        uploadDropHint.textContent = message;
+      }
       return;
     }
     updateUploadModelControls();

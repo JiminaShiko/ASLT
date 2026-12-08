@@ -31,20 +31,30 @@
   </defs>
 </svg>
 
+<div class="feedback-compose">
 <header class="feedback-head">
   <h1 class="feedback-title" id="feedback-page-title">
     <button class="feedback-back" type="button" data-feedback-back>
       <span aria-hidden="true">&larr;</span><span>Feedback</span>
     </button>
   </h1>
-  <p>Tell us how Signrest feels. Every note reaches the team, and their reply arrives in your notifications.</p>
 </header>
 
 <form class="feedback-card" data-feedback-form novalidate>
   <aside class="feedback-mascot">
     <div class="feedback-face" aria-hidden="true">
+      <svg class="fb-arms" viewBox="0 0 600 448" focusable="false">
+        <g class="fb-arm" data-arm="-1">
+          <path class="fb-twig"/>
+          <path class="fb-twig-fingers"/>
+        </g>
+        <g class="fb-arm" data-arm="1">
+          <path class="fb-twig"/>
+          <path class="fb-twig-fingers"/>
+        </g>
+      </svg>
       <img src="/assets/images/feedback_base.png" width="600" height="448" alt="">
-      <svg viewBox="0 0 600 448" focusable="false">
+      <svg class="fb-expression" viewBox="0 0 600 448" focusable="false">
         <ellipse class="fb-cheek" cx="168" cy="262" rx="24" ry="9.5"/>
         <ellipse class="fb-cheek" cx="432" cy="262" rx="24" ry="9.5"/>
 
@@ -209,7 +219,6 @@
     <textarea id="feedbackMessage" name="message" rows="7" maxlength="4000" required
       placeholder="What worked, what got in the way, what you wish Signrest did next…"></textarea>
     <div class="feedback-meta">
-      <small>Be as specific as you like — we read every note.</small>
       <span data-counter>0 / 4000</span>
     </div>
     <button class="signrest-action-button feedback-submit" type="submit">Send feedback</button>
@@ -220,12 +229,29 @@
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
   </button>
 </form>
+</div>
 
 <section class="feedback-history" id="feedbackHistory" aria-labelledby="feedback-history-title">
   <header>
-    <h2 id="feedback-history-title" tabindex="-1">Your feedback</h2>
+    <div class="feedback-history-heading">
+      <h2 id="feedback-history-title" tabindex="-1">Your feedback</h2>
+      <button type="button" class="feedback-history-refresh" data-history-refresh aria-label="Reset feedback filters and refresh history" title="Reset filters and refresh">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.2 6.6M20 5v6h-6"/></svg>
+      </button>
+    </div>
     <p>Replies to your feedback and contact messages appear here and in your notifications.</p>
   </header>
+  <div class="feedback-history-filters" role="group" aria-label="Filter your feedback">
+    <label>Type
+      <select data-history-type>
+        <option value="all">All types</option>
+        <option value="feedback">Feedback</option>
+        <option value="contact">Contact messages</option>
+      </select>
+    </label>
+    <label>From <input type="date" data-history-from></label>
+    <label>To <input type="date" data-history-to></label>
+  </div>
   <div class="feedback-history-list" data-history aria-live="polite">Loading your feedback…</div>
 </section>
 </section>

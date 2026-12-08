@@ -23,6 +23,7 @@
   let noticePage = 0;
   let expiryTimer;
   let inboxRequest = 0;
+  let donationRequest = 0;
   let busy = false;
   let dialogVersion = 0;
   function el(tag, text, cls) {
@@ -48,7 +49,11 @@
     if (admin) headers.set("X-Signrest-Request", "admin");
     const res = await fetch(path, {cache:"no-store", ...options, headers});
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || "Could not complete this request. Please try again.");
+    if (!res.ok) {
+      const error = new Error(data.error || data.message || "Could not complete this request. Please try again.");
+      error.status = res.status;
+      throw error;
+    }
     return data;
   }
   function open(title) {
@@ -58,6 +63,53 @@
     if (!dialog.open) dialog.showModal();
     return dialogVersion;
   }
+  root.querySelector("[data-open-donation-guide]")?.addEventListener("click", () => {
+    const template = root.querySelector("[data-donation-guide-template]");
+    open("Donation guide");
+    dialogBody.append(template.content.cloneNode(true));
+
+    const guide = dialogBody.querySelector(".giving-guide");
+    const pages = Array.from(guide.querySelectorAll("[data-guide-page]"));
+    const previous = guide.querySelector("[data-guide-prev]");
+    const next = guide.querySelector("[data-guide-next]");
+    const count = guide.querySelector("[data-guide-count]");
+    const nextLabel = guide.querySelector("[data-guide-next-label]");
+    const dots = pages.map(() => el("span"));
+    const progressTrack = guide.querySelector("[data-guide-dots]");
+    progressTrack.replaceChildren(...dots);
+    let page = 0;
+
+    function showPage(index) {
+      page = Math.max(0, Math.min(index, pages.length - 1));
+      pages.forEach((panel, position) => { panel.hidden = position !== page; });
+      const focused = document.activeElement;
+      previous.disabled = page === 0;
+      const lastPage = page === pages.length - 1;
+      nextLabel.textContent = lastPage ? "Done" : "";
+      next.setAttribute("aria-label", lastPage ? "Finish donation guide" : "Next page");
+      dots.forEach((dot, position) => {
+        dot.classList.toggle("is-reached", position <= page);
+        dot.classList.toggle("is-current", position === page);
+      });
+      progressTrack.style.setProperty("--guide-progress-fill", String(page / Math.max(1, pages.length - 1)));
+      count.textContent = `Page ${page + 1} of ${pages.length}`;
+      if (focused === previous && previous.disabled) next.focus({preventScroll: true});
+    }
+
+    previous.addEventListener("click", () => showPage(page - 1));
+    next.addEventListener("click", () => {
+      if (page === pages.length - 1) dialog.close();
+      else showPage(page + 1);
+    });
+    guide.addEventListener("keydown", event => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      showPage(page + (event.key === "ArrowRight" ? 1 : -1));
+    });
+    showPage(0);
+    dialog.scrollTop = 0;
+    next.focus({preventScroll: true});
+  });
   if (close) close.onclick = () => dialog.close();
   // The dimmed area is part of the dialog element, so a press that starts there
   // (never on the card) dismisses it unless a request is in flight.
@@ -136,7 +188,9 @@
   }
   /* One card, two payment methods, switched by the capsule at the top. */
   const payTabs = Array.from(root.querySelectorAll("[data-pay-tab]"));
+  const payThumb = root.querySelector(".giving-pay-thumb");
   function showPayPanel(name) {
+    payThumb?.classList.toggle("is-right", name === "mmqr");
     payTabs.forEach(tab => {
       const on = tab.dataset.payTab === name;
       tab.classList.toggle("is-on", on);
@@ -149,9 +203,131 @@
   }
   payTabs.forEach(tab => tab.addEventListener("click", () => showPayPanel(tab.dataset.payTab)));
 
+  const themeOrb = root.querySelector("[data-grove-theme]");
+  if (themeOrb) {
+    const themeRoot = document.documentElement;
+    const grove = themeOrb.closest(".giving-tree-column");
+    const stageArt = grove.querySelector("[data-tree-main]");
+    const orbitingIcons = themeOrb.querySelector(".giving-theme-icons");
+    let inOrbit = false;
+    const dockThemeButton = document.getElementById("themeSlotBtn");
+    function applyLocalTheme(theme) {
+      document.body.classList.toggle("dark-mode", theme === "dark");
+      themeRoot.dataset.theme = theme;
+      localStorage.setItem("signrest_theme", theme);
+    }
+    if (!dockThemeButton && !themeRoot.dataset.theme) {
+      applyLocalTheme(localStorage.getItem("signrest_theme") === "dark" ? "dark" : "light");
+    }
+    themeOrb.addEventListener("click", async () => {
+      if (inOrbit) return;
+      const nextTheme = themeRoot.dataset.theme === "dark" ? "light" : "dark";
+      const switchTheme = () => {
+        if (themeRoot.dataset.theme === nextTheme) return;
+        if (dockThemeButton) dockThemeButton.click();
+        else applyLocalTheme(nextTheme);
+      };
+      if (!orbitingIcons.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        switchTheme();
+        return;
+      }
+
+      const scene = (stageArt.hidden ? grove : stageArt).getBoundingClientRect();
+      const orb = themeOrb.getBoundingClientRect();
+      const rest = -Math.PI / 5;
+      const radiusX = Math.max(orb.left + orb.width / 2 - scene.left - scene.width / 2, 1) / Math.cos(rest);
+      const radiusY = Math.max(40, Math.min(140, scene.height * .37));
+      const arc = (start, end, fadeIn) => Array.from({length: 13}, (_, index) => {
+        const progress = index / 12;
+        const angle = start + (end - start) * progress;
+        const x = radiusX * (Math.cos(angle) - Math.cos(rest));
+        const y = radiusY * (Math.sin(angle) - Math.sin(rest));
+        const opacity = fadeIn ? Math.min(1, progress * 2.5) : Math.min(1, (1 - progress) * 2.5);
+        return {transform: `translate(${x}px, ${y}px)`, opacity};
+      });
+
+      // The icons disappear for the far side of the orbit, where the theme changes.
+      inOrbit = true;
+      const out = orbitingIcons.animate(arc(rest, rest - Math.PI * .54, false), {
+        duration: 285, easing: "ease-in", fill: "forwards"
+      });
+      let enter;
+      try {
+        await out.finished;
+        switchTheme();
+        if (!grove.isConnected) return;
+        const lap = rest - Math.PI * 2;
+        enter = orbitingIcons.animate(arc(lap + Math.PI * .28, rest - Math.PI * 2, true), {
+          duration: 275, easing: "ease-out"
+        });
+        out.cancel();
+        await enter.finished;
+      } catch {
+        switchTheme();
+      } finally {
+        out.cancel();
+        enter?.cancel();
+        inOrbit = false;
+      }
+    });
+  }
+
   /* The tree: one confirmed donation is one stage, ten stages make one tree. */
   let tree = null;
   let previewStage = 0;
+  let savingSeed = false;
+  const treeNames = {oak: "Oak", "japanese-maple": "Japanese maple"};
+  const seedPicker = root.querySelector("[data-seed-picker]");
+  const seedOptions = Array.from(root.querySelectorAll("[data-seed-option]"));
+  seedOptions.forEach(choice => choice.addEventListener("click", async () => {
+    if (!tree || savingSeed) return;
+    savingSeed = true;
+    donationRequest++;
+    seedOptions.forEach(option => { option.disabled = true; });
+    const error = seedPicker.querySelector("[data-seed-error]");
+    const treeType = choice.dataset.seedOption;
+    const cycle = Number(tree.trees_collected);
+    error.replaceChildren();
+    try {
+      let saved;
+      try {
+        const data = await api("/api/donations/tree/seed", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({tree_type: treeType, cycle})
+        });
+        saved = data.tree;
+      } catch (err) {
+        // The write may have committed even if its response was interrupted.
+        if (!err.status || err.status >= 500 || err.status === 409) {
+          const latest = await api("/api/donations/tree").catch(() => null);
+          if (latest?.tree) {
+            renderTree(latest.tree);
+            if (latest.tree.trees_collected === cycle && latest.tree.tree_type === treeType) {
+              saved = latest.tree;
+            }
+          }
+        }
+        if (!saved) throw err;
+      }
+      if (!saved || saved.trees_collected !== cycle || saved.tree_type !== treeType) {
+        throw new Error("Your seed selection could not be verified. Please try again.");
+      }
+      renderTree(saved);
+      root.querySelector("[data-tree-name]").focus({preventScroll: true});
+      say(`${treeNames[treeType]} seed planted.`);
+    } catch (err) {
+      const message = err.status === 404
+        ? "Seed selection is unavailable on this server. Reload after the server has been updated."
+        : err.message;
+      const target = seedPicker.hidden ? feedback : error;
+      target.append(alertText(message));
+      if (err.status === 401) target.append(link("Sign in again", "/login"));
+    } finally {
+      savingSeed = false;
+      seedOptions.forEach(option => { option.disabled = false; });
+    }
+  }));
   const previousStage = root.querySelector("[data-stage-prev]");
   const nextStage = root.querySelector("[data-stage-next]");
   previousStage?.addEventListener("click", () => showStage(previewStage - 1));
@@ -163,10 +339,28 @@
     const total = Number(tree.stages) || 10;
     previewStage = Math.max(0, Math.min(requested, total));
     const locked = previewStage > earned;
-    const holder = root.querySelector("[data-tree]");
+    const holder = root.querySelector("[data-tree-main]");
+    const selectSeed = tree.seed_required;
+    seedPicker.hidden = !selectSeed;
+    holder.hidden = selectSeed;
+    root.querySelector(".giving-tree-progress").hidden = selectSeed;
+    const name = treeNames[tree.tree_type] || treeNames.oak;
+    if (selectSeed) {
+      seedPicker.querySelector("h2").textContent = tree.trees_collected
+        ? "Choose your next seed" : "Choose your first seed";
+      const saved = Number(tree.saved_growth) || 0;
+      seedPicker.querySelector("[data-seed-progress]").textContent = saved
+        ? `${saved} confirmed donation${saved === 1 ? " is" : "s are"} ready to grow this tree.`
+        : "One confirmed donation grows one stage.";
+      seedOptions.forEach(option => {
+        window.SignrestTree?.render(option.querySelector("[data-tree]"), 0, option.dataset.seedOption);
+      });
+      return;
+    }
     holder.classList.toggle("locked-preview", locked);
-    holder.setAttribute("aria-label", `Tree stage ${previewStage} of ${total}${locked ? ", locked" : ""}`);
-    window.SignrestTree?.render(holder, previewStage);
+    root.querySelector("[data-tree-name]").textContent = name;
+    holder.setAttribute("aria-label", `${name}, stage ${previewStage} of ${total}${locked ? ", locked" : ""}`);
+    window.SignrestTree?.render(holder, previewStage, tree.tree_type || "oak");
     previousStage.disabled = previewStage === 0;
     nextStage.disabled = previewStage === total;
     root.querySelector("[data-tree-lock]").hidden = !locked;
@@ -176,9 +370,16 @@
       dot.classList.toggle("is-grown", i < earned);
       dot.classList.toggle("is-preview", i + 1 === previewStage);
     });
-    root.querySelector("[data-tree-level]").textContent = locked
-      ? "Sorry, youu need to help us first to unlock this level."
-      : `${tree.donations_to_next} more to grow a full tree, Fighting!`;
+    const complete = earned === total;
+    const level = root.querySelector("[data-tree-level]");
+    level.classList.toggle("is-complete", complete);
+    level.textContent = locked
+      ? "This stage unlocks with more confirmed donations."
+      : complete
+        ? `Congratulations! Your ${name} is fully grown.`
+        : earned === 0
+          ? "Seed planted. Your next confirmed donation will help it grow."
+          : `${tree.donations_to_next} more to grow a full tree, Fighting!`;
     const claim = root.querySelector("[data-tree-claim]");
     claim.hidden = !tree.claimable || previewStage !== earned;
     claim.textContent = `claim the ${tree.next_tag} tag`;
@@ -196,10 +397,43 @@
   }
   const claimButton = root.querySelector("[data-tree-claim]");
   if (claimButton) claimButton.addEventListener("click", () => action(claimButton, async () => {
+    donationRequest++;
     const data = await api("/api/donations/tree/claim", {method:"POST"});
     renderTree(data.tree);
-    say(`Special tag claimed: ${data.claimed_tag}. A new tree starts growing.`);
+    say(`Special tag claimed: ${data.claimed_tag}. Choose a seed for your next tree.`);
+    seedPicker.querySelector("[data-seed-option]")?.focus({preventScroll: true});
   }));
+  function collectionArtwork(className, stage, type) {
+    const art = el("div", null, className);
+    art.dataset.tree = "";
+    art.dataset.treeType = type;
+    const frame = el("img");
+    frame.dataset.treeFrame = "";
+    frame.alt = "";
+    frame.hidden = true;
+    frame.decoding = "async";
+    art.append(frame);
+    if (window.SignrestTree) {
+      window.SignrestTree.render(art, stage, type);
+    } else {
+      const folder = type === "japanese-maple" ? "japanese-maple/" : "";
+      frame.src = `/assets/images/tree/${folder}tree_stage_${stage}.png`;
+      frame.hidden = false;
+    }
+    return art;
+  }
+
+  root.querySelector("[data-tree-info]")?.addEventListener("click", () => {
+    open("Available trees");
+    const gallery = el("div", null, "giving-tree-guide");
+    for (const [type, name] of Object.entries(treeNames)) {
+      const item = el("figure");
+      item.append(collectionArtwork("giving-seed-preview", 0, type), el("figcaption", name));
+      gallery.append(item);
+    }
+    dialogBody.append(gallery);
+  });
+
   function collections() {
     const box = root.querySelector("[data-collection]");
     if (!box) return;
@@ -222,20 +456,9 @@
     const cards = [];
     for (let index = 0; index < collected; index += 1) {
       const card = el("div", null, "giving-collected");
-      const art = el("div", null, "giving-collected-tree");
-      art.dataset.tree = "";
-      const frame = el("img");
-      frame.dataset.treeFrame = "";
-      frame.alt = "";
-      frame.hidden = true;
-      frame.decoding = "async";
-      art.append(frame);
-      if (window.SignrestTree) window.SignrestTree.render(art, 10);
-      else {
-        frame.src = "/assets/images/tree/tree_stage_10.png";
-        frame.hidden = false;
-      }
-      card.append(art, el("span", `tree ${index + 1}`));
+      const type = tree.collected_tree_types?.[index] || "oak";
+      const art = collectionArtwork("giving-collected-tree", 10, type);
+      card.append(art, el("span", `${treeNames[type]} · Tree ${index + 1}`));
       cards.push(card);
     }
     box.replaceChildren(...cards);
@@ -336,6 +559,7 @@
   }
   function donorReceipt(id, row) {
     const receipt = el("div", null, "checkout-receipt");
+    receipt.classList.toggle("is-rejected", row.status === "rejected");
     const donorName = el("dl", null, "checkout-donor");
     donorName.append(el("dt", "Donor"), el("dd", row.username || account.name || row.email));
     receipt.append(
@@ -372,13 +596,24 @@
 
     // Keep review reasons and the evidence form accessible from the donation inbox link.
     const notes = el("div", null, "giving-receipt-notes");
-    if (row.evidence_request_reason) notes.append(el("h3", "Evidence requested"), el("p", row.evidence_request_reason));
-    if (row.review_note) notes.append(el("h3", "Review decision"), el("p", row.review_note));
-    if (row.evidence_note) notes.append(el("h3", "Your evidence note"), el("p", row.evidence_note));
+    const attachments = el("div", null, "giving-evidence-files");
+    row.evidence_files.forEach((file, index) => {
+      attachments.append(link(file.name, `/api/donations/${id}/proof/${index + 1}`, true));
+    });
+    const entries = [
+      ["Evidence requested", row.evidence_request_reason],
+      ["Your evidence note", row.evidence_note, attachments],
+      ["Review decision", row.review_note]
+    ];
+    for (const [heading, message, files] of entries) {
+      if (!message && !files?.childElementCount) continue;
+      const section = el("section");
+      section.append(el("h3", heading));
+      if (message) section.append(el("p", message));
+      if (files?.childElementCount) section.append(files);
+      notes.append(section);
+    }
     if (notes.childElementCount) dialogBody.append(notes);
-    const attachments = el("div", null, "giving-actions");
-    row.evidence_files.forEach((file, i) => attachments.append(link(file.name, `/api/donations/${id}/proof/${i+1}`, true)));
-    if (attachments.childElementCount) dialogBody.append(attachments);
     if (row.status === "awaiting_evidence") dialogBody.append(evidenceForm(id));
   }
 
@@ -476,7 +711,9 @@
         const open=el("button","details","log-open");
         open.type="button";
         open.addEventListener("click",()=>detail(row.donation_id));
-        line.append(main,el("span",statusNames[row.status],"giving-status"),open);
+        const status = el("span", statusNames[row.status], "giving-status");
+        status.classList.toggle("is-rejected", row.status === "rejected");
+        line.append(main, status, open);
       }
       list.append(line);
     }
@@ -705,8 +942,11 @@
       }
       notices();
     } else {
-      account=await api(admin?"/api/admin/donations":"/api/donations");
-      rows=account.donations;
+      const version = ++donationRequest;
+      const data = await api(admin ? "/api/admin/donations" : "/api/donations");
+      if (version !== donationRequest || !root.isConnected) return;
+      account = data;
+      rows = account.donations;
       if (!admin) renderTree(account.tree);
       donations();
     }
@@ -715,7 +955,7 @@
   // account_realtime.js announces a submitted or reviewed donation; reload the list
   // (never under an open dialog, which may hold a form the reader is filling in).
   function refreshDonations() {
-    if (inbox || busy || !root.isConnected || dialog?.open) return;
+    if (inbox || busy || savingSeed || !root.isConnected || dialog?.open) return;
     load().catch(()=>{});
   }
   window.addEventListener("signrest-donations-changed", refreshDonations);

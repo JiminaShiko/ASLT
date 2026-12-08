@@ -2,6 +2,14 @@
 (function () {
   "use strict";
   var STAGES = 10;
+  // Root centers and lower tips as percentages of the exported sprite canvases.
+  // Day and night share these anchors so the artwork stays planted on a theme change.
+  const ROOT_ANCHORS = {
+    oak: [[49.7, 61.5], [49.8, 76.8], [52, 77.9], [51.1, 77.8], [51.1, 77.8], [50.8, 78.3],
+      [51, 90.4], [50.9, 91.5], [50.9, 91.5], [50.9, 91.5], [50.9, 91.5]],
+    "japanese-maple": [[49.7, 91], [48.6, 91.2], [48.7, 92.2], [48.3, 89.6], [50.2, 90.7], [47.9, 91.4],
+      [48.4, 90], [47.7, 92.9], [47.5, 93.2], [47.5, 93.8], [48.4, 96]]
+  };
   /* Leaf clusters, in growth order; stage N shows the first N of them. */
   var LEAVES = [
     [100, 196, 24], [80, 180, 21], [121, 176, 22], [99, 158, 23],
@@ -13,20 +21,33 @@
   /* The theme lives on <html data-theme>, with a body.dark-mode fallback. */
   function isDark() {
     var root = document.documentElement;
-    if (root.getAttribute("data-theme") === "dark") return true;
+    var theme = root.getAttribute("data-theme");
+    if (theme === "dark" || theme === "light") return theme === "dark";
     if (document.body && document.body.classList.contains("dark-mode")) return true;
     return !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
   }
 
-  function framePath(stage, dark) {
-    return "/assets/images/tree/tree_stage_" + stage + (dark ? "_night" : "") + ".png";
+  function framePath(stage, dark, type) {
+    var maple = type === "japanese-maple";
+    var folder = "/assets/images/tree/" + (maple ? "japanese-maple/" : "");
+    return folder + "tree_stage_" + stage + (dark ? "_night" : "") + ".png";
   }
 
-  /* Newest stage first: a missing picture falls back to the stage below it. */
-  function sources(stage, dark) {
+  /* Newest stage first: a missing picture falls back within the same species. */
+  function sources(stage, dark, type) {
+    if (stage === 0) return [framePath(0, dark, type)];
     var list = [];
-    for (var s = stage; s >= 1; s -= 1) list.push(framePath(s, dark));
+    for (var s = stage; s >= 1; s -= 1) list.push(framePath(s, dark, type));
     return list;
+  }
+
+  function setFrameSource(image, path, type) {
+    const stage = Number(path.match(/tree_stage_(\d+)/)[1]);
+    const anchors = type === "japanese-maple" ? ROOT_ANCHORS[type] : ROOT_ANCHORS.oak;
+    const [x, y] = anchors[stage];
+    image.style.setProperty("--tree-root-shift-x", `${50 - x}%`);
+    image.style.setProperty("--tree-root-y", `${y}%`);
+    image.src = path;
   }
 
   function leaves(stage) {
@@ -56,7 +77,7 @@
 
   async function paintGrove(container, stage) {
     const locked = container.classList.contains("locked-preview");
-    const paths = sources(Math.max(1, stage), isDark());
+    const paths = sources(stage, isDark(), container.dataset.treeType);
     const key = paths[0] + ":" + stage + ":" + locked;
     const request = {key};
     if (groveRequests.get(container)?.key === key) return;
@@ -67,7 +88,7 @@
       const image = new Image();
       image.alt = "";
       image.className = "giving-tree-frame";
-      image.src = path;
+      setFrameSource(image, path, container.dataset.treeType);
       try {
         await image.decode();
         next = image;
@@ -118,12 +139,9 @@
 
     var frame = container.querySelector("[data-tree-frame]");
     if (!frame) return;
-    /* Stage 0 is the seed; stage 1 art (the sprout) stands in for it. */
-    var list = sources(Math.max(1, stage), isDark());
-    /* Nothing to picture yet: the seed drawing stands in. */
-    if (!list.length) {
-      frame.hidden = true;
-      frame.removeAttribute("src");
+    var list = sources(stage, isDark(), container.dataset.treeType);
+    if (container.dataset.frame === list[0] && !frame.hidden) {
+      holder.hidden = true;
       return;
     }
     frame.hidden = true;
@@ -137,7 +155,7 @@
     };
     frame.onerror = function () {
       attempt += 1;
-      if (attempt < list.length) frame.src = list[attempt];
+      if (attempt < list.length) setFrameSource(frame, list[attempt], container.dataset.treeType);
       else {
         frame.hidden = true;
         holder.hidden = false;
@@ -145,11 +163,12 @@
         delete container.dataset.frame;
       }
     };
-    frame.src = list[0];
+    setFrameSource(frame, list[0], container.dataset.treeType);
   }
 
-  function render(container, stage) {
+  function render(container, stage, type) {
     if (!container) return;
+    if (type) container.dataset.treeType = type;
     container.dataset.stage = String(Math.max(0, Math.min(STAGES, parseInt(stage, 10) || 0)));
     paint(container);
   }
@@ -157,7 +176,9 @@
   /* Swap the art when the theme flips, without waiting for the next donation. */
   function repaintAll() {
     var trees = document.querySelectorAll("[data-tree]");
-    for (var i = 0; i < trees.length; i += 1) paint(trees[i]);
+    for (var i = 0; i < trees.length; i += 1) {
+      if (trees[i].dataset.stage !== undefined && !trees[i].closest("[hidden]")) paint(trees[i]);
+    }
   }
 
   function watchTheme() {
