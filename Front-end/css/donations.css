@@ -584,6 +584,35 @@ html[data-theme="dark"] .rail-pill:hover, body.dark-mode .rail-pill:hover {
 .giving-collected span {font:600 .7rem 'Lora',Georgia,serif;letter-spacing:.06em;text-transform:uppercase;color:#3c5030}
 .giving-empty {color:#4f6045;font-size:.9rem}
 
+.giving-certificate-empty {grid-column:1/-1;justify-self:start;position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:minmax(150px,.72fr) minmax(0,1.28fr);align-items:center;gap:clamp(20px,4vw,48px);width:min(100%,760px);min-height:245px;padding:clamp(22px,4vw,38px);box-sizing:border-box;border:1px solid rgba(108,126,82,.32);border-radius:20px;background:linear-gradient(130deg,rgba(251,248,235,.96),rgba(232,239,218,.9));box-shadow:0 12px 30px rgba(35,52,30,.09),inset 0 0 0 5px rgba(255,255,255,.42);color:#2b3a20}
+.giving-certificate-empty::before,.giving-certificate-empty::after {content:"";position:absolute;z-index:-1;border:1px solid rgba(112,136,82,.2);border-radius:50%;pointer-events:none}
+.giving-certificate-empty::before {width:290px;height:290px;right:-120px;top:-170px}
+.giving-certificate-empty::after {width:230px;height:230px;right:-91px;top:-139px}
+.certificate-empty-art {position:relative;display:grid;place-items:center;justify-self:center;width:min(100%,230px);aspect-ratio:1.12;overflow:hidden;border-radius:16px;background:linear-gradient(180deg,#e9f1e2 0%,#f7f2df 72%);box-shadow:inset 0 0 0 1px rgba(90,115,71,.16)}
+.certificate-sun {position:absolute;top:18%;left:24%;width:30px;height:30px;border-radius:50%;background:#d8ba72;box-shadow:0 0 0 8px rgba(216,186,114,.15)}
+.certificate-hill {position:absolute;bottom:-22%;width:130%;height:62%;border-radius:50% 50% 0 0}
+.certificate-hill-back {left:-26%;background:#b8c9a1;transform:rotate(-8deg)}
+.certificate-hill-front {right:-36%;bottom:-31%;background:#829d6b;transform:rotate(11deg)}
+.certificate-sapling {position:absolute;z-index:1;bottom:20%;left:50%;width:54px;height:85px;transform:translateX(-50%)}
+.certificate-sapling b {position:absolute;bottom:0;left:25px;width:5px;height:48px;border-radius:5px;background:#665638;transform:rotate(4deg)}
+.certificate-sapling i {position:absolute;display:block;width:28px;height:17px;border-radius:100% 0 100% 0;background:#526f43}
+.certificate-sapling i:first-child {top:23px;left:3px;transform:rotate(-27deg)}
+.certificate-sapling i:nth-child(2) {top:8px;right:1px;transform:rotate(21deg) scaleX(-1)}
+.certificate-empty-copy {position:relative;z-index:1;max-width:420px}
+.certificate-empty-kicker {font:600 .65rem 'Lora',Georgia,serif;letter-spacing:.17em;text-transform:uppercase;color:#718356}
+.certificate-empty-copy h3 {margin:8px 0 7px;font:500 clamp(1.25rem,2.4vw,1.75rem)/1.2 'Cormorant Garamond',Georgia,serif;color:#293b25}
+.certificate-empty-copy p {max-width:390px;margin:0;color:#58674b;font-size:.88rem;line-height:1.6}
+.certificate-growth {display:flex;gap:6px;margin:18px 0 7px}
+.certificate-growth i {width:17px;height:17px;border:1px solid #8a9c70;border-radius:50%;background:rgba(255,255,255,.45);box-shadow:inset 0 0 0 3px rgba(255,255,255,.54)}
+.certificate-growth-label {font:500 .68rem 'Lora',Georgia,serif;letter-spacing:.02em;color:#647453}
+body.dark-mode .giving-certificate-empty {border-color:rgba(175,212,175,.22);background:linear-gradient(130deg,rgba(31,48,36,.97),rgba(43,62,43,.94));color:#eaf2e2;box-shadow:0 12px 30px rgba(0,0,0,.18),inset 0 0 0 5px rgba(255,255,255,.025)}
+body.dark-mode .certificate-empty-art {background:linear-gradient(180deg,#354b3a 0%,#596448 72%)}
+body.dark-mode .certificate-hill-back {background:#596f4e}
+body.dark-mode .certificate-hill-front {background:#3c5a3c}
+body.dark-mode .certificate-empty-copy h3 {color:#e8f0df}
+body.dark-mode .certificate-empty-copy p,body.dark-mode .certificate-growth-label {color:#c1d0b5}
+body.dark-mode .certificate-growth i {border-color:#89a178;background:rgba(255,255,255,.06)}
+
 /* The paper tag that carries the empty-collections note */
 .giving-collection.is-empty {grid-template-columns:minmax(0,1fr);justify-items:center;width:100%}
 .giving-tag {position:relative;margin:clamp(4px,1.6vh,18px) auto 0;width:min(100%,470px);display:grid;justify-items:center}
@@ -778,6 +807,7 @@ html[data-theme="dark"] .giving-empty, body.dark-mode .giving-empty {color:#b3c5
 
 
 @media(max-width:560px) {.giving-certificates {grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px) {.giving-certificate-empty {grid-template-columns:1fr;gap:12px;text-align:center}.certificate-empty-art {width:min(100%,170px)}.certificate-empty-copy {margin:auto}.certificate-growth {justify-content:center}}
 .giving-dialog:has(.checkout-receipt) {width:min(92vw,420px)}
 .checkout-receipt {
   display:grid;justify-items:center;gap:12px;padding:20px 16px;

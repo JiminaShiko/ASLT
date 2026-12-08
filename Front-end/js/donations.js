@@ -173,7 +173,19 @@
     if (!box) return;
     const trees = account.certificates || [];
     if (!trees.length) {
-      box.replaceChildren(el("p", "A certificate appears here once ten confirmed donations have grown a full tree.", "giving-empty"));
+      const empty = el("section", null, "giving-certificate-empty");
+      empty.setAttribute("aria-label", "Certificate progress");
+      empty.innerHTML = '<div class="certificate-empty-art" aria-hidden="true">'
+        + '<span class="certificate-sun"></span><span class="certificate-hill certificate-hill-back"></span>'
+        + '<span class="certificate-hill certificate-hill-front"></span>'
+        + '<span class="certificate-sapling"><i></i><i></i><b></b></span></div>'
+        + '<div class="certificate-empty-copy"><span class="certificate-empty-kicker">A little forest is growing</span>'
+        + '<h3>Your first tree certificate is on its way</h3>'
+        + '<p>A certificate appears here once ten confirmed donations have grown a full tree.</p>'
+        + '<div class="certificate-growth" role="img" aria-label="Certificate progress: 0 of 10 confirmed donations">'
+        + Array.from({length:10}, () => '<i></i>').join('') + '</div>'
+        + '<span class="certificate-growth-label">10 confirmed donations · 1 full tree</span></div>';
+      box.replaceChildren(empty);
       return;
     }
     box.replaceChildren(...trees.map(certificate));
