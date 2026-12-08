@@ -589,7 +589,7 @@
                     link("Open payment screenshot", proofUrl, true));
       receipt.append(figure);
     }
-    if (row.voucher_no && row.status === "confirmed") {
+    if (row.status === "confirmed") {
       const voucher = link("View voucher", `/api/donations/${id}/voucher`, true);
       voucher.className = "checkout-voucher";
       receipt.append(voucher);
@@ -639,7 +639,7 @@
       }
       dialogBody.replaceChildren(info);
       const primaryActions = el("div", null, "donation-detail-actions");
-      if (row.voucher_no) {
+      if (row.status === "confirmed") {
         const voucher = link("View voucher", `/api/donations/${id}/voucher`, true);
         voucher.className = "giving-btn primary";
         primaryActions.append(voucher);
@@ -987,7 +987,7 @@
         if (outcome === "success" && id && /^\d+$/.test(id)) {
           await detail(id, {checkout:true});
         } else if (outcome === "success") {
-          say("Payment received. You can find your voucher in Certificates.");
+          say("Payment received. You can find your voucher in the donations log.");
         } else if (outcome === "cancelled") {
           say("Stripe checkout was cancelled. Nothing was charged.");
         } else if (outcome === "error") {

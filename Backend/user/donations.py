@@ -13,6 +13,7 @@ from datetime import datetime, timedelta, timezone
 from decimal import Decimal, ROUND_HALF_UP
 from html import escape
 from typing import Any
+from uuid import uuid4
 
 import stripe
 from flask import Blueprint, current_app, g, jsonify, redirect, request, send_file, session
@@ -34,6 +35,7 @@ STRIPE_MIN_USD = Decimal("1.00")
 STRIPE_MAX_USD = Decimal("10000.00")
 STRIPE_RETURN_PATH = "/donation/stripe/return"
 STRIPE_WEBHOOK_PATH = "/api/stripe/webhook"
+VOUCHER_FILENAME = "Signrest-donation-voucher.pdf"
 
 # notify() and announce_donation() queue their live updates here instead of sending
 # them straight away, so they leave only once the transaction has committed.
@@ -321,6 +323,10 @@ def certificate_for(cur, row):
     return None
 
 
+def new_voucher_number():
+    return "SR-" + uuid4().hex[:20].upper()
+
+
 def donor_name(row):
     return (row.get("username") or row.get("email") or "Signrest supporter")
 
@@ -538,23 +544,25 @@ def record_stripe_donation(checkout):
         try:
             cur.execute("""INSERT INTO donations
                 (user_id,payment_method,amount,currency,amount_usd_equiv,transaction_ref,donor_note,
-                 status,created_at,confirmed_at,reviewed_at,message)
-                VALUES (%s,'stripe',%s,'USD',%s,%s,%s,'confirmed',%s,%s,%s,%s)""",
+                 status,created_at,confirmed_at,reviewed_at,message,voucher_no)
+                VALUES (%s,'stripe',%s,'USD',%s,%s,%s,'confirmed',%s,%s,%s,%s,%s)""",
                         (donor_id, amount, amount, reference, message, when, when, when,
-                         VOUCHER_DEFAULT_MESSAGE))
+                         VOUCHER_DEFAULT_MESSAGE, new_voucher_number()))
             ident = cur.lastrowid
         except IntegrityError as error:
             if error.errno == 1062:
                 cur.execute("SELECT donation_id FROM donations WHERE transaction_ref=%s", (reference,))
-                return cur.fetchone()["donation_id"]
+                existing = cur.fetchone()
+                if existing:
+                    return existing["donation_id"]
             raise
         cur.execute("SELECT d.*, u.email, u.username FROM donations d JOIN users u ON u.user_id=d.user_id "
                     "WHERE d.donation_id=%s", (ident,))
         row = cur.fetchone()
         certificate = certificate_for(cur, row)
         notify(cur, ident, "donation_confirmed", "Donation confirmed", VOUCHER_DEFAULT_MESSAGE,
-               donor_id, certificate is not None)
-        announce_donation(cur, ident, donor_id, "confirmed", certificate is not None)
+               donor_id, voucher=True)
+        announce_donation(cur, ident, donor_id, "confirmed", voucher=True)
     if row:
         deliver_decision(row, certificate)
     return ident
@@ -650,10 +658,10 @@ def download_proof(ident, slot):
 def view_voucher(ident):
     with database() as cur:
         row = donation(cur, ident)
-    if row["status"] != "confirmed" or not row["voucher_no"]:
+    if row["status"] != "confirmed":
         raise NotFound("The voucher is available after confirmation.")
     return send_file(io.BytesIO(voucher_pdf(row)), mimetype="application/pdf",
-                     download_name="Signrest-donation-voucher.pdf")
+                     download_name=VOUCHER_FILENAME)
 
 
 @donations_bp.get("/api/donations/certificate/<int:index>")
@@ -684,14 +692,15 @@ def deliver_decision(row, certificate=None):
     link = f"{public_base()}/home?page=donation&donation={row['donation_id']}"
     action = "Add evidence" if row["status"] == "awaiting_evidence" else "View donation"
     try:
-        attachment = None
+        voucher = (VOUCHER_FILENAME, voucher_pdf(row)) if row["status"] == "confirmed" else None
+        attachments = []
         if certificate:
-            attachment = (f"Signrest-tree-{certificate['index']}-certificate.pdf",
-                          certificate_pdf(donor_name(row), certificate))
+            attachments.append((f"Signrest-tree-{certificate['index']}-certificate.pdf",
+                                certificate_pdf(donor_name(row), certificate), "application/pdf"))
         ok, _ = send_email(row["email"], "Signrest · " + title,
                            f"<h2>{escape(title)}</h2><p>{escape(message)}</p>"
                            f'<p><a href="{escape(link, quote=True)}">{action}</a></p>',
-                           f"{message}\n{action}: {link}", pdf_attachment=attachment)
+                           f"{message}\n{action}: {link}", pdf_attachment=voucher, attachments=attachments)
         return ok
     except Exception:
         current_app.logger.exception("Donation email could not be delivered")
@@ -722,19 +731,19 @@ def review(ident):
         elif action == "confirm":
             donor_id = row["user_id"]
             mark_unplanted_before_confirmation(cur, donor_id, tree_account(cur, donor_id, lock=True))
-            voucher = "SR-" + uuid4().hex[:20].upper()
             cur.execute("""UPDATE donations SET status='confirmed',confirmed_at=%s,reviewed_at=%s,
-                        reviewed_by=%s,message=%s WHERE donation_id=%s""",
-                        (when, when, admin, thanks or VOUCHER_DEFAULT_MESSAGE, ident))
+                        reviewed_by=%s,message=%s,voucher_no=%s WHERE donation_id=%s""",
+                        (when, when, admin, thanks or VOUCHER_DEFAULT_MESSAGE, new_voucher_number(), ident))
         else:
             cur.execute("""UPDATE donations SET status='rejected',reviewed_by=%s,reviewed_at=%s,review_note=%s
                         WHERE donation_id=%s""", (admin, when, reason, ident))
         row = donation(cur, ident)
-        certificate = certificate_for(cur, row) if action == "confirm" else None
+        confirmed = row["status"] == "confirmed"
+        certificate = certificate_for(cur, row) if confirmed else None
         title, message = decision_message(row)
         notify(cur, ident, "donation_" + row["status"], title, message, row["user_id"],
-               certificate is not None)
-        announce_donation(cur, ident, row["user_id"], row["status"], certificate is not None)
+               voucher=confirmed)
+        announce_donation(cur, ident, row["user_id"], row["status"], voucher=confirmed)
     return jsonify(status=row["status"], email_sent=deliver_decision(row, certificate))
 
 

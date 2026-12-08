@@ -12,7 +12,7 @@ from PIL import Image
 from pypdf import PdfReader
 from reportlab.pdfgen.canvas import Canvas
 
-from user.donations import delete_expired_notifications, donations_bp
+from user.donations import STRIPE_RETURN_PATH, delete_expired_notifications, donations_bp
 from user.learning import learning_bp
 from test_quiz_workflow import Connection, Cursor
 
@@ -122,13 +122,36 @@ class DonationWorkflowTests(unittest.TestCase):
         self.assertEqual(self.review("confirm").status_code, 409)
         self.assertEqual(self.mail.call_count, 2)
         self.login(1)
-        # One donation does not fill a tree: no voucher and no certificate yet.
-        self.assertEqual(self.client.get("/api/donations/1/voucher").status_code, 404)
+        voucher = self.client.get("/api/donations/1/voucher")
+        self.assertEqual(voucher.status_code, 200)
+        self.assertEqual(voucher.mimetype, "application/pdf")
+        self.assertIn("Thanks for supporting Signrest!", PdfReader(io.BytesIO(voucher.data)).pages[0].extract_text())
         self.assertEqual(self.client.get("/api/donations/certificate/1").status_code, 404)
-        self.assertIsNone(self.mail.call_args.kwargs["pdf_attachment"])
+        self.assertEqual(self.mail.call_args.kwargs["pdf_attachment"][0], "Signrest-donation-voucher.pdf")
         self.assertEqual(self.inbox()[0]["message"], "Thanks for supporting Signrest!")
-        self.assertEqual(self.inbox()[0]["has_voucher"], 0)
+        self.assertEqual(self.inbox()[0]["has_voucher"], 1)
         self.assertEqual(self.client.get("/api/learning/rank").json["donation_rank"], 1)
+
+    def test_paid_stripe_return_issues_one_voucher(self):
+        checkout_id = "cs_test_voucher123"
+        stripe_client = self.patch("user.donations.stripe_client")
+        stripe_client.return_value.checkout.Session.retrieve.return_value = {
+            "id": checkout_id, "payment_status": "paid", "currency": "usd",
+            "amount_total": 1500, "metadata": {"user_id": "1"},
+        }
+        self.login(1)
+        url = f"{STRIPE_RETURN_PATH}?session_id={checkout_id}"
+        for _ in range(2):
+            response = self.client.get(url)
+            self.assertEqual(response.location, "/home?page=donation&donation=1&stripe=success")
+        donation = self.client.get("/api/donations/1").json
+        self.assertRegex(donation["voucher_no"], r"^SR-[A-F0-9]{20}$")
+        voucher = self.client.get("/api/donations/1/voucher")
+        self.assertEqual(voucher.status_code, 200)
+        self.assertIn("15 USD", PdfReader(io.BytesIO(voucher.data)).pages[0].extract_text())
+        self.assertEqual(self.inbox()[0]["has_voucher"], 1)
+        self.assertEqual(self.mail.call_args.kwargs["pdf_attachment"][0], "Signrest-donation-voucher.pdf")
+        self.mail.assert_called_once()
 
     def test_tree_certificate_shows_the_ten_donation_total(self):
         for day in range(1, 11):
@@ -153,7 +176,14 @@ class DonationWorkflowTests(unittest.TestCase):
         self.assertIn("Tree 1", text)
         self.assertIn("Sample", text)
         self.assertIn("150,000 MMK", text)
+        self.assertEqual(self.client.get("/api/donations/110/voucher").status_code, 200)
         self.assertEqual(self.client.get("/api/donations/certificate/2").status_code, 404)
+        self.login(99)
+        response = self.client.post("/api/admin/donations/110/email",
+                                    headers={"X-Signrest-Request": "admin"})
+        self.assertTrue(response.json["email_sent"])
+        self.assertEqual(self.mail.call_args.kwargs["pdf_attachment"][0], "Signrest-donation-voucher.pdf")
+        self.assertEqual(self.mail.call_args.kwargs["attachments"][0][0], "Signrest-tree-1-certificate.pdf")
 
     def test_rejection_is_final_email_can_retry(self):
         self.submit()
@@ -201,7 +231,7 @@ class DonationWorkflowTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(self.inbox(), [])
         self.assertEqual(self.client.get("/api/notifications/unread").json["count"], 0)
-        self.assertEqual(self.client.get("/api/donations/1/voucher").status_code, 404)
+        self.assertEqual(self.client.get("/api/donations/1/voucher").status_code, 200)
         self.login(99)
         self.assertEqual(self.inbox()[0]["notification_id"], admin_notice)
 
