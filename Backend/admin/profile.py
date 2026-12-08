@@ -357,6 +357,11 @@ def change_admin_password():
             "success": False,
             "message": "Please complete all password fields."
         }), 400
+    # The check above proves these are non-empty strings; name the types for
+    # readers (and type checkers) instead of relying on the `all()`.
+    current_password = str(current_password)
+    new_password = str(new_password)
+    confirm_password = str(confirm_password)
 
     if len(new_password) < 8:
         return jsonify({
@@ -409,7 +414,7 @@ def change_admin_password():
                 "message": "Administrator profile not found."
             }), 404
 
-        if not check_password_hash(user["password_hash"], current_password):
+        if not check_password_hash(user.get("password_hash") or "", current_password):
             return jsonify({
                 "success": False,
                 "message": "Current password is incorrect."

@@ -123,7 +123,7 @@ def clear() -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description=(__doc__ or "Seed demo predictions").splitlines()[0])
     parser.add_argument("--count", type=int, default=36, help="rows to insert (default 36)")
     parser.add_argument("--user-id", type=int, help="owner of the demo rows")
     parser.add_argument("--clear", action="store_true", help="remove the demo rows instead")

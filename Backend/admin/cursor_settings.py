@@ -325,7 +325,7 @@ def save_cover_video():
         return _err("Choose an MP4 cover video.", 400)
 
     try:
-        file_name = request.files["video"].filename.replace("\\", "/").rsplit("/", 1)[-1].strip()
+        file_name = (request.files["video"].filename or "").replace("\\", "/").rsplit("/", 1)[-1].strip()
         url = upload_to_cloudinary(asset[0], "profile_cover_video", asset[1], "video")
         with _db() as (conn, cursor):
             _, history = _read_cover_settings(cursor, lock=True)
@@ -379,4 +379,4 @@ def serve_profile_cover_video():
         current_app.logger.exception("Could not resolve the profile cover video")
     if (COVER_DIRECTORY / COVER_FILENAME).is_file():
         return send_from_directory(COVER_DIRECTORY, COVER_FILENAME)
-    return send_from_directory(DEFAULT_COVER_DIRECTORY, COVER_FILENAME)
+    return jsonify({"error": "No profile cover video is available."}), 404

@@ -172,7 +172,9 @@ class WordPredictor:
                  tta: bool | None = None,
                  seg_readings: int | None = None,
                  seg_top_k: int | None = None,
-                 trim: bool | None = None) -> None:
+                 trim: bool | None = None,
+                 min_run: int | None = None,
+                 commit_cooldown: float | None = None) -> None:
         self.log = log or config.logger_for("predictor")
         weights = weights or config.FOR_RELEASE
         loaded_from_file = net is None
@@ -227,8 +229,20 @@ class WordPredictor:
                                     else seg_top_k))
         self.tta = bool(config.MIRROR_TTA if tta is None else tta)
         self.trim = bool(config.TRIM_AT_COMMIT if trim is None else trim)
+        # A word is typed only after this many readings in a row call it the same
+        # word above the gate, and never twice within commit_cooldown_s seconds.
+        self.min_run = max(1, int(config.MIN_RUN_READINGS if min_run is None
+                                  else min_run))
+        self.commit_cooldown_s = max(
+            0.0, float(config.COMMIT_COOLDOWN_S if commit_cooldown is None
+                       else commit_cooldown))
         # probability rows of the open segment, newest last
         self._history: list[np.ndarray] = []
+        # (word, above-gate) per reading, so the cut can measure the run
+        self._recent: list[tuple[str, bool]] = []
+        # newest frame time (ms) and the time of the last committed word
+        self._last_ms: float = -1e9
+        self._commit_ts: float = -1e9
         self.pair_margins = pair_margins
         self.hedge_pairs = hedge_pairs
         self.buf_s = float(buffer_seconds or config.BUFFER_SECONDS)
@@ -324,6 +338,7 @@ class WordPredictor:
         self._rest_rows.clear()
         self._previous_row = None
         self._history.clear()
+        self._recent.clear()
         self.seg.reset()
         self.manual_open = False
 
@@ -347,6 +362,18 @@ class WordPredictor:
             out = self.result()
             out["reason"] = "no open manual segment"
             return out
+        return self._finish_segment()
+
+    def flush(self) -> dict:
+        """Cut the open segment now: the input ended before the hands dropped.
+
+        The camera cuts on the hand-above-shoulder test, but an uploaded clip can
+        stop while the sign is still held, where that cut never arrives and the
+        sign is dropped. This only cuts an open auto segment; with no segment
+        open (or in a manual one) it returns the current result unchanged.
+        """
+        if self.manual or not self.seg.signing:
+            return self.result()
         return self._finish_segment()
 
     def _aggregate_probs(self) -> np.ndarray | None:
@@ -390,6 +417,15 @@ class WordPredictor:
         same = sum(1 for p in recent if self.labels[int(np.argmax(p))] == word)
         return same / len(recent)
 
+    def _run_for(self, word: str) -> int:
+        """How many of the newest readings in a row named `word` above its gate."""
+        run = 0
+        for w, certain in reversed(self._recent):
+            if not certain or w != word:
+                break
+            run += 1
+        return run
+
     def _finish_segment(self) -> dict:
         agg = self._aggregate_probs()
         if agg is None:
@@ -407,9 +443,16 @@ class WordPredictor:
         consistency = round(self._stability(self.last.word), 3) \
             if self.last is not None else 0.0
         committed = ""
-        if commitable(self.last):
+        run = self._run_for(self.last.word) if self.last is not None else 0
+        # seg_readings = 0 is the old read-at-the-cut path (eval_live --legacy);
+        # it has no per-frame readings to run over, so it keeps its own rule.
+        run_ok = run >= self.min_run or self.seg_readings <= 0
+        cooling = (self._last_ms - self._commit_ts
+                   < self.commit_cooldown_s * 1000.0 - 1e-6)
+        if commitable(self.last) and run_ok and not cooling:
             committed = self.last.word
             self.phrases.commit(committed)
+            self._commit_ts = self._last_ms
         rate = self._decision_hand_rate
         self._clear_segment()
         self.state = "REST"
@@ -417,6 +460,8 @@ class WordPredictor:
         out.update(committed_word=committed, segment_cut=True,
                    hand_rate=rate,
                    consistency=consistency,
+                   run=run,
+                   min_run=self.min_run,
                    hint=(config.FRAMING_HINT if rate is not None and
                          rate < config.FRAMING_HAND_RATE_MIN else ""))
         return out
@@ -434,6 +479,10 @@ class WordPredictor:
         row = self._row(frame_or_landmarks, ts_ms)
         if row is None:
             return self.result()
+        # One clock for the run/cooldown rules: the frame's own time when the
+        # caller gives one (video replay), else the moment it arrived (camera).
+        self._last_ms = (time.monotonic() * 1000.0 if ts_ms is None
+                         else float(ts_ms))
         self._frame_i += 1
         self.buffer.append(row)
         if self.manual:
@@ -505,6 +554,9 @@ class WordPredictor:
         r = decide(probs, self.labels, self.pair_margins, self.hedge_pairs,
                    self.min_conf, self.min_margin)
         r.p_bg = p_other(probs, self.labels)
+        # per-reading evidence for the consecutive-frame rule at the cut
+        self._recent.append((r.word, bool(r.certain)))
+        del self._recent[:-max(self.seg_readings, 32)]
         return r
 
     def framing(self) -> tuple[float | None, str]:
@@ -552,6 +604,8 @@ class WordPredictor:
         self._frame_i = 0
         self._decision_frames = 0
         self._decision_hand_rate = None
+        self._recent.clear()
+        self._last_ms, self._commit_ts = -1e9, -1e9
         if self.tracker is not None:
             self.tracker.restart()
         self._last_ts, self._n_in = -1, 0

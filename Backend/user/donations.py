@@ -12,7 +12,7 @@ from functools import partial
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal, ROUND_HALF_UP
 from html import escape
-from uuid import uuid4
+from typing import Any
 
 import stripe
 from flask import Blueprint, current_app, g, jsonify, redirect, request, send_file, session
@@ -24,8 +24,8 @@ from config import realtime
 from config.database.db_connection import get_db_connection
 from config.mailer.mail_service import send_email
 from config.stripe_config import stripe_secret_key
-from user.donation_files import (VOUCHER_DEFAULT_MESSAGE, discard_proof, proof_download, read_proof,
-                                 store_proof, voucher_pdf)
+from user.donation_files import (VOUCHER_DEFAULT_MESSAGE, certificate_pdf, discard_proof, proof_download,
+                                 read_proof, store_proof, totals_label, voucher_pdf)
 
 donations_bp = Blueprint("donations", __name__)
 DEMO_MMK_PER_USD = Decimal("3000")
@@ -37,7 +37,8 @@ STRIPE_WEBHOOK_PATH = "/api/stripe/webhook"
 
 # notify() and announce_donation() queue their live updates here instead of sending
 # them straight away, so they leave only once the transaction has committed.
-_AFTER_COMMIT_PUSHES = contextvars.ContextVar("donation_after_commit_pushes", default=None)
+_AFTER_COMMIT_PUSHES: contextvars.ContextVar[list | None] = contextvars.ContextVar(
+    "donation_after_commit_pushes", default=None)
 
 
 def _after_commit(push):
@@ -125,7 +126,7 @@ def stripe_client():
     return stripe
 
 
-def stripe_plain(value):
+def stripe_plain(value) -> Any:
     """Stripe resources are attribute objects, not dicts; normalize for .get()."""
     convert = getattr(value, "to_dict", None)
     return convert() if callable(convert) else value
@@ -271,6 +272,59 @@ def tree_state(cur, user_id, account=None):
     }
 
 
+def _stamp(value):
+    """Dates leave this module as ISO strings, whatever the driver returned."""
+    if value is None:
+        return None
+    convert = getattr(value, "isoformat", None)
+    return convert() if callable(convert) else str(value)
+
+
+def tree_certificates(cur, user_id):
+    """One certificate per completed tree: ten confirmed donations, their total."""
+    cur.execute("SELECT donation_id, amount, currency, COALESCE(confirmed_at, created_at) AS gift_date "
+                "FROM donations WHERE user_id=%s AND status='confirmed' "
+                "ORDER BY gift_date, donation_id", (user_id,))
+    gifts = cur.fetchall() or []
+    trees = []
+    for start in range(0, len(gifts) - TREE_STAGES + 1, TREE_STAGES):
+        chunk = gifts[start:start + TREE_STAGES]
+        totals = {}
+        for gift in chunk:
+            try:
+                value = Decimal(str(gift["amount"] or 0))
+            except (TypeError, ValueError, ArithmeticError):
+                value = Decimal("0")
+            currency = " ".join(str(gift["currency"] or "MMK").split()).upper()
+            totals[currency] = totals.get(currency, Decimal("0")) + value
+        totals = [{"currency": key, "amount": float(value)}
+                  for key, value in sorted(totals.items())]
+        trees.append({
+            "index": len(trees) + 1,
+            "count": len(chunk),
+            "donation_ids": [gift["donation_id"] for gift in chunk],
+            "totals": totals,
+            "total_label": totals_label(totals),
+            "started_at": _stamp(chunk[0]["gift_date"]),
+            "completed_at": _stamp(chunk[-1]["gift_date"]),
+        })
+    return trees
+
+
+def certificate_for(cur, row):
+    """The certificate this confirmed donation completes, or None."""
+    if not row or row["status"] != "confirmed":
+        return None
+    for tree in tree_certificates(cur, row["user_id"]):
+        if tree["donation_ids"] and tree["donation_ids"][-1] == row["donation_id"]:
+            return tree
+    return None
+
+
+def donor_name(row):
+    return (row.get("username") or row.get("email") or "Signrest supporter")
+
+
 @donations_bp.get("/api/donations/tree")
 def get_tree():
     if g.account["role"] != "user":
@@ -345,7 +399,8 @@ def list_donations():
                     () if admin else (g.account["user_id"],))
         return jsonify(donations=cur.fetchall(), name=g.account["username"] or g.account["email"],
                        email=g.account["email"],
-                       tree=None if admin else tree_state(cur, g.account["user_id"]))
+                       tree=None if admin else tree_state(cur, g.account["user_id"]),
+                       certificates=[] if admin else tree_certificates(cur, g.account["user_id"]))
 
 
 @donations_bp.get("/api/donations/<int:ident>")
@@ -483,25 +538,25 @@ def record_stripe_donation(checkout):
         try:
             cur.execute("""INSERT INTO donations
                 (user_id,payment_method,amount,currency,amount_usd_equiv,transaction_ref,donor_note,
-                 status,created_at,confirmed_at,reviewed_at,voucher_no,message)
-                VALUES (%s,'stripe',%s,'USD',%s,%s,%s,'confirmed',%s,%s,%s,%s,%s)""",
+                 status,created_at,confirmed_at,reviewed_at,message)
+                VALUES (%s,'stripe',%s,'USD',%s,%s,%s,'confirmed',%s,%s,%s,%s)""",
                         (donor_id, amount, amount, reference, message, when, when, when,
-                         "SR-" + uuid4().hex[:20].upper(), VOUCHER_DEFAULT_MESSAGE))
+                         VOUCHER_DEFAULT_MESSAGE))
             ident = cur.lastrowid
         except IntegrityError as error:
             if error.errno == 1062:
                 cur.execute("SELECT donation_id FROM donations WHERE transaction_ref=%s", (reference,))
                 return cur.fetchone()["donation_id"]
             raise
-        notify(cur, ident, "donation_confirmed", "Donation confirmed", VOUCHER_DEFAULT_MESSAGE,
-               donor_id, True)
-        announce_donation(cur, ident, donor_id, "confirmed", True)
-    with database() as cur:
         cur.execute("SELECT d.*, u.email, u.username FROM donations d JOIN users u ON u.user_id=d.user_id "
                     "WHERE d.donation_id=%s", (ident,))
         row = cur.fetchone()
+        certificate = certificate_for(cur, row)
+        notify(cur, ident, "donation_confirmed", "Donation confirmed", VOUCHER_DEFAULT_MESSAGE,
+               donor_id, certificate is not None)
+        announce_donation(cur, ident, donor_id, "confirmed", certificate is not None)
     if row:
-        deliver_decision(row)
+        deliver_decision(row, certificate)
     return ident
 
 
@@ -564,7 +619,7 @@ def add_evidence(ident):
     files = [f for f in request.files.getlist("files") if f.filename]
     if len(files) > 4 or not (message or files):
         raise BadRequest("Add a note or up to four evidence files.")
-    proofs = [(read_proof(f, True), f.filename.rsplit("/", 1)[-1][:180]) for f in files]
+    proofs = [(read_proof(f, True), (f.filename or "").rsplit("/", 1)[-1][:180]) for f in files]
     with staged_uploads() as keys:
         records = []
         for proof, name in proofs:
@@ -601,6 +656,20 @@ def view_voucher(ident):
                      download_name="Signrest-donation-voucher.pdf")
 
 
+@donations_bp.get("/api/donations/certificate/<int:index>")
+def view_certificate(index):
+    """The certificate for one completed tree: ten confirmed donations and their total."""
+    with database() as cur:
+        tree = next((item for item in tree_certificates(cur, g.account["user_id"])
+                     if item["index"] == index), None)
+    if tree is None:
+        raise NotFound("This certificate is available once ten donations are confirmed.")
+    return send_file(
+        io.BytesIO(certificate_pdf(g.account["username"] or g.account["email"] or "Signrest supporter", tree)),
+        mimetype="application/pdf",
+        download_name=f"Signrest-tree-{index}-certificate.pdf")
+
+
 def decision_message(row):
     if row["status"] == "confirmed":
         thanks = (row.get("message") or "").strip() or VOUCHER_DEFAULT_MESSAGE
@@ -610,14 +679,15 @@ def decision_message(row):
     return "Donation review complete", row["review_note"]
 
 
-def deliver_decision(row):
+def deliver_decision(row, certificate=None):
     title, message = decision_message(row)
     link = f"{public_base()}/home?page=donation&donation={row['donation_id']}"
     action = "Add evidence" if row["status"] == "awaiting_evidence" else "View donation"
     try:
         attachment = None
-        if row["status"] == "confirmed":
-            attachment = ("Signrest-donation-voucher.pdf", voucher_pdf(row))
+        if certificate:
+            attachment = (f"Signrest-tree-{certificate['index']}-certificate.pdf",
+                          certificate_pdf(donor_name(row), certificate))
         ok, _ = send_email(row["email"], "Signrest · " + title,
                            f"<h2>{escape(title)}</h2><p>{escape(message)}</p>"
                            f'<p><a href="{escape(link, quote=True)}">{action}</a></p>',
@@ -654,16 +724,18 @@ def review(ident):
             mark_unplanted_before_confirmation(cur, donor_id, tree_account(cur, donor_id, lock=True))
             voucher = "SR-" + uuid4().hex[:20].upper()
             cur.execute("""UPDATE donations SET status='confirmed',confirmed_at=%s,reviewed_at=%s,
-                        reviewed_by=%s,voucher_no=%s,message=%s WHERE donation_id=%s""",
-                        (when, when, admin, voucher, thanks or VOUCHER_DEFAULT_MESSAGE, ident))
+                        reviewed_by=%s,message=%s WHERE donation_id=%s""",
+                        (when, when, admin, thanks or VOUCHER_DEFAULT_MESSAGE, ident))
         else:
             cur.execute("""UPDATE donations SET status='rejected',reviewed_by=%s,reviewed_at=%s,review_note=%s
                         WHERE donation_id=%s""", (admin, when, reason, ident))
         row = donation(cur, ident)
+        certificate = certificate_for(cur, row) if action == "confirm" else None
         title, message = decision_message(row)
-        notify(cur, ident, "donation_" + row["status"], title, message, row["user_id"], action == "confirm")
-        announce_donation(cur, ident, row["user_id"], row["status"], action == "confirm")
-    return jsonify(status=row["status"], email_sent=deliver_decision(row))
+        notify(cur, ident, "donation_" + row["status"], title, message, row["user_id"],
+               certificate is not None)
+        announce_donation(cur, ident, row["user_id"], row["status"], certificate is not None)
+    return jsonify(status=row["status"], email_sent=deliver_decision(row, certificate))
 
 
 @donations_bp.post("/api/admin/donations/<int:ident>/email")
@@ -672,7 +744,9 @@ def resend(ident):
         row = donation(cur, ident)
     if row["status"] not in ("awaiting_evidence", "confirmed", "rejected"):
         raise Conflict("There is no review email for this status.")
-    return jsonify(email_sent=deliver_decision(row))
+    with database() as cur:
+        certificate = certificate_for(cur, row)
+    return jsonify(email_sent=deliver_decision(row, certificate))
 
 
 NOTIFICATION_LIFETIME = timedelta(days=7)

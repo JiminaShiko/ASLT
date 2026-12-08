@@ -396,6 +396,12 @@
       opacity: 0.92;
     }
 
+    /* a "nothing recognised" answer, deliberately not styled as a result */
+    .history-entry-nosign {
+      font-style: italic;
+      opacity: 0.72;
+    }
+
     .history-entry-media {
       display: block;
       max-width: 100%;
@@ -1638,8 +1644,8 @@
         <div class="typed-helper-links">
           <button type="button" id="commit-live" class="subtle-tool-btn letters-only" disabled>Commit</button>
           <button type="button" id="read-live" class="subtle-tool-btn" disabled>Speak</button>
-          <button type="button" id="calibrate-live" class="subtle-tool-btn letters-only" disabled>Calibrate J/Z</button>
-          <button type="button" id="cancel-calibration-live" class="subtle-tool-btn letters-only" hidden disabled>Cancel</button>
+          <button type="button" id="calibrate-live" class="subtle-tool-btn letters-only" style="display:none;" disabled>Calibrate J/Z</button>
+          <button type="button" id="cancel-calibration-live" class="subtle-tool-btn letters-only" style="display:none;" hidden disabled>Cancel</button>
         </div>
 
         <div class="typed-action-pills">
@@ -1660,7 +1666,7 @@
       <p id="calibration-command"></p>
     </details>
 
-    <details style="margin-top:4px; font-size:0.8rem; opacity:0.86;">
+    <details style="display:none; margin-top:4px; font-size:0.8rem; opacity:0.86;">
       <summary style="cursor:pointer;">Recognition &amp; Camera Settings</summary>
       <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(165px, 1fr)); gap:8px; margin-top:8px; padding:10px; border-radius:12px; background:var(--sage-bar);">
         <label><input id="mirror-live" type="checkbox" /> Mirror preview</label>
@@ -1675,7 +1681,7 @@
         <label><input id="recover-flip-live" type="checkbox" checked /> Retry mirrored</label>
         <div>Profile: <select id="profile-live"><option value="all">all</option><option value="standard">standard</option></select></div>
         <div>Backend: <select id="backend-live"><option value="torch">torch</option><option value="onnx">onnx</option></select></div>
-        <div>Conf: <input id="conf-live" type="number" step="0.05" value="0.7" style="width:60px;" /></div>
+        <div>Conf: <input id="conf-live" type="number" step="0.05" value="0.75" style="width:60px;" /></div>
         <div>Margin: <input id="margin-live" type="number" step="0.02" value="0.1" style="width:60px;" /></div>
         <div>Vote: <input id="vote-live" type="number" value="7" style="width:50px;" /></div>
         <div>Hold (s): <input id="hold-live" type="number" step="0.1" value="0.5" style="width:50px;" /></div>
@@ -1701,7 +1707,7 @@
         </p>
       </div>
       <div id="numbers-settings" style="display:none; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px; margin-top:8px; padding:10px; border-radius:12px; background:var(--sage-bar);">
-        <div>Conf: <input id="number-conf-live" type="number" step="0.05" value="0.70" style="width:60px;" /></div>
+        <div>Conf: <input id="number-conf-live" type="number" step="0.05" value="0.80" style="width:60px;" /></div>
         <div>Margin: <input id="number-margin-live" type="number" step="0.05" value="0.10" style="width:60px;" /></div>
         <div>Vote: <input id="number-vote-live" type="number" value="7" style="width:50px;" /></div>
         <div>Hold (s): <input id="number-hold-live" type="number" step="0.1" value="0.5" style="width:50px;" /></div>
@@ -1975,7 +1981,7 @@
 
   function historyPredictionTokens(record) {
     const text = String(record.search_result || "").trim();
-    if (!text || record.search_type === "text" || text === "No hand sign detected.") return [];
+    if (!text || record.search_type === "text" || isNoSignResult(text)) return [];
     const type = record.model_key || ({
       webcam_letters: "alphabet", webcam_numbers: "number", webcam_words: "word"
     }[record.search_type]);
@@ -2060,6 +2066,13 @@
     } catch (error) {
       content.textContent = error.message || "Could not load model details.";
     }
+  }
+
+  // "Nothing was recognised" answers are messages, not predicted signs: they
+  // must never be shown (or split into tokens) as a sign result.
+  function isNoSignResult(value) {
+    const text = String(value || "").trim().toLowerCase().replace(/[.!\s]+$/, "");
+    return text === "no sign detected" || text === "no hand sign detected";
   }
 
   function historyTypeLabel(type) {
@@ -2236,6 +2249,11 @@
           result.textContent = record.search_result || "No result saved.";
           entry.appendChild(result);
         }
+      } else if (isNoSignResult(record.search_result)) {
+        const result = document.createElement("p");
+        result.className = "history-entry-result history-entry-nosign";
+        result.textContent = "No sign detected — this upload did not contain a recognised sign.";
+        entry.appendChild(result);
       } else {
         const result = document.createElement("p");
         result.className = "history-entry-result";
@@ -3834,6 +3852,11 @@
         signsGrid.appendChild(makeGap());
         return;
       }
+      if (item.type === "digit") {
+        signsGrid.appendChild(makeTile(item.text, item.media, item.text, "number"));
+        tileCount++;
+        return;
+      }
       if (item.type !== "word") return;
       if (item.sign === "word") {
         signsGrid.appendChild(makeTile(item.text.toUpperCase(), item.media, item.text, "word"));
@@ -3858,7 +3881,7 @@
 
     if (!tileCount) {
       if (textBotanicalCard) textBotanicalCard.classList.remove("has-output");
-      signsGrid.innerHTML = '<p style="opacity:0.72; font-size:0.9rem;">Type letters A to Z to see the signs.</p>';
+      signsGrid.innerHTML = '<p style="opacity:0.72; font-size:0.9rem;">Type letters A to Z or digits 0 to 9 to see the signs.</p>';
       return;
     }
     if (textBotanicalCard) textBotanicalCard.classList.add("has-output");
@@ -3870,6 +3893,9 @@
     if (summary.words_fingerspelled) {
       parts.push(summary.words_fingerspelled + " word" + (summary.words_fingerspelled === 1 ? "" : "s") +
         " fingerspelled (alphabet model)");
+    }
+    if (summary.digits) {
+      parts.push(summary.digits + " number sign" + (summary.digits === 1 ? "" : "s") + " (number model)");
     }
     if (!summary.letter_images) {
       parts.push("letter photos go in Front-end/text_to_sign_demo/alphabet");
@@ -4092,6 +4118,87 @@
     else filePhoto.click();
   });
 
+  function whenMediaReady(el) {
+    if (el instanceof HTMLVideoElement) {
+      if (el.readyState >= 2) return Promise.resolve();
+      return new Promise((resolve, reject) => {
+        el.addEventListener("loadeddata", resolve, { once: true });
+        el.addEventListener("error", () => reject(new Error("Could not read video.")), { once: true });
+      });
+    }
+    if (el.complete && el.naturalWidth) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      el.addEventListener("load", resolve, { once: true });
+      el.addEventListener("error", () => reject(new Error("Could not read image.")), { once: true });
+    });
+  }
+
+  function captureUploadFrame(el) {
+    const w = el.videoWidth || el.naturalWidth || el.width;
+    const h = el.videoHeight || el.naturalHeight || el.height;
+    const scale = Math.min(1, 1280 / Math.max(w, h));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(w * scale));
+    canvas.height = Math.max(1, Math.round(h * scale));
+    canvas.getContext("2d").drawImage(el, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/jpeg", 0.88);
+  }
+
+  function seekToVideoFraction(el, fraction) {
+    // Clips open and close on empty frames; the signs are read between them.
+    const duration = Number(el.duration);
+    const known = Number.isFinite(duration) && duration > 0;
+    return new Promise((resolve) => {
+      const done = () => {
+        clearTimeout(timer);
+        el.removeEventListener("seeked", done);
+        resolve();
+      };
+      el.addEventListener("seeked", done, { once: true });
+      const timer = setTimeout(done, 1500);
+      // An unknown duration (streamed WebM) still gets a frame after the lead-in.
+      el.currentTime = known
+        ? Math.min(Math.max(duration * fraction, 0), Math.max(duration - 0.05, 0))
+        : fraction;
+    });
+  }
+
+  async function readUploadedVideoSigns(el, uploadModel, runId) {
+    const settings = uploadModel === "numbers" ? numberSettings() : liveSettings();
+    const duration = Number(el.duration);
+    const samples = Number.isFinite(duration) && duration > 0 ? 20 : 1;
+    const signs = [];
+    let lastSign = null;
+    let confidence = 1;
+    let translationId = null;
+    for (let i = 0; i < samples; i++) {
+      if (runId !== uploadRunId) break;
+      await seekToVideoFraction(el, (i + 0.5) / samples);
+      const res = await modelRequest("/api/predict-photo", {
+        image: captureUploadFrame(el),
+        model: uploadModel,
+        settings,
+        record: false  // the clip is saved to search history, not one row per frame
+      });
+      const text = String(res.text || "").trim();
+      if (res.hand_found === false || !text || text === "nothing") {
+        lastSign = null;  // a pause ends the sign, so an identical re-sign is kept
+        continue;
+      }
+      if (lastSign === text) continue;  // a held sign counts once
+      lastSign = text;
+      signs.push(text);
+      confidence = Math.min(confidence, res.confidence || 0);
+      translationId = res.translation_id || translationId;
+    }
+    return {
+      text: signs.join(""),
+      confidence: signs.length ? confidence : 0,
+      hand_found: signs.length > 0,
+      translation_id: translationId
+    };
+  }
+
   async function translateUploadedMedia(el, file) {
     const runId = ++uploadRunId;
     const uploadModel = selectedUploadModel;
@@ -4108,40 +4215,23 @@
         }
         res = await predictUploadedWordVideo(file, wordSettings());
         notes = Array.isArray(res.notes) ? res.notes : [];
+        // The endpoint's phrase buffer keeps only the last words; join every commit.
+        if (notes.length) res.text = notes.map((note) => note.letter).join(" ");
+      } else if (el instanceof HTMLVideoElement) {
+        await whenMediaReady(el);
+        res = await readUploadedVideoSigns(el, uploadModel, runId);
       } else {
-        if (el instanceof HTMLImageElement) {
-          if (!el.complete || !el.naturalWidth) {
-            await new Promise((resolve, reject) => {
-              el.addEventListener("load", resolve, { once: true });
-              el.addEventListener("error", () => reject(new Error("Could not read image.")), { once: true });
-            });
-          }
-        } else if (el instanceof HTMLVideoElement) {
-          if (el.readyState < 2) {
-            await new Promise((resolve, reject) => {
-              el.addEventListener("loadeddata", resolve, { once: true });
-              el.addEventListener("error", () => reject(new Error("Could not read video.")), { once: true });
-            });
-          }
-        }
-
-        const w = el.videoWidth || el.naturalWidth || el.width;
-        const h = el.videoHeight || el.naturalHeight || el.height;
-        const scale = Math.min(1, 1280 / Math.max(w, h));
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.max(1, Math.round(w * scale));
-        canvas.height = Math.max(1, Math.round(h * scale));
-        canvas.getContext("2d").drawImage(el, 0, 0, canvas.width, canvas.height);
-        const dataUrl = canvas.toDataURL("image/jpeg", 0.88);
+        await whenMediaReady(el);
         res = await modelRequest("/api/predict-photo", {
-          image: dataUrl,
+          image: captureUploadFrame(el),
           model: uploadModel,
           settings: uploadModel === "numbers" ? numberSettings() : liveSettings()
         });
       }
       if (runId !== uploadRunId) return;
       let output;
-      if (res.hand_found === false || !String(res.text || "").trim() || res.text === "nothing") {
+      const noSign = res.hand_found === false || !String(res.text || "").trim() || res.text === "nothing";
+      if (noSign) {
         output = "No sign detected.";
         uploadResult.innerHTML = `<strong>No sign detected.</strong>`;
       } else {
@@ -4154,9 +4244,13 @@
         keyword: file ? file.name : "",
         result: output,
         media: file,
-        notes,
-        translationId: res.translation_id,
-        modelKey: uploadModel === "numbers" ? "number" : (uploadModel === "words" ? "word" : "alphabet")
+        // A "no sign detected" answer is a message, not a prediction: it keeps
+        // no notes, no linked translation and no model, so history cannot show
+        // it as a recognised sign.
+        notes: noSign ? [] : notes,
+        translationId: noSign ? null : res.translation_id,
+        modelKey: noSign ? null
+          : (uploadModel === "numbers" ? "number" : (uploadModel === "words" ? "word" : "alphabet"))
       });
     } catch (err) {
       if (runId === uploadRunId) {

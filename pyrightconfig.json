@@ -1,0 +1,7 @@
+{
+  "include": ["Backend", "Model"],
+  "exclude": ["Backend/tests"],
+  "extraPaths": ["Backend", "Model", "."],
+  "pythonVersion": "3.13",
+  "typeCheckingMode": "basic"
+}

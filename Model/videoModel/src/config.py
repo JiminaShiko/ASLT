@@ -163,12 +163,22 @@ CONFIDENCE_MIN = 0.85
 #   0.70   80.2%  74.3%                  37.0%
 #   0.80   73.2%  79.3%                  26.1%
 #   0.85   66.4%  83.1%                  19.3%
-# 0.80 is chosen on VAL by "most words typed with OTHER slips under a quarter":
-# it types more words than the old 0.60 setting did (73.2% vs 72.4%) while
-# typing a word for 26% of signs outside the vocabulary instead of 32%.
-# Raise it to 0.85 if fewer false readings matter more than coverage.
-LIVE_CONFIDENCE_MIN = 0.80
+# The camera floor is 0.60: the live pipeline is now gated by time, not only by
+# confidence - a word has to be read the same way on MIN_RUN_READINGS readings in
+# a row and two commits are kept COMMIT_COOLDOWN_S apart - so the per-reading
+# floor can sit where the model still has coverage (0.60 types 85.2% of test
+# words at 71.5% precision) and the run/cooldown rules remove the flicker that
+# a low floor used to let through. Raise it to 0.80/0.85 if fewer false readings
+# matter more than coverage.
+LIVE_CONFIDENCE_MIN = 0.60
 MARGIN_MIN = 0.15
+# A word is typed only when that many consecutive per-frame readings call it the
+# same word above the confidence gate: one confident frame at the noisy end of a
+# sign cannot type on its own.
+MIN_RUN_READINGS = 4
+# No two words are typed closer together than this (seconds), so the movement out
+# of one sign cannot commit the next one.
+COMMIT_COOLDOWN_S = 1.2
 
 # --- how one segment's evidence is combined (src/predictor.py) -------------
 # The camera path already computes a reading on EVERY frame of a segment. The

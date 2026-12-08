@@ -19,9 +19,9 @@ class FakeCursor:
 
     def execute(self, query, params=None):
         self.calls.append((query, params))
-        if "SELECT search_id, search_keyword" in query:
+        if "SELECT h.search_id, h.search_keyword" in query:
             self.rows = [
-                (17, "hello", "text", '{"items":[]}', None, None, None)
+                (17, "hello", "text", '{"items":[]}', None, None, None, None, "alphabet")
             ]
         elif "INSERT INTO search_history" in query:
             self.media_path = params[4]
@@ -84,7 +84,7 @@ class SearchHistoryTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.get_json()["items"][0]["search_keyword"], "hello")
         query, params = connection.cursor_instance.calls[0]
-        self.assertIn("WHERE user_id = %s", query)
+        self.assertIn("WHERE h.user_id = %s", query)
         self.assertEqual(params, (42,))
         self.assertTrue(connection.closed)
 

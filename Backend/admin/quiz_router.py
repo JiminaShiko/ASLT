@@ -114,8 +114,10 @@ def _media_url(path):
 def _admin_id():
     admin = g.get("signrest_account") or {}
     value = admin.get("user_id") or session.get("user_id")
+    if value is None or isinstance(value, bool):
+        raise ApiError(401, "Your administrator session is not valid")
     try:
-        return int(value)
+        return int(str(value))
     except (TypeError, ValueError):
         raise ApiError(401, "Your administrator session is not valid")
 
@@ -185,8 +187,10 @@ def _validate_managed_quiz(data):
             raise ApiError(422, "Enter the question text")
         if media_type != "text" and not _media_url(media_url):
             raise ApiError(422, "Image and video questions require a valid media URL")
-        question = {"kind": kind, "text": text.strip(), "media_type": media_type,
-                    "media_url": media_url if media_type != "text" else ""}
+        question: dict[str, object] = {
+            "kind": kind, "text": text.strip(), "media_type": media_type,
+            "media_url": media_url if media_type != "text" else "",
+        }
         if kind == "multiple_choice":
             options = item.get("options")
             correct = item.get("correct")
@@ -362,16 +366,16 @@ def _validate_question(cursor, data):
     try:
         if isinstance(data.get("prompt_material_id"), bool):
             raise ValueError
-        prompt_id = int(data.get("prompt_material_id"))
+        prompt_id = int(str(data.get("prompt_material_id")))
         raw_options = data.get("options")
         if not isinstance(raw_options, list) or any(
             isinstance(value, bool) for value in raw_options
         ):
             raise ValueError
-        option_ids = [int(value) for value in raw_options]
+        option_ids = [int(str(value)) for value in raw_options]
         if isinstance(data.get("correct"), bool):
             raise ValueError
-        correct_id = int(data.get("correct"))
+        correct_id = int(str(data.get("correct")))
     except (TypeError, ValueError):
         raise ApiError(422, "Signs must be valid material IDs")
 

@@ -58,10 +58,13 @@ def fake_db(cursor):
     return _db
 
 
+# One row of the registry join the evaluations endpoint now reads.
 EVALUATIONS = [
     {
-        "model_name": "ASL letters (landmark)",
-        "model_version": "asl_all",
+        "accuracy_id": 1,
+        "model_key": "alphabet",
+        "display_name": "ASL letters (landmark)",
+        "input_type": "landmark",
         "eval_protocol": "leave-one-dataset-out",
         "total_samples": 124663,
         "correct_predictions": 85641,
@@ -117,7 +120,7 @@ class AdminAccuracyTests(unittest.TestCase):
         items = response.get_json()["items"]
         self.assertEqual([item["model_key"] for item in items], ["alphabet", "number", "word"])
         self.assertEqual(items[0]["display_name"], "ASL letters (landmark)")
-        self.assertEqual(items[2]["version_tag"], "commitable-v1")
+        self.assertEqual(items[2]["input_type"], "video")
 
     def test_evaluations_fill_missing_models_with_an_empty_card(self):
         self.sign_in()
@@ -198,13 +201,14 @@ class AdminAccuracyTests(unittest.TestCase):
             {
                 "translation_id": 12, "mode": "sign_to_text", "input_type": "photo",
                 "input_text": None, "predicted_text": "HELLO", "result_type": "photo",
-                "confidence_score": Decimal("72.40"), "model_version": "asl_all",
+                "confidence_score": Decimal("72.40"), "model_id": 1,
                 "latency_ms": 640, "created_at": datetime(2026, 12, 3, 9, 30),
                 "username": "alex",
             },
             [{"feedback_id": 3, "actual_label": "THANK YOU", "is_correct": 0,
               "source": "admin", "notes": None, "created_at": datetime(2026, 12, 4, 8, 0),
               "reviewed_by_name": "Ayden"}],
+            [],  # no stored prediction-item rows: the fallback splits the text
         ])
         with patch("admin.accuracy._db", fake_db(cursor)):
             response = self.client.get("/api/admin/ai/prediction-logs/12")
@@ -291,13 +295,16 @@ class RecordingTranslationTests(unittest.TestCase):
             response = self.client.post("/record")
 
         self.assertEqual(response.status_code, 200)
-        query, params = cursor.calls[0]
-        self.assertIn("model_version", query)
+        select_query, _select_params = cursor.calls[0]
+        self.assertIn("SELECT model_id FROM ai_models", select_query)
+        insert_query, params = cursor.calls[1]
+        self.assertIn("INSERT INTO translations", insert_query)
         self.assertEqual(params[0], 7)
         self.assertEqual(params[4], "HELLO")
         self.assertEqual(params[6], 87.4)
-        self.assertEqual(params[7], "asl_all")
+        self.assertIsNone(params[7])  # no registry row in this fake database
         self.assertEqual(params[8], 640)
+        self.assertEqual(params[9], "webcam")
 
     def test_database_failure_never_breaks_the_translation(self):
         self.sign_in()

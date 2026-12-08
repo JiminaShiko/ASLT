@@ -2,6 +2,7 @@
 import sqlite3
 import io
 import unittest
+from typing import Any
 from unittest.mock import patch
 
 from flask import Flask, g
@@ -24,15 +25,17 @@ class Cursor:
     def lastrowid(self):
         return self.cursor.lastrowid
 
-    def _convert(self, row):
+    def _convert(self, row) -> Any:
         if row is None:
             return None
         return dict(row) if self.dictionary else tuple(row)
 
-    def fetchone(self):
+    # The app assumes a row exists after it checks for one; `Any` keeps these
+    # sqlite doubles usable as the real dictionary cursor.
+    def fetchone(self) -> Any:
         return self._convert(self.cursor.fetchone())
 
-    def fetchall(self):
+    def fetchall(self) -> list[Any]:
         return [self._convert(row) for row in self.cursor.fetchall()]
 
     def close(self):
