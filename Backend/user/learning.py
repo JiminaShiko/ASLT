@@ -861,9 +861,12 @@ def submit_quiz_attempt(quiz_id: int):
         conn.close()
         return jsonify({"error": "Camera quiz questions are not available yet."}), 409
 
-    if any(isinstance(_quiz_json(raw, None), list) and _quiz_json(raw, None) and
-           all(isinstance(option, dict) for option in _quiz_json(raw, None))
-           for _qid, _correct, _kind, raw in qrows):
+    def _saved_option_rows(raw) -> bool:
+        saved = _quiz_json(raw, None)
+        return isinstance(saved, list) and bool(saved) and all(
+            isinstance(option, dict) for option in saved)
+
+    if any(_saved_option_rows(raw) for _qid, _correct, _kind, raw in qrows):
         conn.rollback()
         cur.close()
         conn.close()

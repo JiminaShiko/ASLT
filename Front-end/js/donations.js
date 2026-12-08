@@ -98,31 +98,33 @@
     return Number.isNaN(moment.getTime()) ? String(value || "").slice(0, 10) :
       moment.toLocaleDateString(undefined, {year:"numeric", month:"long", day:"numeric"});
   }
-  function certificate(row) {
-    const card = link("", `/api/donations/${row.donation_id}/voucher`, true);
+  /* One certificate per completed tree, showing what the ten donations totalled. */
+  function certificate(tree) {
+    const card = link("", `/api/donations/certificate/${tree.index}`, true);
     card.className = "giving-certificate";
-    card.setAttribute("aria-label", `Open the certificate for ${amount(row)}`);
+    card.setAttribute("aria-label", `Open the certificate for tree ${tree.index}, ${tree.total_label}`);
     card.innerHTML = '<img class="giving-certificate-frame" src="/assets/images/border_6.png" alt="">'
       + '<span class="giving-certificate-paper">'
       + '<span class="giving-certificate-brand">SIGNREST</span>'
-      + '<span class="giving-certificate-kind">Certificate of Donation</span>'
+      + '<span class="giving-certificate-kind">Tree certificate</span>'
       + '<span class="giving-certificate-name"></span>'
       + '<span class="giving-certificate-amount"></span>'
       + '<span class="giving-certificate-date"></span></span>';
     card.querySelector(".giving-certificate-name").textContent = account.name || "Signrest supporter";
-    card.querySelector(".giving-certificate-amount").textContent = amount(row);
-    card.querySelector(".giving-certificate-date").textContent = dateOf(row.created_at);
+    card.querySelector(".giving-certificate-amount").textContent = tree.total_label;
+    card.querySelector(".giving-certificate-date").textContent =
+      `Tree ${tree.index} · ${dateOf(tree.completed_at)}`;
     return card;
   }
   function certificates() {
     const box = root.querySelector("[data-certificates]");
     if (!box) return;
-    const confirmed = rows.filter(row => row.status === "confirmed");
-    if (!confirmed.length) {
-      box.replaceChildren(el("p", "Your certificates will appear here as soon as a donation is confirmed.", "giving-empty"));
+    const trees = account.certificates || [];
+    if (!trees.length) {
+      box.replaceChildren(el("p", "A certificate appears here once ten confirmed donations have grown a full tree.", "giving-empty"));
       return;
     }
-    box.replaceChildren(...confirmed.map(certificate));
+    box.replaceChildren(...trees.map(certificate));
   }
   /* Views of the donor page: the tree home, the log, certificates and collections. */
   const views = new Map(Array.from(root.querySelectorAll("[data-view]"), view => [view.dataset.view, view]));

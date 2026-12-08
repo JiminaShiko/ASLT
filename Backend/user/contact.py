@@ -68,7 +68,7 @@ def contact():
         attachments = []
         for file in files:
             data, ext = read_proof(file, True)
-            filename = secure_filename(file.filename).rsplit(".", 1)[0][:90] or "attachment"
+            filename = secure_filename(file.filename or "").rsplit(".", 1)[0][:90] or "attachment"
             attachments.append((f"{filename}.{ext}", data, {"jpg":"image/jpeg","png":"image/png","pdf":"application/pdf"}[ext]))
         if sum(len(item[1]) for item in attachments) > 12 * 1024 * 1024:
             raise BadRequest("Attachments must total 12 MB or less.")

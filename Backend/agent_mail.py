@@ -128,7 +128,7 @@ def sign_answer(body: str) -> str:
             "fingerspells it."
         )
 
-    summary = result["summary"]
+    summary = (result or {}).get("summary") or {}
     return (
         "How the ASLT app signs your sentence:\n\n"
         + "\n".join(lines)
@@ -183,7 +183,7 @@ def agent_email_webhook():
         )
     body = request.get_data()
     try:
-        Webhook(secret).verify(body, request.headers)
+        Webhook(secret).verify(body, dict(request.headers))
         event = json.loads(body)
     except Exception:  # noqa: BLE001 - a bad signature or body is a bad request
         return jsonify({"error": "Invalid AgentMail webhook signature or payload."}), 400

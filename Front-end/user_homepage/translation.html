@@ -3859,6 +3859,11 @@
         signsGrid.appendChild(makeGap());
         return;
       }
+      if (item.type === "digit") {
+        signsGrid.appendChild(makeTile(item.text, item.media, item.text, "number"));
+        tileCount++;
+        return;
+      }
       if (item.type !== "word") return;
       if (item.sign === "word") {
         signsGrid.appendChild(makeTile(item.text.toUpperCase(), item.media, item.text, "word"));
@@ -3883,7 +3888,7 @@
 
     if (!tileCount) {
       if (textBotanicalCard) textBotanicalCard.classList.remove("has-output");
-      signsGrid.innerHTML = '<p style="opacity:0.72; font-size:0.9rem;">Type letters A to Z to see the signs.</p>';
+      signsGrid.innerHTML = '<p style="opacity:0.72; font-size:0.9rem;">Type letters A to Z or digits 0 to 9 to see the signs.</p>';
       return;
     }
     if (textBotanicalCard) textBotanicalCard.classList.add("has-output");
@@ -3895,6 +3900,9 @@
     if (summary.words_fingerspelled) {
       parts.push(summary.words_fingerspelled + " word" + (summary.words_fingerspelled === 1 ? "" : "s") +
         " fingerspelled (alphabet model)");
+    }
+    if (summary.digits) {
+      parts.push(summary.digits + " number sign" + (summary.digits === 1 ? "" : "s") + " (number model)");
     }
     if (!summary.letter_images) {
       parts.push("letter photos go in Front-end/text_to_sign_demo/alphabet");

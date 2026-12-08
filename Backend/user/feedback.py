@@ -167,7 +167,7 @@ def submit():
     message = payload.get("message")
     message = message.strip() if isinstance(message, str) else ""
     try:
-        rating = int(payload.get("rating"))
+        rating = int(str(payload.get("rating") or 0))
     except (TypeError, ValueError):
         rating = 0
     if not 1 <= len(message) <= MESSAGE_MAX:
