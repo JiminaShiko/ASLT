@@ -1663,8 +1663,8 @@
         <div class="typed-helper-links">
           <button type="button" id="commit-live" class="subtle-tool-btn letters-only" disabled>Commit</button>
           <button type="button" id="read-live" class="subtle-tool-btn" disabled>Speak</button>
-          <button type="button" id="calibrate-live" class="subtle-tool-btn letters-only" disabled>Calibrate J/Z</button>
-          <button type="button" id="cancel-calibration-live" class="subtle-tool-btn letters-only" hidden disabled>Cancel</button>
+          <button type="button" id="calibrate-live" class="subtle-tool-btn letters-only" style="display:none;" disabled>Calibrate J/Z</button>
+          <button type="button" id="cancel-calibration-live" class="subtle-tool-btn letters-only" style="display:none;" hidden disabled>Cancel</button>
         </div>
 
         <div class="typed-action-pills">
@@ -1685,7 +1685,7 @@
       <p id="calibration-command"></p>
     </details>
 
-    <details style="margin-top:4px; font-size:0.8rem; opacity:0.86;">
+    <details style="display:none; margin-top:4px; font-size:0.8rem; opacity:0.86;">
       <summary style="cursor:pointer;">Recognition &amp; Camera Settings</summary>
       <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(165px, 1fr)); gap:8px; margin-top:8px; padding:10px; border-radius:12px; background:var(--sage-bar);">
         <label><input id="mirror-live" type="checkbox" /> Mirror preview</label>
@@ -4111,6 +4111,87 @@
     else filePhoto.click();
   });
 
+  function whenMediaReady(el) {
+    if (el instanceof HTMLVideoElement) {
+      if (el.readyState >= 2) return Promise.resolve();
+      return new Promise((resolve, reject) => {
+        el.addEventListener("loadeddata", resolve, { once: true });
+        el.addEventListener("error", () => reject(new Error("Could not read video.")), { once: true });
+      });
+    }
+    if (el.complete && el.naturalWidth) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      el.addEventListener("load", resolve, { once: true });
+      el.addEventListener("error", () => reject(new Error("Could not read image.")), { once: true });
+    });
+  }
+
+  function captureUploadFrame(el) {
+    const w = el.videoWidth || el.naturalWidth || el.width;
+    const h = el.videoHeight || el.naturalHeight || el.height;
+    const scale = Math.min(1, 1280 / Math.max(w, h));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(w * scale));
+    canvas.height = Math.max(1, Math.round(h * scale));
+    canvas.getContext("2d").drawImage(el, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/jpeg", 0.88);
+  }
+
+  function seekToVideoFraction(el, fraction) {
+    // Clips open and close on empty frames; the signs are read between them.
+    const duration = Number(el.duration);
+    const known = Number.isFinite(duration) && duration > 0;
+    return new Promise((resolve) => {
+      const done = () => {
+        clearTimeout(timer);
+        el.removeEventListener("seeked", done);
+        resolve();
+      };
+      el.addEventListener("seeked", done, { once: true });
+      const timer = setTimeout(done, 1500);
+      // An unknown duration (streamed WebM) still gets a frame after the lead-in.
+      el.currentTime = known
+        ? Math.min(Math.max(duration * fraction, 0), Math.max(duration - 0.05, 0))
+        : fraction;
+    });
+  }
+
+  async function readUploadedVideoSigns(el, uploadModel, runId) {
+    const settings = uploadModel === "numbers" ? numberSettings() : liveSettings();
+    const duration = Number(el.duration);
+    const samples = Number.isFinite(duration) && duration > 0 ? 20 : 1;
+    const signs = [];
+    let lastSign = null;
+    let confidence = 1;
+    let translationId = null;
+    for (let i = 0; i < samples; i++) {
+      if (runId !== uploadRunId) break;
+      await seekToVideoFraction(el, (i + 0.5) / samples);
+      const res = await modelRequest("/api/predict-photo", {
+        image: captureUploadFrame(el),
+        model: uploadModel,
+        settings,
+        record: false  // the clip is saved to search history, not one row per frame
+      });
+      const text = String(res.text || "").trim();
+      if (res.hand_found === false || !text || text === "nothing") {
+        lastSign = null;  // a pause ends the sign, so an identical re-sign is kept
+        continue;
+      }
+      if (lastSign === text) continue;  // a held sign counts once
+      lastSign = text;
+      signs.push(text);
+      confidence = Math.min(confidence, res.confidence || 0);
+      translationId = res.translation_id || translationId;
+    }
+    return {
+      text: signs.join(""),
+      confidence: signs.length ? confidence : 0,
+      hand_found: signs.length > 0,
+      translation_id: translationId
+    };
+  }
+
   async function translateUploadedMedia(el, file) {
     const runId = ++uploadRunId;
     const uploadModel = uploadModelSelect.value;
@@ -4127,33 +4208,15 @@
         }
         res = await predictUploadedWordVideo(file, wordSettings());
         notes = Array.isArray(res.notes) ? res.notes : [];
+        // The endpoint's phrase buffer keeps only the last words; join every commit.
+        if (notes.length) res.text = notes.map((note) => note.letter).join(" ");
+      } else if (el instanceof HTMLVideoElement) {
+        await whenMediaReady(el);
+        res = await readUploadedVideoSigns(el, uploadModel, runId);
       } else {
-        if (el instanceof HTMLImageElement) {
-          if (!el.complete || !el.naturalWidth) {
-            await new Promise((resolve, reject) => {
-              el.addEventListener("load", resolve, { once: true });
-              el.addEventListener("error", () => reject(new Error("Could not read image.")), { once: true });
-            });
-          }
-        } else if (el instanceof HTMLVideoElement) {
-          if (el.readyState < 2) {
-            await new Promise((resolve, reject) => {
-              el.addEventListener("loadeddata", resolve, { once: true });
-              el.addEventListener("error", () => reject(new Error("Could not read video.")), { once: true });
-            });
-          }
-        }
-
-        const w = el.videoWidth || el.naturalWidth || el.width;
-        const h = el.videoHeight || el.naturalHeight || el.height;
-        const scale = Math.min(1, 1280 / Math.max(w, h));
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.max(1, Math.round(w * scale));
-        canvas.height = Math.max(1, Math.round(h * scale));
-        canvas.getContext("2d").drawImage(el, 0, 0, canvas.width, canvas.height);
-        const dataUrl = canvas.toDataURL("image/jpeg", 0.88);
+        await whenMediaReady(el);
         res = await modelRequest("/api/predict-photo", {
-          image: dataUrl,
+          image: captureUploadFrame(el),
           model: uploadModel,
           settings: uploadModel === "numbers" ? numberSettings() : liveSettings()
         });
