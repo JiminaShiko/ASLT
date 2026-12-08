@@ -442,7 +442,7 @@ def list_active_quizzes():
     attempt_counts = {}
     attempt_history = {}
     in_progress = {}
-    review_snapshots = set()
+    finalized = set()
     if user_id:
         cur.execute(
             """
@@ -465,10 +465,10 @@ def list_active_quizzes():
             if current is None or score / total > current["best_score"] / current["total_questions"]:
                 best_scores[qid] = {"best_score": score, "total_questions": total}
         # Completed runs also have a quiz_results row; count them only once.
-        cur.execute("SELECT quiz_id, status, answer_state, question_snapshot, attempt_number FROM quiz_attempts WHERE user_id = %s", (user_id,))
-        for qid, status, raw_answers, raw_snapshot, number in cur.fetchall():
-            if status == "completed" and number == 3:
-                review_snapshots.add(qid)
+        cur.execute("SELECT quiz_id, status, answer_state, question_snapshot FROM quiz_attempts WHERE user_id = %s", (user_id,))
+        for qid, status, raw_answers, raw_snapshot in cur.fetchall():
+            if status == "finalized":
+                finalized.add(qid)
             if status == "in_progress":
                 in_progress[qid] = {"answered": len(_quiz_json(raw_answers, {})), "total": len(_quiz_json(raw_snapshot, []))}
                 attempt_counts[qid] = attempt_counts.get(qid, 0) + 1
@@ -486,11 +486,14 @@ def list_active_quizzes():
                 "question_count": int(qcount or 0),
                 "best_result": best_scores.get(qid),
                 "attempts_used": attempt_counts.get(qid, 0),
-                "attempts_remaining": max(0, 3 - attempt_counts.get(qid, 0)),
+                "attempts_remaining": 0 if qid in finalized else max(0, 3 - attempt_counts.get(qid, 0)),
                 "in_progress": qid in in_progress,
                 "progress": in_progress.get(qid),
                 "results": attempt_history.get(qid, []),
-                "review_available": qid in review_snapshots and len(attempt_history.get(qid, [])) >= 3,
+                "finished": qid in finalized or len(attempt_history.get(qid, [])) >= 3,
+                "review_available": bool(attempt_history.get(qid)) and (
+                    qid in finalized or len(attempt_history[qid]) >= 3
+                ),
             }
         )
 
@@ -518,6 +521,12 @@ def _review_options(question):
     ]
 
 
+def _review_prompt(question, number):
+    return {"number": number, "question_text": question["question_text"],
+            "image_path": question["image_path"], "prompt_media_type": question["prompt_media_type"],
+            "options": _review_options(question), "correct_key": _answer_key(question["correct_answer"])}
+
+
 @learning_bp.get("/api/quizzes/<int:quiz_id>/review")
 def quiz_review(quiz_id):
     if not (session.get("user_email") or session.get("user_id")):
@@ -528,38 +537,43 @@ def quiz_review(quiz_id):
         user_id = resolve_user_id(cur)
         if not user_id:
             return jsonify(error="User not found."), 404
-        cur.execute("""SELECT a.question_snapshot, a.answer_state
-                       FROM quiz_attempts a JOIN quizzes q ON q.quiz_id=a.quiz_id
-                       WHERE a.quiz_id=%s AND a.user_id=%s AND a.attempt_number=3
-                       AND a.status='completed' AND q.status='active'
-                       AND (SELECT COUNT(*) FROM quiz_results r
-                            WHERE r.quiz_id=a.quiz_id AND r.user_id=a.user_id) >= 3""",
-                    (quiz_id, user_id))
-        row = cur.fetchone()
-        if not row:
-            return jsonify(error="Review is available after three completed attempts with a saved final attempt."), 403
+        cur.execute("SELECT status FROM quizzes WHERE quiz_id=%s", (quiz_id,))
+        quiz = cur.fetchone()
+        if not quiz or quiz[0] != "active":
+            return jsonify(error="This quiz is not available."), 404
+        cur.execute("SELECT COUNT(*) FROM quiz_results WHERE quiz_id=%s AND user_id=%s", (quiz_id, user_id))
+        completed = cur.fetchone()[0]
+        cur.execute("""SELECT attempt_number, status, question_snapshot, answer_state
+                       FROM quiz_attempts WHERE quiz_id=%s AND user_id=%s
+                       AND status IN ('completed','finalized') ORDER BY attempt_number""", (quiz_id, user_id))
+        saved = cur.fetchall()
+        if not completed or (completed < 3 and not any(row[1] == "finalized" for row in saved)):
+            return jsonify(error="Finish this quiz to open its review."), 403
 
-        snapshot = _quiz_json(row[0], [])
-        answers = _quiz_json(row[1], {})
+        attempts = {number: [] for number in range(1, min(3, completed) + 1)}
+        snapshot = []
+        for number, _, raw_snapshot, raw_answers in saved:
+            if number == 0:
+                continue
+            attempt_questions = _quiz_json(raw_snapshot, [])
+            selections = _quiz_json(raw_answers, {})
+            attempts[number] = [
+                {**_review_prompt(question, index),
+                 "your_key": _answer_key(selections[str(question["question_id"])])
+                 if str(question["question_id"]) in selections else None}
+                for index, question in enumerate(attempt_questions, 1)
+            ]
+            if attempt_questions:
+                snapshot = attempt_questions
         questions = {q["question_id"]: q for q in snapshot}
-        prompts = {
-            q["question_id"]: {"number": index, "question_text": q["question_text"],
-                               "image_path": q["image_path"], "prompt_media_type": q["prompt_media_type"],
-                               "options": _review_options(q), "correct_key": _answer_key(q["correct_answer"])}
-            for index, q in enumerate(snapshot, 1)
-        }
-        missed = []
-        for qid, question in questions.items():
-            answer = answers.get(str(qid))
-            if answer is not None and _answer_key(answer) != _answer_key(question["correct_answer"]):
-                missed.append({**prompts[qid], "your_key": _answer_key(answer)})
+        prompts = {q["question_id"]: _review_prompt(q, index) for index, q in enumerate(snapshot, 1)}
 
         cur.execute("""SELECT a.question_snapshot, a.answer_state FROM quiz_attempts a
                        JOIN (SELECT user_id, MAX(attempt_number) AS latest
-                             FROM quiz_attempts WHERE quiz_id=%s AND status='completed'
+                             FROM quiz_attempts WHERE quiz_id=%s AND status IN ('completed','finalized')
                              GROUP BY user_id) recent
                          ON recent.user_id=a.user_id AND recent.latest=a.attempt_number
-                       WHERE a.quiz_id=%s AND a.status='completed'""", (quiz_id, quiz_id))
+                       WHERE a.quiz_id=%s AND a.status IN ('completed','finalized')""", (quiz_id, quiz_id))
         counts = {qid: Counter() for qid in questions}
         while (peer := cur.fetchone()) is not None:
             selections = _quiz_json(peer[1], {})
@@ -576,12 +590,11 @@ def quiz_review(quiz_id):
             missed_count = sum(wrong.values())
             if missed_count < 2:
                 continue
-            top_count = max(wrong.values())
             frequent.append({**prompts[qid], "missed": missed_count, "learners": sum(answers.values()),
-                             "top_wrong_keys": sorted(key for key, count in wrong.items() if count == top_count),
-                             "top_wrong_count": top_count})
+                             "wrong_counts": wrong})
         frequent.sort(key=lambda item: (-item["missed"], -item["missed"] / item["learners"], item["number"]))
-        response = jsonify(missed=missed, frequent=frequent[:5])
+        response = jsonify(attempts=[{"number": number, "questions": items}
+                                     for number, items in sorted(attempts.items())], frequent=frequent[:5])
         response.headers["Cache-Control"] = "private, no-store"
         return response
     finally:
@@ -595,6 +608,59 @@ def _quiz_attempt_payload(attempt_id, quiz_id, title, snapshot, answers, attempt
             "attempt_number": attempt_number, "answers": answers,
             "questions": [{key: value for key, value in question.items() if key != "correct_answer"}
                           for question in snapshot]}
+
+
+@learning_bp.post("/api/quizzes/<int:quiz_id>/finalize")
+def finalize_quiz(quiz_id):
+    if not (session.get("user_email") or session.get("user_id")):
+        return jsonify(error="Authentication required."), 401
+    if request.headers.get("X-Signrest-Request") != "finish-quiz":
+        return jsonify(error="Use the Finish button to finish this quiz."), 403
+    conn = get_db_connection()
+    cur = conn.cursor()
+    try:
+        user_id = resolve_user_id(cur)
+        cur.execute("SELECT user_id FROM users WHERE user_id=%s FOR UPDATE", (user_id,))
+        if not cur.fetchone():
+            return jsonify(error="User not found."), 404
+        cur.execute("SELECT status FROM quizzes WHERE quiz_id=%s FOR UPDATE", (quiz_id,))
+        quiz = cur.fetchone()
+        if not quiz or quiz[0] != "active":
+            return jsonify(error="This quiz is not available."), 404
+        cur.execute("SELECT COUNT(*) FROM quiz_results WHERE quiz_id=%s AND user_id=%s", (quiz_id, user_id))
+        completed = cur.fetchone()[0]
+        if not completed:
+            return jsonify(error="Submit at least one attempt before finishing."), 409
+        if _quiz_finalized(cur, quiz_id, user_id):
+            return jsonify(finished=True)
+
+        cur.execute("""SELECT attempt_id FROM quiz_attempts WHERE quiz_id=%s AND user_id=%s
+                       AND status='completed' ORDER BY attempt_number DESC LIMIT 1 FOR UPDATE""", (quiz_id, user_id))
+        latest = cur.fetchone()
+        cur.execute("""UPDATE quiz_attempts SET status='abandoned'
+                       WHERE quiz_id=%s AND user_id=%s AND status='in_progress'""", (quiz_id, user_id))
+        if latest:
+            cur.execute("UPDATE quiz_attempts SET status='finalized' WHERE attempt_id=%s", (latest[0],))
+        else:
+            # Older quizzes stored scores only. Keep their result and record the decision separately.
+            cur.execute("""INSERT INTO quiz_attempts (quiz_id,user_id,attempt_number,status,question_snapshot,
+                           answer_state,started_at,completed_at) VALUES (%s,%s,0,'finalized','[]','{}',%s,%s)""",
+                        (quiz_id, user_id, datetime.now(timezone.utc), datetime.now(timezone.utc)))
+        conn.commit()
+        realtime.publish_quizzes_changed("quiz-finalized", quiz_id=quiz_id, user_id=user_id)
+        return jsonify(finished=True)
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        cur.close()
+        conn.close()
+
+
+def _quiz_finalized(cur, quiz_id, user_id):
+    cur.execute("""SELECT COUNT(*) FROM quiz_attempts
+                   WHERE quiz_id=%s AND user_id=%s AND status='finalized'""", (quiz_id, user_id))
+    return cur.fetchone()[0] > 0
 
 
 @learning_bp.route("/api/quizzes/<int:quiz_id>/attempts", methods=["POST"])
@@ -614,6 +680,8 @@ def start_or_resume_quiz(quiz_id):
         quiz = cur.fetchone()
         if not quiz or quiz[1] != "active":
             return jsonify({"error": "This quiz is not available."}), 404
+        if _quiz_finalized(cur, quiz_id, user_id):
+            return jsonify(error="You have already finished this quiz."), 409
         cur.execute("""SELECT attempt_id, question_snapshot, answer_state, attempt_number
                        FROM quiz_attempts WHERE quiz_id=%s AND user_id=%s AND status='in_progress'
                        ORDER BY attempt_number DESC LIMIT 1 FOR UPDATE""", (quiz_id, user_id))
@@ -700,11 +768,16 @@ def finish_quiz_attempt(attempt_id):
     cur = conn.cursor()
     try:
         user_id = resolve_user_id(cur)
+        cur.execute("SELECT user_id FROM users WHERE user_id=%s FOR UPDATE", (user_id,))
+        if not cur.fetchone():
+            return jsonify(error="User not found."), 404
         cur.execute("""SELECT quiz_id, status, question_snapshot, answer_state FROM quiz_attempts
                        WHERE attempt_id=%s AND user_id=%s FOR UPDATE""", (attempt_id, user_id))
         row = cur.fetchone()
         if not row:
             return jsonify({"error": "Attempt not found."}), 404
+        if row[1] not in ("in_progress", "completed", "finalized"):
+            return jsonify({"error": "This attempt cannot be submitted."}), 409
         snapshot, answers = _quiz_json(row[2], []), _quiz_json(row[3], {})
         if not snapshot or any(str(q["question_id"]) not in answers for q in snapshot):
             return jsonify({"error": "Please answer every question before submitting."}), 400
@@ -718,8 +791,6 @@ def finish_quiz_attempt(attempt_id):
             # Committed first, so a page that reloads on the event reads the new result.
             realtime.publish_quizzes_changed("attempt-finished", quiz_id=row[0], user_id=user_id)
             realtime.publish_ranking_changed("quiz", user_id=user_id)
-        elif row[1] != "completed":
-            return jsonify({"error": "This attempt cannot be submitted."}), 409
         return jsonify({"quiz_id": row[0], "score": score, "total_questions": len(snapshot)})
     except Exception:
         conn.rollback()
@@ -837,6 +908,11 @@ def submit_quiz_attempt(quiz_id: int):
         cur.close()
         conn.close()
         return jsonify({"error": "You have used all three attempts for this quiz."}), 409
+    if _quiz_finalized(cur, quiz_id, user_id):
+        conn.rollback()
+        cur.close()
+        conn.close()
+        return jsonify(error="You have already finished this quiz."), 409
     cur.execute("SELECT COUNT(*) FROM quiz_attempts WHERE quiz_id=%s AND user_id=%s AND status='in_progress'", (quiz_id, user_id))
     if cur.fetchone()[0]:
         conn.rollback()

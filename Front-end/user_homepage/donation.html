@@ -2,18 +2,28 @@
 <html lang="en"><head><style id="signrest-no-scrollbar">*{scrollbar-width:none!important;-ms-overflow-style:none!important}*::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}*::-webkit-scrollbar-thumb,*::-webkit-scrollbar-track{display:none!important;background:transparent!important}</style><link rel="stylesheet" href="/assets/css/cursor.css"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Donations · Signrest</title></head>
 <body><section class="giving" data-giving="donor">
   <link rel="stylesheet" href="/css/donations.css">
+  <link rel="stylesheet" href="/css/tree_view.css">
 
   <div class="giving-view" data-view="cabinet">
     <div class="giving-layout">
 
       <header class="giving-page-head">
-        <h1>Thanks for your donation</h1>
+        <div class="giving-collection-title">
+          <h1>Thanks for your donation</h1>
+          <button type="button" class="giving-tree-info" data-open-donation-guide aria-label="How donations work" aria-haspopup="dialog" aria-controls="giving-detail-dialog">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true" focusable="false">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="M12 11v5m0-8h.01"/>
+            </svg>
+          </button>
+        </div>
         <p data-tree-caption hidden></p>
       </header>
 
       <section class="giving-pay" aria-label="Make a donation">
         <div class="giving-pay-card">
           <div class="giving-pay-tabs" role="tablist" aria-label="Payment method">
+            <span class="giving-pay-thumb is-right" aria-hidden="true"></span>
             <button type="button" role="tab" data-pay-tab="stripe" aria-selected="false">Stripe (USD)</button>
             <button type="button" role="tab" data-pay-tab="mmqr" aria-selected="true" class="is-on">MM QR Pay (MMK)</button>
           </div>
@@ -31,7 +41,7 @@
                   <input name="amount" type="number" min="1" max="9999999999" step="1" inputmode="numeric" required></label>
                 <label class="pay-field"><span>Payment Provider</span>
                   <select name="provider" required>
-                    <option value="">Choose an app</option>
+                    <option value="">Choose payment method</option>
                     <option>KBZPay</option><option>WavePay</option><option>CBPay</option>
                     <option>AYAPay</option><option>Other</option>
                   </select></label>
@@ -63,7 +73,32 @@
       <section class="giving-grove" aria-label="Your donation tree">
         <div class="giving-grove-body">
           <div class="giving-tree-column">
-            <div class="giving-tree" data-tree data-stage="0" aria-busy="true">
+            <button type="button" class="giving-theme-orb" data-grove-theme aria-label="Switch between light and dark mode">
+              <span class="giving-theme-icons" aria-hidden="true">
+                <span class="giving-theme-sun"><img src="/assets/images/sun_bgremove.png" alt="" width="600" height="600"></span>
+                <span class="giving-theme-moon"><img src="/assets/images/moon_bgremove.png" alt="" width="466" height="600"></span>
+              </span>
+            </button>
+            <section class="giving-seed-picker" data-seed-picker aria-labelledby="seedPickerTitle" hidden>
+              <h2 id="seedPickerTitle">Choose a seed</h2>
+              <p data-seed-progress aria-live="polite"></p>
+              <div class="giving-seed-options" role="group" aria-labelledby="seedPickerTitle">
+                <button type="button" data-seed-option="oak">
+                  <span class="giving-seed-preview" data-tree data-tree-type="oak">
+                    <img data-tree-frame alt="" hidden>
+                  </span>
+                  <span>Oak</span>
+                </button>
+                <button type="button" data-seed-option="japanese-maple">
+                  <span class="giving-seed-preview" data-tree data-tree-type="japanese-maple">
+                    <img data-tree-frame alt="" hidden>
+                  </span>
+                  <span>Japanese maple</span>
+                </button>
+              </div>
+              <div data-seed-error aria-live="polite"></div>
+            </section>
+            <div class="giving-tree" data-tree data-tree-main data-stage="0" aria-busy="true">
               <img class="giving-tree-frame" data-tree-frame alt="" hidden>
               <div class="tree-insects" aria-hidden="true">
                 <span></span><span></span><span></span><span></span><span></span><span></span>
@@ -78,6 +113,7 @@
             </div>
 
             <div class="giving-tree-progress">
+              <h2 class="giving-tree-name" data-tree-name tabindex="-1"></h2>
               <div class="tree-stage-nav">
                 <button type="button" data-stage-prev aria-label="Previous tree stage" disabled></button>
                 <div class="giving-tree-dots" data-tree-dots aria-hidden="true"></div>
@@ -122,11 +158,92 @@
 
   <div class="giving-view" data-view="trees" hidden>
     <button type="button" class="giving-back" data-open-view="cabinet">← back to your tree</button>
-    <header class="giving-view-head"><h2>Tree collections</h2><p data-collections-caption hidden></p></header>
+    <header class="giving-view-head">
+      <div class="giving-collection-title">
+        <h2>Tree collections</h2>
+        <button type="button" class="giving-tree-info" data-tree-info aria-label="View available tree types" aria-haspopup="dialog" aria-controls="giving-detail-dialog">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true" focusable="false">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 11v5m0-8h.01"/>
+          </svg>
+        </button>
+      </div>
+      <p data-collections-caption hidden></p>
+    </header>
     <div class="giving-collection" data-collection></div>
   </div>
 
-  <dialog class="giving-dialog"><header><h2 data-dialog-title></h2><button class="giving-close" type="button" aria-label="Close">×</button></header><div data-dialog-body></div></dialog>
+  <template data-donation-guide-template>
+    <div class="giving-guide">
+      <div class="giving-guide-progress">
+        <div class="giving-guide-dots" data-guide-dots aria-hidden="true"></div>
+        <output data-guide-count aria-live="polite"></output>
+      </div>
+
+      <section class="giving-guide-page" data-guide-page aria-labelledby="giving-guide-methods">
+        <div class="giving-guide-visual giving-guide-pair">
+          <figure>
+            <img src="/assets/images/donation-guide-card.png" alt="">
+            <figcaption>Stripe · USD</figcaption>
+          </figure>
+          <figure>
+            <img src="/assets/images/mmqrpay.png" alt="">
+            <figcaption>MM QR Pay · MMK</figcaption>
+          </figure>
+        </div>
+        <h3 id="giving-guide-methods">Choose how to give</h3>
+        <p>Give what works for you. Minimums are $1 USD or 1 MMK.</p>
+      </section>
+
+      <section class="giving-guide-page" data-guide-page aria-labelledby="giving-guide-stripe" hidden>
+        <div class="giving-guide-visual">
+          <img src="/assets/images/donation-guide-card.png" alt="">
+        </div>
+        <h3 id="giving-guide-stripe">Pay with Stripe</h3>
+        <p>Enter a USD amount and finish checkout on Stripe. Confirmation is automatic.</p>
+      </section>
+
+      <section class="giving-guide-page" data-guide-page aria-labelledby="giving-guide-mmqr" hidden>
+        <div class="giving-guide-visual">
+          <img src="/assets/images/mmqrpay.png" alt="Signrest’s MM QR Pay poster">
+        </div>
+        <h3 id="giving-guide-mmqr">Pay with MM QR Pay</h3>
+        <p>Scan and pay in MMK. Send your payment details and a screenshot for review.</p>
+      </section>
+
+      <section class="giving-guide-page" data-guide-page aria-labelledby="giving-guide-growth" hidden>
+        <div class="giving-guide-visual giving-guide-pair giving-guide-growth">
+          <span class="giving-guide-tree-art giving-guide-sprout"><img src="/assets/images/tree/japanese-maple/tree_stage_0.png" loading="lazy" alt="Maple seedling"></span>
+          <span class="giving-guide-growth-arrow" aria-hidden="true">→</span>
+          <span class="giving-guide-tree-art"><img src="/assets/images/tree/japanese-maple/tree_stage_10.png" loading="lazy" alt="Fully grown maple"></span>
+        </div>
+        <h3 id="giving-guide-growth">Grow your tree</h3>
+        <p>Pick a seed. Each confirmed donation adds one stage. Claim your tree at stage 10.</p>
+      </section>
+
+      <section class="giving-guide-page" data-guide-page aria-labelledby="giving-guide-after" hidden>
+        <div class="giving-guide-visual giving-guide-rewards">
+          <figure>
+            <span class="giving-guide-voucher" aria-hidden="true"><img src="/assets/images/logo_bgremove.png" loading="lazy" alt=""><i></i><i></i></span>
+            <figcaption>Certificates</figcaption>
+          </figure>
+          <figure>
+            <img src="/assets/images/tree/japanese-maple/tree_stage_10.png" loading="lazy" alt="">
+            <figcaption>Tree collections</figcaption>
+          </figure>
+        </div>
+        <h3 id="giving-guide-after">After you give</h3>
+        <p>Find your voucher and claimed trees here. Your gift supports Signrest’s learning materials.</p>
+      </section>
+
+      <nav class="giving-guide-nav" aria-label="Donation guide pages">
+        <button type="button" data-guide-prev aria-label="Previous page">‹</button>
+        <button type="button" data-guide-next aria-label="Next page"><span data-guide-next-label></span><span aria-hidden="true">›</span></button>
+      </nav>
+    </div>
+  </template>
+
+  <dialog class="giving-dialog" id="giving-detail-dialog" aria-labelledby="giving-detail-title"><header><h2 id="giving-detail-title" data-dialog-title></h2><button class="giving-close" type="button" aria-label="Close">×</button></header><div data-dialog-body></div></dialog>
 </section>
 <script src="/js/tree_view.js"></script>
 <script src="/js/inform_notice.js"></script>

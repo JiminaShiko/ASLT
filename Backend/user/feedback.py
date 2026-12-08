@@ -137,14 +137,35 @@ def mine():
     promises that an answer also appears on the feedback page, so both are listed.
     A reply is the team's, so the administrator who wrote it is not identified here.
     """
+    where = [KIND_FILTERS.get(request.args.get("kind"), "")]
+    params = [g.account["user_id"]]
+    dates = []
+    for name, clause in (("created_from", "AND f.created_at >= %s"),
+                         ("created_before", "AND f.created_at < %s")):
+        value = request.args.get(name)
+        if value is None:
+            continue
+        try:
+            moment = datetime.fromisoformat(value.replace("Z", "+00:00"))
+            if moment.tzinfo is None:
+                raise ValueError
+            moment = moment.astimezone(timezone.utc).replace(tzinfo=None)
+        except (ValueError, OverflowError):
+            return jsonify(error="Choose a valid submission date."), 400
+        where.append(clause)
+        dates.append(moment)
+        params.append(moment.isoformat(sep=" "))
+    if len(dates) == 2 and dates[0] >= dates[1]:
+        return jsonify(error="The start date must be on or before the end date."), 400
+
     connection = get_db_connection()
     try:
         with connection.cursor(dictionary=True) as cur:
-            cur.execute("""SELECT f.feedback_id,f.kind,f.subject,f.message,f.rating_score,f.status,
+            cur.execute(f"""SELECT f.feedback_id,f.kind,f.subject,f.message,f.rating_score,f.status,
                         f.admin_reply,f.created_at,f.updated_at
                         FROM feedbacks f
-                        WHERE f.user_id=%s AND f.status<>'sending'
-                        ORDER BY f.created_at DESC, f.feedback_id DESC LIMIT 30""", (g.account["user_id"],))
+                        WHERE f.user_id=%s AND f.status<>'sending' {' '.join(where)}
+                        ORDER BY f.created_at DESC, f.feedback_id DESC LIMIT 30""", tuple(params))
             rows = cur.fetchall()
     finally:
         connection.close()

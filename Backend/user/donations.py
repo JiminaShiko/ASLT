@@ -13,6 +13,7 @@ from datetime import datetime, timedelta, timezone
 from decimal import Decimal, ROUND_HALF_UP
 from html import escape
 from typing import Any
+from uuid import uuid4
 
 import stripe
 from flask import Blueprint, current_app, g, jsonify, redirect, request, send_file, session
@@ -34,6 +35,7 @@ STRIPE_MIN_USD = Decimal("1.00")
 STRIPE_MAX_USD = Decimal("10000.00")
 STRIPE_RETURN_PATH = "/donation/stripe/return"
 STRIPE_WEBHOOK_PATH = "/api/stripe/webhook"
+VOUCHER_FILENAME = "Signrest-donation-voucher.pdf"
 
 # notify() and announce_donation() queue their live updates here instead of sending
 # them straight away, so they leave only once the transaction has committed.
@@ -153,6 +155,9 @@ def ensure_donation_schema():
         cursor.execute("SHOW COLUMNS FROM users LIKE 'trees_claimed'")
         if cursor.fetchone() is None:
             cursor.execute("ALTER TABLE users ADD COLUMN trees_claimed INT NOT NULL DEFAULT 0")
+        cursor.execute("SHOW COLUMNS FROM users LIKE 'donation_tree_types'")
+        if cursor.fetchone() is None:
+            cursor.execute("ALTER TABLE users ADD COLUMN donation_tree_types JSON NULL")
         conn.commit()
         cursor.close()
     except Exception as err:  # noqa: BLE001 - mirrors ensure_login_columns: warn, don't crash the app
@@ -199,6 +204,7 @@ def notify(cur, ident, kind, title, message, recipient=None, voucher=False):
 
 # One donation grows one stage; ten stages fill a tree that can be claimed as a tag.
 TREE_STAGES = 10
+TREE_TYPES = ("oak", "japanese-maple")
 TREE_LEVEL_TITLES = ("Seed", "Sprout", "Sapling", "Young Tree", "Leafing Tree",
                      "Blooming Tree", "Branching Tree", "Tall Canopy", "Old Oak",
                      "Elder Oak", "Grand Oak")
@@ -206,19 +212,59 @@ TAG_TITLES = ("Seedling Patron", "Grove Guardian", "Forest Keeper",
               "Elder of the Grove", "Ancient Grove Keeper")
 
 
-def tree_state(cur, user_id):
-    """The stage of the tree this donor is growing and the tag they may claim."""
+def tree_account(cur, user_id, lock=False):
+    cur.execute("SELECT trees_claimed, special_tag, donation_tree_types FROM users WHERE user_id=%s"
+                + (" FOR UPDATE" if lock else ""), (user_id,))
+    return cur.fetchone()
+
+
+def confirmed_donations(cur, user_id):
     cur.execute("SELECT COUNT(*) AS total FROM donations WHERE user_id=%s AND status='confirmed'",
                 (user_id,))
-    total = int((cur.fetchone() or {}).get("total") or 0)
-    cur.execute("SELECT trees_claimed, special_tag FROM users WHERE user_id=%s", (user_id,))
-    account = cur.fetchone() or {}
+    return int(cur.fetchone()["total"])
+
+
+def tree_types_of(account):
+    stored = account.get("donation_tree_types")
+    return json.loads(stored) if isinstance(stored, (str, bytes, bytearray)) else (stored or {})
+
+
+def save_tree_types(cur, user_id, tree_types):
+    cur.execute("UPDATE users SET donation_tree_types=%s WHERE user_id=%s",
+                (json.dumps(tree_types, separators=(",", ":")), user_id))
+
+
+def mark_unplanted_before_confirmation(cur, user_id, account):
+    """Distinguish a new cycle waiting for a seed from a pre-existing oak."""
+    tree_types = tree_types_of(account)
     claimed = int(account.get("trees_claimed") or 0)
-    stage = max(0, min(TREE_STAGES, total - claimed * TREE_STAGES))
+    if str(claimed) not in tree_types and confirmed_donations(cur, user_id) <= claimed * TREE_STAGES:
+        tree_types[str(claimed)] = None
+        save_tree_types(cur, user_id, tree_types)
+
+
+def tree_state(cur, user_id, account=None):
+    """Return the selected tree and progress earned from confirmed donations."""
+    if account is None:
+        account = tree_account(cur, user_id) or {}
+    total = confirmed_donations(cur, user_id)
+    claimed = int(account.get("trees_claimed") or 0)
+    tree_types = tree_types_of(account)
+    available = max(0, total - claimed * TREE_STAGES)
+    # Cycles with progress before seed selection was introduced are oaks.
+    current_type = tree_types.get(str(claimed), "oak" if available else None)
+    stage = min(TREE_STAGES, available) if current_type else 0
+    level_title = TREE_LEVEL_TITLES[stage]
+    if current_type == "japanese-maple" and stage >= 8:
+        level_title = ("Old Maple", "Elder Maple", "Grand Maple")[stage - 8]
     return {
         "stage": stage,
         "stages": TREE_STAGES,
-        "level_title": TREE_LEVEL_TITLES[stage],
+        "level_title": level_title,
+        "tree_type": current_type,
+        "collected_tree_types": [tree_types.get(str(cycle)) or "oak" for cycle in range(claimed)],
+        "seed_required": current_type is None,
+        "saved_growth": available if current_type is None else 0,
         "confirmed": total,
         "donations_to_next": TREE_STAGES - stage,
         "trees_collected": claimed,
@@ -277,6 +323,10 @@ def certificate_for(cur, row):
     return None
 
 
+def new_voucher_number():
+    return "SR-" + uuid4().hex[:20].upper()
+
+
 def donor_name(row):
     return (row.get("username") or row.get("email") or "Signrest supporter")
 
@@ -289,17 +339,49 @@ def get_tree():
         return jsonify(tree=tree_state(cur, g.account["user_id"]))
 
 
+@donations_bp.post("/api/donations/tree/seed")
+def choose_tree_seed():
+    if g.account["role"] != "user":
+        raise Forbidden("A learner account is required.")
+    body = request.get_json(silent=True)
+    if (not isinstance(body, dict) or body.get("tree_type") not in TREE_TYPES
+            or type(body.get("cycle")) is not int):
+        raise BadRequest("Choose a valid tree seed.")
+    user_id = g.account["user_id"]
+    with database() as cur:
+        account = tree_account(cur, user_id, lock=True)
+        state = tree_state(cur, user_id, account)
+        if body["cycle"] != state["trees_collected"]:
+            raise Conflict("Your tree cycle has changed. Refresh the page to choose its seed.")
+        tree_type = body["tree_type"]
+        if state["tree_type"] == tree_type:
+            return jsonify(tree=state)
+        if state["stage"]:
+            raise Conflict("This tree is already growing. Choose another seed after it is complete.")
+        tree_types = tree_types_of(account)
+        tree_types[str(state["trees_collected"])] = tree_type
+        save_tree_types(cur, user_id, tree_types)
+        return jsonify(tree=tree_state(cur, user_id))
+
+
 @donations_bp.post("/api/donations/tree/claim")
 def claim_tree():
     if g.account["role"] != "user":
         raise Forbidden("A learner account is required.")
     with database() as cur:
-        state = tree_state(cur, g.account["user_id"])
+        user_id = g.account["user_id"]
+        account = tree_account(cur, user_id, lock=True)
+        state = tree_state(cur, user_id, account)
         if not state["claimable"]:
             raise BadRequest("Grow the whole tree before claiming its tag.")
+        cycle = state["trees_collected"]
+        tree_types = tree_types_of(account)
+        tree_types[str(cycle)] = state["tree_type"]
+        tree_types[str(cycle + 1)] = None
+        save_tree_types(cur, user_id, tree_types)
         cur.execute("UPDATE users SET trees_claimed=trees_claimed+1, special_tag=%s WHERE user_id=%s",
-                    (state["next_tag"], g.account["user_id"]))
-        return jsonify(tree=tree_state(cur, g.account["user_id"]), claimed_tag=state["next_tag"])
+                    (state["next_tag"], user_id))
+        return jsonify(tree=tree_state(cur, user_id), claimed_tag=state["next_tag"])
 
 
 def announce_donation(cur, ident, donor_id, status, voucher=False):
@@ -449,35 +531,38 @@ def record_stripe_donation(checkout):
         raise BadRequest("This Stripe payment could not be read.")
     message = note(metadata.get("donor_note") or "", 255)
     with database() as cur:
+        account = tree_account(cur, donor_id, lock=True)
+        if not account:
+            raise NotFound("The donor account no longer exists.")
         cur.execute("SELECT donation_id FROM donations WHERE transaction_ref=%s", (reference,))
         existing = cur.fetchone()
         if existing:
             return existing["donation_id"]
-        cur.execute("SELECT user_id FROM users WHERE user_id=%s", (donor_id,))
-        if not cur.fetchone():
-            raise NotFound("The donor account no longer exists.")
         ident = None
         when = now()
+        mark_unplanted_before_confirmation(cur, donor_id, account)
         try:
             cur.execute("""INSERT INTO donations
                 (user_id,payment_method,amount,currency,amount_usd_equiv,transaction_ref,donor_note,
-                 status,created_at,confirmed_at,reviewed_at,message)
-                VALUES (%s,'stripe',%s,'USD',%s,%s,%s,'confirmed',%s,%s,%s,%s)""",
+                 status,created_at,confirmed_at,reviewed_at,message,voucher_no)
+                VALUES (%s,'stripe',%s,'USD',%s,%s,%s,'confirmed',%s,%s,%s,%s,%s)""",
                         (donor_id, amount, amount, reference, message, when, when, when,
-                         VOUCHER_DEFAULT_MESSAGE))
+                         VOUCHER_DEFAULT_MESSAGE, new_voucher_number()))
             ident = cur.lastrowid
         except IntegrityError as error:
             if error.errno == 1062:
                 cur.execute("SELECT donation_id FROM donations WHERE transaction_ref=%s", (reference,))
-                return cur.fetchone()["donation_id"]
+                existing = cur.fetchone()
+                if existing:
+                    return existing["donation_id"]
             raise
         cur.execute("SELECT d.*, u.email, u.username FROM donations d JOIN users u ON u.user_id=d.user_id "
                     "WHERE d.donation_id=%s", (ident,))
         row = cur.fetchone()
         certificate = certificate_for(cur, row)
         notify(cur, ident, "donation_confirmed", "Donation confirmed", VOUCHER_DEFAULT_MESSAGE,
-               donor_id, certificate is not None)
-        announce_donation(cur, ident, donor_id, "confirmed", certificate is not None)
+               donor_id, voucher=True)
+        announce_donation(cur, ident, donor_id, "confirmed", voucher=True)
     if row:
         deliver_decision(row, certificate)
     return ident
@@ -573,10 +658,10 @@ def download_proof(ident, slot):
 def view_voucher(ident):
     with database() as cur:
         row = donation(cur, ident)
-    if row["status"] != "confirmed" or not row["voucher_no"]:
+    if row["status"] != "confirmed":
         raise NotFound("The voucher is available after confirmation.")
     return send_file(io.BytesIO(voucher_pdf(row)), mimetype="application/pdf",
-                     download_name="Signrest-donation-voucher.pdf")
+                     download_name=VOUCHER_FILENAME)
 
 
 @donations_bp.get("/api/donations/certificate/<int:index>")
@@ -607,14 +692,15 @@ def deliver_decision(row, certificate=None):
     link = f"{public_base()}/home?page=donation&donation={row['donation_id']}"
     action = "Add evidence" if row["status"] == "awaiting_evidence" else "View donation"
     try:
-        attachment = None
+        voucher = (VOUCHER_FILENAME, voucher_pdf(row)) if row["status"] == "confirmed" else None
+        attachments = []
         if certificate:
-            attachment = (f"Signrest-tree-{certificate['index']}-certificate.pdf",
-                          certificate_pdf(donor_name(row), certificate))
+            attachments.append((f"Signrest-tree-{certificate['index']}-certificate.pdf",
+                                certificate_pdf(donor_name(row), certificate), "application/pdf"))
         ok, _ = send_email(row["email"], "Signrest · " + title,
                            f"<h2>{escape(title)}</h2><p>{escape(message)}</p>"
                            f'<p><a href="{escape(link, quote=True)}">{action}</a></p>',
-                           f"{message}\n{action}: {link}", pdf_attachment=attachment)
+                           f"{message}\n{action}: {link}", pdf_attachment=voucher, attachments=attachments)
         return ok
     except Exception:
         current_app.logger.exception("Donation email could not be delivered")
@@ -643,20 +729,21 @@ def review(ident):
                         evidence_requested_at=%s,evidence_request_reason=%s WHERE donation_id=%s""",
                         (admin, when, reason, ident))
         elif action == "confirm":
-            # No per-donation voucher: the certificate is issued when a full tree
-            # (ten confirmed donations) is complete.
+            donor_id = row["user_id"]
+            mark_unplanted_before_confirmation(cur, donor_id, tree_account(cur, donor_id, lock=True))
             cur.execute("""UPDATE donations SET status='confirmed',confirmed_at=%s,reviewed_at=%s,
-                        reviewed_by=%s,message=%s WHERE donation_id=%s""",
-                        (when, when, admin, thanks or VOUCHER_DEFAULT_MESSAGE, ident))
+                        reviewed_by=%s,message=%s,voucher_no=%s WHERE donation_id=%s""",
+                        (when, when, admin, thanks or VOUCHER_DEFAULT_MESSAGE, new_voucher_number(), ident))
         else:
             cur.execute("""UPDATE donations SET status='rejected',reviewed_by=%s,reviewed_at=%s,review_note=%s
                         WHERE donation_id=%s""", (admin, when, reason, ident))
         row = donation(cur, ident)
-        certificate = certificate_for(cur, row) if action == "confirm" else None
+        confirmed = row["status"] == "confirmed"
+        certificate = certificate_for(cur, row) if confirmed else None
         title, message = decision_message(row)
         notify(cur, ident, "donation_" + row["status"], title, message, row["user_id"],
-               certificate is not None)
-        announce_donation(cur, ident, row["user_id"], row["status"], certificate is not None)
+               voucher=confirmed)
+        announce_donation(cur, ident, row["user_id"], row["status"], voucher=confirmed)
     return jsonify(status=row["status"], email_sent=deliver_decision(row, certificate))
 
 

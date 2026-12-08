@@ -139,18 +139,47 @@ class QuizWorkflowTests(unittest.TestCase):
         self.assertTrue(listing["review_available"])
         review = self.client.get(review_url)
         self.assertEqual(review.status_code, 200)
-        self.assertEqual(len(review.json["missed"]), 1)
-        own = review.json["missed"][0]
+        self.assertEqual([item["number"] for item in review.json["attempts"]], [1, 2, 3])
+        self.assertEqual([len(item["questions"]) for item in review.json["attempts"]], [10, 10, 10])
+        self.assertEqual(review.json["attempts"][0]["questions"][0]["your_key"], "0")
+        own = review.json["attempts"][-1]["questions"][0]
         community = review.json["frequent"][0]
         for question in (own, community):
             self.assertEqual([choice["value"] for choice in question["options"]], ["A", "B", "C", "D"])
             self.assertEqual(question["correct_key"], "0")
         self.assertEqual(own["your_key"], "1")
         self.assertEqual(community["missed"], 2)
-        self.assertEqual(community["top_wrong_keys"], ["1"])
-        self.assertEqual(community["top_wrong_count"], 2)
+        self.assertEqual(community["wrong_counts"], {"1": 2})
         self.sign_in(2, "user")
         self.assertEqual(self.client.get(review_url).status_code, 403)
+
+    def test_finish_early_unlocks_review_and_locks_remaining_attempts(self):
+        quiz_id = self.create_quiz()
+        url = f"/api/quizzes/{quiz_id}"
+        headers = {"X-Signrest-Request": "finish-quiz"}
+        self.sign_in(1, "user")
+        self.assertEqual(self.client.post(url + "/finalize", headers=headers).status_code, 409)
+        attempt = self.client.post(url + "/attempts").json
+        for question in attempt["questions"]:
+            self.client.post(f"/api/quiz-attempts/{attempt['attempt_id']}/answer",
+                             json={"question_id": question["question_id"], "answer": "0"})
+        with patch("config.realtime.publish_quizzes_changed"), patch("config.realtime.publish_ranking_changed"):
+            self.assertEqual(self.client.post(f"/api/quiz-attempts/{attempt['attempt_id']}/finish").status_code, 200)
+            draft = self.client.post(url + "/attempts").json
+            self.assertEqual(self.client.get(url + "/review").status_code, 403)
+            self.assertEqual(self.client.post(url + "/finalize").status_code, 403)
+            self.assertEqual(self.client.post(url + "/finalize", headers=headers).status_code, 200)
+            self.assertEqual(self.client.post(url + "/finalize", headers=headers).status_code, 200)
+        self.assertEqual(self.client.post(url + "/attempts").status_code, 409)
+        self.assertEqual(self.client.post(f"/api/quiz-attempts/{draft['attempt_id']}/finish").status_code, 409)
+        row = self.client.get("/api/quizzes").json["quizzes"][0]
+        self.assertTrue(row["finished"] and row["review_available"])
+        self.assertEqual(row["attempts_remaining"], 0)
+        self.assertFalse(row["in_progress"])
+        self.assertEqual(len(row["results"]), 1)
+        review = self.client.get(url + "/review").json
+        self.assertEqual([item["number"] for item in review["attempts"]], [1])
+        self.assertEqual(len(review["attempts"][0]["questions"]), 10)
 
     def test_publish_resume_finish_and_three_attempt_limit(self):
         quiz_id = self.create_quiz()

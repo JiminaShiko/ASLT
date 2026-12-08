@@ -12,7 +12,7 @@ from PIL import Image
 from pypdf import PdfReader
 from reportlab.pdfgen.canvas import Canvas
 
-from user.donations import delete_expired_notifications, donations_bp
+from user.donations import STRIPE_RETURN_PATH, delete_expired_notifications, donations_bp
 from user.learning import learning_bp
 from test_quiz_workflow import Connection, Cursor
 
@@ -53,6 +53,7 @@ class DonationWorkflowTests(unittest.TestCase):
         self.addCleanup(self.conn.db.close)
         self.conn.db.executescript("""
             ALTER TABLE users ADD COLUMN email TEXT;
+            ALTER TABLE users ADD COLUMN donation_tree_types TEXT;
             UPDATE users SET email='sample@example.test',username='Sample' WHERE user_id=1;
             DROP TABLE donations;
             CREATE TABLE donations (
@@ -71,6 +72,8 @@ class DonationWorkflowTests(unittest.TestCase):
         self.store = self.patch("user.donations.store_proof", return_value="signrest/donation-proofs/mock.png")
         self.discard = self.patch("user.donations.discard_proof")
         self.mail = self.patch("user.donations.send_email", return_value=(True, ""))
+        self.patch("user.donations.realtime.publish_notification")
+        self.patch("user.donations.realtime.publish_donation_changed")
         app = Flask(__name__)
         app.config.update(TESTING=True, SECRET_KEY="test")
         app.register_blueprint(donations_bp)
@@ -119,13 +122,36 @@ class DonationWorkflowTests(unittest.TestCase):
         self.assertEqual(self.review("confirm").status_code, 409)
         self.assertEqual(self.mail.call_count, 2)
         self.login(1)
-        # One donation does not fill a tree: no voucher and no certificate yet.
-        self.assertEqual(self.client.get("/api/donations/1/voucher").status_code, 404)
+        voucher = self.client.get("/api/donations/1/voucher")
+        self.assertEqual(voucher.status_code, 200)
+        self.assertEqual(voucher.mimetype, "application/pdf")
+        self.assertIn("Thanks for supporting Signrest!", PdfReader(io.BytesIO(voucher.data)).pages[0].extract_text())
         self.assertEqual(self.client.get("/api/donations/certificate/1").status_code, 404)
-        self.assertIsNone(self.mail.call_args.kwargs["pdf_attachment"])
+        self.assertEqual(self.mail.call_args.kwargs["pdf_attachment"][0], "Signrest-donation-voucher.pdf")
         self.assertEqual(self.inbox()[0]["message"], "Thanks for supporting Signrest!")
-        self.assertEqual(self.inbox()[0]["has_voucher"], 0)
+        self.assertEqual(self.inbox()[0]["has_voucher"], 1)
         self.assertEqual(self.client.get("/api/learning/rank").json["donation_rank"], 1)
+
+    def test_paid_stripe_return_issues_one_voucher(self):
+        checkout_id = "cs_test_voucher123"
+        stripe_client = self.patch("user.donations.stripe_client")
+        stripe_client.return_value.checkout.Session.retrieve.return_value = {
+            "id": checkout_id, "payment_status": "paid", "currency": "usd",
+            "amount_total": 1500, "metadata": {"user_id": "1"},
+        }
+        self.login(1)
+        url = f"{STRIPE_RETURN_PATH}?session_id={checkout_id}"
+        for _ in range(2):
+            response = self.client.get(url)
+            self.assertEqual(response.location, "/home?page=donation&donation=1&stripe=success")
+        donation = self.client.get("/api/donations/1").json
+        self.assertRegex(donation["voucher_no"], r"^SR-[A-F0-9]{20}$")
+        voucher = self.client.get("/api/donations/1/voucher")
+        self.assertEqual(voucher.status_code, 200)
+        self.assertIn("15 USD", PdfReader(io.BytesIO(voucher.data)).pages[0].extract_text())
+        self.assertEqual(self.inbox()[0]["has_voucher"], 1)
+        self.assertEqual(self.mail.call_args.kwargs["pdf_attachment"][0], "Signrest-donation-voucher.pdf")
+        self.mail.assert_called_once()
 
     def test_tree_certificate_shows_the_ten_donation_total(self):
         for day in range(1, 11):
@@ -150,7 +176,14 @@ class DonationWorkflowTests(unittest.TestCase):
         self.assertIn("Tree 1", text)
         self.assertIn("Sample", text)
         self.assertIn("150,000 MMK", text)
+        self.assertEqual(self.client.get("/api/donations/110/voucher").status_code, 200)
         self.assertEqual(self.client.get("/api/donations/certificate/2").status_code, 404)
+        self.login(99)
+        response = self.client.post("/api/admin/donations/110/email",
+                                    headers={"X-Signrest-Request": "admin"})
+        self.assertTrue(response.json["email_sent"])
+        self.assertEqual(self.mail.call_args.kwargs["pdf_attachment"][0], "Signrest-donation-voucher.pdf")
+        self.assertEqual(self.mail.call_args.kwargs["attachments"][0][0], "Signrest-tree-1-certificate.pdf")
 
     def test_rejection_is_final_email_can_retry(self):
         self.submit()
@@ -198,7 +231,7 @@ class DonationWorkflowTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(self.inbox(), [])
         self.assertEqual(self.client.get("/api/notifications/unread").json["count"], 0)
-        self.assertEqual(self.client.get("/api/donations/1/voucher").status_code, 404)
+        self.assertEqual(self.client.get("/api/donations/1/voucher").status_code, 200)
         self.login(99)
         self.assertEqual(self.inbox()[0]["notification_id"], admin_notice)
 
@@ -250,6 +283,9 @@ class DonationWorkflowTests(unittest.TestCase):
         tree = self.client.get("/api/donations").get_json()["tree"]
         self.assertEqual(tree["stage"], 0)
         self.assertFalse(tree["claimable"])
+        self.assertTrue(tree["seed_required"])
+        seeded = self.client.post("/api/donations/tree/seed", json={"tree_type": "japanese-maple", "cycle": 0})
+        self.assertEqual(seeded.json["tree"]["tree_type"], "japanese-maple")
         self.review("confirm")
         self.login(1)
         self.assertEqual(self.client.get("/api/donations/tree").get_json()["tree"]["stage"], 1)
@@ -265,6 +301,51 @@ class DonationWorkflowTests(unittest.TestCase):
         self.assertEqual(after["stage"], 0)
         self.assertEqual(after["trees_collected"], 1)
         self.assertEqual(after["special_tag"], "Seedling Patron")
+        self.assertEqual(after["collected_tree_types"], ["japanese-maple"])
+        self.assertTrue(after["seed_required"])
+        self.assertEqual(self.client.post("/api/donations/tree/seed",
+                                          json={"tree_type": "oak", "cycle": 0}).status_code, 409)
+
+    def test_next_seed_can_be_selected_and_changed_before_growth(self):
+        self.conn.db.executemany("INSERT INTO donations (user_id, status) VALUES (1, 'confirmed')",
+                                 [() for _ in range(10)])
+        self.login(1)
+        claimed = self.client.post("/api/donations/tree/claim").json["tree"]
+        self.assertEqual((claimed["stage"], claimed["tree_type"]), (0, None))
+        for species in ("oak", "japanese-maple"):
+            saved = self.client.post("/api/donations/tree/seed",
+                                     json={"tree_type": species, "cycle": 1})
+            self.assertEqual(saved.status_code, 200)
+            self.assertEqual((saved.json["tree"]["stage"], saved.json["tree"]["tree_type"]), (0, species))
+        after = self.client.get("/api/donations/tree").json["tree"]
+        self.assertEqual(after["tree_type"], "japanese-maple")
+        self.assertEqual(after["collected_tree_types"], ["oak"])
+
+    def test_existing_oak_cannot_be_replaced_and_overflow_waits_for_next_seed(self):
+        self.conn.db.executemany("INSERT INTO donations (user_id, status) VALUES (1, 'confirmed')",
+                                 [() for _ in range(12)])
+        self.login(1)
+        tree = self.client.get("/api/donations/tree").json["tree"]
+        self.assertEqual((tree["tree_type"], tree["stage"]), ("oak", 10))
+        self.assertEqual(self.client.post("/api/donations/tree/seed",
+                                          json={"tree_type": "japanese-maple", "cycle": 0}).status_code, 409)
+        after = self.client.post("/api/donations/tree/claim").json["tree"]
+        self.assertEqual(after["collected_tree_types"], ["oak"])
+        self.assertEqual((after["stage"], after["saved_growth"]), (0, 2))
+        picked = self.client.post("/api/donations/tree/seed",
+                                  json={"tree_type": "japanese-maple", "cycle": 1}).json["tree"]
+        self.assertEqual((picked["tree_type"], picked["stage"]), ("japanese-maple", 2))
+
+    def test_confirmation_before_seed_saves_progress(self):
+        self.assertEqual(self.submit().status_code, 201)
+        self.assertEqual(self.review("confirm").status_code, 200)
+        self.login(1)
+        state = self.client.get("/api/donations/tree").json["tree"]
+        self.assertTrue(state["seed_required"])
+        self.assertEqual((state["stage"], state["saved_growth"]), (0, 1))
+        picked = self.client.post("/api/donations/tree/seed",
+                                  json={"tree_type": "japanese-maple", "cycle": 0}).json["tree"]
+        self.assertEqual((picked["tree_type"], picked["stage"]), ("japanese-maple", 1))
 
     def test_alert_is_sent_only_after_commit(self):
         events = []

@@ -1,0 +1,212 @@
+/* Dashboard only. The legacy colors still live in the original page styles.
+   Set data-user-palette="legacy" on the dashboard body to restore them. */
+body[data-user-palette="field-guide"].dark-mode {
+  --night-canvas: #141e19;
+  --night-recess: #16221b;
+  --night-surface: #1f2d26;
+  --night-raised: #26372f;
+  --night-selected: #2f4a36;
+  --night-ink: #f2efea;
+  --night-muted: #b8c9b8;
+  --night-accent: #b4cc85;
+  --night-accent-hover: #c7db9d;
+  --night-edge: #415446;
+  --night-control-edge: #738a78;
+  --night-error: #ffc1ba;
+
+  --text-primary: var(--night-ink);
+  --text-muted: var(--night-muted);
+  --brand-color: var(--night-ink);
+  --veil-bg: linear-gradient(180deg, #141e19ed, #16221bbf 58%, #141e19ed);
+  --drawer-bg: var(--night-surface);
+  --drawer-border: var(--night-edge);
+  --arrow-accent: var(--night-accent);
+  --circle-sage: var(--night-raised);
+  --circle-olive: var(--night-raised);
+  --circle-forest: var(--night-selected);
+  background-color: var(--night-canvas);
+  color-scheme: dark;
+  accent-color: var(--night-accent);
+}
+
+/* Dashboard, leaderboard and notifications */
+body[data-user-palette="field-guide"].dark-mode :is(
+  .rank-modal-card, .noti-modal-panel, .noti-delete-dialog, .logout-confirm-card,
+  .learn-quiz-panel, .textbook-view, .quiz-modal-card, .learn-test-card,
+  .prediction-info-dialog, .history-drawer, .cs-delete-dialog
+) {
+  background: var(--night-surface);
+  color: var(--night-ink);
+  border-color: var(--night-edge);
+}
+body[data-user-palette="field-guide"].dark-mode :is(
+  .rank-switch, .rank-row, .rank-photo, .rank-pos, .noti-range-clear, .logout-confirm-cancel,
+  .rank-modal-close, .noti-modal-close, .history-entry, .history-filter
+) {
+  background: var(--night-raised);
+  color: var(--night-ink);
+  border-color: var(--night-edge);
+}
+body[data-user-palette="field-guide"].dark-mode :is(.rank-row.is-me, .noti-item.is-selected .noti-row-top) {
+  background: var(--night-selected);
+  border-color: var(--night-control-edge);
+}
+body[data-user-palette="field-guide"].dark-mode :is(.rank-tag, .noti-link, .rail-icon, .rail-arrow) {
+  color: var(--night-accent);
+}
+body[data-user-palette="field-guide"].dark-mode :is(.rank-modal-sub, .rank-board-sub, .noti-date, .noti-range label) {
+  color: var(--night-muted);
+}
+body[data-user-palette="field-guide"].dark-mode :is(
+  .rank-switch-thumb, .giving-pay-thumb, .quiz-review-thumb, .mode-water-pill,
+  .model-mode-btn.active, .quiz-start-pill, .signrest-action-button, .logout-confirm-yes
+) {
+  background: var(--night-accent);
+  color: var(--night-recess);
+}
+body[data-user-palette="field-guide"].dark-mode :is(
+  .quiz-start-pill, .signrest-action-button, .logout-confirm-yes
+):hover:enabled {
+  background: var(--night-accent-hover);
+}
+body[data-user-palette="field-guide"].dark-mode :is(
+  .mode-tab-btn[aria-selected="true"], .rank-switch-btn[aria-selected="true"], .giving-pay-tabs button.is-on
+) { color: var(--night-recess); }
+body[data-user-palette="field-guide"].dark-mode :is(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--night-accent);
+  outline-offset: 3px;
+}
+body[data-user-palette="field-guide"].dark-mode :is(.noti-range input[type="date"], .quiz-review-attempt select) {
+  background: var(--night-recess);
+  border-color: var(--night-control-edge);
+  color: var(--night-ink);
+}
+
+/* Translation and camera */
+body[data-user-palette="field-guide"].dark-mode .translate-root {
+  --sage-bar: var(--night-raised);
+  --sage-bar-border: var(--night-control-edge);
+  --forest-dark: #365943;
+  --forest-mid: #41664e;
+  --cam-bg: var(--night-recess);
+  --cam-border: var(--night-edge);
+  --typed-text-color: var(--night-ink);
+  --sub-panel-bg: var(--night-surface);
+  --input-line: var(--night-control-edge);
+}
+body[data-user-palette="field-guide"].dark-mode :is(#cam-box, .typed-text-bar) {
+  box-shadow: inset 0 1px 2px #fff1, 0 8px 24px #0004;
+}
+body[data-user-palette="field-guide"].dark-mode :is(.status-line.error, .profile-status-msg.error) {
+  color: var(--night-error);
+}
+
+/* Learning and profile */
+body[data-user-palette="field-guide"].dark-mode .asl-whiteboard-card {
+  --book-accent: #e7eee5;
+  background: #2a322d;
+  border-color: #818d83;
+}
+body[data-user-palette="field-guide"].dark-mode .wlasl-matcha-card {
+  --book-accent: #d0e398;
+  background: #46551f;
+  border-color: #8ca15b;
+}
+body[data-user-palette="field-guide"].dark-mode .numbers-notes-card {
+  --book-accent: #b9dec9;
+  background: #2b4940;
+  border-color: #739b86;
+}
+body[data-user-palette="field-guide"].dark-mode .learn-board-card {
+  color: var(--night-ink);
+}
+body[data-user-palette="field-guide"].dark-mode .learn-board-card .board-badge {
+  color: var(--book-accent);
+}
+body[data-user-palette="field-guide"].dark-mode .learn-board-card .progress-track {
+  background: #141e19b3;
+}
+body[data-user-palette="field-guide"].dark-mode .learn-board-card :is(.progress-fill, .board-arrow) {
+  background: var(--book-accent);
+  color: var(--night-recess);
+}
+body[data-user-palette="field-guide"].dark-mode .learn-quiz-panel {
+  background: #202c25;
+  border-color: #4a5d4d;
+}
+body[data-user-palette="field-guide"].dark-mode .learn-quiz-table th {
+  background: #303e33;
+  color: var(--night-ink);
+}
+body[data-user-palette="field-guide"].dark-mode :is(.tb-chart-card, .tb-spread, .qp-option-btn) {
+  background: var(--night-raised);
+  color: var(--night-ink);
+  border-color: var(--night-edge);
+}
+body[data-user-palette="field-guide"].dark-mode :is(.tb-chart-card.learned, .qp-option-btn[aria-pressed="true"]) {
+  background: var(--night-selected);
+  border-color: var(--night-accent);
+}
+body[data-user-palette="field-guide"].dark-mode #quizWorkspace { background: var(--night-canvas); color: var(--night-ink); }
+body[data-user-palette="field-guide"].dark-mode #quizWorkspace.reviewing .quiz-workspace-header { background: var(--night-raised); }
+body[data-user-palette="field-guide"].dark-mode .qp-option-btn img { background: #fbfcf7; border-radius: 6px; }
+body[data-user-palette="field-guide"].dark-mode .profile-root {
+  --ink-dark: var(--night-ink);
+  --ink-muted: var(--night-muted);
+  --sage-strip: var(--night-raised);
+  --card-glass: var(--night-surface);
+  --card-border: var(--night-edge);
+}
+body[data-user-palette="field-guide"].dark-mode .profile-edit-btn {
+  background: var(--night-accent);
+  color: var(--night-recess);
+}
+body[data-user-palette="field-guide"].dark-mode .profile-edit-btn:hover { background: var(--night-accent-hover); }
+
+/* Giving, feedback, contact stationery and cursor settings */
+body[data-user-palette="field-guide"].dark-mode .giving[data-giving="donor"] {
+  --ink: var(--night-ink);
+  --muted: var(--night-muted);
+  --paper: var(--night-surface);
+  --line: var(--night-edge);
+  --tint: var(--night-raised);
+  --accent: var(--night-accent);
+  --button-ink: var(--night-recess);
+}
+body[data-user-palette="field-guide"].dark-mode :is(.giving-pay-card, .giving .rail-pill, .giving .log-open) {
+  background: var(--night-surface);
+  border-color: var(--night-edge);
+  color: var(--night-ink);
+}
+body[data-user-palette="field-guide"].dark-mode .giving[data-giving="donor"] .pay-field :is(input, select, textarea) {
+  border-bottom-color: var(--night-control-edge);
+  color: var(--night-ink);
+}
+body[data-user-palette="field-guide"].dark-mode .giving-pay-card select option {
+  background: var(--night-raised);
+  color: var(--night-ink);
+}
+body[data-user-palette="field-guide"].dark-mode .feedback-page {
+  --fb-ink: var(--night-ink);
+  --fb-muted: var(--night-muted);
+  --fb-line: var(--night-control-edge);
+  --fb-glass: var(--night-surface);
+  --fb-glass-2: var(--night-raised);
+  --fb-chip: var(--night-raised);
+}
+body[data-user-palette="field-guide"].dark-mode .feedback-page textarea { background: var(--night-recess); }
+body[data-user-palette="field-guide"].dark-mode .contact-board { color-scheme: light; }
+body[data-user-palette="field-guide"].dark-mode .contact-board .contact-note {
+  background: linear-gradient(145deg, #d3d8d0, #bdc7bd);
+}
+body[data-user-palette="field-guide"].dark-mode .contact-board :is(a, button, input, textarea):focus-visible {
+  outline-color: #3d5d3f;
+}
+body[data-user-palette="field-guide"].dark-mode .trial-pad-box {
+  background: var(--night-recess);
+  border-color: var(--night-edge);
+}
+body[data-user-palette="field-guide"].dark-mode :is(.cs-stage-wrapper.is-on .trial-pad-box, .trail-panel-bg) {
+  background: var(--night-raised);
+}
+body[data-user-palette="field-guide"].dark-mode .burst-panel-bg { background: #41383a; }

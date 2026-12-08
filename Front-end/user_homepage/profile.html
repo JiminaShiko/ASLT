@@ -363,6 +363,10 @@
       opacity: 0.62;
     }
 
+    #statDonationValue a {color:inherit;text-underline-offset:3px}
+    .donation-tree-space[hidden], .profile-tree-slide > [hidden] {display:none}
+    .profile-tree-slide > .tree-svg-holder svg {width:100%;height:100%}
+
     .stat-stage {
       font: 600 0.78rem 'Inter', sans-serif;
       font-variant-numeric: tabular-nums;
@@ -1097,6 +1101,7 @@
   </div>
 </div>
 
+<link rel="stylesheet" href="/css/tree_view.css">
 <script src="/js/tree_view.js"></script>
 <script>
 (function initSignrestProfile() {
@@ -1628,6 +1633,13 @@
     stageLine.className = "stat-stage";
     stageLine.innerHTML = `Stage : <b>${tree.stage}</b>`;
     statDonation.append(stageLine);
+    document.getElementById("donationTreeContainer").hidden = Boolean(tree.seed_required);
+    if (tree.seed_required) {
+      const chooseSeed = document.createElement("a");
+      chooseSeed.href = "/home?page=donation";
+      chooseSeed.textContent = tree.trees_collected ? "Choose your next seed" : "Choose a seed";
+      statDonation.append(chooseSeed);
+    }
     statTag.replaceChildren(document.createTextNode(tree.special_tag || "—"));
     if (tree.claimable) {
       const claim = document.createElement("button");
@@ -1654,7 +1666,7 @@
     }
     treeTotal = Number(tree.stages) || 10;
     treeEarned = Math.max(0, Math.min(treeTotal, Number(tree.stage) || 0));
-    paintTreeStage(treeEarned, false);
+    if (!tree.seed_required) paintTreeStage(treeEarned, false);
   }
 
   /* The tree plate, its ten growth dots, the level line and the stage arrows are
@@ -1667,25 +1679,29 @@
   let treeTotal = 10;
   let treeEarned = 6;
 
-  const treeFrame = stage => `../assets/images/tree/tree_stage_${Math.max(1, stage)}.png`;
   const treeCarousel = document.getElementById("profileTreeCarousel");
   const treeTrack = document.getElementById("profileTreeTrack");
 
   function buildTreeTrack() {
     if (!treeTrack) return;
-    if (treeTrack.children.length === treeTotal + 1) return;
+    const type = donationTree?.tree_type || "oak";
+    if (treeTrack.children.length === treeTotal + 1 && treeTrack.dataset.treeType === type) return;
+    treeTrack.dataset.treeType = type;
     treeTrack.replaceChildren();
     for (let stage = 0; stage <= treeTotal; stage += 1) {
       const slide = document.createElement("div");
       slide.className = "profile-tree-slide";
-      slide.dataset.stage = String(stage);
+      slide.dataset.tree = "";
       const image = document.createElement("img");
-      image.src = treeFrame(stage);
+      image.dataset.treeFrame = "";
+      image.loading = "lazy";
+      image.hidden = true;
       image.alt = "";
       image.width = 600;
       image.height = 448;
       slide.append(image);
       treeTrack.append(slide);
+      window.SignrestTree?.render(slide, stage, type);
     }
   }
 
@@ -1707,7 +1723,7 @@
       slide.classList.toggle("is-adjacent", Math.abs(stage - treeStage) === 1);
       slide.classList.toggle("is-locked", stage > treeEarned);
       slide.setAttribute("aria-hidden", String(stage !== treeStage));
-      const image = slide.firstElementChild;
+      const image = slide.querySelector("[data-tree-frame]");
       if (image) image.alt = stage === treeStage ? `Donation tree at stage ${stage} of ${treeTotal}` : "";
     });
 
@@ -1734,9 +1750,12 @@
 
     const level = document.getElementById("profileTreeLevel");
     if (level) {
+      const title = donationTree?.tree_type === "japanese-maple" && treeStage >= 8
+        ? ["Old Maple", "Elder Maple", "Grand Maple"][treeStage - 8]
+        : TREE_LEVEL_TITLES[treeStage];
       level.textContent = locked
         ? "Sorry, you need to help us first to unlock this level."
-        : `Tree level ${treeStage} of ${treeTotal} · ${TREE_LEVEL_TITLES[treeStage] || ""}`;
+        : `Tree level ${treeStage} of ${treeTotal} · ${title || ""}`;
     }
 
     const prev = document.getElementById("profileTreePrev");

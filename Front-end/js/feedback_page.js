@@ -3,7 +3,7 @@
   if (!page) return;
   const form = page.querySelector("[data-feedback-form]");
   if (!form) return;
-  const face = page.querySelector(".feedback-face svg");
+  const face = page.querySelector(".fb-expression");
   const moods = Array.from(face.querySelectorAll("[data-mood]"));
   const stars = Array.from(page.querySelectorAll("[data-rating]"));
   const group = page.querySelector("[data-stars]");
@@ -16,15 +16,25 @@
   const statusLine = page.querySelector("[data-form-status]");
   const submit = form.querySelector("[type=submit]");
   const history = page.querySelector("[data-history]");
+  const historyRefresh = page.querySelector("[data-history-refresh]");
+  const historyType = page.querySelector("[data-history-type]");
+  const historyFrom = page.querySelector("[data-history-from]");
+  const historyTo = page.querySelector("[data-history-to]");
+  let historyRequest = 0;
   let rating = 3;
   let token = crypto.randomUUID();
 
   // The eyes follow the pointer: every mood's iris + catchlights sit in a
   // [data-look] group that slides inside the eye white, eased so it glides.
   const lookers = Array.from(face.querySelectorAll("[data-look]"));
+  const arms = Array.from(page.querySelectorAll("[data-arm]"), arm => ({
+    side: Number(arm.dataset.arm),
+    stem: arm.querySelector(".fb-twig"),
+    fingers: arm.querySelector(".fb-twig-fingers"),
+  }));
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const lookNow = {x: 0, y: 0};
-  const lookTo = {x: 0, y: 0};
+  const lookNow = {x: 0, y: 0, curl: 0, pose: 0};
+  const lookTo = {...lookNow};
   let lookFrame = 0;
 
   function placeLook() {
@@ -33,16 +43,62 @@
     });
   }
 
+  function placeArms() {
+    const {pose} = lookNow;
+    const {x, y, curl} = reducedMotion.matches ? {x:0, y:0, curl:0} : lookNow;
+    const raised = Math.max(0, pose);
+    const lowered = Math.max(0, -pose);
+    for (const {side, stem, fingers} of arms) {
+      const shoulderX = 300 + side * 185;
+      const shoulderY = 272;
+      const restingHandX = 300 + side * (251 + raised * 23);
+      const restingHandY = 260 + lowered * 87 - raised * 122;
+
+      // Apply the cursor movement to the rating pose, with more reach at the fingers.
+      const armShiftX = x - side * curl * 10;
+      const armShiftY = y * 2;
+      const handX = restingHandX + x * 2.6 - side * curl * 17;
+      const handY = restingHandY + y * 4 - curl * 8;
+      const shoulderControlX = 300 + side * 222 + armShiftX;
+      const shoulderControlY = shoulderY + lowered * 12 - raised * 9 + armShiftY;
+      const handControlX = restingHandX - side * (24 - lowered * 15 - raised * 12) + armShiftX;
+      const handControlY = restingHandY + 7 - lowered * 39 + raised * 46 + armShiftY - curl * 16;
+      stem.setAttribute("d", `M${shoulderX} ${shoulderY}
+        C${shoulderControlX} ${shoulderControlY} ${handControlX} ${handControlY} ${handX} ${handY}`);
+
+      // Follow the curve's tangent so the fingers continue the arm's motion.
+      const wristLength = Math.hypot(handX - handControlX, handY - handControlY);
+      const forwardX = (handX - handControlX) / wristLength;
+      const forwardY = (handY - handControlY) / wristLength;
+      const branches = [-7, 0, 7].map((spread, index) => {
+        const offset = spread * side;
+        const length = [8, 13, 10][index];
+        const tipX = handX + forwardX * length - forwardY * offset;
+        const tipY = handY + forwardY * length + forwardX * offset;
+        return `M${handX} ${handY} Q${handX + forwardX * 4 - forwardY * offset * .35}
+          ${handY + forwardY * 4 + forwardX * offset * .35} ${tipX} ${tipY}`;
+      });
+      fingers.setAttribute("d", branches.join(" "));
+    }
+  }
+
   function glideLook() {
     lookFrame = 0;
     lookNow.x += (lookTo.x - lookNow.x) * 0.2;
     lookNow.y += (lookTo.y - lookNow.y) * 0.2;
-    const settled = Math.abs(lookTo.x - lookNow.x) < 0.02 && Math.abs(lookTo.y - lookNow.y) < 0.02;
+    lookNow.curl += (lookTo.curl - lookNow.curl) * 0.2;
+    lookNow.pose += (lookTo.pose - lookNow.pose) * 0.2;
+    const settled = Math.abs(lookTo.x - lookNow.x) < 0.02 &&
+      Math.abs(lookTo.y - lookNow.y) < 0.02 && Math.abs(lookTo.curl - lookNow.curl) < 0.005 &&
+      Math.abs(lookTo.pose - lookNow.pose) < 0.005;
     if (settled) {
       lookNow.x = lookTo.x;
       lookNow.y = lookTo.y;
+      lookNow.curl = lookTo.curl;
+      lookNow.pose = lookTo.pose;
     }
     placeLook();
+    placeArms();
     if (!settled) lookFrame = window.requestAnimationFrame(glideLook);
   }
 
@@ -55,9 +111,13 @@
     if (!box.width || !box.height) return;
     const clamp = value => Math.max(-1, Math.min(1, value));
     // Anchored between the eyes, so the gaze travels with the whole face.
-    lookTo.x = clamp((event.clientX - (box.left + box.width * 0.5)) / (box.width * 0.5)) * 7;
-    lookTo.y = clamp((event.clientY - (box.top + box.height * 0.458)) / (box.height * 0.5)) * 5;
+    const dx = (event.clientX - (box.left + box.width * 0.5)) / (box.width * 0.5);
+    const dy = (event.clientY - (box.top + box.height * 0.458)) / (box.height * 0.5);
+    lookTo.x = clamp(dx) * 7;
+    lookTo.y = clamp(dy) * 5;
+    lookTo.curl = Math.max(0, 1 - Math.hypot(dx, dy) * 0.7);
     if (reducedMotion.matches) {
+      // Apply rating poses without pointer-driven movement.
       lookNow.x = lookTo.x;
       lookNow.y = lookTo.y;
       placeLook();
@@ -71,12 +131,21 @@
   window.addEventListener("blur", () => {
     lookTo.x = 0;
     lookTo.y = 0;
-    queueLook();
+    lookTo.curl = 0;
+    if (!reducedMotion.matches) queueLook();
   });
   placeLook();
+  placeArms();
 
   function paint(value) {
     const shown = Math.max(1, Math.min(5, Number(value) || 3));
+    lookTo.pose = shown <= 2 ? -1 : shown >= 4 ? 1 : 0;
+    if (reducedMotion.matches) {
+      lookNow.pose = lookTo.pose;
+      placeArms();
+    } else if (lookNow.pose !== lookTo.pose) {
+      queueLook();
+    }
     // classList, not the hidden property: SVG elements do not reflect `hidden`.
     moods.forEach(mood => mood.classList.toggle("is-on", Number(mood.dataset.mood) === shown));
     face.classList.toggle("is-crying", shown === 1);
@@ -142,7 +211,9 @@
   }
 
   function day(value) {
-    const moment = new Date(String(value || "").replace(" ", "T"));
+    const text = String(value || "").replace(" ", "T");
+    const utc = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?$/.test(text) ? text + "Z" : text;
+    const moment = new Date(utc);
     return Number.isNaN(moment.getTime())
       ? String(value || "").slice(0, 10)
       : moment.toLocaleDateString(undefined, {year: "numeric", month: "short", day: "numeric"});
@@ -151,50 +222,90 @@
   function entry(item) {
     // Contact Us mail shares this history: it has a subject instead of a star rating.
     const contact = item.kind === "contact";
-    const box = el("article", null, "feedback-entry" + (item.reply ? " is-answered" : "")
-      + (contact ? " is-contact" : ""));
-    const head = el("div", null, "feedback-entry-head");
-    if (contact) {
-      head.append(el("span", "Contact message", "feedback-entry-kind"));
-    } else {
-      const starsText = "★".repeat(item.rating) + "☆".repeat(5 - item.rating);
-      const score = el("span", starsText, "feedback-entry-stars");
+    const box = el("article", null, "feedback-entry");
+    const heading = el("header", null, "feedback-entry-head");
+    const meta = el("div", null, "feedback-entry-meta");
+    meta.append(el("span", contact ? "Contact us" : "Feedback", "feedback-entry-kind"));
+    if (!contact && Number.isInteger(item.rating) && item.rating >= 1 && item.rating <= 5) {
+      const score = el("span", `★ ${item.rating}/5`, "feedback-entry-stars");
       score.setAttribute("aria-label", `${item.rating} out of 5 stars`);
-      head.append(score);
+      meta.append(score);
     }
     const when = el("time", day(item.created_at));
     if (item.created_at) when.dateTime = String(item.created_at);
-    head.append(when);
-    box.append(head);
-    if (contact && item.subject) box.append(el("p", item.subject, "feedback-entry-subject"));
+    heading.append(meta, when);
+    box.append(heading);
+    if (contact && item.subject) box.append(el("h3", item.subject, "feedback-entry-subject"));
     box.append(el("p", item.message, "feedback-entry-body"));
-    box.append(el("span", item.reply ? "Answered" : "Waiting for reply", "feedback-entry-state"));
     if (item.reply) {
       const reply = el("div", null, "feedback-reply");
-      // Replies are attributed to the team, never to an individual administrator.
-      reply.append(el("strong", "Reply from Signrest team"), document.createTextNode(item.reply));
+      reply.append(el("h4", "Signrest reply"), el("p", item.reply));
       box.append(reply);
+    } else {
+      box.append(el("p", "Waiting for reply", "feedback-entry-state"));
     }
     return box;
   }
 
-  function render(items) {
+  function render(items, filtered) {
     if (!items.length) {
-      history.replaceChildren(el("p", "You haven’t sent feedback or a contact message yet.", "feedback-empty"));
+      history.replaceChildren(el("p", filtered
+        ? "No messages match these filters."
+        : "You haven’t sent feedback or a contact message yet.", "feedback-empty"));
       return;
     }
     history.replaceChildren(...items.map(entry));
   }
 
   async function loadHistory() {
+    const current = ++historyRequest;
+    const from = historyFrom.value;
+    const to = historyTo.value;
+    const filters = new URLSearchParams();
+    if (historyType.value !== "all") filters.set("kind", historyType.value);
+    if (from && to && from > to) {
+      history.removeAttribute("aria-busy");
+      historyRefresh.removeAttribute("aria-busy");
+      historyRefresh.disabled = false;
+      history.replaceChildren(el("p", "The start date must be on or before the end date.", "feedback-empty"));
+      return;
+    }
+    if (from) filters.set("created_from", new Date(from + "T00:00:00").toISOString());
+    if (to) {
+      const end = new Date(to + "T00:00:00");
+      end.setDate(end.getDate() + 1);
+      filters.set("created_before", end.toISOString());
+    }
+    const query = filters.toString();
+    history.setAttribute("aria-busy", "true");
+    historyRefresh.setAttribute("aria-busy", "true");
+    historyRefresh.disabled = true;
     try {
-      const response = await fetch("/api/feedback", {cache: "no-store"});
+      const response = await fetch(query ? `/api/feedback?${query}` : "/api/feedback", {cache: "no-store"});
       if (!response.ok) throw new Error("unavailable");
       const data = await response.json();
-      render(Array.isArray(data.feedback) ? data.feedback : []);
+      if (current === historyRequest) render(Array.isArray(data.feedback) ? data.feedback : [], Boolean(query));
     } catch {
-      history.replaceChildren(el("p", "Your earlier feedback could not be loaded right now.", "feedback-empty"));
+      if (current === historyRequest) {
+        history.replaceChildren(el("p", "Your earlier feedback could not be loaded right now.", "feedback-empty"));
+      }
+    } finally {
+      if (current === historyRequest) {
+        history.removeAttribute("aria-busy");
+        historyRefresh.removeAttribute("aria-busy");
+        historyRefresh.disabled = false;
+      }
     }
+  }
+
+  historyRefresh.addEventListener("click", () => {
+    historyType.value = "all";
+    historyFrom.value = "";
+    historyTo.value = "";
+    loadHistory();
+  });
+  for (const control of [historyType, historyFrom, historyTo]) {
+    control.addEventListener("change", loadHistory);
   }
 
   form.addEventListener("submit", async event => {

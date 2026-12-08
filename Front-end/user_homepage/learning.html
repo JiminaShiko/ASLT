@@ -238,7 +238,6 @@
       border-color: #5c7844;
     }
 
-    .numbers-notes-card .board-arrow { background: #33512f; color: #f4f8ea; }
     .numbers-notes-card .progress-track { background: rgba(47, 74, 48, 0.18); }
     body.dark-mode .numbers-notes-card .progress-track { background: rgba(255, 255, 255, 0.18); }
     .numbers-fill { background: linear-gradient(90deg, #9ec04e 0%, #6d892f 100%); }
@@ -303,8 +302,8 @@
       border-radius: 50%;
       background: #203c27;
       color: white;
+      pointer-events: none;
     }
-    .wlasl-matcha-card .board-arrow { background: white; color: #455f22; }
     .learn-board-card .progress-track { display: block; height: 6px; }
     .learn-board-card .progress-fill { display: block; }
     .wlasl-matcha-card .progress-track { background: rgba(255,255,255,.4); }
@@ -377,21 +376,6 @@
       padding-bottom: 10px;
       border-bottom: 1px solid rgba(44, 74, 44, 0.18);
       margin-bottom: 12px;
-    }
-
-    .tb-back-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      background: #28462c;
-      color: #ffffff;
-      border: none;
-      border-radius: 9999px;
-      padding: 6px 15px;
-      font-family: 'Inter', sans-serif;
-      font-size: 0.8rem;
-      font-weight: 600;
-      cursor: pointer;
     }
 
     .tb-title-group h3 {
@@ -511,30 +495,6 @@
       padding-top: 4px;
     }
 
-    .tb-one-by-one-btn {
-      background: linear-gradient(180deg, #98b552 0%, #83a03f 100%);
-      color: #142215;
-      border: 1.5px solid #4c6420;
-      border-radius: 9999px;
-      padding: 10px 30px;
-      font-family: 'Lora', Georgia, serif;
-      font-size: 0.95rem;
-      font-weight: 700;
-      cursor: pointer;
-      box-shadow: 0 4px 0 #4c6420, 0 8px 18px rgba(15, 28, 16, 0.2);
-      transition: transform 0.15s ease, box-shadow 0.15s ease;
-    }
-
-    .tb-one-by-one-btn:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 6px 0 #4c6420, 0 12px 22px rgba(15, 28, 16, 0.24);
-    }
-
-    .tb-one-by-one-btn:active {
-      transform: translateY(3px);
-      box-shadow: 0 1px 0 #4c6420;
-    }
-
     .tb-spread {
       display: none;
       grid-template-columns: 1.15fr 0.85fr;
@@ -647,18 +607,6 @@
     .tb-nav-btn:disabled {
       opacity: 0.45;
       cursor: not-allowed;
-    }
-
-    .tb-chart-return-btn {
-      background: rgba(40, 70, 44, 0.14);
-      color: var(--text-primary, #1c311e);
-      border: 1px solid rgba(40, 70, 44, 0.25);
-      border-radius: 9999px;
-      padding: 8px 16px;
-      font-family: 'Inter', sans-serif;
-      font-size: 0.8rem;
-      font-weight: 600;
-      cursor: pointer;
     }
 
     /* Leave room for the shared walking sprout mascot that lives in the dashboard shell. */
@@ -816,20 +764,55 @@
     body.dark-mode #quizWorkspace.reviewing .quiz-workspace-header {background:#273d2e}
     #quizWorkspace.reviewing #workspaceContent {padding:18px clamp(14px,3vw,26px)}
     .quiz-review-switch {
-      display:flex;flex-wrap:wrap;gap:6px;padding:5px;margin-bottom:18px;
+      position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:5px;margin-bottom:18px;
       border:1px solid #879d8055;border-radius:14px;background:#849e641a;
     }
     .quiz-review-switch button {
-      flex:1 1 10rem;padding:9px 12px;border:0;border-radius:10px;background:transparent;
+      position:relative;z-index:1;padding:9px 12px;border:0;border-radius:10px;background:transparent;
       color:inherit;font:600 .84rem Inter,sans-serif;cursor:pointer;
     }
-    .quiz-review-switch button[aria-pressed="true"] {background:#37573b;color:#f8faef;box-shadow:0 2px 6px #1634203d}
-    body.dark-mode .quiz-review-switch button[aria-pressed="true"] {background:#c2d7a7;color:#213625}
-    .quiz-review-section h3 {margin:0;font:700 1.4rem 'Cormorant Garamond',Georgia,serif}
-    .quiz-review-intro {margin:5px 0 12px;font:.83rem/1.5 Inter,sans-serif}
-    .quiz-review-choice-head strong {padding:3px 7px;border-radius:6px}
-    .is-correct .quiz-review-choice-head strong {background:#496539;color:#fff}
-    .is-picked .quiz-review-choice-head strong {background:#795335;color:#fff}
+    .quiz-review-thumb {
+      position:absolute;left:5px;top:5px;bottom:5px;width:calc(50% - 8px);border-radius:10px;
+      background:#37573b;box-shadow:0 2px 6px #1634203d;pointer-events:none;
+      transition:transform .35s cubic-bezier(.22,1.2,.36,1);
+    }
+    .quiz-review-switch.is-community .quiz-review-thumb {transform:translateX(calc(100% + 6px))}
+    .quiz-review-switch button[aria-pressed="true"] {color:#f8faef}
+    body.dark-mode .quiz-review-thumb {background:#c2d7a7}
+    body.dark-mode .quiz-review-switch button[aria-pressed="true"] {color:#213625}
+    #quizWorkspace.reviewing .quiz-workspace-header {justify-content:space-between}
+    #quizWorkspace.reviewing #workspaceTitle {font-size:clamp(1rem,2vw,1.35rem)}
+    .quiz-review-item img.quiz-review-media {
+      box-sizing:border-box;background:#fff;border-radius:7px;padding:5px;
+    }
+    .quiz-review-attempt {display:flex;align-items:center;gap:8px;font:600 .84rem Inter,sans-serif}
+    .quiz-review-attempt[hidden] {display:none}
+    .quiz-review-attempt select {padding:6px 10px;border:1px solid #879d80;border-radius:8px;background:#eef3e7;color:#213625}
+    body.dark-mode .quiz-review-attempt select {background:#263b2b;color:#f1f6eb;color-scheme:dark}
+    .quiz-review-missed {margin-left:7px;color:inherit;font:600 .68rem Inter,sans-serif;opacity:.8;vertical-align:super}
+    .quiz-table-actions {display:flex;justify-content:flex-end;flex-wrap:wrap;gap:5px}
+    .quiz-finish-pill {background:transparent;color:inherit;border:1px solid #879d80}
+    body.dark-mode .quiz-finish-pill {background:transparent;color:inherit}
+    #learnQuizList .quiz-table-actions.has-finish {display:inline-grid;grid-template-columns:1fr;gap:2px}
+    #learnQuizList .has-finish .quiz-start-pill {width:100%;min-width:4.4rem;height:20px;padding:1px 7px;line-height:16px;font-size:.7rem}
+    #learnQuizList .quiz-finish-pill,
+    #quizWorkspace .quiz-finish-confirm {background:#923c40;color:#fff;border-color:transparent}
+    #learnQuizList .quiz-finish-pill:hover,
+    #quizWorkspace .quiz-finish-confirm:hover {background:#a4494b}
+    .learn-page-root .textbook-action {padding:8px 17px;font-size:.83rem}
+    .learn-table-skeleton {display:grid;gap:9px}
+    .learn-table-skeleton-row {
+      display:grid;grid-auto-flow:column;grid-auto-columns:1fr;align-items:center;gap:12px;
+      min-height:38px;padding:0 9px;border-bottom:1px solid #879d8044;
+    }
+    .learn-table-skeleton-row span {height:9px;border-radius:999px;background:#77926955;animation:learn-table-pulse 1.2s ease-in-out infinite alternate}
+    .learn-table-skeleton-row span:first-child {width:90%}
+    .learn-table-skeleton-row span:nth-child(2) {width:60%}
+    .learn-table-skeleton-row span:last-child {height:17px;width:75%;justify-self:end}
+    @keyframes learn-table-pulse {to {opacity:.48}}
+    @media(prefers-reduced-motion:reduce) {.learn-table-skeleton-row span {animation:none}}
+
+    @media(prefers-reduced-motion:reduce) {.quiz-review-thumb {transition:none}}
     .quiz-review-question-number {
       display:inline-block;margin-right:7px;padding:3px 7px;border-radius:6px;
       background:#849e6425;font:700 .72rem Inter,sans-serif;
@@ -844,7 +827,9 @@
       overflow-wrap:anywhere;
     }
     .quiz-review-choice.is-correct {border-color:#688749;background:#9aba5830}
-    .quiz-review-choice.is-picked {border-color:#b08558;background:#b68c5b20}
+    .quiz-review-choice.is-picked {border-color:#ba6664;background:#b9555524}
+    .quiz-review-pick-count {margin-left:auto;color:#883b39}
+    body.dark-mode .quiz-review-pick-count {color:#ffc1ba}
     .quiz-review-choice-head {display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;font:600 .74rem/1.35 'Inter',sans-serif}
     .quiz-review-choice-name {display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#82967633}
     .quiz-review-choice .quiz-review-media {width:100%;max-height:110px;margin:0}
@@ -898,30 +883,6 @@
     /* =========================================================
        CAMERA SIGN TEST (PROGRESS IS ONLY SAVED WHEN THE MODEL PASSES)
        ========================================================= */
-    .tb-test-btn {
-      background: linear-gradient(180deg, #98b552 0%, #83a03f 100%);
-      color: #142215;
-      border: 1.5px solid #4c6420;
-      border-radius: 9999px;
-      padding: 10px 22px;
-      font-family: 'Lora', Georgia, serif;
-      font-size: 0.92rem;
-      font-weight: 700;
-      cursor: pointer;
-      box-shadow: 0 4px 0 #4c6420, 0 8px 16px rgba(15, 28, 16, 0.18);
-      transition: transform 0.15s ease, box-shadow 0.15s ease;
-    }
-
-    .tb-test-btn:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 6px 0 #4c6420, 0 12px 20px rgba(15, 28, 16, 0.22);
-    }
-
-    .tb-test-btn:active {
-      transform: translateY(3px);
-      box-shadow: 0 1px 0 #4c6420;
-    }
-
     .learn-test-backdrop {
       position: fixed;
       inset: 0;
@@ -1105,6 +1066,7 @@
 <body>
 
 <div id="learningPageRoot" class="learn-page-root">
+  <link rel="stylesheet" href="/css/action_button.css">
 
   <!-- Top-Right Milestone Notification (`learning_noti.png` + 5 Timer Bars) -->
   <div id="learnNotiOverlay" class="learn-noti-overlay" role="status" aria-live="polite">
@@ -1162,11 +1124,11 @@
     <div class="learn-assessments">
       <section id="learnQuizSection" class="learn-quiz-panel" aria-labelledby="learnQuizHeading">
         <div class="learn-panel-head"><h3 id="learnQuizHeading">Quizzes &amp; Results</h3></div>
-        <div id="learnQuizList" class="learn-table-pane" tabindex="0" role="region" aria-labelledby="learnQuizHeading">Loading quizzes…</div>
+        <div id="learnQuizList" class="learn-table-pane" tabindex="0" role="region" aria-labelledby="learnQuizHeading"></div>
       </section>
       <section class="learn-quiz-panel" aria-labelledby="learnReviewHeading">
         <div class="learn-panel-head"><h3 id="learnReviewHeading">Quiz Reviews</h3></div>
-        <div id="learnReviewList" class="learn-table-pane" tabindex="0" role="region" aria-labelledby="learnReviewHeading">Loading reviews…</div>
+        <div id="learnReviewList" class="learn-table-pane" tabindex="0" role="region" aria-labelledby="learnReviewHeading"></div>
       </section>
     </div>
   </div>
@@ -1176,7 +1138,7 @@
        ========================================================= -->
   <div id="digitalTextbookView" class="textbook-view">
     <div class="tb-topbar">
-      <button type="button" id="tbBackToHubBtn" class="tb-back-btn">&larr; Back to Books</button>
+      <button type="button" id="tbBackToHubBtn" class="signrest-action-button textbook-action">&larr; Back to Books</button>
       <div class="tb-title-group">
         <h3 id="tbBookTitle">ASL Alphabet Chart</h3>
       </div>
@@ -1186,7 +1148,7 @@
     <div id="tbChartModeWrapper">
       <div id="tbChartGrid" class="tb-chart-grid"></div>
       <div class="tb-chart-footer">
-        <button type="button" id="tbStartOneByOneBtn" class="tb-one-by-one-btn">
+        <button type="button" id="tbStartOneByOneBtn" class="signrest-action-button textbook-action">
           Start Learning One by One &rarr;
         </button>
       </div>
@@ -1200,13 +1162,13 @@
         <div id="tbSignWord" class="tb-sign-word">A</div>
         <p id="tbSignHint" style="font-size:0.9rem; opacity:0.84;">Practice this handshape carefully, then move to the next sign.</p>
 
-        <button type="button" id="tbTestBtn" class="tb-test-btn">Test with camera</button>
+        <button type="button" id="tbTestBtn" class="signrest-action-button textbook-action">Test with camera</button>
         <p style="font-size:0.78rem; opacity:0.72; margin:0;">Progress is recorded only after the camera model reads the correct sign.</p>
 
         <div class="tb-nav-controls">
-          <button type="button" id="tbPrevBtn" class="tb-nav-btn">&larr; Previous</button>
-          <button type="button" id="tbNextBtn" class="tb-nav-btn">Next &rarr;</button>
-          <button type="button" id="tbBackToChartBtn" class="tb-chart-return-btn">View Full Chart</button>
+          <button type="button" id="tbPrevBtn" class="signrest-action-button textbook-action">&larr; Previous</button>
+          <button type="button" id="tbNextBtn" class="signrest-action-button textbook-action">Next &rarr;</button>
+          <button type="button" id="tbBackToChartBtn" class="signrest-action-button textbook-action">View Full Chart</button>
         </div>
       </div>
     </div>
@@ -1262,9 +1224,9 @@
           <p id="ltInstruction" class="lt-instruction"></p>
           <div id="ltReadout" class="lt-readout">Waiting for the model…</div>
           <div class="lt-actions">
-            <button type="button" id="ltRetryBtn" class="tb-nav-btn" hidden>Start camera</button>
-            <button type="button" id="ltStopBtn" class="tb-chart-return-btn" hidden>Stop camera</button>
-            <button type="button" id="ltNextBtn" class="tb-nav-btn" hidden>Next sign &rarr;</button>
+            <button type="button" id="ltRetryBtn" class="signrest-action-button textbook-action" hidden>Start camera</button>
+            <button type="button" id="ltStopBtn" class="signrest-action-button textbook-action" hidden>Stop camera</button>
+            <button type="button" id="ltNextBtn" class="signrest-action-button textbook-action" hidden>Next sign &rarr;</button>
           </div>
         </div>
       </div>
@@ -2422,7 +2384,7 @@
   function renderReviewTable(quizzes) {
     const available = quizzes.filter(quiz => quiz.review_available);
     if (!available.length) {
-      reviewList.textContent = "Review unlocks after you submit all 3 attempts for a quiz.";
+      reviewList.textContent = "Submit an attempt, then choose Finish to unlock review.";
       return;
     }
     const table = quizElement("table", "learn-quiz-table");
@@ -2447,6 +2409,9 @@
     const title = quizElement("h4");
     title.append(quizElement("span", "quiz-review-question-number", `Q${question.number}`),
                  document.createTextNode(question.question_text || "Choose the matching answer."));
+    if (question.learners) {
+      title.append(quizElement("sup", "quiz-review-missed", `${question.missed} of ${question.learners} missed`));
+    }
     item.append(title);
     if (question.image_path) {
       const type = question.prompt_media_type === "video" || /\.(mp4|webm)(?:\?|$)/i.test(question.image_path) ? "video" : "image";
@@ -2463,19 +2428,20 @@
     question.options.forEach((option, index) => {
       const correct = option.key === question.correct_key;
       const personalPick = option.key === question.your_key;
-      const commonPick = question.top_wrong_keys?.includes(option.key) ?? false;
+      const wrongPicks = question.wrong_counts?.[option.key] || 0;
+      const incorrect = !correct && (personalPick || wrongPicks > 0);
       const card = quizElement("li", "quiz-review-choice");
       card.classList.toggle("is-correct", correct);
-      card.classList.toggle("is-picked", personalPick || commonPick);
+      card.classList.toggle("is-picked", incorrect);
       const head = quizElement("div", "quiz-review-choice-head");
       const letter = String.fromCharCode(65 + index);
-      head.append(quizElement("span", "quiz-review-choice-name", letter));
-      if (correct) head.append(quizElement("strong", "", "Correct answer"));
-      if (personalPick) head.append(quizElement("strong", "", "Your answer"));
-      if (commonPick) {
-        const learners = question.top_wrong_count === 1 ? "learner" : "learners";
-        head.append(quizElement("strong", "", `Most chosen wrong answer · ${question.top_wrong_count} ${learners}`));
+      const letterBadge = quizElement("span", "quiz-review-choice-name", letter);
+      if (correct || incorrect) {
+        const state = correct ? (personalPick ? "Selected, correct" : "Correct") : (personalPick ? "Selected, incorrect" : "Common wrong pick");
+        letterBadge.setAttribute("aria-label", `Option ${letter}, ${state}`);
       }
+      head.append(letterBadge);
+      if (wrongPicks) head.append(quizElement("strong", "quiz-review-pick-count", `${wrongPicks} ${wrongPicks === 1 ? "pick" : "picks"}`));
       card.append(head);
       if (option.type === "image" || option.type === "video") {
         const media = quizMedia(option.type, option.value, `Option ${letter}`, true);
@@ -2488,59 +2454,124 @@
   }
 
   async function showQuizReview(quiz) {
-    openWorkspace({...quiz, title: `${quiz.title} · Review`}, false, true);
+    openWorkspace(quiz, false, true);
     const panel = quizElement("div", "", "Loading review…");
     workspaceContent.append(panel);
     try {
       const response = await fetch(`/api/quizzes/${quiz.quiz_id}/review`, {cache:"no-store"});
       if (!response.ok) throw new Error("Could not load this quiz review.");
-      const {missed, frequent} = await response.json();
+      const {attempts, frequent} = await response.json();
       const selector = quizElement("div", "quiz-review-switch");
       selector.setAttribute("role", "group");
       selector.setAttribute("aria-label", "Review sections");
-      panel.replaceChildren(selector);
-      const sections = [];
-      for (const [index, label, title, description, questions, empty] of [
-        [0, "Your answers", "Your third attempt", "See what you chose and the correct option for every question you missed.", missed, "You answered every question correctly."],
-        [1, "Community patterns", "Questions learners often miss", "Based on each learner’s latest completed attempt. Options are marked with the correct answer and the most common wrong pick.", frequent, "No question has been missed by multiple learners yet."],
-      ]) {
-        const section = quizElement("section", "quiz-review-section");
-        section.id = `quizReviewSection${index}`;
-        section.hidden = index !== 0;
-        const select = quizElement("button", "", `${label} (${questions.length})`);
-        select.type = "button";
-        select.setAttribute("aria-controls", section.id);
-        select.setAttribute("aria-pressed", String(index === 0));
-        select.addEventListener("click", () => {
-          sections.forEach(({section, button}) => {
-            section.hidden = button !== select;
-            button.setAttribute("aria-pressed", String(button === select));
-          });
-        });
-        sections.push({section, button: select});
-        selector.append(select);
-        section.append(quizElement("h3", "", title), quizElement("p", "quiz-review-intro", description));
-        if (!questions.length) section.append(quizElement("p", "", empty));
-        for (const question of questions) {
-          const item = reviewPrompt(question);
-          if (question.learners) {
-            item.append(quizElement("p", "", `${question.missed} of ${question.learners} learners missed this question.`));
-          }
-          item.append(reviewChoices(question));
-          section.append(item);
-        }
-        panel.append(section);
+      const thumb = quizElement("span", "quiz-review-thumb");
+      thumb.setAttribute("aria-hidden", "true");
+      selector.append(thumb);
+      const content = quizElement("div");
+      const toggleButtons = ["Your answers", "Common Wrong Pick"].map((label, index) => {
+        const button = quizElement("button", "", label);
+        button.type = "button";
+        button.addEventListener("click", () => showSection(index === 1));
+        selector.append(button);
+        return button;
+      });
+
+      const label = quizElement("label", "quiz-review-attempt", "Attempt");
+      const select = quizElement("select");
+      for (const attempt of attempts) {
+        const option = quizElement("option", "", `Attempt ${attempt.number}`);
+        option.value = attempt.number;
+        select.append(option);
       }
+      select.selectedIndex = attempts.length - 1;
+      label.append(select);
+      const questionsArea = quizElement("div");
+      content.append(label, questionsArea);
+      select.addEventListener("change", () => showSection(false));
+
+      function showSection(community) {
+        selector.classList.toggle("is-community", community);
+        toggleButtons.forEach((button, index) => button.setAttribute("aria-pressed", String(index === Number(community))));
+        label.hidden = community;
+        const questions = community ? frequent : (attempts[select.selectedIndex]?.questions || []);
+        if (!questions.length) {
+          questionsArea.replaceChildren(quizElement("p", "", community
+            ? "No question has been missed by multiple learners yet."
+            : "This attempt only has a saved score."));
+          return;
+        }
+        questionsArea.replaceChildren(...questions.map(question => {
+          const item = reviewPrompt(question);
+          item.append(reviewChoices(question));
+          return item;
+        }));
+      }
+      panel.replaceChildren(selector, content);
+      showSection(false);
     } catch (error) {
       panel.textContent = error.message;
     }
   }
 
+  function confirmFinishQuiz(quiz) {
+    openWorkspace({...quiz, title: "Finish quiz?"}, false);
+    const explanation = quiz.in_progress
+      ? "Your current draft will be discarded and your submitted attempts will be available to review."
+      : "Your submitted attempts will be available to review. Finishing uses up the remaining tries.";
+    const cancel = quizElement("button", "quiz-start-pill quiz-finish-pill", "Cancel");
+    const finish = quizElement("button", "quiz-start-pill quiz-finish-confirm", "Finish quiz");
+    const feedback = quizElement("p");
+    feedback.setAttribute("role", "status");
+    const actions = quizElement("div", "quiz-table-actions");
+    actions.append(cancel, finish);
+    workspaceContent.append(quizElement("p", "quiz-description", explanation), feedback, actions);
+    cancel.addEventListener("click", () => workspace.close());
+    finish.addEventListener("click", async () => {
+      finish.disabled = cancel.disabled = workspaceClose.disabled = true;
+      const clearBusy = setQuizBusy(finish);
+      feedback.textContent = "";
+      try {
+        const response = await fetch(`/api/quizzes/${quiz.quiz_id}/finalize`, {
+          method:"POST", headers:{"X-Signrest-Request":"finish-quiz"}
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Could not finish this quiz.");
+        refreshOnClose = true;
+        workspace.close();
+      } catch (error) {
+        feedback.textContent = error.message;
+      } finally {
+        clearBusy();
+        finish.disabled = cancel.disabled = workspaceClose.disabled = false;
+      }
+    });
+  }
+
+  let quizListRequest = 0;
+
+  function showTableSkeleton(pane, columns) {
+    if (pane.childElementCount || pane.textContent.trim()) return;
+    const skeleton = quizElement("div", "learn-table-skeleton");
+    skeleton.setAttribute("aria-hidden", "true");
+    for (let index = 0; index < 4; index++) {
+      const row = quizElement("div", "learn-table-skeleton-row");
+      for (let column = 0; column < columns; column++) row.append(quizElement("span"));
+      skeleton.append(row);
+    }
+    pane.replaceChildren(skeleton);
+  }
+
   async function refreshQuizList() {
+    const currentRequest = ++quizListRequest;
+    showTableSkeleton(quizList, 4);
+    showTableSkeleton(reviewList, 3);
+    quizList.setAttribute("aria-busy", "true");
+    reviewList.setAttribute("aria-busy", "true");
     try {
       const response = await fetch("/api/quizzes", {cache:"no-store"});
       if (!response.ok) throw new Error("Could not load quizzes.");
       const {quizzes} = await response.json();
+      if (currentRequest !== quizListRequest) return;
       renderReviewTable(quizzes);
       if (!quizzes.length) {
         quizList.textContent = "No quizzes are published yet.";
@@ -2580,16 +2611,31 @@
         dots.setAttribute("aria-label", dots.title);
         for (let i = 0; i < 3; i++) dots.append(quizElement("i", i < quiz.attempts_remaining ? "available" : ""));
         row.insertCell().append(dots);
-        const label = quiz.in_progress ? "Resume" : quiz.attempts_remaining === 0 ? "Finished" : quiz.attempts_used ? "Restart" : "Start";
+        const label = quiz.finished ? "Finished" : quiz.in_progress ? "Resume" : quiz.attempts_used ? "Restart" : "Start";
         const start = quizElement("button", "quiz-start-pill", label);
-        start.disabled = !quiz.in_progress && quiz.attempts_remaining === 0;
+        start.disabled = quiz.finished || (!quiz.in_progress && quiz.attempts_remaining === 0);
         start.addEventListener("click", () => startQuizPlayer(quiz, start));
-        row.insertCell().append(start);
+        const actions = quizElement("div", "quiz-table-actions");
+        actions.append(start);
+        if (!quiz.finished && quiz.results.length) {
+          actions.classList.add("has-finish");
+          const finish = quizElement("button", "quiz-start-pill quiz-finish-pill", "Finish");
+          finish.setAttribute("aria-label", `Finish ${quiz.title}`);
+          finish.addEventListener("click", () => confirmFinishQuiz(quiz));
+          actions.append(finish);
+        }
+        row.insertCell().append(actions);
       }
       quizList.replaceChildren(table);
     } catch (error) {
+      if (currentRequest !== quizListRequest) return;
       quizList.textContent = error.message;
       reviewList.textContent = "Could not load reviews.";
+    } finally {
+      if (currentRequest === quizListRequest) {
+        quizList.removeAttribute("aria-busy");
+        reviewList.removeAttribute("aria-busy");
+      }
     }
   }
 

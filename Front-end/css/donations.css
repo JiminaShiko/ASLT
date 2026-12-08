@@ -1,3 +1,48 @@
+.giving[data-giving="donor"] :is(.giving-seed-picker, .giving-tree, .giving-tree-progress)[hidden] {display:none}
+.giving-seed-picker {
+  width:min(100%,470px);margin:clamp(32px,9vh,94px) auto 0;text-align:center;
+  color:var(--ink);
+}
+.giving-seed-picker h2 {font-size:clamp(1.45rem,2.7vw,2rem)}
+.giving-seed-picker p {color:inherit;font-size:.85rem}
+.giving-seed-options {
+  display:grid;grid-auto-flow:column;grid-auto-columns:minmax(126px,calc((100% - 14px)/2));
+  gap:14px;overflow-x:auto;scroll-snap-type:x proximity;padding:5px 4px 12px;
+  scrollbar-width:thin!important;
+}
+.giving-seed-options::-webkit-scrollbar {display:block!important;height:4px!important}
+.giving-seed-options::-webkit-scrollbar-thumb {display:block!important;background:currentColor;border-radius:4px}
+.giving-seed-options button {
+  min-width:0;padding:3px 0 6px;border:0;background:none;color:inherit;
+  scroll-snap-align:start;cursor:pointer;font:700 .96rem Lora,Georgia,serif;
+}
+.giving-seed-options button:focus-visible {outline:2px solid currentColor;outline-offset:-2px;border-radius:10px}
+.giving-seed-preview {
+  display:grid;place-items:center;aspect-ratio:4/3;overflow:hidden;
+  transition:translate .18s ease;
+}
+.giving-seed-options button:hover:enabled .giving-seed-preview {translate:0 -4px}
+.giving-seed-preview > * {width:100%;grid-area:1/1}
+.giving-seed-preview svg {height:100%;max-height:94px}
+.giving-seed-picker [data-seed-error] .giving-error {
+  padding:5px 10px;border-radius:8px;background:var(--paper);color:#9c333b;
+}
+body.dark-mode .giving-seed-picker [data-seed-error] .giving-error {color:#ffb6ba}
+.giving-seed-picker [data-seed-error] a {
+  display:inline-block;padding:3px 10px;border-radius:6px;background:var(--paper);
+}
+[data-giving="donor"].giving .giving-tree-progress h2.giving-tree-name {
+  margin:.5rem 0 .25rem;
+  color:#fffdf3;
+  font:600 clamp(.98rem,1.45vw,1.15rem)/1.25 Inter,system-ui,sans-serif;
+  text-shadow:0 1px 2px #16271d;
+}
+.giving-tree-progress .giving-tree-level.is-complete {font-weight:700}
+@media(prefers-reduced-motion:reduce) {
+  .giving-seed-preview {transition:none}
+  .giving-seed-options button:hover:enabled .giving-seed-preview {translate:none}
+}
+
 /* signrest: hide every scrollbar (admin + user) */
 *{scrollbar-width:none!important;-ms-overflow-style:none!important}*::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}*::-webkit-scrollbar-thumb,*::-webkit-scrollbar-track{display:none!important;background:transparent!important}
 body:has(.giving[data-giving^="admin"]) {margin:0;background:var(--bg)}
@@ -47,6 +92,86 @@ body.dark-mode .giving, html[data-theme="dark"] .giving {
 .giving-row .unread::before {content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:6px}
 .giving-dialog {inset:0;margin:auto;width:min(94vw,680px);max-height:90dvh;overflow:auto}
 .giving-dialog::backdrop {background:#12251ab3}
+.giving-page-head .giving-collection-title {justify-content:center}
+.giving-page-head .giving-tree-info {flex:none}
+.giving-dialog:has(.giving-guide) {width:min(92vw,500px)}
+.giving-dialog:has(.giving-guide) > header h2 {font-size:1.2rem;font-weight:600}
+.giving-guide {font:.84rem/1.52 Inter,system-ui,sans-serif}
+.giving-guide-progress {position:relative}
+.giving-guide-dots {
+  position:relative;display:flex;justify-content:space-between;
+  width:min(68%,210px);margin-inline:auto;padding:5px 4px;
+}
+.giving-guide-dots::before,.giving-guide-dots::after {
+  content:"";position:absolute;inset-inline:8px;top:50%;height:2px;
+  translate:0 -50%;background:var(--line);
+}
+.giving-guide-dots::after {
+  background:var(--accent);transform:scaleX(var(--guide-progress-fill,0));
+  transform-origin:left center;transition:transform .2s ease;
+}
+.giving-guide-dots span {
+  position:relative;z-index:1;width:8px;height:8px;
+  border:1px solid var(--muted);border-radius:50%;background:var(--paper);
+}
+@media(prefers-reduced-motion:reduce) {
+  .giving-guide-dots::after {transition:none}
+}
+.giving-guide-dots .is-reached {background:var(--accent);border-color:var(--accent)}
+.giving-guide-dots .is-current {outline:1px solid var(--accent);outline-offset:2px}
+.giving-guide-progress output {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.giving-guide-page {
+  display:grid;align-content:start;justify-items:center;gap:8px;
+  min-height:clamp(186px,34dvh,234px);padding:8px 0 0;text-align:center;
+}
+.giving-guide-page[hidden] {display:none}
+.giving-guide-page h3 {font:650 clamp(1.12rem,3.7vw,1.35rem)/1.25 Inter,system-ui,sans-serif}
+.giving .giving-guide-page p {max-width:37ch;margin:0;color:var(--muted);font-size:.8rem;text-wrap:pretty}
+.giving-guide-visual {
+  display:flex;align-items:center;justify-content:center;gap:clamp(10px,4vw,22px);
+  width:100%;min-height:clamp(100px,22dvh,136px);
+  background:radial-gradient(ellipse at center,var(--tint),transparent 68%);
+}
+.giving-guide-visual > img,.giving-guide-visual figure img {
+  display:block;width:min(55%,208px);height:clamp(90px,21dvh,126px);object-fit:contain;
+}
+.giving-guide-pair figure {display:grid;justify-items:center;gap:5px;width:min(40%,126px);margin:0}
+.giving-guide-visual figure img {width:100%;height:clamp(82px,19dvh,116px)}
+.giving-guide-visual figcaption {color:var(--ink);font-size:.75rem;font-weight:650}
+.giving-guide-growth {
+  display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;
+  max-width:310px;
+}
+.giving-guide-tree-art {display:block;aspect-ratio:4/3;overflow:hidden}
+.giving-guide-tree-art img {display:block;width:100%;height:100%;object-fit:contain}
+.giving-guide-sprout img {transform:scale(2.9) translate(2.8%,-31%)}
+.giving-guide-growth-arrow {color:var(--accent);font-size:1.2rem}
+.giving-guide-rewards {
+  display:grid;grid-template-columns:repeat(2,minmax(0,94px));gap:clamp(14px,6vw,28px);
+}
+.giving-guide-rewards figure {display:grid;grid-template-rows:74px auto;place-items:center;gap:5px;margin:0}
+.giving-guide-rewards figure > img {height:72px}
+.giving-guide-rewards figcaption {white-space:nowrap;font-size:.72rem}
+.giving-guide-voucher {
+  display:grid;align-content:center;justify-items:center;gap:5px;width:47px;height:70px;
+  border:1px solid #8c9d85;border-radius:5px;box-shadow:0 3px 10px #18341e24;
+  background:#e7eedf url("/assets/images/voucher_8.jpg") center / cover;
+}
+.giving-guide-rewards .giving-guide-voucher img {width:48%;height:auto}
+.giving-guide-voucher i {width:54%;height:1px;background:#78866d}
+.giving-guide-nav {display:flex;justify-content:center;align-items:center;gap:16px;margin-top:10px}
+.giving-guide-nav button {
+  display:flex;align-items:center;justify-content:center;gap:5px;min-width:38px;height:38px;
+  padding:0 11px;border:1px solid var(--line);border-radius:999px;
+  background:var(--tint);color:var(--ink);font:650 1.3rem/1 Inter,system-ui,sans-serif;cursor:pointer;
+}
+.giving-guide-nav [data-guide-next] {background:var(--accent);color:var(--button-ink)}
+.giving-guide-nav [data-guide-next-label]:empty {display:none}
+.giving-guide-nav [data-guide-next-label] {font-size:.8rem}
+.giving-guide-nav button:has([data-guide-next-label]:not(:empty)) [aria-hidden] {display:none}
+.giving-guide-nav button:hover:enabled {box-shadow:inset 0 0 0 1px currentColor}
+.giving-guide-nav button:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+.giving-guide-nav button:disabled {opacity:.4;cursor:default}
 .giving-close,.giving-btn {color:var(--ink);cursor:pointer;border:1px solid var(--line);border-radius:999px;background:var(--tint);font:600 .86rem 'Inter',sans-serif;padding:8px 14px}
 .giving-close {font-size:1.3rem;width:34px;height:34px;line-height:1;padding:0}
 .giving-btn.primary {background:var(--accent);color:var(--button-ink)}
@@ -283,9 +408,16 @@ html[data-theme="dark"] .notification-card {
 /* Payment card, from the reference: soft glass, capsule switch, underlined fields */
 .giving-pay {display:grid;gap:8px;min-width:0}
 .giving-pay-card {display:flex;flex-direction:column;min-height:0;max-height:min(760px,calc(100dvh - 174px));padding:clamp(14px,1.7vw,20px);border-radius:20px;border:1px solid rgba(255,255,255,.6);background:linear-gradient(160deg,rgba(251,252,244,.92),rgba(227,235,214,.84));box-shadow:0 14px 34px rgba(30,48,24,.18);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
-.giving-pay-tabs {flex:none;display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:999px;background:rgba(255,255,255,.44);border:1px solid rgba(120,140,100,.3)}
-.giving-pay-tabs button {padding:9px 4px;border:0;border-radius:999px;background:none;color:#3b4d31;font:600 .84rem 'Lora',Georgia,serif;cursor:pointer;transition:background-color .18s ease,color .18s ease}
-.giving-pay-tabs button.is-on {background:#3d5c38;color:#f4f9ec;box-shadow:0 2px 6px rgba(30,50,24,.25)}
+.giving-pay-tabs {position:relative;flex:none;display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:999px;background:rgba(255,255,255,.44);border:1px solid rgba(120,140,100,.3)}
+.giving-pay-tabs button {position:relative;z-index:1;padding:9px 4px;border:0;border-radius:999px;background:none;color:#3b4d31;font:600 .84rem 'Lora',Georgia,serif;cursor:pointer;transition:color .18s ease}
+.giving-pay-thumb {
+  position:absolute;inset:4px auto 4px 4px;width:calc(50% - 6px);border-radius:999px;
+  background:linear-gradient(180deg,#4a6b3f,#31502b);box-shadow:0 4px 10px rgba(20,40,24,.26);
+  pointer-events:none;transition:transform .4s cubic-bezier(.22,1.2,.36,1);
+}
+.giving-pay-thumb.is-right {transform:translateX(calc(100% + 4px))}
+.giving-pay-tabs button.is-on {color:#f4f9ec}
+@media(prefers-reduced-motion:reduce) {.giving-pay-thumb,.giving-pay-tabs button {transition:none}}
 .giving-pay-tabs button:focus-visible {outline:2px solid #3d5c38;outline-offset:2px}
 .giving-pay-scroll {flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin-top:clamp(9px,1.5vh,14px);padding:0 7px 2px 2px;scrollbar-width:thin;scrollbar-color:rgba(76,98,60,.42) transparent}
 .giving-pay-scroll::-webkit-scrollbar {width:6px}
@@ -315,8 +447,36 @@ html[data-theme="dark"] .notification-card {
 /* The tree: no box, it stands on the page itself */
 .giving-grove {min-width:0;display:flex;flex-direction:column;position:relative}
 .giving-grove-body {display:grid;justify-items:center;margin-top:clamp(6px,1.8vh,20px)}
-.giving-tree-column {display:grid;justify-items:center;min-width:0}
-.giving-tree {position:relative;width:100%;max-width:min(100%,clamp(340px,34vw,470px));aspect-ratio:600/448;margin:clamp(34px,11vh,120px) auto 0;display:grid;place-items:center}
+.giving-tree-column {
+  --grove-tree-width:min(100%,clamp(340px,34vw,470px));
+  --grove-tree-space:clamp(34px,11vh,120px);
+  position:relative;display:grid;justify-items:center;min-width:0;
+}
+.giving-theme-orb {
+  --orb-size:clamp(48px,6vw,68px);
+  position:absolute;z-index:3;
+  inset-inline-start:max(0px,calc(min(100% - var(--orb-size), 50% + var(--grove-tree-width) / 2 - var(--orb-size) / 2) - clamp(12px,2.2vw,32px)));
+  top:max(0px,calc(var(--grove-tree-space) - var(--orb-size) * .75));
+  width:var(--orb-size);height:var(--orb-size);padding:0;border:0;border-radius:50%;
+  background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+}
+.giving-theme-orb:focus-visible {outline:2px solid var(--accent);outline-offset:3px}
+.giving-theme-icons {position:absolute;inset:0;pointer-events:none}
+.giving-theme-icons > span {
+  position:absolute;inset:0;display:grid;place-items:center;
+}
+.giving-theme-orb img {width:100%;height:100%;object-fit:contain;transition:filter .18s ease}
+.giving-theme-sun img {scale:1.12;filter:drop-shadow(0 0 4px #fff3b5) drop-shadow(0 0 15px #f4c65bb8)}
+.giving-theme-moon img {width:90%;height:90%;filter:drop-shadow(0 0 4px #edf4ff) drop-shadow(0 0 15px #accaffaa)}
+.giving-theme-orb:hover .giving-theme-sun img {filter:drop-shadow(0 0 5px #fff1aa) drop-shadow(0 0 18px #ffc95e)}
+.giving-theme-orb:hover .giving-theme-moon img {filter:drop-shadow(0 0 5px #f3f7ff) drop-shadow(0 0 18px #b7d0ff)}
+.giving-theme-icons .giving-theme-moon {opacity:0}
+:is(html[data-theme="dark"],body.dark-mode) .giving-theme-icons .giving-theme-sun {opacity:0}
+:is(html[data-theme="dark"],body.dark-mode) .giving-theme-icons .giving-theme-moon {opacity:1}
+@media(prefers-reduced-motion:reduce) {
+  .giving-theme-orb img {transition:none}
+}
+.giving-tree {position:relative;width:100%;max-width:var(--grove-tree-width);aspect-ratio:600/448;margin:var(--grove-tree-space) auto 0;display:grid;place-items:center}
 .giving-tree svg {display:block;width:100%;height:100%;overflow:visible}
 .tree-svg-holder {display:block;width:100%;height:100%}
 .giving-tree-frame {display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 14px 20px rgba(35,52,30,.2))}
@@ -373,6 +533,22 @@ html[data-theme="dark"] .rail-pill:hover, body.dark-mode .rail-pill:hover {
 .giving[data-giving="donor"] .giving-back:focus-visible {outline:2px solid #33512f;outline-offset:3px;border-radius:5px}
 .giving-view-head {margin:0 0 clamp(12px,2.6vh,22px)}
 .giving-view-head h2 {font-size:clamp(1.5rem,2.5vw,2rem)}
+.giving-collection-title {display:flex;align-items:center;gap:10px}
+.giving-tree-info {
+  display:grid;place-items:center;width:32px;height:32px;padding:0;
+  color:var(--accent);background:var(--paper);border:1px solid var(--line);
+  border-radius:50%;cursor:pointer;
+}
+.giving-tree-info:hover {background:var(--tint)}
+.giving-tree-info:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+.giving-tree-info svg {width:19px;height:19px}
+.giving-tree-guide {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;
+  text-align:center;
+}
+.giving-tree-guide figure {min-width:0;margin:0}
+.giving-tree-guide .giving-seed-preview {width:min(100%,180px);margin:auto}
+.giving-tree-guide figcaption {font:600 .9rem/1.4 Inter,system-ui,sans-serif}
 .giving-view-head p {margin:3px 0 0;color:#4f6045;font-size:.86rem}
 
 .giving-log {display:grid}
@@ -403,7 +579,7 @@ html[data-theme="dark"] .rail-pill:hover, body.dark-mode .rail-pill:hover {
 
 .giving-collection {display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,144px));gap:clamp(14px,2.6vw,26px);justify-content:start}
 .giving-collected {display:grid;justify-items:center;gap:4px;text-align:center}
-.giving-collected-tree {width:100%;max-width:132px;aspect-ratio:200/250}
+.giving-collected-tree {width:100%;max-width:144px}
 .giving-collected-tree svg,.giving-collected-tree img {width:100%;height:100%;object-fit:contain}
 .giving-collected span {font:600 .7rem 'Lora',Georgia,serif;letter-spacing:.06em;text-transform:uppercase;color:#3c5030}
 .giving-empty {color:#4f6045;font-size:.9rem}
@@ -462,7 +638,8 @@ body.dark-mode .giving-tree-count, body.dark-mode .log-main small {color:#b3c5a8
 html[data-theme="dark"] .giving-pay-card, body.dark-mode .giving-pay-card {background:linear-gradient(160deg,rgba(40,58,44,.92),rgba(27,42,32,.88));border-color:rgba(180,210,170,.22);box-shadow:0 16px 34px rgba(0,0,0,.38)}
 html[data-theme="dark"] .giving-pay-tabs, body.dark-mode .giving-pay-tabs {background:rgba(255,255,255,.08);border-color:rgba(190,215,180,.26)}
 html[data-theme="dark"] .giving-pay-tabs button, body.dark-mode .giving-pay-tabs button {color:#dbe7d1}
-html[data-theme="dark"] .giving-pay-tabs button.is-on, body.dark-mode .giving-pay-tabs button.is-on {background:#8fb35a;color:#1c2b18}
+html[data-theme="dark"] .giving-pay-tabs button.is-on, body.dark-mode .giving-pay-tabs button.is-on {color:#1c2b18}
+:is(html[data-theme="dark"],body.dark-mode) .giving-pay-thumb {background:linear-gradient(180deg,#a8cc72,#86ad54)}
 html[data-theme="dark"] .pay-field > span, body.dark-mode .pay-field > span {color:#b3c5a8}
 html[data-theme="dark"] .giving[data-giving="donor"] .pay-field :is(input,select,textarea),
 body.dark-mode .giving[data-giving="donor"] .pay-field :is(input,select,textarea) {color:#eef5e6;border-bottom-color:rgba(190,215,180,.45);background:transparent}
@@ -496,7 +673,7 @@ html[data-theme="dark"] .giving-empty, body.dark-mode .giving-empty {color:#b3c5
   .giving-layout {grid-template-columns:1fr;gap:clamp(20px,4vh,34px)}
   .giving-pay-card {max-height:none;max-width:460px;width:100%;margin:0 auto}
   .giving-pay-scroll {overflow:visible}
-  .giving-tree {max-width:min(74vw,286px)}
+  .giving-tree-column {--grove-tree-width:min(74vw,286px)}
 }
 @media(max-width:560px) {
   .giving-log .giving-row {grid-template-columns:minmax(0,1fr) auto;row-gap:6px}
@@ -518,7 +695,21 @@ html[data-theme="dark"] .giving-empty, body.dark-mode .giving-empty {color:#b3c5
 .receipt-preview img {display:block;width:100%;max-height:30dvh;object-fit:contain;margin:7px 0}
 .receipt-preview a {font:600 .78rem/1.4 Inter,sans-serif}
 .receipt-preview p {font-size:.82rem}
-.giving-receipt-notes {margin:14px 0 0;overflow-wrap:anywhere}
+[data-giving="donor"] .giving-receipt-notes {
+  display:grid;gap:12px;margin-top:16px;overflow-wrap:anywhere;
+}
+[data-giving="donor"] .giving-receipt-notes section {
+  padding:12px 14px;background:var(--tint);border-radius:10px;
+}
+[data-giving="donor"] .giving-receipt-notes h3 {
+  color:var(--accent);font:700 .875rem/1.35 Inter,sans-serif;
+}
+[data-giving="donor"] .giving-receipt-notes p {
+  margin:5px 0 0;color:var(--ink);font-size:1rem;white-space:pre-wrap;
+}
+[data-giving="donor"] .giving-evidence-files {
+  display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:.84rem;
+}
 
 
 .giving-tree-column {width:100%}
@@ -538,6 +729,9 @@ html[data-theme="dark"] .giving-empty, body.dark-mode .giving-empty {color:#b3c5
 .giving .giving-tree-dots i {width:7px;height:7px;border:1px solid #fffc;background:#25402e44}
 .giving .giving-tree-dots i.is-grown {background:#dbeab6;border-color:#dbeab6}
 .giving .giving-tree-dots i.is-preview {outline:1.5px solid #fff;outline-offset:3px}
+.giving .giving-tree-dots i.is-preview:not(.is-grown) {
+  background-image:radial-gradient(circle, #b5d477 0 1.25px, transparent 1.75px);
+}
 .giving .giving-tree-progress .giving-tree-level {margin:0;padding-inline:12px;color:inherit;font:550 .94rem/1.5 Inter,sans-serif;text-transform:none;letter-spacing:.005em}
 .giving-tree [data-tree-lock] {position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:1;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:#294333ed;color:#fffdf5;box-shadow:0 3px 12px #203b2b33;pointer-events:none}
 .giving-tree [data-tree-lock] svg {width:25px;height:25px}
@@ -546,7 +740,6 @@ html[data-theme="dark"] .giving-empty, body.dark-mode .giving-empty {color:#b3c5
 .giving .giving-pay-tabs,.giving-pay-card :is(input:not([type=hidden]),select,textarea) {box-shadow:inset 0 2px 6px #213a292c, inset 0 -1px 2px #fffc, 0 1px 1px #fff6}
 .giving[data-giving="donor"] .giving-pay-card .pay-field :is(input:not([type=hidden]),select,textarea) {border-radius:8px;padding:8px 10px}
 .giving[data-giving="donor"] .giving-pay-card select {background-position:right 8px center}
-.giving .giving-pay-tabs button.is-on {box-shadow:inset 0 1px 2px #fff7, inset 0 -2px 4px #1b342224, 0 5px 14px #192e231c}
 .rail-pill[data-open-view="trees"] .rail-arrow {position:relative;left:7px}
 
 .tree-insects {
@@ -621,6 +814,22 @@ html[data-theme="dark"] .giving-empty, body.dark-mode .giving-empty {color:#b3c5
   border-radius:14px;background:var(--tint);text-align:center;
 }
 .checkout-amount {font:700 clamp(1.8rem,5vw,2.65rem)/1.1 Lora,Georgia,serif}
+[data-giving="donor"] {
+  --donor-rejection: #9c333b;
+  --donor-rejection-bg: #f4dee0;
+}
+:is(html[data-theme="dark"],body.dark-mode) [data-giving="donor"] {
+  --donor-rejection: #ffb6ba;
+  --donor-rejection-bg: #4a2b30;
+}
+[data-giving="donor"] .checkout-receipt.is-rejected .checkout-amount {
+  color:var(--donor-rejection);
+}
+[data-giving="donor"] .checkout-receipt.is-rejected .giving-status,
+[data-giving="donor"] .giving-log .giving-status.is-rejected {
+  background:var(--donor-rejection-bg);
+  color:var(--donor-rejection);
+}
 .giving .checkout-donor {display:grid;grid-template-columns:1fr;gap:3px;margin:2px 0 0}
 .checkout-donor dt {font:600 .78rem Inter,sans-serif;color:var(--muted)}
 .checkout-donor dd {margin:0;overflow-wrap:anywhere}
@@ -628,3 +837,6 @@ html[data-theme="dark"] .giving-empty, body.dark-mode .giving-empty {color:#b3c5
   border-radius:999px;padding:8px 15px;background:var(--accent);color:var(--button-ink);
   font:600 .82rem Inter,sans-serif;text-decoration:none;
 }
+
+:is(html[data-theme="dark"],body.dark-mode) .giving-pay-card select {color-scheme:dark}
+:is(html[data-theme="dark"],body.dark-mode) .giving-pay-card select option {background:#24382c;color:#eef4e6}

@@ -1,0 +1,63 @@
+[data-tree] {
+  --tree-ground-line: 92%;
+  --tree-art-scale: .95;
+  --tree-soil-width: 58%;
+  position: relative;
+  isolation: isolate;
+}
+
+[data-tree] > [hidden] { display: none; }
+
+[data-tree]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: var(--tree-ground-line);
+  left: 50%;
+  width: var(--tree-soil-width);
+  aspect-ratio: 4 / 1;
+  transform: translate(-50%, -43%);
+  background: url("/assets/images/tree/tree_soil.png") center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+:is(html[data-theme="dark"], body.dark-mode) [data-tree]::before {
+  filter: brightness(.72) saturate(.75);
+}
+
+[data-tree] > :is(img[data-tree-frame], img.giving-tree-frame) {
+  transform-origin: 50% 0;
+  transform: translate(
+    calc(var(--tree-root-shift-x, 0%) * var(--tree-art-scale)),
+    calc(var(--tree-ground-line) - var(--tree-root-y, 92%) * var(--tree-art-scale))
+  ) scale(var(--tree-art-scale));
+}
+
+[data-tree].giving-seed-preview {
+  --tree-ground-line: 80%;
+  --tree-art-scale: 2.2;
+  --tree-soil-width: 74%;
+}
+
+.giving-seed-preview[data-tree-type="japanese-maple"] {
+  --tree-art-scale: 2.7;
+}
+
+[data-tree].profile-tree-slide {
+  --tree-ground-line: 90%;
+  --tree-art-scale: .9;
+}
+
+[data-tree].giving-collected-tree {
+  --tree-ground-line: 88%;
+  --tree-soil-width: 68%;
+  aspect-ratio: 4 / 3;
+}
+
+.giving-collected-tree > :is(img[data-tree-frame], .tree-svg-holder) {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.giving-collected-tree > [hidden] { display: none; }
