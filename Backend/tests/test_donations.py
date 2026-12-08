@@ -119,22 +119,38 @@ class DonationWorkflowTests(unittest.TestCase):
         self.assertEqual(self.review("confirm").status_code, 409)
         self.assertEqual(self.mail.call_count, 2)
         self.login(1)
-        voucher = self.client.get("/api/donations/1/voucher")
-        self.assertEqual(voucher.mimetype, "application/pdf")
-        self.assertEqual(voucher.headers["Content-Disposition"].count("Signrest-donation-voucher.pdf"), 1)
-        name, emailed = self.mail.call_args.kwargs["pdf_attachment"]
-        self.assertEqual(name, "Signrest-donation-voucher.pdf")
-        text = PdfReader(io.BytesIO(voucher.data)).pages[0].extract_text()
-        self.assertIn("VOUCHER", text)
-        self.assertIn("Sample", text)
-        self.assertIn("15,000 MMK", text)
-        self.assertIn("MM QR Pay (WavePay)", text)
-        self.assertIn("Thanks for supporting Signrest!", text)
-        self.assertNotIn("SR-", text)
-        self.assertIn("15,000 MMK", PdfReader(io.BytesIO(emailed)).pages[0].extract_text())
+        # One donation does not fill a tree: no voucher and no certificate yet.
+        self.assertEqual(self.client.get("/api/donations/1/voucher").status_code, 404)
+        self.assertEqual(self.client.get("/api/donations/certificate/1").status_code, 404)
+        self.assertIsNone(self.mail.call_args.kwargs["pdf_attachment"])
         self.assertEqual(self.inbox()[0]["message"], "Thanks for supporting Signrest!")
-        self.assertEqual(self.inbox()[0]["has_voucher"], 1)
+        self.assertEqual(self.inbox()[0]["has_voucher"], 0)
         self.assertEqual(self.client.get("/api/learning/rank").json["donation_rank"], 1)
+
+    def test_tree_certificate_shows_the_ten_donation_total(self):
+        for day in range(1, 11):
+            stamp = f"2026-12-{day:02d} 10:00:00"
+            self.conn.db.execute(
+                "INSERT INTO donations(donation_id,user_id,payment_method,amount,currency,status,"
+                "created_at,confirmed_at) VALUES (?,1,'mm_qr',15000,'MMK','confirmed',?,?)",
+                (100 + day, stamp, stamp),
+            )
+        self.login(1)
+        data = self.client.get("/api/donations").get_json()
+        self.assertEqual(len(data["certificates"]), 1)
+        tree = data["certificates"][0]
+        self.assertEqual((tree["index"], tree["count"]), (1, 10))
+        self.assertEqual(tree["total_label"], "150,000 MMK")
+        certificate = self.client.get("/api/donations/certificate/1")
+        self.assertEqual(certificate.mimetype, "application/pdf")
+        self.assertIn("Signrest-tree-1-certificate.pdf",
+                      certificate.headers["Content-Disposition"])
+        text = PdfReader(io.BytesIO(certificate.data)).pages[0].extract_text()
+        self.assertIn("CERTIFICATE", text)
+        self.assertIn("Tree 1", text)
+        self.assertIn("Sample", text)
+        self.assertIn("150,000 MMK", text)
+        self.assertEqual(self.client.get("/api/donations/certificate/2").status_code, 404)
 
     def test_rejection_is_final_email_can_retry(self):
         self.submit()
@@ -182,7 +198,7 @@ class DonationWorkflowTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(self.inbox(), [])
         self.assertEqual(self.client.get("/api/notifications/unread").json["count"], 0)
-        self.assertEqual(self.client.get("/api/donations/1/voucher").status_code, 200)
+        self.assertEqual(self.client.get("/api/donations/1/voucher").status_code, 404)
         self.login(99)
         self.assertEqual(self.inbox()[0]["notification_id"], admin_notice)
 

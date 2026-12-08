@@ -44,6 +44,8 @@ def _resolve_user_id(cursor) -> int | None:
     if not row:
         return None
     user_id = row.get("user_id") if isinstance(row, dict) else row[0]
+    if user_id is None:
+        return None
     session["user_id"] = int(user_id)
     return int(user_id)
 

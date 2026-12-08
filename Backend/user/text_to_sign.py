@@ -28,8 +28,10 @@ VOCAB_JSON = VIDEO_MODEL_DIR / "vocab.json"
 MANIFEST_CSV = VIDEO_MODEL_DIR / "cache" / "manifest.csv"
 SIGNS_DIR = PROJECT_ROOT / "Front-end" / "text_to_sign_demo" / "alphabet"
 WORD_SIGNS_DIR = PROJECT_ROOT / "Front-end" / "text_to_sign_demo" / "word"
+NUMBER_SIGNS_DIR = PROJECT_ROOT / "Front-end" / "text_to_sign_demo" / "number"
 
 ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+DIGITS = "0123456789"
 MEDIA_EXTS = (".mp4", ".webm", ".gif", ".webp", ".png", ".jpg", ".jpeg")
 VIDEO_EXTS = {".mp4", ".webm"}
 
@@ -46,7 +48,8 @@ ALIASES = {
     "alright": "ok",
 }
 
-TOKEN_RE = re.compile(r"[A-Za-z]+(?:'[A-Za-z]+)?")
+# Words and numbers: "I have 2 apples" is three tokens.
+TOKEN_RE = re.compile(r"[A-Za-z]+(?:'[A-Za-z]+)?|\d+")
 
 text_to_sign_bp = Blueprint("text_to_sign_api", __name__)
 
@@ -203,6 +206,7 @@ def _catalog_key():
         _mtime(MANIFEST_CSV),
         _mtime(SIGNS_DIR),
         _mtime(WORD_SIGNS_DIR),
+        _mtime(NUMBER_SIGNS_DIR),
     )
 
 
@@ -227,7 +231,12 @@ def _build_catalog() -> dict:
         path = _asset(SIGNS_DIR, letter)
         if path is not None:
             letters[letter] = {"path": path, "source": "asset"}
-    return {"words": words, "letters": letters, "vocab": vocab}
+    numbers = {}
+    for digit in DIGITS:
+        path = _asset(NUMBER_SIGNS_DIR, digit)
+        if path is not None:
+            numbers[digit] = {"path": path, "source": "asset"}
+    return {"words": words, "letters": letters, "numbers": numbers, "vocab": vocab}
 
 
 def catalog(force: bool = False) -> dict:
@@ -272,11 +281,27 @@ def plan(text: str) -> dict:
     notes: list[str] = []
     words_signed = 0
     words_spelled = 0
+    digits_signed = 0
     tokens = list(TOKEN_RE.finditer(text))
-    skipped = len(re.sub(r"[A-Za-z\s']", "", text))
+    skipped = len(re.sub(r"[A-Za-z\s'\d]", "", text))
 
     for index, match in enumerate(tokens):
         token = match.group(0)
+        if token.isdigit():
+            # Numbers have their own 0-9 sign images, one tile per digit.
+            for digit in token:
+                entry = cat["numbers"].get(digit)
+                if entry is not None:
+                    digits_signed += 1
+                items.append({
+                    "type": "digit",
+                    "text": digit,
+                    "digit": digit,
+                    "media": _media(entry, "number", digit),
+                })
+            if index < len(tokens) - 1:
+                items.append({"type": "space"})
+            continue
         key = token.lower().replace("'", "")
         word = key if key in cat["words"] or key in cat["vocab"] else ALIASES.get(key, key)
         entry = cat["words"].get(word)
@@ -317,10 +342,12 @@ def plan(text: str) -> dict:
         "summary": {
             "words_signed": words_signed,
             "words_fingerspelled": words_spelled,
+            "digits": digits_signed,
             "letters": sum(len(item.get("letters") or []) for item in items),
             "words_with_media": len(cat["words"]),
             "vocabulary": len(cat["vocab"]),
             "letter_images": len(cat["letters"]),
+            "number_images": len(cat["numbers"]),
             "skipped_characters": skipped,
         },
         "notes": notes,
@@ -360,6 +387,7 @@ def text_to_sign_catalog():
             "words": sorted(cat["words"]),
             "words_with_media": len(cat["words"]),
             "letter_images": sorted(cat["letters"]),
+            "number_images": sorted(cat["numbers"]),
             "sources": {
                 "word_media": str(WORD_SIGNS_DIR),
                 "letter_media": str(SIGNS_DIR),
@@ -378,6 +406,8 @@ def text_to_sign_media():
         entry = cat["words"].get(name.lower())
     elif kind == "letter":
         entry = cat["letters"].get(name.upper())
+    elif kind == "number":
+        entry = cat["numbers"].get(name)
     else:
         entry = None
     if entry is None:

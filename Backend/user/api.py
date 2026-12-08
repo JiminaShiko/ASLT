@@ -492,6 +492,9 @@ class LiveSession:
 
     def _pose_tick(self, rgb):
         """One throttled Holistic pass on a worker thread; the frame never waits."""
+        pose = self.pose
+        if pose is None:
+            return
         with self._pose_lock:
             if self._pose_busy:
                 return
@@ -499,7 +502,7 @@ class LiveSession:
 
         def run():
             try:
-                payload = self.pose.update(rgb)
+                payload = pose.update(rgb)
             except Exception:
                 payload = None
             with self._pose_lock:
@@ -944,11 +947,14 @@ class WordLiveSession:
                 return self.response()
             if seq is not None:
                 self.last_seq = seq
+            predictor = self.predictor
+            if predictor is None:  # closed while a frame was in flight
+                return self.response()
             started = time.perf_counter()
             self.last_activity = time.monotonic()
             self._measure_rate(self.last_activity)
             rgb = image_to_rgb(image)
-            result = self.predictor.update(rgb)
+            result = predictor.update(rgb)
             self.frames += 1
             if any(result.get("hand_in_frame") or ()):
                 self.hands += 1
@@ -964,7 +970,7 @@ class WordLiveSession:
                         for label, probability in (result.get("top3") or [])[:3]
                     ],
                 })
-            row = self.predictor.latest_row()
+            row = predictor.latest_row()
             self.overlay = {
                 "hands": packed_hand_points(row),
                 "head": head_payload(row),
@@ -1009,10 +1015,13 @@ class WordLiveSession:
         with self.lock:
             if name != "clear":
                 raise ValueError(f"Unknown word live action: {name}")
-            self.predictor.reset()
+            predictor = self.predictor
+            if predictor is None:  # a stopped session has nothing left to clear
+                return self.response()
+            predictor.reset()
             self.last_activity = time.monotonic()
             self._last_arrival, self.frame_fps = 0.0, 0.0
-            self.last_result = self.predictor.result()
+            self.last_result = predictor.result()
             self.prediction_notes.clear()
             return self.response()
 

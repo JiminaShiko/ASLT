@@ -49,7 +49,9 @@ def read_proof(file, allow_pdf):
             extension = "pdf"
         else:
             with Image.open(io.BytesIO(data)) as image:
-                extension = {"JPEG": "jpg", "PNG": "png"}[image.format]
+                extension = {"JPEG": "jpg", "PNG": "png"}.get(image.format or "")
+                if extension is None:
+                    raise ValueError()
                 image.verify()
     except Exception as error:
         formats = "JPG, PNG or an unlocked PDF" if allow_pdf else "JPG or PNG"
@@ -120,6 +122,32 @@ def _voucher_date(row):
     return f"{MONTH_NAMES[moment.month - 1]} {moment.day}, {moment.year}"
 
 
+def money_label(value, currency):
+    """One amount with its currency, the same way the voucher prints it."""
+    currency = " ".join(str(currency or "MMK").split()).upper() or "MMK"
+    try:
+        number = Decimal(str(value))
+    except (TypeError, ValueError, ArithmeticError):
+        number = Decimal("0")
+    if currency == "USD" or number != number.to_integral_value():
+        return f"{number:,.2f} {currency}"
+    return f"{number:,.0f} {currency}"
+
+
+def totals_label(totals):
+    """Mixed-currency totals are listed side by side, never silently added."""
+    labels = [money_label(item["amount"], item["currency"]) for item in totals or ()]
+    return " + ".join(labels) or money_label(0, "MMK")
+
+
+def _date_text(value):
+    try:
+        moment = datetime.fromisoformat(str(value).replace("Z", "").strip())
+    except (TypeError, ValueError):
+        return _text(value)[:10]
+    return f"{MONTH_NAMES[moment.month - 1]} {moment.day}, {moment.year}"
+
+
 def _wrap(text, font, size, width):
     lines, line = [], ""
     for word in text.split():
@@ -149,7 +177,7 @@ def voucher_pdf(row):
         pdf.setFillColor(Color(.97, .96, .94))
         pdf.rect(0, 0, width, height, fill=1, stroke=0)
 
-    def centred(text, y, font, size, color, spacing=0):
+    def centred(text, y, font, size, color, spacing: float = 0):
         pdf.setFillColor(color)
         run = stringWidth(text, font, size) + spacing * max(len(text) - 1, 0)
         line = pdf.beginText()
@@ -197,6 +225,82 @@ def voucher_pdf(row):
     centred(_money(row), top - 404, "Times-Roman", 22, VOUCHER_GOLD, 1)
     centred(_method(row), top - 455, "Times-Roman", 12, VOUCHER_INK)
     centred(_voucher_date(row), top - 513, "Times-Roman", 11.5, VOUCHER_INK)
+
+    pdf.showPage()
+    pdf.save()
+    return buffer.getvalue()
+
+
+def certificate_pdf(donor, tree):
+    """The certificate for one completed tree: ten confirmed donations.
+
+    Unlike the old per-donation voucher, this states the total the donor gave
+    across the ten donations that grew the tree.
+    """
+    width, height = VOUCHER_PAGE
+    buffer = io.BytesIO()
+    pdf = Canvas(buffer, pagesize=VOUCHER_PAGE)
+    pdf.setTitle("Signrest tree certificate")
+    pdf.setAuthor("Signrest")
+    pdf.setSubject("Tree certificate")
+    if VOUCHER_BACKGROUND.is_file():
+        pdf.drawImage(ImageReader(str(VOUCHER_BACKGROUND)), 0, 0, width=width, height=height,
+                      preserveAspectRatio=False, mask="auto")
+    else:
+        pdf.setFillColor(Color(.97, .96, .94))
+        pdf.rect(0, 0, width, height, fill=1, stroke=0)
+
+    def centred(text, y, font, size, color, spacing: float = 0):
+        pdf.setFillColor(color)
+        run = stringWidth(text, font, size) + spacing * max(len(text) - 1, 0)
+        line = pdf.beginText()
+        line.setFont(font, size)
+        line.setCharSpace(spacing)
+        line.setTextOrigin((width - run) / 2, y)
+        line.textOut(text)
+        pdf.drawText(line)
+
+    top = height - 186
+
+    if VOUCHER_LOGO.is_file():
+        logo_width = 52
+        logo_height = logo_width * 222 / 256
+        pdf.drawImage(ImageReader(str(VOUCHER_LOGO)), (width - logo_width) / 2,
+                      top - logo_height / 2, width=logo_width, height=logo_height,
+                      preserveAspectRatio=True, mask="auto")
+    else:
+        pdf.saveState()
+        pdf.translate(width / 2, top)
+        leaf = pdf.beginPath()
+        leaf.moveTo(0, -13)
+        leaf.curveTo(9, -9, 12, 8, 0, 16)
+        leaf.curveTo(-12, 8, -9, -9, 0, -13)
+        pdf.setFillColor(VOUCHER_LEAF)
+        pdf.drawPath(leaf, fill=1, stroke=0)
+        pdf.restoreState()
+
+    centred("SIGNREST", top - 40, "Times-Roman", 12, VOUCHER_INK, 3.6)
+    centred("TREE", top - 98, "Times-Roman", 30, VOUCHER_INK, 5)
+    centred("CERTIFICATE", top - 140, "Times-Roman", 26, VOUCHER_INK, 3)
+    centred("PRESENTED TO", top - 178, "Times-Roman", 8.5, VOUCHER_MUTED, 2)
+
+    name = _text(donor)[:60]
+    size = 26
+    while size > 12 and stringWidth(name, "Times-Italic", size) > width - 110:
+        size -= 1
+    centred(name, top - 232, "Times-Italic", size, VOUCHER_INK)
+
+    centred(f"Tree {int(tree['index'])} of ten confirmed donations", top - 282,
+            "Times-Roman", 11, VOUCHER_INK)
+    label = totals_label(tree.get("totals"))
+    size = 22
+    while size > 13 and stringWidth(label, "Times-Roman", size) > width - 90:
+        size -= 1
+    centred(label, top - 352, "Times-Roman", size, VOUCHER_GOLD, 1)
+    centred("given across the whole tree", top - 376, "Times-Roman", 9, VOUCHER_MUTED, 1.5)
+
+    centred(_date_text(tree.get("completed_at")), top - 470, "Times-Roman", 11.5, VOUCHER_INK)
+    centred("Thank you for growing Signrest's grove.", top - 508, "Times-Italic", 10, VOUCHER_MUTED)
 
     pdf.showPage()
     pdf.save()
