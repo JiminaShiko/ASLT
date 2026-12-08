@@ -1132,7 +1132,7 @@ def predict_photo_route():
         started = time.perf_counter()
         result = predict_photo(decode_image(data["image"]), settings, model)
         latency_ms = round((time.perf_counter() - started) * 1000)
-        if result.get("hand_found") and result.get("text") not in (None, "", "nothing"):
+        if data.get("record", True) and result.get("hand_found") and result.get("text") not in (None, "", "nothing"):
             translation_id = record_translation(
                 SIGN_TO_TEXT, "photo_numbers" if model == "numbers" else "photo",
                 result["text"], confidence=result.get("confidence"),

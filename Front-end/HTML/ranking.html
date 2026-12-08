@@ -178,9 +178,9 @@ html[data-theme="dark"] .mebar{background:var(--forest2);border:1.5px solid var(
   }
   refresh();
   setInterval(()=>{if(!document.hidden) refresh();},30000);
-  var root=document.documentElement,sv=null;try{sv=localStorage.getItem('signrest-theme2')}catch(e){}
-  root.setAttribute('data-theme',sv||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
-  $('#theme').onclick=function(){var n=root.getAttribute('data-theme')==='dark'?'light':'dark';root.setAttribute('data-theme',n);try{localStorage.setItem('signrest-theme2',n)}catch(e){}};
+  var root=document.documentElement,sv=null;try{sv=localStorage.getItem('signrest_theme')}catch(e){}
+  root.setAttribute('data-theme',sv==='dark'?'dark':'light');
+  $('#theme').onclick=function(){var n=root.getAttribute('data-theme')==='dark'?'light':'dark';root.setAttribute('data-theme',n);try{localStorage.setItem('signrest_theme',n)}catch(e){}};
 })();
 </script>
 </body>
