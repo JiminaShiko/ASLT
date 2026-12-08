@@ -7,6 +7,7 @@ import sys
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from typing import cast
 from unittest.mock import Mock, patch
 
 import numpy as np
@@ -33,6 +34,13 @@ class FakeNet:
         return self.probs[None]
 
 
+def fake_net(p: predictor.WordPredictor) -> FakeNet:
+    """Return the predictor's network when this test uses its local double."""
+    if not isinstance(p.net, FakeNet):
+        raise AssertionError("Expected the FakeNet test double")
+    return p.net
+
+
 def row(i, active=True, hands=True):
     out = live.fake_row(active) if hands else live.nohand_row(active)
     out[0, 2] = i  # identity only; the unchanged features do not use landmark z
@@ -57,8 +65,13 @@ class LiveSegmentsTest(unittest.TestCase):
         self.addCleanup(book.stop)
 
     def make(self, net=None, labels=None, **kwargs):
+        # Keep these segment regressions independent of the live policy's
+        # consecutive-reading and inter-word cooldown gates.
+        kwargs.setdefault("min_conf", config.CONFIDENCE_MIN)
+        kwargs.setdefault("min_run", 1)
+        kwargs.setdefault("commit_cooldown", 0.0)
         p = predictor.WordPredictor(
-            net=net or FakeNet(),
+            net=cast(predictor.model.WordNet, net or FakeNet()),
             meta={"labels": labels or ["bye", config.REST_LABEL,
                                        config.OTHER_LABEL]},
             log=Mock(), **kwargs)
@@ -135,7 +148,7 @@ class LiveSegmentsTest(unittest.TestCase):
         p = self.make(manual=True)
         for i in range(5):
             p.update(row(i, True))  # even raised hands do not auto-start
-        self.assertEqual(p.net.calls, 0)
+        self.assertEqual(fake_net(p).calls, 0)
         self.assertFalse(p.seg.signing)
         p.begin_segment()
         for i in range(5, 9):
@@ -179,7 +192,7 @@ class LiveSegmentsTest(unittest.TestCase):
                 self.assertEqual(out["decision_frames"], n)
                 self.assertIn("too short", out["reason"])
                 self.assertEqual(out["committed_word"], "")
-                self.assertEqual(p.net.calls, 0)
+                self.assertEqual(fake_net(p).calls, 0)
 
     def test_manual_rows_bounded_reset_and_close_clear_all_segment_state(self):
         p = self.make(manual=True, buffer_seconds=0.01, stride=100000)
@@ -238,7 +251,7 @@ class LiveSegmentsTest(unittest.TestCase):
                 self.assertEqual(out["committed_word"], "")
                 self.assertEqual(out["display"], "uncertain")
                 self.assertIn("no hands", out["reason"])
-                self.assertEqual(p.net.calls, 0)
+                self.assertEqual(fake_net(p).calls, 0)
 
     def test_partial_hand_rate_is_advisory_not_a_new_gate(self):
         p = self.make(manual=True)
@@ -265,18 +278,20 @@ class LiveSegmentsTest(unittest.TestCase):
         self.assertEqual(out["hand_in_frame"], (True, True))
         self.assertEqual(int(p.buffer.array()[-1, 0, 2]), 8)
 
-    def test_cut_reads_again_instead_of_reusing_confident_intermediate(self):
-        p = self.make(stride=10000)
+    def test_cut_uses_segment_reading_instead_of_noisy_end_window(self):
+        p = self.make(stride=10000, tta=False)
         for i in range(3):
             mid = p.update(row(i))
         self.assertEqual(mid["display"], "bye")
-        p.net.probs = np.asarray([0.6, 0.3, 0.1], np.float32)
+        net = fake_net(p)
+        calls_before_cut = net.calls
+        net.probs = np.asarray([0.6, 0.3, 0.1], np.float32)
         for i in range(3, 8):
             out = p.update(row(i, False))
         self.assertTrue(out["segment_cut"])
-        self.assertEqual(out["committed_word"], "")
-        self.assertIn("confidence", out["reason"])
-        self.assertAlmostEqual(out["p1"], 0.6)
+        self.assertEqual(out["committed_word"], "bye")
+        self.assertEqual(net.calls, calls_before_cut)
+        self.assertAlmostEqual(out["p1"], 0.96)
 
     def test_rgb_timestamps_are_monotonic_clamped_and_input_not_mirrored(self):
         p = self.make(manual=True)
@@ -330,9 +345,13 @@ class LiveSegmentsTest(unittest.TestCase):
                 for r in rows:
                     p.update(r)
                 p.end_segment()
-                expected = features.sequence(np.stack(rows), version=version)
-                np.testing.assert_allclose(net.last_input[0], expected)
-                self.assertEqual(net.last_input.shape,
+                mirrored = features.mirror_pack(np.stack(rows))
+                expected = features.sequence(mirrored, version=version)
+                last_input = net.last_input
+                if last_input is None:
+                    raise AssertionError("predictor did not call the test network")
+                np.testing.assert_allclose(last_input[0], expected)
+                self.assertEqual(last_input.shape,
                                  (1, config.NUM_FRAMES, features.feature_dim(version)))
                 self.assertEqual(p.fver, version)
 

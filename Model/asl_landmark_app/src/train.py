@@ -14,6 +14,7 @@ import sys
 import time
 from collections import defaultdict
 from pathlib import Path
+from typing import Literal, overload
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 os.environ.setdefault("OMP_NUM_THREADS", "4")
@@ -48,7 +49,7 @@ def load_dataset(quick: bool = False, max_rows_per_ds: int | None = None):
         df = pd.concat(parts).reset_index(drop=True)
     if quick:
         parts = []
-        for (did, letter), sub in df.groupby(["dataset", "letter"]):
+        for (did, letter), sub in df.groupby(["dataset", "letter"]):  # type: ignore
             k = min(len(sub), 150)
             parts.append(sub.iloc[np.linspace(0, len(sub) - 1, k).round().astype(int)])
         df = pd.concat(parts).reset_index(drop=True)
@@ -276,6 +277,16 @@ def train_one(data, train_idx: np.ndarray, cfg: dict, seed: int,
     return net
 
 
+@overload
+def evaluate(net, lm: np.ndarray, y: np.ndarray,
+             want_probs: Literal[False] = False) -> tuple[np.ndarray, np.ndarray]: ...
+
+
+@overload
+def evaluate(net, lm: np.ndarray, y: np.ndarray,
+             want_probs: Literal[True]) -> tuple[np.ndarray, np.ndarray, np.ndarray]: ...
+
+
 def evaluate(net, lm: np.ndarray, y: np.ndarray,
              want_probs: bool = False):
     """(true labels, predicted labels); `want_probs` adds the full softmax."""
@@ -400,13 +411,13 @@ def headline_stats(cross: list[dict], pooled_y: np.ndarray,
     return out
 
 
-def per_letter_by_dataset(cross: list[dict]) -> pd.DataFrame:
+def per_letter_by_dataset(cross: list[dict]) -> tuple[pd.DataFrame, pd.DataFrame]:
     """letter x held-out-dataset accuracy table (NaN where a letter is absent)."""
     rows = []
     for r in cross:
         pc = r["per_class"].set_index("letter")
         for lab in LABELS:
-            if lab in pc.index and pc.loc[lab, "n"] > 0:
+            if lab in pc.index and pc.at[lab, "n"] > 0:
                 rows.append({"letter": lab, "dataset": r["held_out_dataset"],
                              "n": int(pc.loc[lab, "n"]),
                              "accuracy": float(pc.loc[lab, "accuracy"])})
@@ -797,14 +808,14 @@ def write_report(cfg, cross, pooled_y, pooled_p, pairs, blocksplit, groups, fina
         for lab in wide.index:
             cells = []
             for c in cols:
-                v = wide.loc[lab, c]
-                k = cnts.loc[lab, c]
-                if pd.isna(v):
+                v = wide.at[lab, c]
+                k = cnts.at[lab, c]
+                if bool(pd.isna(v)):
                     cells.append("–")
-                elif (not pd.isna(k)) and k < SMALL_CELL_N:
-                    cells.append(f"{100 * v:.0f}% ({int(k)})")
+                elif not bool(pd.isna(k)) and float(k) < SMALL_CELL_N:
+                    cells.append(f"{100 * float(v):.0f}% ({int(k)})")
                 else:
-                    cells.append(f"{100 * v:.1f}%")
+                    cells.append(f"{100 * float(v):.1f}%")
             valid = wide.loc[lab, cols].dropna()
             if len(valid) >= 2:
                 spread = f"{100 * (valid.max() - valid.min()):.0f} pts"
@@ -851,7 +862,7 @@ def write_report(cfg, cross, pooled_y, pooled_p, pairs, blocksplit, groups, fina
         A("| letter | minority | dist to cluster | x median | cluster pair dist | flagged |")
         A("|---|---|---|---|---|---|")
         for _i, r in div.head(12).iterrows():
-            wd = "n/a" if pd.isna(r["majority_pair_dist"]) else f"{r['majority_pair_dist']:.1f}"
+            wd = "n/a" if bool(pd.isna(r["majority_pair_dist"])) else f"{r['majority_pair_dist']:.1f}"
             A(f"| {r['letter']} | {r['odd_dataset']} | {r['dist_to_cluster']:.1f} "
               f"| {r['x_median']:.2f}x | {wd} | {r['flagged']} |")
         A("")
@@ -874,7 +885,7 @@ def write_report(cfg, cross, pooled_y, pooled_p, pairs, blocksplit, groups, fina
       "letter) cannot carry a headline number on its own, which is why Stage A "
       "excludes it from the pooled headline.")
     near = [(r["letter"], r["x_median"]) for _i, r in div.iterrows()
-            if not r["flagged"] and r["x_median"] >= 1.2] if len(div) else []
+            if not bool(r["flagged"]) and r["x_median"] >= 1.2] if len(div) else []
     A("- **The minority dataset really does sign M, N and P differently.** For M "
       "and N its signer holds the fingers splayed rather than pressed together; "
       "for P the open hand faces the camera instead of the side. Those are the "
@@ -1351,7 +1362,8 @@ def main() -> int:
                 print(f"\n  wrote {args.dump_preds} ({n:,} out-of-fold prediction rows)")
             watch = [c.strip().upper() for c in args.watch.split(",") if c.strip()]
             pc = per_class(pooled_y, pooled_p).set_index("letter")
-            sel = [l for l in watch if l in pc.index and pc.loc[l, "n"] > 0]
+            sel = [l for l in watch
+                   if l in pc.index and float(pc.at[l, "n"]) > 0]
             print("  per-letter (pooled): " + ", ".join(
                 f"{l} {100 * pc.loc[l, 'accuracy']:.1f}%" for l in sel))
             print("  ABLATION_RESULT blocks={} dim={} pooled={:.4f} macro={:.4f} "

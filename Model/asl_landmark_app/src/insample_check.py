@@ -38,7 +38,7 @@ def confusion_rows(df: pd.DataFrame, letters: list[str], ycol: str,
                   f"correct {100 * float(s['correct'].mean()):5.1f}%  {txt}")
 
 
-def path_groups(df: pd.DataFrame) -> pd.Series:
+def path_groups(df: pd.DataFrame) -> np.ndarray:
     """Collapse the five detection rungs into the three that mean something."""
     how = df["how"].astype(str)
     return np.where(how.str.startswith("flip"), "flipped",

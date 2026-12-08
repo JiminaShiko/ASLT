@@ -73,6 +73,7 @@ def thumb(path: str, detector, size: int, cache: dict,
     th = cv2.cvtColor(th, cv2.COLOR_RGB2BGR)
     ok = hand is not None and hand.landmarks is not None
     if ok:
+        assert hand is not None and hand.landmarks is not None
         hb.draw_landmarks(th, hand.landmarks[:, :2])   # normalised coords scale
         if highlight_thumb:
             hh, ww = th.shape[:2]

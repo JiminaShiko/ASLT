@@ -3,6 +3,7 @@ import json
 import os
 import shutil
 import warnings
+from collections import Counter
 
 import numpy as np
 import pandas as pd
@@ -117,7 +118,7 @@ for p in sample_h["path"]:
 
 R["corrupt_sample"] = corrupt
 R["sizes_sample"]   = {f"{w}x{h}": int(c)
-                      for (w, h), c in pd.Series(sizes).value_counts().items()}
+                      for (w, h), c in Counter(sizes).items()}
 
 counts = df["label"].value_counts()
 R["class_min"]  = int(counts.min())

@@ -36,7 +36,8 @@ class Split:
         return arr[int(r["start"]):int(r["end"])]
 
     def counts(self) -> dict[str, int]:
-        return self.samples["label"].value_counts().to_dict()
+        return {str(label): int(count)
+                for label, count in self.samples["label"].value_counts().items()}
 
     def signers(self) -> int:
         return int(self.samples["participant"].nunique())

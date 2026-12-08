@@ -94,6 +94,8 @@ class JZModel:
                 logits = net(self.torch.from_numpy(x[None, :]))
                 p = self.torch.softmax(logits, 1).numpy()[0]
                 acc = p if acc is None else acc + p
+        if acc is None:
+            raise ValueError("J/Z checkpoint contains no model weights")
         p = acc / len(self.nets)
         return {name: float(v) for name, v in zip(self.labels, p)}
 

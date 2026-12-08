@@ -547,7 +547,8 @@ def per_label(res: dict, labels: list[str], bt: Batcher) -> pd.DataFrame:
 def confusion(res: dict, labels: list[str]) -> pd.DataFrame:
     wide = pd.DataFrame(0, index=labels, columns=labels, dtype=int)
     for t, p in zip(res["y"], res["pred"]):
-        wide.iloc[int(t), int(p)] += 1
+        row, col = int(t), int(p)
+        wide.iat[row, col] = int(wide.iat[row, col]) + 1
     wide.insert(0, "true", labels)
     wide["n_true"] = wide[labels].sum(axis=1).values
     return wide

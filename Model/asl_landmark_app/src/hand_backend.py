@@ -9,6 +9,7 @@ import sys
 import time
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import cv2
 import numpy as np
@@ -66,7 +67,7 @@ def swap_label(label: str | None) -> str | None:
     return label
 
 
-def _base_options(mode: RunningMode, model_path: Path,
+def _base_options(mode: Any, model_path: Path,
                   confidence: float | None = None):
     return vision.HandLandmarkerOptions(
         base_options=mp_python.BaseOptions(model_asset_path=str(model_path)),

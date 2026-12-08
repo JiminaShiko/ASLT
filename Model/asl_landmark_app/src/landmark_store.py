@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
+from typing import cast
 
 import numpy as np
 import pandas as pd
@@ -65,7 +66,7 @@ def keep_static_classes(df: pd.DataFrame) -> pd.DataFrame:
     if len(thin):
         out = out[~out["letter"].isin(thin.index)].reset_index(drop=True)
         print(f"  dropped under-represented classes ({len(thin)}): {''.join(thin.index)}")
-    return out
+    return cast(pd.DataFrame, out)
 
 
 def build_arrays(df: pd.DataFrame, lms: np.ndarray | None = None,

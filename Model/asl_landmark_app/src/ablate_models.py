@@ -144,8 +144,8 @@ def main() -> int:
                "macro": 100 * hs["macro"], "n": hs["n_pooled"],
                "per_ds": {r["held_out_dataset"]: 100 * r["accuracy"] for r in cross},
                "seconds": round(time.time() - t0, 1)}
-        row.update({w: 100 * pc.loc[w, "accuracy"] for w in watch
-                    if w in pc.index and pc.loc[w, "n"] > 0})
+        row.update({w: 100 * float(pc.at[w, "accuracy"]) for w in watch
+                    if w in pc.index and float(pc.at[w, "n"]) > 0})
         if kind == "hgb" and bench_obj is not None:
             row.update(bench("hgb", data, None, bench_obj))
         else:

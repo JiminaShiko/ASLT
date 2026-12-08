@@ -1,4 +1,5 @@
 import unittest
+from typing import Any
 from unittest.mock import patch
 
 from flask import Flask, g
@@ -20,7 +21,7 @@ class FakeCursor:
     def __exit__(self, *_args):
         self.close()
 
-    def execute(self, query, params=None):
+    def execute(self, query: str, params: Any = None) -> None:
         query = query.strip()
         params = params or ()
         if query.startswith("SELECT material_id, sign_label FROM sign_materials"):

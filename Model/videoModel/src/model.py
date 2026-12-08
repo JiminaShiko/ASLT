@@ -66,7 +66,9 @@ class WordNet(nn.Module):
                            self.gru.hidden_size)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        x = (x - self.mu) / self.sd                  # [B,T,D]
+        mu = self.get_buffer("mu")
+        sd = self.get_buffer("sd")
+        x = (x - mu) / sd                            # [B,T,D]
         h = self.conv(x.transpose(1, 2))             # [B,C,T/2^k]
         h = h.transpose(1, 2)                        # [B,T',C]
         out, _ = self.gru(h, self._h0(h))            # [B,T',2H]
@@ -119,6 +121,8 @@ class Ensemble(nn.Module):
 
     def __init__(self, nets: list[WordNet]) -> None:
         super().__init__()
+        if not nets:
+            raise ValueError("An ensemble needs at least one network")
         self.nets = nn.ModuleList(nets)
 
     @property
@@ -126,11 +130,8 @@ class Ensemble(nn.Module):
         return self.nets[0].arch
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        total = None
-        for n in self.nets:
-            p = torch.softmax(n(x), dim=1)
-            total = p if total is None else total + p
-        return total / len(self.nets)
+        probabilities = [torch.softmax(n(x), dim=1) for n in self.nets]
+        return torch.stack(probabilities, dim=0).mean(dim=0)
 
     @torch.no_grad()
     def predict(self, x: np.ndarray) -> np.ndarray:
@@ -145,6 +146,9 @@ class Ensemble(nn.Module):
         return sum(n.n_params() for n in self.nets)
 
 
+PredictiveNet = WordNet | Ensemble
+
+
 def load(path: Path) -> tuple[WordNet, dict]:
     obj = torch.load(path, map_location="cpu", weights_only=False)
     arch = Arch(**obj["arch"])
@@ -154,7 +158,7 @@ def load(path: Path) -> tuple[WordNet, dict]:
     return model, obj.get("meta", {})
 
 
-def load_release(path: Path) -> tuple[nn.Module, dict]:
+def load_release(path: Path) -> tuple[PredictiveNet, dict]:
     """The shipped artifact: the primary checkpoint plus its meta['ensemble'] members.
 
     Members are file names next to `path`, so moving models/ moves the ensemble.

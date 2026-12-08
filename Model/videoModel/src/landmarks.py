@@ -248,8 +248,9 @@ def shoulder_width(arr: np.ndarray) -> float:
 
 def hand_present(arr: np.ndarray) -> tuple[bool, bool]:
     """Per-hand presence, keyed on the wrist (landmark 0 of each block)."""
-    return tuple(not np.isnan(arr[c, :2]).any()
-                 for c in config.HAND_WRIST_COLS)
+    left, right = config.HAND_WRIST_COLS
+    return (bool(not np.isnan(arr[left, :2]).any()),
+            bool(not np.isnan(arr[right, :2]).any()))
 
 
 def hands_above_shoulders(arr: np.ndarray, margin: float = 0.02) -> bool:

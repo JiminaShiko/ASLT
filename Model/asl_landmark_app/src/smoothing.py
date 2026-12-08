@@ -65,6 +65,7 @@ class LandmarkFilter:
 
         raw_vel = (pts - self.value) / dt
         a_d = self._alpha(self.d_cutoff, dt)
+        assert self.vel is not None
         self.vel = a_d * raw_vel + (1.0 - a_d) * self.vel
         speed = np.linalg.norm(self.vel[:, :2], axis=1)
         cutoff = self.min_cutoff + self.beta * (speed / palm)

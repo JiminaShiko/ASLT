@@ -2,6 +2,7 @@ import io
 import tempfile
 import unittest
 from pathlib import Path
+from typing import Any
 from unittest.mock import patch
 
 from flask import Flask
@@ -17,7 +18,7 @@ class FakeCursor:
         self.media_path = None
         self.closed = False
 
-    def execute(self, query, params=None):
+    def execute(self, query: str, params: Any = None):
         self.calls.append((query, params))
         if "SELECT h.search_id, h.search_keyword" in query:
             self.rows = [

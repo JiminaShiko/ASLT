@@ -13,6 +13,7 @@ import sys
 import threading
 import time
 from pathlib import Path
+from typing import Any
 
 os.environ.setdefault("GLOG_minloglevel", "2")
 os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "3")
@@ -719,7 +720,7 @@ with tab_live:
         now = time.monotonic()
         prev_n, prev_t = st.session_state.get("_hb", (None, None))
         in_fps = None
-        if p is not None and prev_n is not None and now > prev_t:
+        if p is not None and prev_n is not None and prev_t is not None and now > prev_t:
             in_fps = max(0.0, (p.n_frames - prev_n) / (now - prev_t))
         st.session_state["_hb"] = (None if p is None else p.n_frames, now)
         alive = in_fps is not None and in_fps > 0.5
@@ -752,7 +753,7 @@ with tab_live:
         p.smoother.min_votes = max(2, (int(vote_n) + 1) // 2)
 
         with p.lock:
-            snap = dict(held=p.held, conf=p.held_conf, raw=p.raw_letter,
+            snap: dict[str, Any] = dict(held=p.held, conf=p.held_conf, raw=p.raw_letter,
                         raw_conf=p.raw_conf, text=p.text, fps=p.fps,
                         n=p.n_frames, hands=p.n_hands, ms=p.ms,
                         progress=p.progress, top=list(zip(p.top_names,

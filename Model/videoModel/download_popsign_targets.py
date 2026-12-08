@@ -110,8 +110,9 @@ def request_bytes(url: str, timeout: int = 60, retries: int = 3) -> bytes:
                 return response.read()
         except http.client.IncompleteRead as error:
             # The server truncates big listings mid-body; the partial HTML still parses.
+            expected = error.expected or 0
             print(f"Note: the server cut this page at {len(error.partial)} of "
-                  f"{len(error.partial) + error.expected} bytes; using the "
+                  f"{len(error.partial) + expected} bytes; using the "
                   f"partial listing.", file=sys.stderr)
             return error.partial
         except urllib.error.HTTPError as error:
