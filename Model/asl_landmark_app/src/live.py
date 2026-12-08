@@ -105,18 +105,32 @@ def build_backend(prefer: str = "torch", profile: str | None = None):
 
 
 class Smoother:
-    """Confidence gate -> majority vote -> hold-to-commit -> no-repeat.
+    """Confidence gate -> majority vote -> hold-to-commit -> cooldown -> no-repeat.
 
     The hold timer runs from the first frame the hand looked like that letter, not
-    from when the vote locked in.
+    from when the vote locked in. After a write the smoother stays silent for
+    `cooldown` seconds, so the hand leaving the letter just typed cannot commit
+    the next one.
     """
 
+    # A sign is written when this many of the VOTE_MAX frames in the window name
+    # it: 5 of 7, so one or two stray frames cannot swing the decision.
+    VOTE_MAX = 7
+    MIN_VOTES = 5
+    # Silence after a commit: the hand travelling out of the letter just typed is
+    # not the next letter.
+    COOLDOWN = 1.2
+
     def __init__(self, conf: float = 0.7, vote: int = 7, hold: float = 0.5,
-                 min_votes: int | None = None):
+                 min_votes: int | None = None,
+                 cooldown: float = COOLDOWN):
         self.conf = conf
         self.vote = vote
         self.hold = hold
-        self.min_votes = min_votes or max(2, (vote + 1) // 2)
+        self.min_votes = (self.MIN_VOTES if min_votes is None
+                          else max(1, int(min_votes)))
+        self.cooldown = max(0.0, float(cooldown))
+        self.committed_at: float = -1e9
         self.buf: deque[tuple[str, float]] = deque(maxlen=vote)
         self.run_letter: str | None = None   # current confident single-frame guess
         self.run_since: float = 0.0
@@ -169,15 +183,18 @@ class Smoother:
             self.pending_since = now
 
         committed = None
+        cooling = (now - self.committed_at) < self.cooldown - 1e-9
         if force:
-            # SPACE bypasses the vote window and timer; no-repeat still applies
+            # SPACE bypasses the vote window, timer and cooldown; no-repeat still applies
             if self.run_letter is not None and self.run_letter != self.last_committed:
                 committed = self.run_letter
-        elif held is not None and (now - self.run_since) >= self.hold - 1e-6 \
+        elif held is not None and not cooling \
+                and (now - self.run_since) >= self.hold - 1e-6 \
                 and held != self.last_committed:
             committed = held
         if committed is not None:
             self.last_committed = committed
+            self.committed_at = now
             self.run_since = now
             self.pending_since = now
         return held, committed, (held_conf if held else 0.0)

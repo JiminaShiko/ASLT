@@ -59,10 +59,14 @@ TTS_LANG_PATTERN = re.compile(r"^[a-z]{2,3}(?:-[a-z]{2,4})?$")
 DEFAULT_SETTINGS = {
     "profile": landmark_config.PROFILE_DEFAULT,
     "backend": "torch",
-    "conf": 0.70,
+    # Letters: 0.75 floor, 5 of the last 7 frames must agree, and 1.2 s of
+    # silence after a written letter.
+    "conf": 0.75,
     "margin": 0.10,
     "pair_margins": None,
     "vote": 7,
+    "min_votes": 5,
+    "cooldown": 1.2,
     "hold": 0.5,
     "motion": True,
     "landmarks": True,
@@ -87,6 +91,10 @@ WORD_DEFAULT_SETTINGS = {
     # LIVE_CONFIDENCE_MIN carries the measurement that chose it.
     "conf": float(words_config.LIVE_CONFIDENCE_MIN),
     "margin": float(words_config.MARGIN_MIN),
+    # A word must be read the same way on this many consecutive frames, and no
+    # two words are typed closer together than "cooldown" seconds.
+    "min_run": int(words_config.MIN_RUN_READINGS),
+    "cooldown": float(words_config.COMMIT_COOLDOWN_S),
 }
 # The number model owns its weights but shares this feature code and the letter
 # pipeline. Digits are static handshapes, so there is no motion/J-Z stage.
@@ -94,9 +102,12 @@ NUMBER_MODEL_DIR = MODEL_DIR / "numberModel" / "models"
 NUMBER_WEIGHTS = NUMBER_MODEL_DIR / "asl_numbers.pt"
 NUMBER_META = NUMBER_MODEL_DIR / "asl_numbers.meta.json"
 NUMBER_DEFAULT_SETTINGS = {
-    "conf": 0.70,
+    # Digits: 0.80 floor, 5 of the last 7 frames must agree, 1.2 s cooldown.
+    "conf": 0.80,
     "margin": 0.10,
     "vote": 7,
+    "min_votes": 5,
+    "cooldown": 1.2,
     "hold": 0.5,
     "recover": 2,
     "recover_every": 5,
@@ -169,11 +180,17 @@ def validate_number_settings(payload):
         if not 0.0 <= settings[key] <= 1.0:
             raise ValueError(f"{key} must be between 0 and 1")
     settings["vote"] = int(settings["vote"])
+    settings["min_votes"] = int(settings["min_votes"])
+    settings["cooldown"] = float(settings["cooldown"])
     settings["hold"] = float(settings["hold"])
     settings["recover"] = int(settings["recover"])
     settings["recover_every"] = int(settings["recover_every"])
     if not 1 <= settings["vote"] <= 60:
         raise ValueError("vote must be between 1 and 60")
+    if not 1 <= settings["min_votes"] <= settings["vote"]:
+        raise ValueError("min_votes must be between 1 and vote")
+    if not 0.0 <= settings["cooldown"] <= 10.0:
+        raise ValueError("cooldown must be between 0 and 10 seconds")
     if not 0.0 <= settings["hold"] <= 10.0:
         raise ValueError("hold must be between 0 and 10 seconds")
     if settings["recover"] < 0 or settings["recover_every"] < 1:
@@ -205,9 +222,15 @@ def validate_settings(payload):
         if not low <= settings[key] <= high:
             raise ValueError(f"{key} must be between {low} and {high}")
     settings["vote"] = int(settings["vote"])
+    settings["min_votes"] = int(settings["min_votes"])
+    settings["cooldown"] = float(settings["cooldown"])
     settings["hold"] = float(settings["hold"])
     if not 1 <= settings["vote"] <= 60:
         raise ValueError("vote must be between 1 and 60")
+    if not 1 <= settings["min_votes"] <= settings["vote"]:
+        raise ValueError("min_votes must be between 1 and vote")
+    if not 0.0 <= settings["cooldown"] <= 10.0:
+        raise ValueError("cooldown must be between 0 and 10 seconds")
     if not 0.0 <= settings["hold"] <= 10.0:
         raise ValueError("hold must be between 0 and 10 seconds")
     settings["recover"] = int(settings["recover"])
@@ -297,6 +320,8 @@ class LiveSession:
             conf=self.settings["conf"],
             vote=self.settings["vote"],
             hold=self.settings["hold"],
+            min_votes=self.settings["min_votes"],
+            cooldown=self.settings["cooldown"],
         )
         self.motion = landmark_live.MotionDecider()
         if self.settings["jz_thresholds"]:
@@ -424,9 +449,9 @@ class LiveSession:
                         self.motion_letter = motion_letter
                         self.recent_commits.append(motion_letter)
                         self._note_commit(motion_letter, now, source="motion")
-            # The display gates still label a frame UNCERTAIN; they no longer
-            # block typing. The highest-probability letter always votes, and the
-            # smoother's vote window + hold timer decide when it is written.
+            # Only a frame at or above the letter floor votes, and the sign is
+            # written once 5 of the last 7 frames agree on it (Smoother); the
+            # cut-off motion represented by held/blocks_static is unchanged.
             top_letter = call["top3"][0][0] if call["top3"] else None
             smoother_letter = top_letter
             if self.settings["motion"] and self.motion.blocks_static(top_letter, now):
@@ -436,7 +461,8 @@ class LiveSession:
             force, self.force_next = self.force_next, False
             held, typed, held_conf = self.smoother.step(
                 smoother_letter, call["conf"], now, force=force,
-                hand_present=lms is not None, gate=0.0,
+                hand_present=lms is not None,
+                gate=self.settings["conf"],
             )
             if typed:
                 self.text += typed
@@ -623,6 +649,8 @@ class NumberLiveSession:
             conf=self.settings["conf"],
             vote=self.settings["vote"],
             hold=self.settings["hold"],
+            min_votes=self.settings["min_votes"],
+            cooldown=self.settings["cooldown"],
         )
         self.text = ""
         self.text_version = 0
@@ -690,7 +718,8 @@ class NumberLiveSession:
             force, self.force_next = self.force_next, False
             held, typed, held_conf = self.smoother.step(
                 top_letter, call["conf"], now, force=force,
-                hand_present=lms is not None, gate=0.0,
+                hand_present=lms is not None,
+                gate=self.settings["conf"],
             )
             if typed:
                 self.text += typed
@@ -835,6 +864,12 @@ def validate_word_settings(payload):
     settings["buffer"] = float(settings["buffer"])
     settings["conf"] = float(settings["conf"])
     settings["margin"] = float(settings["margin"])
+    settings["min_run"] = int(settings["min_run"])
+    settings["cooldown"] = float(settings["cooldown"])
+    if not 1 <= settings["min_run"] <= 30:
+        raise ValueError("min_run must be between 1 and 30 frames")
+    if not 0.0 <= settings["cooldown"] <= 10.0:
+        raise ValueError("cooldown must be between 0 and 10 seconds")
     if not 5.0 <= settings["fps"] <= 60.0:
         raise ValueError("fps must be between 5 and 60")
     if not 1 <= settings["stride"] <= 8:
@@ -880,6 +915,8 @@ class WordLiveSession:
             buffer_seconds=self.settings["buffer"],
             min_conf=self.settings["conf"],
             min_margin=self.settings["margin"],
+            min_run=self.settings["min_run"],
+            commit_cooldown=self.settings["cooldown"],
         )
         self.started_at = time.monotonic()
         self.last_activity = self.started_at
@@ -1168,6 +1205,8 @@ def predict_word_video_route():
             buffer_seconds=settings["buffer"],
             min_conf=settings["conf"],
             min_margin=settings["margin"],
+            min_run=settings["min_run"],
+            commit_cooldown=settings["cooldown"],
         )
         sample_step = max(1, int(round(source_fps / settings["fps"])))
         sampled_frames = 0
@@ -1212,6 +1251,22 @@ def predict_word_video_route():
 
         if sampled_frames == 0:
             return jsonify({"error": "The video did not contain any readable frames."}), 400
+
+        # An uploaded clip can stop while the sign is still held, where the
+        # camera's hands-down cut never arrives and the word would be dropped.
+        flushed = predictor.flush()
+        if flushed.get("segment_cut"):
+            result = flushed
+            committed_word = flushed.get("committed_word")
+            if committed_word:
+                prediction_notes.append({
+                    "letter": str(committed_word),
+                    "confidence": float(flushed.get("p1") or 0.0),
+                    "top": [
+                        [str(label), float(probability)]
+                        for label, probability in (flushed.get("top3") or [])[:3]
+                    ],
+                })
 
         text = str(result.get("text") or "").strip()
         confidence = (

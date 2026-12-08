@@ -396,6 +396,12 @@
       opacity: 0.92;
     }
 
+    /* a "nothing recognised" answer, deliberately not styled as a result */
+    .history-entry-nosign {
+      font-style: italic;
+      opacity: 0.72;
+    }
+
     .history-entry-media {
       display: block;
       max-width: 100%;
@@ -1694,7 +1700,7 @@
         <label><input id="recover-flip-live" type="checkbox" checked /> Retry mirrored</label>
         <div>Profile: <select id="profile-live"><option value="all">all</option><option value="standard">standard</option></select></div>
         <div>Backend: <select id="backend-live"><option value="torch">torch</option><option value="onnx">onnx</option></select></div>
-        <div>Conf: <input id="conf-live" type="number" step="0.05" value="0.7" style="width:60px;" /></div>
+        <div>Conf: <input id="conf-live" type="number" step="0.05" value="0.75" style="width:60px;" /></div>
         <div>Margin: <input id="margin-live" type="number" step="0.02" value="0.1" style="width:60px;" /></div>
         <div>Vote: <input id="vote-live" type="number" value="7" style="width:50px;" /></div>
         <div>Hold (s): <input id="hold-live" type="number" step="0.1" value="0.5" style="width:50px;" /></div>
@@ -1720,7 +1726,7 @@
         </p>
       </div>
       <div id="numbers-settings" style="display:none; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px; margin-top:8px; padding:10px; border-radius:12px; background:var(--sage-bar);">
-        <div>Conf: <input id="number-conf-live" type="number" step="0.05" value="0.70" style="width:60px;" /></div>
+        <div>Conf: <input id="number-conf-live" type="number" step="0.05" value="0.80" style="width:60px;" /></div>
         <div>Margin: <input id="number-margin-live" type="number" step="0.05" value="0.10" style="width:60px;" /></div>
         <div>Vote: <input id="number-vote-live" type="number" value="7" style="width:50px;" /></div>
         <div>Hold (s): <input id="number-hold-live" type="number" step="0.1" value="0.5" style="width:50px;" /></div>
@@ -1982,7 +1988,7 @@
 
   function historyPredictionTokens(record) {
     const text = String(record.search_result || "").trim();
-    if (!text || record.search_type === "text" || text === "No hand sign detected.") return [];
+    if (!text || record.search_type === "text" || isNoSignResult(text)) return [];
     const type = record.model_key || ({
       webcam_letters: "alphabet", webcam_numbers: "number", webcam_words: "word"
     }[record.search_type]);
@@ -2067,6 +2073,13 @@
     } catch (error) {
       content.textContent = error.message || "Could not load model details.";
     }
+  }
+
+  // "Nothing was recognised" answers are messages, not predicted signs: they
+  // must never be shown (or split into tokens) as a sign result.
+  function isNoSignResult(value) {
+    const text = String(value || "").trim().toLowerCase().replace(/[.!\s]+$/, "");
+    return text === "no sign detected" || text === "no hand sign detected";
   }
 
   function historyTypeLabel(type) {
@@ -2243,6 +2256,11 @@
           result.textContent = record.search_result || "No result saved.";
           entry.appendChild(result);
         }
+      } else if (isNoSignResult(record.search_result)) {
+        const result = document.createElement("p");
+        result.className = "history-entry-result history-entry-nosign";
+        result.textContent = "No sign detected — this upload did not contain a recognised sign.";
+        entry.appendChild(result);
       } else {
         const result = document.createElement("p");
         result.className = "history-entry-result";
@@ -4142,7 +4160,8 @@
       }
       if (runId !== uploadRunId) return;
       let output;
-      if (res.hand_found === false || !String(res.text || "").trim() || res.text === "nothing") {
+      const noSign = res.hand_found === false || !String(res.text || "").trim() || res.text === "nothing";
+      if (noSign) {
         output = "No sign detected.";
         uploadResult.innerHTML = `<strong>No sign detected.</strong>`;
       } else {
@@ -4155,9 +4174,13 @@
         keyword: file ? file.name : "",
         result: output,
         media: file,
-        notes,
-        translationId: res.translation_id,
-        modelKey: uploadModel === "numbers" ? "number" : (uploadModel === "words" ? "word" : "alphabet")
+        // A "no sign detected" answer is a message, not a prediction: it keeps
+        // no notes, no linked translation and no model, so history cannot show
+        // it as a recognised sign.
+        notes: noSign ? [] : notes,
+        translationId: noSign ? null : res.translation_id,
+        modelKey: noSign ? null
+          : (uploadModel === "numbers" ? "number" : (uploadModel === "words" ? "word" : "alphabet"))
       });
     } catch (err) {
       if (runId === uploadRunId) {
