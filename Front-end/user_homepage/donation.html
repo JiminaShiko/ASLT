@@ -3,6 +3,7 @@
 <body><section class="giving" data-giving="donor">
   <link rel="stylesheet" href="/css/donations.css">
   <link rel="stylesheet" href="/css/tree_view.css">
+  <link rel="stylesheet" href="/css/donation-woodland.css">
 
   <div class="giving-view" data-view="cabinet">
     <div class="giving-layout">
@@ -146,8 +147,31 @@
 
   <div class="giving-view" data-view="donations" hidden>
     <button type="button" class="giving-back" data-open-view="cabinet">← back to your tree</button>
-    <header class="giving-view-head"><h2>Donations log</h2><p>Every gift you have given, with its details.</p></header>
+    <header class="giving-view-head"><h2>Donations log</h2></header>
+    <form class="giving-log-filters" data-log-filters aria-label="Filter donations">
+      <label>Payment type
+        <select name="payment">
+          <option value="">All payment types</option>
+          <option value="stripe">Stripe (USD)</option>
+          <option value="mm_qr">MM QR Pay (MMK)</option>
+        </select>
+      </label>
+      <label>From <input type="date" name="from"></label>
+      <label>To <input type="date" name="to"></label>
+      <button type="reset" class="giving-btn giving-log-reset" aria-label="Reset donation filters" title="Reset filters">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.2 6.6M20 5v6h-6"/></svg>
+      </button>
+      <picture class="giving-log-thanks">
+        <source media="(prefers-reduced-motion: reduce)" srcset="/assets/images/donation-mascots-thanks.png">
+        <img src="/assets/gif/donation-mascots-thanks.gif" width="344" height="128" alt="Rabbit and Turtle say thank you!" decoding="async">
+      </picture>
+    </form>
     <div class="giving-log" data-list aria-live="polite">Loading donations…</div>
+    <nav class="giving-log-pager" data-log-pager aria-label="Donation log pages" hidden>
+      <button type="button" class="giving-btn" data-log-previous>← Previous</button>
+      <span data-log-page aria-live="polite"></span>
+      <button type="button" class="giving-btn" data-log-next>Next →</button>
+    </nav>
   </div>
 
   <div class="giving-view" data-view="certificates" hidden>

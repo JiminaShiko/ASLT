@@ -426,13 +426,11 @@
     .noti-chevron { flex: none; align-self: center; width: 7px; height: 7px; margin-top: -3px; border-right: 1.8px solid currentColor; border-bottom: 1.8px solid currentColor; transform: rotate(45deg); transition: transform .18s ease; }
     .noti-head[aria-expanded="true"] .noti-chevron { margin-top: 3px; transform: rotate(-135deg); }
     .noti-date { margin-left: auto; padding-left: 12px; color: #5c7250; font: 400 .78rem/1.35 'Inter', sans-serif; white-space: nowrap; }
-    .noti-range { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; align-items: end; margin: 0 0 12px; padding: 0 2px 12px; border-bottom: 1px solid rgba(60, 90, 45, 0.26); }
-    .noti-range label { display: grid; gap: 4px; color: #4c6343; font: 600 0.62rem/1 'Inter', sans-serif; letter-spacing: 0.12em; text-transform: uppercase; }
-    .noti-range input[type=date] { box-sizing: border-box; width: 100%; min-width: 0; padding: 7px 9px; border: 1px solid rgba(60, 90, 45, 0.38); border-radius: 9px; background: linear-gradient(180deg, #ffffff, #eef3e6); color: #22341f; font: 500 0.82rem/1.2 'Inter', sans-serif; box-shadow: inset 0 2px 4px rgba(22, 48, 29, 0.12), 0 1px 0 #ffffffb0; }
-    .noti-range input:focus-visible { outline: 2px solid #4c6b3c; outline-offset: 1px; }
-    .noti-range input::-webkit-calendar-picker-indicator { opacity: 0.55; cursor: pointer; }
-    .noti-range-clear { height: 34px; padding: 0 14px; border: 1px solid rgba(60, 90, 45, 0.4); border-radius: 999px; background: #eef3e6; color: #28462c; font: 600 0.74rem/1 'Inter', sans-serif; cursor: pointer; }
-    .noti-range-clear:hover { background: #dfe9d4; }
+    .noti-toolbar {
+      display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;
+      margin:0 0 12px;padding:0 2px 10px;border-bottom:1px solid rgba(60,90,45,.26);
+    }
+    body.dark-mode .noti-toolbar {border-bottom-color:rgba(180,204,133,.18)}
     .noti-body { padding: 0 4px 16px 18px; }
     .noti-body p { margin: 0 0 8px; max-width: 66ch; font-size: .92rem; line-height: 1.55; }
     .noti-actions { display: flex; gap: 10px; flex-wrap: wrap; }
@@ -442,11 +440,6 @@
     body.dark-mode .noti-modal-close { border-color: rgba(180, 204, 133, 0.4); color: #dcead6; }
     body.dark-mode .noti-modal-close:hover { background: #88a445; color: #1a2b20; }
     body.dark-mode .noti-date { color: #a9bda3; }
-    body.dark-mode .noti-range { border-bottom-color: rgba(180, 204, 133, 0.18); }
-    body.dark-mode .noti-range label { color: #a9bda3; }
-    body.dark-mode .noti-range input[type=date] { background: linear-gradient(180deg, #22352a, #1b2c21); border-color: rgba(160, 195, 140, 0.35); color: #eef4ec; box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.35); }
-    body.dark-mode .noti-range-clear { background: #26382c; border-color: rgba(160, 195, 140, 0.35); color: #dcead6; }
-    body.dark-mode .noti-range-clear:hover { background: #31473a; }
     body.dark-mode .noti-link { color: #b9d79a; }
     @media (max-width: 760px) {
       .rank-boards { grid-template-columns: 1fr; }
@@ -454,33 +447,32 @@
     @media (max-width: 560px) {
       .noti-head { flex-wrap: wrap; row-gap: 3px; }
       .noti-date { width: 100%; margin-left: 0; padding-left: 0; }
-      .noti-range { grid-template-columns: 1fr 1fr; }
-      .noti-range-clear { grid-column: 1 / -1; justify-self: end; height: 30px; }
     }
 
-    .noti-range {grid-template-columns:auto minmax(0,1fr) minmax(0,1fr) auto}
-    .noti-range .noti-select-label {
-      display:flex;align-items:center;gap:6px;align-self:end;min-height:34px;
-      letter-spacing:0;text-transform:none;font-size:.75rem;white-space:nowrap;cursor:pointer;
+    .noti-select-label {
+      display:flex;align-items:center;gap:6px;min-height:34px;
+      font:600 .78rem Inter,sans-serif;white-space:nowrap;cursor:pointer;
     }
-    .noti-range #notiSelectAll,.noti-row-check {
+    #notiSelectAll,.noti-row-check {
       width:16px;height:16px;margin:0;accent-color:#56764c;cursor:pointer;
     }
-    .noti-range-clear,.noti-delete-icon {display:grid;place-items:center;padding:0;width:34px;height:34px}
-    .noti-range-clear svg,.noti-delete-icon svg {width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .noti-delete-icon {display:grid;place-items:center;padding:0;width:34px;height:34px}
+    .noti-delete-icon svg {width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
     .noti-row-top {display:flex;align-items:center;gap:8px}
     .noti-row-top .noti-head {flex:1;min-width:0}
     .noti-item.is-selected .noti-row-top {background:#8da97b22}
     .noti-delete-icon {flex:none;border:0;border-radius:50%;background:transparent;color:#874947;cursor:pointer}
     .noti-delete-icon:hover {background:#9d575524}
     body.dark-mode .noti-delete-icon {color:#f2b7af}
-    .noti-selection-actions {display:flex;justify-content:flex-end}
-    .noti-delete-selected {margin-bottom:8px}
-    .noti-delete-selected,.noti-delete-actions button {
+    .noti-selection-actions {display:flex;flex-wrap:wrap;gap:8px}
+    .noti-selection-actions button,.noti-delete-actions button {
       border:1px solid #869784;border-radius:999px;background:transparent;color:inherit;
       padding:7px 13px;font:600 .78rem Inter,sans-serif;cursor:pointer;
     }
-    .noti-delete-selected[hidden] {display:none}
+    .noti-selection-actions button[hidden] {display:none}
+    .noti-selection-actions button:disabled {opacity:.55;cursor:default}
+    #notiMarkRead {background:#35553b;color:#fff;border-color:#35553b}
+    #notiSelectionError {margin:0 0 8px;font-size:.8rem}
     .noti-delete-dialog {
       width:min(360px,90vw);box-sizing:border-box;margin:auto;padding:20px;
       border:1px solid #9aad90;border-radius:16px;background:#f6f9f0;color:#22341f;
@@ -497,11 +489,6 @@
     }
     @keyframes noti-delete-spin {to{transform:rotate(360deg)}}
     @media(prefers-reduced-motion:reduce) {#notiDeleteConfirm[aria-busy="true"]::before {animation:none}}
-    @media(max-width:560px) {
-      .noti-range {grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
-      .noti-select-label {grid-column:1/-1}
-      .noti-range-clear {grid-column:auto;justify-self:auto}
-    }
 
     .drawer-backdrop {
       position: fixed;
@@ -1231,15 +1218,14 @@
           <h2 id="notiModalTitle">Notifications</h2>
           <button type="button" id="notificationCloseBtn" class="noti-modal-close" aria-label="Close notifications">×</button>
         </header>
-        <div class="noti-range">
+        <div class="noti-toolbar">
           <label class="noti-select-label"><input type="checkbox" id="notiSelectAll" disabled> Select all</label>
-          <label>From<input type="date" id="notiFrom" aria-label="Show notifications from this date"></label>
-          <label>To<input type="date" id="notiTo" aria-label="Show notifications up to this date"></label>
-          <button type="button" id="notiClearRange" class="noti-range-clear" title="Reset date filter" aria-label="Reset date filter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.2 6.6M20 5v6h-6"/></svg></button>
+          <div class="noti-selection-actions">
+            <button type="button" id="notiMarkRead" hidden>Mark as read</button>
+            <button type="button" id="notiDeleteSelected" hidden>Delete selected</button>
+          </div>
         </div>
-        <div class="noti-selection-actions">
-          <button type="button" id="notiDeleteSelected" class="noti-delete-selected" hidden>Delete selected</button>
-        </div>
+        <p id="notiSelectionError" role="alert" hidden></p>
         <div id="notificationList" aria-live="polite">Loading notifications…</div>
         <dialog id="notiDeleteDialog" class="noti-delete-dialog" aria-labelledby="notiDeleteTitle">
           <h3 id="notiDeleteTitle">Delete notification?</h3>
@@ -1801,11 +1787,12 @@
     /* Notifications now open in a modal from the dock bell, on every page. */
     const notificationModal = document.getElementById("notificationModal");
     const notificationList = document.getElementById("notificationList");
-    const notiFromInput = document.getElementById("notiFrom");
-    const notiToInput = document.getElementById("notiTo");
     let notificationItems = [];
     const notiSelectAll = document.getElementById("notiSelectAll");
     const notiDeleteSelected = document.getElementById("notiDeleteSelected");
+    const notiMarkRead = document.getElementById("notiMarkRead");
+    const notiSelectionError = document.getElementById("notiSelectionError");
+    let markingNotifications = false;
     const notiDeleteDialog = document.getElementById("notiDeleteDialog");
     const notiDeleteConfirm = document.getElementById("notiDeleteConfirm");
     const notiDeleteCancel = document.getElementById("notiDeleteCancel");
@@ -1817,8 +1804,7 @@
 
 
     // MySQL sends created_at as "2026-12-02 09:15:00", but Flask's JSON encoder
-    // emits RFC 822 ("Wed, 02 Dec 2026 09:15:00 GMT"). Accept both, so the row
-    // date renders and the range filter compares real YYYY-MM-DD values.
+    // emits RFC 822 ("Wed, 02 Dec 2026 09:15:00 GMT"). Accept both for row dates.
     function notiMoment(value) {
       const text = String(value || "").trim();
       if (!text) return null;
@@ -1827,44 +1813,21 @@
       return Number.isNaN(moment.getTime()) ? null : moment;
     }
 
-    function notiDay(value) {
-      const moment = notiMoment(value);
-      if (!moment) return "";
-      const pad = number => String(number).padStart(2, "0");
-      return `${moment.getFullYear()}-${pad(moment.getMonth() + 1)}-${pad(moment.getDate())}`;
-    }
-
-    function visibleNotifications() {
-      const from = notiFromInput.value;
-      const to = notiToInput.value;
-      if (!from && !to) return notificationItems;
-      return notificationItems.filter(item => {
-        const day = notiDay(item.created_at);
-        return day !== "" && (!from || day >= from) && (!to || day <= to);
-      });
-    }
-
-    function updateNotificationSelection(shown = visibleNotifications()) {
-      const count = shown.filter(item => selectedNotifications.has(item.notification_id)).length;
-      notiSelectAll.checked = count > 0 && count === shown.length;
-      notiSelectAll.indeterminate = count > 0 && count < shown.length;
-      notiSelectAll.disabled = !shown.length;
-      notiDeleteSelected.hidden = count === 0;
+    function updateNotificationSelection() {
+      const count = selectedNotifications.size;
+      notiSelectAll.checked = count > 0 && count === notificationItems.length;
+      notiSelectAll.indeterminate = count > 0 && count < notificationItems.length;
+      notiSelectAll.disabled = !notificationItems.length;
+      notiDeleteSelected.hidden = notiMarkRead.hidden = count === 0;
       notiDeleteSelected.textContent = `Delete selected (${count})`;
+      notiMarkRead.disabled = markingNotifications || !notificationItems.some(
+        item => !item.is_read && selectedNotifications.has(item.notification_id));
     }
 
     function renderNotifications() {
-      const shown = visibleNotifications();
-      updateNotificationSelection(shown);
+      updateNotificationSelection();
       if (!notificationItems.length) { notificationList.textContent = "You’re all caught up."; return; }
-      if (!shown.length) { notificationList.textContent = "No notifications in this date range."; return; }
-      notificationList.replaceChildren(...shown.map(notificationLine));
-    }
-
-    function filterNotifications() {
-      if (notificationList.getAttribute("aria-busy") === "true") return;
-      selectedNotifications.clear();
-      renderNotifications();
+      notificationList.replaceChildren(...notificationItems.map(notificationLine));
     }
 
     function confirmNotificationDeletion(ids) {
@@ -1880,13 +1843,44 @@
       notificationSelection = notiSelectAll.checked;
       selectedNotifications.clear();
       if (notificationSelection) {
-        visibleNotifications().forEach(item => selectedNotifications.add(item.notification_id));
+        notificationItems.forEach(item => selectedNotifications.add(item.notification_id));
       }
       renderNotifications();
     });
     notiDeleteSelected.addEventListener("click", () => {
-      confirmNotificationDeletion(visibleNotifications().filter(item => selectedNotifications.has(item.notification_id))
-        .map(item => item.notification_id));
+      confirmNotificationDeletion([...selectedNotifications]);
+    });
+    notiMarkRead.addEventListener("click", async () => {
+      const ids = notificationItems.filter(item => !item.is_read && selectedNotifications.has(item.notification_id))
+        .map(item => item.notification_id);
+      if (markingNotifications || !ids.length) return;
+      markingNotifications = true;
+      const currentRequest = notificationRequest;
+      notiSelectionError.hidden = true;
+      updateNotificationSelection();
+      try {
+        const response = await fetch("/api/notifications/read", {
+          method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ids})
+        });
+        if (!response.ok) throw new Error();
+        const marked = new Set(ids);
+        for (const item of notificationItems) {
+          if (!marked.has(item.notification_id)) continue;
+          item.is_read = 1;
+          notificationList.querySelector(`[data-notification-id="${item.notification_id}"]`)?.classList.remove("is-unread");
+        }
+        window.dispatchEvent(new Event("signrest-inbox-updated"));
+      } catch {
+        if (currentRequest === notificationRequest) {
+          notiSelectionError.textContent = "Could not mark notifications as read. Please try again.";
+          notiSelectionError.hidden = false;
+        }
+      } finally {
+        markingNotifications = false;
+        if (!notificationModal.hidden && notificationList.getAttribute("aria-busy") !== "true") {
+          updateNotificationSelection();
+        }
+      }
     });
     notiDeleteCancel.addEventListener("click", () => notiDeleteDialog.close());
     notiDeleteDialog.addEventListener("cancel", event => {
@@ -1929,6 +1923,7 @@
     function notificationLine(item) {
       const line = document.createElement("article");
       line.className = "noti-item" + (item.is_read ? "" : " is-unread");
+      line.dataset.notificationId = item.notification_id;
       const head = document.createElement("button");
       head.type = "button";
       head.className = "noti-head";
@@ -2036,7 +2031,7 @@
       notificationSelection = false;
       notiSelectAll.checked = notiSelectAll.indeterminate = false;
       notiSelectAll.disabled = true;
-      notiDeleteSelected.hidden = true;
+      notiDeleteSelected.hidden = notiMarkRead.hidden = notiSelectionError.hidden = true;
       notificationList.setAttribute("aria-busy", "true");
       notificationList.replaceChildren(notificationSkeleton());
       try {
@@ -2060,13 +2055,6 @@
 
     document.getElementById("notificationBellBtn").addEventListener("click", openNotifications);
     document.getElementById("notificationCloseBtn").addEventListener("click", closeNotifications);
-    notiFromInput.addEventListener("input", filterNotifications);
-    notiToInput.addEventListener("input", filterNotifications);
-    document.getElementById("notiClearRange").addEventListener("click", () => {
-      notiFromInput.value = "";
-      notiToInput.value = "";
-      filterNotifications();
-    });
     notificationModal.addEventListener("click", event => {
       if (event.target === notificationModal) closeNotifications();
     });

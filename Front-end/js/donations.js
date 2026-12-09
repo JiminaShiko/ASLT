@@ -12,9 +12,11 @@
   const feedback = root.querySelector("[data-feedback]");
   const close = dialog?.querySelector(".giving-close");
   const filter = root.querySelector("[data-filter]");
-  const donationFrom = root.querySelector("[data-donation-from]");
-  const donationTo = root.querySelector("[data-donation-to]");
-  const clearDonationDates = root.querySelector("[data-clear-donation-dates]");
+  const logFilters = root.querySelector("[data-log-filters]");
+  const logPager = root.querySelector("[data-log-pager]");
+  const logPrevious = logPager?.querySelector("[data-log-previous]");
+  const logNext = logPager?.querySelector("[data-log-next]");
+  const logPageLabel = logPager?.querySelector("[data-log-page]");
   const statusNames = {pending:"Pending review", confirmed:"Confirmed", rejected:"Rejected", awaiting_evidence:"Evidence requested", evidence_received:"Evidence received"};
   const adminInbox = mode === "admin-inbox";
   let markingNotices = false;
@@ -146,8 +148,12 @@
     const value = Number(row.amount);
     return `${row.currency === "USD" ? value.toFixed(2) : value.toLocaleString()} ${row.currency}`;
   }
+  function donationDate(value) {
+    const stamp = String(value || "").replace(/^(\d{4}-\d\d-\d\d)[ T](\d\d:\d\d:\d\d(?:\.\d+)?)$/, "$1T$2Z");
+    return new Date(stamp);
+  }
   function dateOf(value) {
-    const moment = new Date(String(value || "").replace(" ", "T"));
+    const moment = donationDate(value);
     return Number.isNaN(moment.getTime()) ? String(value || "").slice(0, 10) :
       moment.toLocaleDateString(undefined, {year:"numeric", month:"long", day:"numeric"});
   }
@@ -714,89 +720,70 @@
     identity.append(avatar, text);
     return identity;
   }
-
-  function setDonationDateLimit() {
-    if (!donationFrom || !donationTo) return;
-    const current = new Date();
-    const today = [current.getFullYear(), current.getMonth() + 1, current.getDate()]
-      .map(part => String(part).padStart(2, "0")).join("-");
-    donationFrom.max = donationTo.max = today;
+  function matchesLogFilters(row, payment, from, to) {
+    if (payment && row.payment_method !== payment) return false;
+    if (!from && !to) return true;
+    const submitted = donationDate(row.created_at);
+    if (!Number.isFinite(submitted.getTime())) return false;
+    return (!from || submitted >= from) && (!to || submitted < to);
   }
-
   function donations() {
     list.replaceChildren();
-    setDonationDateLimit();
-    const from = donationFrom?.value ? donationFrom.valueAsNumber : -Infinity;
-    const to = donationTo?.value ? donationTo.valueAsNumber : Infinity;
-    const hasDateFilter = Number.isFinite(from) || Number.isFinite(to);
-    if (clearDonationDates) clearDonationDates.hidden = !hasDateFilter;
-    let pager = root.querySelector(".giving-pagination");
-    const hasFutureDate = donationFrom?.validity.rangeOverflow || donationTo?.validity.rangeOverflow;
-    if (hasFutureDate || from > to) {
-      if (pager) pager.hidden = true;
-      const error = el("p", hasFutureDate ? "Choose dates on or before today."
-        : "Choose a From date on or before the To date.");
-      error.setAttribute("role", "status");
-      list.append(error);
+    const values = logFilters ? new FormData(logFilters) : null;
+    const payment = values?.get("payment");
+    const from = values?.get("from") ? new Date(`${values.get("from")}T00:00:00`) : null;
+    const to = values?.get("to") ? new Date(`${values.get("to")}T00:00:00`) : null;
+    if (from && to && from > to) {
+      list.textContent = "Choose an end date on or after the start date.";
+      if (logPager) logPager.hidden = true;
       return;
     }
-
-    const status = filter?.value || "all";
-    const visible = rows.filter((row) => {
-      const matchesStatus = status === "all" || (status === "review"
-        ? ["pending", "evidence_received"].includes(row.status)
-        : row.status === status);
-      if (!matchesStatus || !hasDateFilter) return matchesStatus;
-      const submitted = submittedDate(row.created_at);
-      const day = Date.UTC(submitted.getFullYear(), submitted.getMonth(), submitted.getDate());
-      return day >= from && day <= to;
+    if (to) to.setDate(to.getDate() + 1);
+    const matching = rows.filter(row => {
+      if (filter && filter.value !== "all") {
+        const matchesStatus = filter.value === "review"
+          ? ["pending", "evidence_received"].includes(row.status)
+          : row.status === filter.value;
+        if (!matchesStatus) return false;
+      }
+      return matchesLogFilters(row, payment, from, to);
     });
-    // Only the admin review list pages; the donor log keeps its full history.
-    const perPage = admin ? donationsPerPage : Math.max(visible.length, 1);
-    const pages = Math.max(1, Math.ceil(visible.length / perPage));
-    donationPage = Math.max(0, Math.min(donationPage, pages - 1));
-    if (!pager && admin) {
-      pager = el("nav", null, "giving-pagination pg-pager");
-      pager.setAttribute("aria-label", "Donation pages");
-      const info = el("span", null, "pg-label");
-      info.setAttribute("role", "status");
-      const prev = button("Previous", () => { donationPage -= 1; donations(); });
-      const next = button("Next", () => { donationPage += 1; donations(); });
-      prev.className = "pg-btn";
-      next.className = "pg-btn";
-      pager.append(prev, info, next);
-      list.after(pager);
+    let pageRows = matching;
+    if (logPager) {
+      const pages = Math.ceil(matching.length / donationsPerPage);
+      donationPage = Math.max(0, Math.min(donationPage, pages - 1));
+      const start = donationPage * donationsPerPage;
+      pageRows = matching.slice(start, start + donationsPerPage);
+      logPager.hidden = pages <= 1;
+      logPrevious.disabled = donationPage === 0;
+      logNext.disabled = donationPage >= pages - 1;
+      logPageLabel.textContent = pages > 1 ? "Page " + (donationPage + 1) + " of " + pages : "";
     }
-    if (pager) {
-      pager.hidden = !admin || pages <= 1;
-      pager.querySelector("span").textContent = `Page ${donationPage + 1} of ${pages}`;
-      pager.firstElementChild.disabled = donationPage === 0;
-      pager.lastElementChild.disabled = donationPage >= pages - 1;
-    }
-    const start = donationPage * perPage;
-    for (const row of visible.slice(start, start + perPage)) {
+    for (const row of pageRows) {
       const line=el("article",null,"giving-row");
       if (admin) {
         line.append(donorIdentity(row), el("strong", amount(row), "donation-amount"));
         line.append(el("span",statusNames[row.status],"giving-status"),button("Details",()=>detail(row.donation_id)));
       } else {
         const main=el("div",null,"log-main");
-        main.append(el("strong",amount(row)),el("small",`${dateOf(row.created_at)}`));
-        const open=el("button","details","log-open");
+        const method = { stripe: "Stripe", mm_qr: "MM QR Pay" }[row.payment_method];
+        const summary = [dateOf(row.created_at), method].filter(Boolean).join(" · ");
+        main.append(el("strong", amount(row)), el("small", summary));
+        const open = el("button", "Details", "log-open");
         open.type="button";
         open.addEventListener("click",()=>detail(row.donation_id));
         const status = el("span", statusNames[row.status], "giving-status");
+        status.dataset.status = row.status;
         status.classList.toggle("is-rejected", row.status === "rejected");
         line.append(main, status, open);
       }
       list.append(line);
     }
     if (!list.children.length) {
-      list.textContent = hasDateFilter ? "No donations match these dates and status."
-        : admin ? "No donations in this view." : "Your first donation will appear here.";
+      list.textContent = admin || payment || from || to
+        ? "No donations match these filters." : "Your first donation will appear here.";
     }
   }
-
   function announceInboxChange() {
     const shell = mode === "admin-inbox" ? window.parent : window;
     shell.dispatchEvent(new Event("signrest-inbox-updated"));
@@ -994,20 +981,21 @@
       donations();
     }
   }
-  function resetDonationPage() {
+  if (filter) filter.onchange=donations;
+  logFilters?.addEventListener("submit", event => event.preventDefault());
+  function restartDonationLog() {
     donationPage = 0;
     donations();
   }
-  filter?.addEventListener("change", resetDonationPage);
-  setDonationDateLimit();
-  donationFrom?.addEventListener("focus", setDonationDateLimit);
-  donationTo?.addEventListener("focus", setDonationDateLimit);
-  donationFrom?.addEventListener("change", resetDonationPage);
-  donationTo?.addEventListener("change", resetDonationPage);
-  clearDonationDates?.addEventListener("click", () => {
-    donationFrom.value = donationTo.value = "";
-    resetDonationPage();
-    donationFrom.focus();
+  logFilters?.addEventListener("change", restartDonationLog);
+  logFilters?.addEventListener("reset", () => setTimeout(restartDonationLog, 0));
+  logPrevious?.addEventListener("click", () => {
+    donationPage--;
+    donations();
+  });
+  logNext?.addEventListener("click", () => {
+    donationPage++;
+    donations();
   });
   // account_realtime.js announces a submitted or reviewed donation; reload the list
   // (never under an open dialog, which may hold a form the reader is filling in).
