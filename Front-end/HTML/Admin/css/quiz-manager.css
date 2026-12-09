@@ -212,6 +212,7 @@ html:has(#admin-embed-style) .q-header { display: none; }
   width: 24px;
   height: 24px;
 }
+
 .library-message { margin: 0; padding: 45px 18px; text-align: center; color: var(--q-muted); line-height: 1.6; }
 .library-message::before { margin: 0 auto 12px; }
 

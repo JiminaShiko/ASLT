@@ -218,13 +218,13 @@
 
       if (pages > 1) {
         pagination.hidden = false;
-        byId("pageInfo").textContent = `Showing ${start + 1}–${Math.min(start + PAGE_SIZE, rows.length)} of ${rows.length}`;
-        let buttons = `<button class="ms-page-button" type="button" data-page="${state.page - 1}" ${state.page === 1 ? "disabled" : ""}>Previous</button>`;
-        for (let p = 1; p <= pages; p += 1) {
-          buttons += `<button class="ms-page-button ${p === state.page ? "is-current" : ""}" type="button" data-page="${p}" ${p === state.page ? 'aria-current="page"' : ""}>${p}</button>`;
-        }
-        buttons += `<button class="ms-page-button" type="button" data-page="${state.page + 1}" ${state.page === pages ? "disabled" : ""}>Next</button>`;
-        byId("pageButtons").innerHTML = buttons;
+        byId("pageInfo").textContent = `Page ${state.page} of ${pages}`;
+        const prev = byId("pagePrev");
+        const next = byId("pageNext");
+        prev.disabled = state.page === 1;
+        next.disabled = state.page === pages;
+        prev.dataset.page = String(state.page - 1);
+        next.dataset.page = String(state.page + 1);
       }
     }
 
@@ -301,7 +301,7 @@
       else if (action === "add") openMaterialDialog(null);
     });
 
-    byId("pageButtons").addEventListener("click", (event) => {
+    byId("pagination").addEventListener("click", (event) => {
       const button = event.target.closest("[data-page]");
       if (!button || button.disabled) return;
       state.page = Number(button.dataset.page);

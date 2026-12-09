@@ -121,7 +121,7 @@ function accuracyView(){
   '<div class="logs-heading"><div><h2>Translation prediction logs</h2><p>'+(apiState.logStatus==='ready'?apiState.total+' records · ':'')+'Read-only</p></div></div>'+
   '<div class="toolbar"><div class="log-controls"><select class="period" aria-label="Translation mode" onchange="changeLogModel(this.value)">'+modeOptions+'</select><button class="text-button" onclick="resetLogFilters()">Reset filters</button></div></div>'+
  (apiState.logStatus==='ready'?table(['Record / Time','User','Mode / Source','Prediction','Details'],rows):statusBlock(apiState.logStatus,apiState.logError,'','loadTranslations'))+
- '<div class="log-pagination"><span>'+(logs.length?start+1:0)+'–'+Math.min(start+logs.length,apiState.total)+' of '+apiState.total+' predictions</span><div><button class="icon-button" aria-label="Previous page" onclick="moveLogPage(-1)" '+(logPage===1||apiState.logStatus!=='ready'?'disabled':'')+'>'+icon('arrow').replace('<svg ','<svg class="previous-arrow" ')+'</button><span>Page '+logPage+' of '+last+'</span><button class="icon-button" aria-label="Next page" onclick="moveLogPage(1)" '+(logPage>=last||apiState.logStatus!=='ready'?'disabled':'')+'>'+icon('arrow')+'</button></div></div>';
+   '<div class="pg-pager"><button class="pg-btn" type="button" onclick="moveLogPage(-1)" '+(logPage===1||apiState.logStatus!=='ready'?'disabled':'')+'>Previous</button><span class="pg-label">Page '+logPage+' of '+last+'</span><button class="pg-btn" type="button" onclick="moveLogPage(1)" '+(logPage>=last||apiState.logStatus!=='ready'?'disabled':'')+'>Next</button></div>';
 }
 async function showLogDetails(id){
  const detailId=Number(id), fields=document.getElementById('modal-fields');
