@@ -5,6 +5,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/donations.css">
 <link rel="stylesheet" href="/admin-dashboard/css/feedback.css">
+  <link rel="stylesheet" href="/css/pagination.css">
 </head>
 <body><section class="giving feedback-admin" data-feedback-admin>
   <header class="feedback-hero">
@@ -63,10 +64,10 @@
   </section>
 
   <div class="feedback-pagination">
-    <nav class="feedback-page-controls" aria-label="Inbox pages" data-pages hidden>
-      <button class="giving-btn" type="button" data-previous disabled>Previous</button>
-      <span data-page role="status">Page 1</span>
-      <button class="giving-btn" type="button" data-next disabled>Next</button>
+    <nav class="pg-pager" aria-label="Inbox pages" data-pages hidden>
+      <button class="pg-btn" type="button" data-previous disabled>Previous</button>
+      <span class="pg-label" data-page role="status">Page 1</span>
+      <button class="pg-btn" type="button" data-next disabled>Next</button>
     </nav>
     <p class="giving-feedback" data-status role="status"></p>
   </div>

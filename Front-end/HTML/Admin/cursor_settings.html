@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/portal-theme.css">
   <link rel="stylesheet" href="css/cursor_settings.css">
+  <link rel="stylesheet" href="/css/pagination.css">
   <script src="js/cursor_settings.js" defer></script>
 </head>
 <body data-page="effects">
@@ -59,6 +60,11 @@
         <p id="effects-message" class="settings-message" role="status">Loading cursor effects…</p>
         <button id="retry-effects" class="settings-button" type="button" hidden>Retry</button>
         <ul id="effect-list" class="effect-list" aria-label="Cursor effect catalog"></ul>
+        <nav class="pg-pager" id="effect-pagination" aria-label="Cursor effect pages" hidden>
+          <button class="pg-btn" id="effect-page-prev" type="button">Previous</button>
+          <span class="pg-label" id="effect-page-info" role="status"></span>
+          <button class="pg-btn" id="effect-page-next" type="button">Next</button>
+        </nav>
       </section>
     </div>
   </main>
