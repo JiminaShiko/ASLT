@@ -12,6 +12,9 @@
   const feedback = root.querySelector("[data-feedback]");
   const close = dialog?.querySelector(".giving-close");
   const filter = root.querySelector("[data-filter]");
+  const donationFrom = root.querySelector("[data-donation-from]");
+  const donationTo = root.querySelector("[data-donation-to]");
+  const clearDonationDates = root.querySelector("[data-clear-donation-dates]");
   const statusNames = {pending:"Pending review", confirmed:"Confirmed", rejected:"Rejected", awaiting_evidence:"Evidence requested", evidence_received:"Evidence received"};
   const adminInbox = mode === "admin-inbox";
   const selectedNotices = new Set();
@@ -679,6 +682,12 @@
   const submittedAtFormat = new Intl.DateTimeFormat(undefined, {
     year:"numeric", month:"short", day:"numeric", hour:"numeric", minute:"2-digit", timeZoneName:"short"
   });
+  function submittedDate(value) {
+    // SQL timestamps without an offset are stored in UTC.
+    const stamp = String(value || "").replace(/^(\d{4}-\d\d-\d\d)[ T](\d\d:\d\d:\d\d(?:\.\d+)?)$/, "$1T$2Z");
+    return new Date(stamp);
+  }
+
   function donorIdentity(row) {
     const name = row.username?.trim() || "Learner";
     const identity = el("div", null, "donation-identity");
@@ -698,23 +707,46 @@
     }
     const text = el("div");
     text.append(el("strong", name));
-    if (row.created_at) {
-      // SQL timestamps without an offset are stored in UTC.
-      const stamp = String(row.created_at).replace(/^(\d{4}-\d\d-\d\d)[ T](\d\d:\d\d:\d\d(?:\.\d+)?)$/, "$1T$2Z");
-      const submitted = new Date(stamp);
-      if (Number.isFinite(submitted.getTime())) {
-        const time = el("time", submittedAtFormat.format(submitted));
-        time.dateTime = submitted.toISOString();
-        text.append(time);
-      }
+    const submitted = submittedDate(row.created_at);
+    if (Number.isFinite(submitted.getTime())) {
+      const time = el("time", submittedAtFormat.format(submitted));
+      time.dateTime = submitted.toISOString();
+      text.append(time);
     }
     identity.append(avatar, text);
     return identity;
   }
+
+  function setDonationDateLimit() {
+    if (!donationFrom || !donationTo) return;
+    const current = new Date();
+    const today = [current.getFullYear(), current.getMonth() + 1, current.getDate()]
+      .map(part => String(part).padStart(2, "0")).join("-");
+    donationFrom.max = donationTo.max = today;
+  }
+
   function donations() {
     list.replaceChildren();
+    setDonationDateLimit();
+    const from = donationFrom?.value ? donationFrom.valueAsNumber : -Infinity;
+    const to = donationTo?.value ? donationTo.valueAsNumber : Infinity;
+    const hasDateFilter = Number.isFinite(from) || Number.isFinite(to);
+    if (clearDonationDates) clearDonationDates.hidden = !hasDateFilter;
+    const hasFutureDate = donationFrom?.validity.rangeOverflow || donationTo?.validity.rangeOverflow;
+    if (hasFutureDate || from > to) {
+      const error = el("p", hasFutureDate ? "Choose dates on or before today."
+        : "Choose a From date on or before the To date.");
+      error.setAttribute("role", "status");
+      list.append(error);
+      return;
+    }
     for (const row of rows) {
       if (filter && filter.value !== "all" && !(filter.value === "review" ? ["pending","evidence_received"].includes(row.status) : row.status===filter.value)) continue;
+      if (hasDateFilter) {
+        const submitted = submittedDate(row.created_at);
+        const day = Date.UTC(submitted.getFullYear(), submitted.getMonth(), submitted.getDate());
+        if (!(day >= from && day <= to)) continue;
+      }
       const line=el("article",null,"giving-row");
       if (admin) {
         line.append(donorIdentity(row), el("strong", amount(row), "donation-amount"));
@@ -731,17 +763,16 @@
       }
       list.append(line);
     }
-    if (!list.children.length) list.textContent=admin?"No donations in this view.":"Your first donation will appear here.";
-  }
-  function noticeDate(n) {
-    const stamp = String(n.created_at || "").replace(/^(\d{4}-\d\d-\d\d)[ T](\d\d:\d\d:\d\d(?:\.\d+)?)$/, "$1T$2Z");
-    return new Date(stamp);
+    if (!list.children.length) {
+      list.textContent = hasDateFilter ? "No donations match these dates and status."
+        : admin ? "No donations in this view." : "Your first donation will appear here.";
+    }
   }
 
   function matchingNotices() {
     if (!inboxTools?.date.value) return rows;
     const day = new Date(`${inboxTools.date.value}T00:00:00`).toDateString();
-    return rows.filter(n => noticeDate(n).toDateString() === day);
+    return rows.filter(n => submittedDate(n.created_at).toDateString() === day);
   }
 
   function updateNoticeSelection(shown) {
@@ -881,7 +912,7 @@
       head.setAttribute("aria-expanded",String(wasOpen));
       head.setAttribute("aria-controls",bodyId);
       head.append(el("span",n.title,"giving-notice-title"),el("span",null,"giving-notice-chevron"),
-        el("span",noticeDate(n).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"}),"giving-notice-date"));
+        el("span",submittedDate(n.created_at).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"}),"giving-notice-date"));
       const panel=el("div",null,"giving-notice-body");
       panel.id=bodyId;
       panel.hidden=!wasOpen;
@@ -966,6 +997,16 @@
     }
   }
   if (filter) filter.onchange=donations;
+  setDonationDateLimit();
+  donationFrom?.addEventListener("focus", setDonationDateLimit);
+  donationTo?.addEventListener("focus", setDonationDateLimit);
+  donationFrom?.addEventListener("change", donations);
+  donationTo?.addEventListener("change", donations);
+  clearDonationDates?.addEventListener("click", () => {
+    donationFrom.value = donationTo.value = "";
+    donations();
+    donationFrom.focus();
+  });
   // account_realtime.js announces a submitted or reviewed donation; reload the list
   // (never under an open dialog, which may hold a form the reader is filling in).
   function refreshDonations() {
