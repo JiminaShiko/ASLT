@@ -40,7 +40,7 @@ body[data-user-palette="field-guide"].dark-mode :is(
   border-color: var(--night-edge);
 }
 body[data-user-palette="field-guide"].dark-mode :is(
-  .rank-switch, .rank-row, .rank-photo, .rank-pos, .noti-range-clear, .logout-confirm-cancel,
+  .rank-switch, .rank-row, .rank-photo, .rank-pos, .logout-confirm-cancel,
   .rank-modal-close, .noti-modal-close, .history-entry, .history-filter
 ) {
   background: var(--night-raised);
@@ -54,7 +54,7 @@ body[data-user-palette="field-guide"].dark-mode :is(.rank-row.is-me, .noti-item.
 body[data-user-palette="field-guide"].dark-mode :is(.rank-tag, .noti-link, .rail-icon, .rail-arrow) {
   color: var(--night-accent);
 }
-body[data-user-palette="field-guide"].dark-mode :is(.rank-modal-sub, .rank-board-sub, .noti-date, .noti-range label) {
+body[data-user-palette="field-guide"].dark-mode :is(.rank-modal-sub, .rank-board-sub, .noti-date) {
   color: var(--night-muted);
 }
 body[data-user-palette="field-guide"].dark-mode :is(
@@ -76,7 +76,7 @@ body[data-user-palette="field-guide"].dark-mode :is(a, button, input, select, te
   outline: 2px solid var(--night-accent);
   outline-offset: 3px;
 }
-body[data-user-palette="field-guide"].dark-mode :is(.noti-range input[type="date"], .quiz-review-attempt select) {
+body[data-user-palette="field-guide"].dark-mode .quiz-review-attempt select {
   background: var(--night-recess);
   border-color: var(--night-control-edge);
   color: var(--night-ink);

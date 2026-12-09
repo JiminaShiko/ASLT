@@ -551,6 +551,23 @@ html[data-theme="dark"] .rail-pill:hover, body.dark-mode .rail-pill:hover {
 .giving-tree-guide figcaption {font:600 .9rem/1.4 Inter,system-ui,sans-serif}
 .giving-view-head p {margin:3px 0 0;color:#4f6045;font-size:.86rem}
 
+.giving .giving-log-filters {
+  display:flex;flex-wrap:wrap;align-items:end;gap:10px 14px;margin:0 0 18px;
+}
+.giving-log-filters label {
+  flex:1 1 140px;max-width:220px;display:grid;gap:5px;
+  font:600 .8rem 'Inter',sans-serif;
+}
+.giving-log-filters :is(select,input) {
+  box-sizing:border-box;width:100%;min-width:0;min-height:38px;padding:6px 9px;
+  font:inherit;color:#263c29;border:1px solid #7b9278;border-radius:9px;background:#f2f6ea;
+  box-shadow:inset 0 2px 4px #223b281a;
+}
+:is(html[data-theme="dark"],body.dark-mode) .giving-log-filters :is(select,input) {
+  color:#edf3e7;border-color:#667e68;background:#25372a;color-scheme:dark;
+}
+.giving-log-reset {display:grid;place-items:center;width:38px;height:38px;padding:0}
+.giving-log-reset svg {width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .giving-log {display:grid}
 .giving-log .giving-row {display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:14px;padding:13px 2px;border-top:1px solid rgba(90,110,75,.28)}
 .giving-log .giving-row:first-child {border-top:0}

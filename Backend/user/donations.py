@@ -398,7 +398,7 @@ def announce_donation(cur, ident, donor_id, status, voucher=False):
 def list_donations():
     admin = request.path.startswith("/api/admin/")
     profile_column = ",u.profile_photo" if admin else ""
-    sql = (f"SELECT d.donation_id,d.status,d.amount,d.currency,d.created_at,d.voucher_no,u.username{profile_column} "
+    sql = (f"SELECT d.donation_id,d.status,d.amount,d.currency,d.created_at,d.voucher_no,d.payment_method,u.username{profile_column} "
            "FROM donations d JOIN users u ON u.user_id=d.user_id")
     with database() as cur:
         cur.execute(sql + ("" if admin else " WHERE d.user_id=%s") + " ORDER BY d.donation_id DESC",
@@ -812,15 +812,32 @@ def mark_read(ident):
     return jsonify(ok=True)
 
 
-@donations_bp.post("/api/notifications/delete")
-def delete_notifications():
+def selected_notification_ids():
     payload = request.get_json(silent=True)
     ids = payload.get("ids") if isinstance(payload, dict) else None
     if not isinstance(ids, list) or not ids or any(
         type(ident) is not int or not 0 < ident <= 2_147_483_647 for ident in ids
     ):
-        raise BadRequest("Choose valid notifications to delete.")
-    ids = list(dict.fromkeys(ids))
+        raise BadRequest("Choose valid notifications.")
+    return list(dict.fromkeys(ids))
+
+
+@donations_bp.post("/api/notifications/read")
+def mark_selected_read():
+    ids = selected_notification_ids()
+    with database() as cur:
+        for start in range(0, len(ids), 500):
+            batch = ids[start:start + 500]
+            placeholders = ",".join(["%s"] * len(batch))
+            cur.execute(f"""UPDATE notifications SET is_read=1
+                        WHERE recipient_id=%s AND notification_id IN ({placeholders})""",
+                        (g.account["user_id"], *batch))
+    return jsonify(ok=True)
+
+
+@donations_bp.post("/api/notifications/delete")
+def delete_notifications():
+    ids = selected_notification_ids()
     with database() as cur:
         for start in range(0, len(ids), 500):
             batch = ids[start:start + 500]

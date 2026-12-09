@@ -156,6 +156,7 @@ class DonationWorkflowTests(unittest.TestCase):
             self.assertEqual(response.location, "/home?page=donation&donation=1&stripe=success")
         donation = response_json(self.client.get("/api/donations/1"))
         self.assertRegex(donation["voucher_no"], r"^SR-[A-F0-9]{20}$")
+        self.assertEqual(response_json(self.client.get("/api/donations"))["donations"][0]["payment_method"], "stripe")
         voucher = self.client.get("/api/donations/1/voucher")
         self.assertEqual(voucher.status_code, 200)
         self.assertIn("15 USD", PdfReader(io.BytesIO(voucher.data)).pages[0].extract_text())
@@ -228,6 +229,21 @@ class DonationWorkflowTests(unittest.TestCase):
         delete_expired_notifications()
         remaining = self.conn.db.execute("SELECT notification_id FROM notifications ORDER BY notification_id")
         self.assertEqual([row[0] for row in remaining], [2, 4])
+
+    def test_mark_selected_read_preserves_notifications_and_other_inboxes(self):
+        url = "/api/notifications/read"
+        self.assertEqual(self.client.post(url, json={"ids": [1]}).status_code, 401)
+        self.conn.db.executemany(
+            "INSERT INTO notifications(notification_id,recipient_id,is_read,created_at) VALUES (?,?,0,?)",
+            [(ident, recipient, datetime.now()) for ident, recipient in ((1, 1), (2, 1), (3, 2), (4, 1))],
+        )
+        self.login(1)
+        self.assertEqual(self.client.post(url, json={"ids": [True]}).status_code, 400)
+        self.assertEqual(self.client.post(url, json={"ids": [1, 2, 2, 3]}).status_code, 200)
+        self.assertEqual({item["notification_id"]: item["is_read"] for item in self.inbox()}, {1: 1, 2: 1, 4: 0})
+        self.assertEqual(response_json(self.client.get("/api/notifications/unread"))["count"], 1)
+        self.login(2)
+        self.assertEqual(self.inbox()[0]["is_read"], 0)
 
     def test_notification_deletion_only_affects_signed_in_recipients_inbox(self):
         self.assertEqual(self.client.post("/api/notifications/delete", json={"ids":[1]}).status_code, 401)
