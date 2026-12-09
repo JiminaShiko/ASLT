@@ -1644,15 +1644,14 @@
 
       <div class="typed-bar-footer">
         <div class="typed-helper-links">
-          <button type="button" id="commit-live" class="subtle-tool-btn letters-only" disabled>Commit</button>
           <button type="button" id="read-live" class="subtle-tool-btn" disabled>Speak</button>
           <button type="button" id="calibrate-live" class="subtle-tool-btn letters-only" style="display:none;" disabled>Calibrate J/Z</button>
           <button type="button" id="cancel-calibration-live" class="subtle-tool-btn letters-only" style="display:none;" hidden disabled>Cancel</button>
         </div>
 
         <div class="typed-action-pills">
-          <button type="button" id="space-live" class="pill-space-btn letters-only" disabled>space</button>
-          <button type="button" id="backspace-live" class="pill-back-btn letters-only" disabled>back</button>
+          <button type="button" id="space-live" class="pill-space-btn" disabled>space</button>
+          <button type="button" id="backspace-live" class="pill-back-btn" disabled>back</button>
           <button type="button" id="clear-live" class="pill-clear-btn" disabled>clear</button>
         </div>
       </div>
@@ -2633,7 +2632,6 @@
   const signResult = document.getElementById("sign-result");
   const liveText = document.getElementById("live-text");
   const liveTop = document.getElementById("live-top");
-  const commitBtn = document.getElementById("commit-live");
   const spaceBtn = document.getElementById("space-live");
   const backspaceBtn = document.getElementById("backspace-live");
   const clearLiveBtn = document.getElementById("clear-live");
@@ -2967,7 +2965,6 @@
     calibrateBtn.disabled = !liveActive || liveMode !== "letters" ||
       !document.getElementById("motion-live").checked;
     clearLiveBtn.disabled = !liveActive;
-    commitBtn.disabled = !liveActive;
     spaceBtn.disabled = !liveActive;
     backspaceBtn.disabled = !liveActive;
   }
@@ -3040,9 +3037,8 @@
     else clearSkeleton();
 
     clearLiveBtn.disabled = !liveActive;
-    commitBtn.disabled = true;
-    spaceBtn.disabled = true;
-    backspaceBtn.disabled = true;
+    spaceBtn.disabled = !liveActive;
+    backspaceBtn.disabled = !liveActive;
     calibrateBtn.disabled = true;
   }
 
@@ -3427,9 +3423,6 @@
       renderIdleResult();
       clearLiveBtn.disabled = false;
       readBtn.disabled = true;
-      commitBtn.disabled = mode === "words";
-      spaceBtn.disabled = mode === "words";
-      backspaceBtn.disabled = mode === "words";
       calibrateBtn.disabled = mode !== "letters";
       setCamStatus(
         mode === "words"
@@ -3444,7 +3437,6 @@
       liveActive = false;
       liveSession = null;
       clearLiveBtn.disabled = true;
-      commitBtn.disabled = true;
       spaceBtn.disabled = true;
       backspaceBtn.disabled = true;
       calibrateBtn.disabled = true;
@@ -3500,7 +3492,6 @@
     setScopedLoading(camLoadingOverlay, false);
 
     clearLiveBtn.disabled = true;
-    commitBtn.disabled = true;
     spaceBtn.disabled = true;
     backspaceBtn.disabled = true;
     calibrateBtn.disabled = true;
@@ -3557,7 +3548,6 @@
     camMainCircle.classList.remove("recording");
 
     clearLiveBtn.disabled = true;
-    commitBtn.disabled = true;
     spaceBtn.disabled = true;
     backspaceBtn.disabled = true;
     calibrateBtn.disabled = true;
@@ -3601,7 +3591,7 @@
 
   async function sendLiveAction(action) {
     if (!liveSession) return;
-    if (liveMode === "words" && action !== "clear") return;
+    if (liveMode === "words" && !["clear", "space", "backspace"].includes(action)) return;
     const mode = liveMode;
     try {
       const result = await modelRequest(liveEndpoint("action", mode), {
@@ -3619,7 +3609,6 @@
     }
   }
 
-  commitBtn.addEventListener("click", () => sendLiveAction("commit"));
   spaceBtn.addEventListener("click", () => sendLiveAction("space"));
   backspaceBtn.addEventListener("click", () => sendLiveAction("backspace"));
   clearLiveBtn.addEventListener("click", () => sendLiveAction("clear"));

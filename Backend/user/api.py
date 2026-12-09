@@ -1013,16 +1013,23 @@ class WordLiveSession:
 
     def action(self, name):
         with self.lock:
-            if name != "clear":
+            if name not in ("clear", "space", "backspace"):
                 raise ValueError(f"Unknown word live action: {name}")
             predictor = self.predictor
-            if predictor is None:  # a stopped session has nothing left to clear
+            if predictor is None:  # a stopped session has nothing left to edit
                 return self.response()
-            predictor.reset()
+            if name == "clear":
+                predictor.reset()
+                self._last_arrival, self.frame_fps = 0.0, 0.0
+                self.prediction_notes.clear()
+            elif name == "backspace":
+                predictor.phrases.backspace()
+                if self.prediction_notes:
+                    self.prediction_notes.pop()
+            else:
+                predictor.phrases.space()
             self.last_activity = time.monotonic()
-            self._last_arrival, self.frame_fps = 0.0, 0.0
             self.last_result = predictor.result()
-            self.prediction_notes.clear()
             return self.response()
 
     def close(self):

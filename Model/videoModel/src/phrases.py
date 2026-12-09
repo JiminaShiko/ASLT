@@ -105,6 +105,21 @@ class PhraseBuilder:
         _, self.last_rule = self.render(self.words)
         return self.text()
 
+    def space(self) -> str:
+        """Add an empty word so the sentence gets one more space."""
+        self.words.append("")
+        while len(self.words) > self.book.max_buffer_words:
+            self.words.pop(0)
+        self.last_rule = None
+        return self.text()
+
+    def backspace(self) -> str:
+        """Drop the newest word, or the newest added space."""
+        if self.words:
+            self.words.pop()
+        _, self.last_rule = self.render(self.words)
+        return self.text()
+
     def text(self) -> str:
         return " ".join(self.render(self.words)[0])
 
