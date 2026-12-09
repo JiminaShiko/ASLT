@@ -2333,7 +2333,7 @@
       throw new Error(data.error || "Could not save this history item.");
     }
     historyLoaded = false;
-    if (historyDrawer.classList.contains("open")) await loadHistory();
+    if (historyDrawer && historyDrawer.classList.contains("open")) await loadHistory();
   }
 
   async function openHistory() {
@@ -2355,39 +2355,49 @@
     if (restoreFocus) historyOpenButton.focus();
   }
 
-  historyOpenButton.addEventListener("click", openHistory);
-  historyList.addEventListener("click", (event) => {
-    const button = event.target.closest("button[data-history-id]");
-    if (button) showHistoryPrediction(button.dataset.historyId, button.dataset.tokenIndex, button.dataset.tokenLabel, button.dataset.tokenCount);
-  });
-  const historyPredictionDialog = document.getElementById("history-prediction-dialog");
-  document.getElementById("history-prediction-close").addEventListener("click", () => {
-    historyPredictionDialog.close();
-  });
-  historyPredictionDialog.addEventListener("click", (event) => {
-    if (event.target !== historyPredictionDialog) return;
-    const bounds = historyPredictionDialog.getBoundingClientRect();
-    const outside = event.clientX < bounds.left || event.clientX > bounds.right ||
-      event.clientY < bounds.top || event.clientY > bounds.bottom;
-    if (outside) historyPredictionDialog.close();
-  });
-  historyCloseButton.addEventListener("click", closeHistory);
-  document.addEventListener("pointerdown", (event) => {
-    if (historyDrawer.classList.contains("open") &&
-        !historyDrawer.contains(event.target) &&
-        !historyOpenButton.contains(event.target)) {
-      closeHistory(false);
+  // The dashboard mounts this page by swapping markup, so a history element
+  // can be absent if the page is replaced mid-load. Wire only what exists; a
+  // missing drawer must not stop the camera, upload and text tabs below.
+  const historyReady = Boolean(historyOpenButton && historyDrawer && historyList &&
+    historyCloseButton && historyFilter);
+  if (historyReady) {
+    historyOpenButton.addEventListener("click", openHistory);
+    historyList.addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-history-id]");
+      if (button) showHistoryPrediction(button.dataset.historyId, button.dataset.tokenIndex, button.dataset.tokenLabel, button.dataset.tokenCount);
+    });
+    historyCloseButton.addEventListener("click", closeHistory);
+    document.addEventListener("pointerdown", (event) => {
+      if (historyDrawer.classList.contains("open") &&
+          !historyDrawer.contains(event.target) &&
+          !historyOpenButton.contains(event.target)) {
+        closeHistory(false);
+      }
+    });
+    historyFilter.addEventListener("change", renderHistory);
+    if (historyTimeFilter) {
+      historyTimeFilter.addEventListener("change", renderHistory);
     }
-  });
-  historyFilter.addEventListener("change", renderHistory);
-  if (historyTimeFilter) {
-    historyTimeFilter.addEventListener("change", renderHistory);
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && historyDrawer.classList.contains("open")) {
+        closeHistory();
+      }
+    });
   }
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && historyDrawer.classList.contains("open")) {
-      closeHistory();
-    }
-  });
+  const historyPredictionDialog = document.getElementById("history-prediction-dialog");
+  const historyPredictionClose = document.getElementById("history-prediction-close");
+  if (historyPredictionDialog && historyPredictionClose) {
+    historyPredictionClose.addEventListener("click", () => {
+      historyPredictionDialog.close();
+    });
+    historyPredictionDialog.addEventListener("click", (event) => {
+      if (event.target !== historyPredictionDialog) return;
+      const bounds = historyPredictionDialog.getBoundingClientRect();
+      const outside = event.clientX < bounds.left || event.clientX > bounds.right ||
+        event.clientY < bounds.top || event.clientY > bounds.bottom;
+      if (outside) historyPredictionDialog.close();
+    });
+  }
 
   const waterPill = document.getElementById("modeWaterPill");
   const modeSwitcher = document.querySelector(".mode-switcher-wrap");
@@ -3899,7 +3909,7 @@
     }
   }
 
-  document.getElementById("show-sign").addEventListener("click", showSigns);
+  document.getElementById("show-sign")?.addEventListener("click", showSigns);
   clearSignsBtn.addEventListener("click", () => {
     stopSpeech();
     txtInput.value = "";
@@ -4077,11 +4087,11 @@
 
   updateUploadModelControls();
 
-  document.getElementById("pick-photo").addEventListener("click", () => {
+  document.getElementById("pick-photo")?.addEventListener("click", () => {
     lastPickedType = "photo";
     filePhoto.click();
   });
-  document.getElementById("pick-video").addEventListener("click", () => {
+  document.getElementById("pick-video")?.addEventListener("click", () => {
     lastPickedType = "video";
     fileVideo.click();
   });

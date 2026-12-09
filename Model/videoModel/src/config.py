@@ -172,9 +172,10 @@ CONFIDENCE_MIN = 0.85
 # matter more than coverage.
 LIVE_CONFIDENCE_MIN = 0.60
 MARGIN_MIN = 0.15
-# A word is typed only when that many consecutive per-frame readings call it the
-# same word above the confidence gate: one confident frame at the noisy end of a
-# sign cannot type on its own.
+# A word is typed only when the segment holds that many consecutive readings
+# that call it the same word above the confidence gate: one confident frame at
+# the noisy end of a sign cannot type on its own. The run is counted anywhere in
+# the segment, because the release of a sign silences the readings at the cut.
 MIN_RUN_READINGS = 4
 # No two words are typed closer together than this (seconds), so the movement out
 # of one sign cannot commit the next one.
@@ -183,9 +184,12 @@ COMMIT_COOLDOWN_S = 1.2
 # --- how one segment's evidence is combined (src/predictor.py) -------------
 # The camera path already computes a reading on EVERY frame of a segment. The
 # commit used to take only the last one - the frame where the hands drop, which
-# is the noisiest moment of the sign - and threw the rest away. SEG_READINGS /
-# SEG_TOP_K average the K most confident of the last N instead. 0 = the old
-# behaviour (read at the cut only), which is what eval_live.py --legacy asks for.
+# is the noisiest moment of the sign - and threw the rest away. SEG_TOP_K
+# averages the K most confident readings the segment produced, wherever in the
+# segment they were: the held stretch carries the sign, the last frames carry
+# the release. SEG_READINGS bounds the kept history (the newest N readings).
+# 0 = the old behaviour (read at the cut only), which is what eval_live.py
+# --legacy asks for.
 SEG_READINGS = 12
 SEG_TOP_K = 3
 # Average the mirrored window into the commit decision. Training mirrors 50% of
