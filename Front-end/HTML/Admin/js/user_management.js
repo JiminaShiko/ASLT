@@ -139,7 +139,7 @@
      API
      ==================================================================== */
   async function api(path, { method = "GET", params, body } = {}) {
-    const url = new URL(API + path, location.origin);
+    const url = new URL(path.startsWith("/api/") ? path : API + path, location.origin);
     Object.entries(params || {}).forEach(([key, value]) => {
       if (value !== "" && value !== null && value !== undefined) url.searchParams.set(key, value);
     });
@@ -884,7 +884,7 @@
     if (!window.Pusher) return;
     let config;
     try {
-      config = await api("/realtime/config");
+      config = await api("/api/realtime/config");
     } catch {
       return; // polling still keeps the monitor current
     }

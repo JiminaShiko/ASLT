@@ -915,6 +915,7 @@ def mark_session_offline():
 
 
 @admin_users_bp.get("/api/realtime/config")
+@admin_users_bp.get("/api/admin/realtime/config")
 @admin_required
 def realtime_config():
     """Browser-safe Pusher settings, or {"enabled": false} when polling should be used."""
