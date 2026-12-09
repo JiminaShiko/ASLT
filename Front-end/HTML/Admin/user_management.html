@@ -312,7 +312,9 @@
     .um-stat-value { display: block; font-family: var(--um-font-title); font-size: 28px; font-weight: 600; line-height: 1.1; }
     .um-stat-label { display: block; margin-top: 2px; color: var(--um-muted); font-size: 12.5px; }
 
-    .um-devices { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 28px; }
+    .um-devices { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    .um-devices > div + div { padding-top: 14px; border-top: 1px solid var(--um-divider); }
+    .um-devices > div:empty { display: none; }
     .um-bar { display: flex; height: 12px; overflow: hidden; border-radius: 999px; background: var(--um-surface-tint); }
     .um-bar span { display: block; min-width: 0; transition: width .4s; }
     .um-legend { display: grid; gap: 10px; margin: 16px 0 0; padding: 0; list-style: none; }
@@ -320,13 +322,15 @@
     .um-legend i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
     .um-legend b { margin-left: auto; font-weight: 600; }
     .um-browser { display: grid; gap: 6px; margin-bottom: 12px; font-size: 13px; }
+    .um-browser:last-child { margin-bottom: 0; }
     .um-browser div:first-child { display: flex; justify-content: space-between; }
     .um-browser .um-bar { height: 8px; }
     .um-browser .um-bar span { background: var(--um-accent); }
 
-    .um-sessions { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
-    .um-session { position: relative; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 14px; padding: 16px; border: 1px solid var(--um-divider); border-radius: var(--um-radius); background: var(--um-surface); }
+    .um-sessions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(8px, 1.5vw, 14px); container: session-grid / inline-size; }
+    .um-session { position: relative; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 14px; min-width: 0; padding: 16px; border: 1px solid var(--um-divider); border-radius: var(--um-radius); background: var(--um-surface); }
     .um-session:hover { border-color: var(--um-border); }
+    .um-session-main { min-width: 0; }
     .um-device { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--um-accent-soft); color: var(--um-accent-strong); }
     .um-device svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
     .um-session.is-ended .um-device { background: var(--um-neutral-bg); color: var(--um-neutral-fg); }
@@ -339,10 +343,29 @@
     .um-presence.is-away { background: #d9a02b; }
     .um-presence.is-offline { background: #d64545; }
     .um-session-user strong { overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
-    .um-session-user span { overflow: hidden; color: var(--um-muted); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
-    .um-meta { display: grid; gap: 2px; margin: 0; color: var(--um-muted); font-size: 12.5px; }
+    .um-session-user > span:not(.um-mini-wrap) { overflow: hidden; color: var(--um-muted); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
+    .um-meta { display: grid; gap: 2px; min-width: 0; margin: 0; color: var(--um-muted); font-size: 12.5px; overflow-wrap: anywhere; }
     .um-session-side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
     .um-chip-current { padding: 2px 8px; border-radius: 999px; background: var(--um-accent-soft); color: var(--um-accent-strong); font-size: 11.5px; font-weight: 600; }
+
+    /* Keep three columns at desktop zoom by moving controls below the details. */
+    @container session-grid (width < 960px) {
+      .um-session {
+        grid-template: "device user" auto "meta meta" 1fr "actions actions" auto / auto minmax(0, 1fr);
+        align-items: start;
+        gap: 8px;
+        padding: clamp(8px, 1.3vw, 14px);
+      }
+      .um-session-main { display: contents; }
+      .um-session .um-device { grid-area: device; width: 32px; height: 32px; border-radius: 8px; }
+      .um-session .um-device svg { width: 18px; height: 18px; }
+      .um-session-user { grid-area: user; display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 2px 6px; margin: 0; }
+      .um-session-user .um-mini-wrap { grid-row: 1 / span 2; align-self: start; }
+      .um-meta { grid-area: meta; }
+      .um-session-side { grid-area: actions; flex-direction: row; align-items: center; flex-wrap: wrap; gap: 4px 6px; }
+      .um-session-side .um-icon-btn { order: 1; flex: none; margin-inline-start: auto; }
+      .um-session-side .um-badge { padding-inline: 7px; }
+    }
 
     .um-history { display: grid; margin: 0; padding: 0; list-style: none; }
     .um-history li { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--um-divider); }
@@ -360,7 +383,6 @@
        ------------------------------------------------------------ */
     @media (max-width: 1000px) {
       .um-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .um-devices { grid-template-columns: 1fr; }
     }
     @media (max-width: 800px) {
       .um-page { width: calc(100% - 32px); margin: 24px auto 40px; }
@@ -371,12 +393,14 @@
       .um-frame { width: 132px; height: 132px; }
       .um-photo { font-size: 28px; }
       .um-tile .um-btn { min-width: 0; width: 100%; padding-inline: 8px; }
-      .um-sessions { grid-template-columns: 1fr; }
       .um-toolbar select.um-input, .um-toolbar input[type="date"].um-input { flex: 1 1 140px; }
       .um-dl > div { grid-template-columns: 1fr; gap: 2px; }
       .um-actions { flex-direction: column-reverse; }
       .um-actions .um-btn { width: 100%; }
       .um-toast { right: 16px; bottom: 16px; }
+    }
+    @media (max-width: 560px) and (hover: none) and (pointer: coarse) {
+      .um-sessions { grid-template-columns: minmax(0, 1fr); }
     }
     @media (prefers-reduced-motion: reduce) {
       .um-page *, dialog.um-drawer[open], .um-toast { transition: none !important; animation: none !important; }
@@ -556,6 +580,6 @@
   <div class="um-toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="https://js.pusher.com/8.3.0/pusher.min.js" defer></script>
-  <script src="/admin-dashboard/js/user_management.js?v=20261209-2" defer></script>
+  <script src="/admin-dashboard/js/user_management.js?v=20261209-3" defer></script>
 </body>
 </html>

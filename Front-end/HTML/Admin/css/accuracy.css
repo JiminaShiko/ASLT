@@ -157,7 +157,28 @@
   border-top: 1px solid var(--border);
   font-size: .75rem;
 }
-.accuracy-logs .log-pagination .pg-pager {padding: 0; border: 0}
+.accuracy-logs .log-pagination .pg-pager {
+  --pg-btn-bg: color-mix(in srgb, var(--shade) 70%, var(--surface));
+  --pg-btn-line: var(--border);
+  --pg-btn-hover: var(--shade);
+  --pg-btn-line-hover: var(--sage);
+  --pg-ink: var(--text);
+  --pg-muted: var(--muted);
+  gap: 10px;
+  padding: 0;
+  border: 0;
+}
+
+.accuracy-logs .log-pagination .pg-btn {
+  min-height: 34px;
+  padding: 5px 14px;
+  font-size: 13px;
+}
+
+.accuracy-logs .log-pagination .pg-label {
+  color: var(--sage);
+  font-size: 14px;
+}
 
 #modal.prediction-dialog {
   --detail-inset: clamp(12px, 3vw, 22px);

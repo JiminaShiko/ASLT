@@ -12,13 +12,16 @@
 }
 
 :root[data-theme="dark"] {
-  --bg: #101c15;
-  --surface: #16241b;
-  --shade: #2b4232;
-  --border: #3d5342;
-  --text: #eef4ec;
-  --muted: #b8c9b8;
-  --sage: #9ec458;
+  --bg: #001F14;
+  --surface: #1d2720;
+  --shade: #283329;
+  --border: #46513e;
+  --text: #f1f1e8;
+  --muted: #c0c6b9;
+  --sage: #4C643B;
+  --green: #91ab7d;
+  --forest-image: none;
+  --forest-overlay: none;
 }
 
 #app #admin-header { background: var(--surface); }

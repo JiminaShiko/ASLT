@@ -42,30 +42,14 @@ body:has(.feedback-admin) {
   color-scheme: dark;
 }
 
-:root[data-theme="dark"] .feedback-admin .feedback-hero {
-  background: var(--surface);
-  border-color: var(--border);
+.feedback-admin .feedback-heading h1 {
+  font: 500 clamp(30px, 4vw, 38px)/1.15 var(--title-font);
+  letter-spacing: -.025em;
 }
 
-.feedback-admin .feedback-hero {
-  display: grid;
-  align-content: center;
-  min-height: 150px;
-  padding: clamp(22px, 4vw, 42px);
-  border: 1px solid #33503b;
-  border-radius: 20px;
-  background: #233d2a;
-  color: #f6f7ed;
-  box-shadow: 0 8px 20px #172e2424;
-}
-
-.feedback-admin .feedback-hero h1 {
-  font: 600 clamp(2rem, 4vw, 2.7rem)/1.1 var(--title-font);
-}
-
-.feedback-admin .feedback-hero p {
-  margin: 10px 0 0;
-  color: #e1eadb;
+.feedback-admin .feedback-heading p {
+  margin: 8px 0 0;
+  color: var(--muted);
   font: 400 .9rem/1.5 var(--ui-font);
 }
 
