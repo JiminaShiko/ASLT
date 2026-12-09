@@ -720,22 +720,40 @@
     identity.append(avatar, text);
     return identity;
   }
-  function matchesLogFilters(row, payment, from, to) {
-    if (payment && row.payment_method !== payment) return false;
-    if (!from && !to) return true;
-    const submitted = donationDate(row.created_at);
-    if (!Number.isFinite(submitted.getTime())) return false;
-    return (!from || submitted >= from) && (!to || submitted < to);
+
+  function syncDonationDates(changed) {
+    if (!donationFrom || !donationTo) return;
+    const current = new Date();
+    const today = [current.getFullYear(), current.getMonth() + 1, current.getDate()]
+      .map(part => String(part).padStart(2, "0")).join("-");
+    const todayNumber = Date.parse(today);
+    const from = donationFrom.valueAsNumber;
+    const to = donationTo.valueAsNumber;
+    if (from > to && from <= todayNumber) {
+      if (changed === "from") donationTo.value = donationFrom.value;
+      if (changed === "to") donationFrom.value = donationTo.value;
+    }
+    donationTo.max = today;
+    donationFrom.max = donationTo.valueAsNumber < todayNumber ? donationTo.value : today;
+    donationTo.min = donationFrom.valueAsNumber <= todayNumber ? donationFrom.value : "";
+    return todayNumber;
   }
-  function donations() {
+
+  function donations(changedDate) {
     list.replaceChildren();
-    const values = logFilters ? new FormData(logFilters) : null;
-    const payment = values?.get("payment");
-    const from = values?.get("from") ? new Date(`${values.get("from")}T00:00:00`) : null;
-    const to = values?.get("to") ? new Date(`${values.get("to")}T00:00:00`) : null;
-    if (from && to && from > to) {
-      list.textContent = "Choose an end date on or after the start date.";
-      if (logPager) logPager.hidden = true;
+    const today = syncDonationDates(changedDate);
+    const from = donationFrom?.value ? donationFrom.valueAsNumber : -Infinity;
+    const to = donationTo?.value ? donationTo.valueAsNumber : Infinity;
+    const hasDateFilter = Number.isFinite(from) || Number.isFinite(to);
+    if (clearDonationDates) clearDonationDates.hidden = !hasDateFilter;
+    let pager = root.querySelector(".giving-pagination");
+    const hasFutureDate = (Number.isFinite(from) && from > today) || (Number.isFinite(to) && to > today);
+    if (hasFutureDate || from > to) {
+      if (pager) pager.hidden = true;
+      const error = el("p", hasFutureDate ? "Choose dates on or before today."
+        : "Choose a From date on or before the To date.");
+      error.setAttribute("role", "status");
+      list.append(error);
       return;
     }
     if (to) to.setDate(to.getDate() + 1);
@@ -981,21 +999,20 @@
       donations();
     }
   }
-  if (filter) filter.onchange=donations;
-  logFilters?.addEventListener("submit", event => event.preventDefault());
-  function restartDonationLog() {
+  function resetDonationPage(changedDate) {
     donationPage = 0;
-    donations();
+    donations(changedDate);
   }
-  logFilters?.addEventListener("change", restartDonationLog);
-  logFilters?.addEventListener("reset", () => setTimeout(restartDonationLog, 0));
-  logPrevious?.addEventListener("click", () => {
-    donationPage--;
-    donations();
-  });
-  logNext?.addEventListener("click", () => {
-    donationPage++;
-    donations();
+  filter?.addEventListener("change", () => resetDonationPage());
+  syncDonationDates();
+  donationFrom?.addEventListener("focus", () => syncDonationDates());
+  donationTo?.addEventListener("focus", () => syncDonationDates());
+  donationFrom?.addEventListener("change", () => resetDonationPage("from"));
+  donationTo?.addEventListener("change", () => resetDonationPage("to"));
+  clearDonationDates?.addEventListener("click", () => {
+    donationFrom.value = donationTo.value = "";
+    resetDonationPage();
+    donationFrom.focus();
   });
   // account_realtime.js announces a submitted or reviewed donation; reload the list
   // (never under an open dialog, which may hold a form the reader is filling in).

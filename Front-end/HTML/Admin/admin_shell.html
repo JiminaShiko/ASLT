@@ -19,16 +19,76 @@
   /* The sidebar and header stay mounted while the page in the frame changes. */
   .app { height: 100vh; height: 100dvh; min-height: 0; }
   .app > .main { display: flex; flex-direction: column; height: 100%; min-width: 0; overflow: hidden; }
-  #admin-header { flex: 0 0 72px; min-width: 0; background: var(--bg); }
-  #admin-header .header-right { min-width: 0; }
+  #admin-header { flex: 0 0 84px; min-width: 0; background: var(--bg); }
+  #admin-header .header-start, #admin-header .header-right { min-width: 0; }
+  #admin-header .header-right { gap: clamp(6px, 1.3vw, 16px); }
+  #admin-theme-toggle {
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  #admin-theme-toggle:hover { background: transparent; }
+  #admin-theme-toggle:focus-visible { outline: 2px solid var(--sage); outline-offset: 3px; }
+  .admin-bulb { position: relative; width: 32px; height: 44px; }
+  .admin-bulb::before, .admin-bulb img {
+    position: absolute;
+    inset-inline: 0;
+    margin-inline: auto;
+  }
+  .admin-bulb::before {
+    content: "";
+    top: 0;
+    width: 2px;
+    height: 6px;
+    background: #89714b;
+  }
+  .admin-bulb img {
+    top: 0;
+    width: auto;
+    height: 100%;
+    transform: rotate(180deg);
+  }
+  .admin-bulb-off { display: none; }
+  :root[data-theme="dark"] .admin-bulb::before { background: #a39479; }
+  :root:not([data-theme="dark"]) .admin-bulb { filter: drop-shadow(0 0 4px #dca84d9c); }
+  :root[data-theme="dark"] .admin-bulb-on { display: none; }
+  :root[data-theme="dark"] .admin-bulb-off { display: block; }
+  #admin-header .admin-header-search {
+    flex: 0 1 auto;
+    width: clamp(112px, 19vw, 260px);
+    min-width: 0;
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--surface) 76%, var(--shade));
+  }
+  #admin-header .admin-header-search:focus-within {
+    border-color: var(--sage);
+    outline: 2px solid var(--sage);
+    outline-offset: 2px;
+  }
+  #admin-header .admin-header-search svg { color: var(--sage); }
+  #admin-header .admin-header-search input { font-size: .8125rem; }
+  #admin-header .admin-header-search input::placeholder { color: var(--muted); opacity: 1; }
   #admin-header-avatar { text-decoration: none; }
   #admin-header-avatar:hover { border-color: var(--sage); }
   #admin-header-avatar:focus-visible { outline: 2px solid var(--sage); }
   #admin-header .header-avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
   #adminPageFrame { display: block; flex: 1; width: 100%; min-height: 0; border: 0; background: var(--bg); }
   @media (max-width: 430px) {
-    #admin-header .header-title { white-space: nowrap; }
-    #admin-header .search { width: clamp(72px, 31vw, 130px); }
+    #admin-header { padding-inline: 12px; }
+    #admin-header .header-start { gap: 8px; }
+    #admin-header .header-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #admin-theme-toggle { width: 42px; height: 42px; }
+    #admin-theme-toggle .admin-bulb { width: 28px; height: 38px; }
+    #admin-header .admin-header-search { flex-shrink: 0; width: clamp(94px, 32vw, 130px); gap: 6px; padding-inline: 8px; }
+    #admin-header #admin-inbox-link { width: 42px; height: 42px; }
   }
   #logout-dialog {
     width: min(390px, calc(100vw - 24px)); aspect-ratio: 375 / 264;
@@ -80,12 +140,12 @@
     </div>
     <div class="header-right">
       <button class="icon-button theme-toggle" id="admin-theme-toggle" type="button" aria-label="Switch to dark mode" title="Switch to dark mode">
-        <svg class="theme-icon" viewBox="0 0 24 24" aria-hidden="true">
-          <path id="admin-theme-moon" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z"/>
-          <path id="admin-theme-sun" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" style="display:none"/>
-        </svg>
+        <span class="admin-bulb" aria-hidden="true">
+          <img class="admin-bulb-on" src="/assets/images/admin-bulb-on.png" alt="">
+          <img class="admin-bulb-off" src="/assets/images/admin-bulb-off.png" alt="">
+        </span>
       </button>
-      <label class="search">
+      <label class="search admin-header-search">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
         <input id="admin-search" type="search" placeholder="Search..." aria-label="Search admin page" readonly>
       </label>
@@ -471,8 +531,6 @@
     var label = isDark ? "Switch to light mode" : "Switch to dark mode";
     themeToggle.setAttribute("aria-label", label);
     themeToggle.title = label;
-    document.getElementById("admin-theme-moon").style.display = isDark ? "none" : "";
-    document.getElementById("admin-theme-sun").style.display = isDark ? "" : "none";
   }
 
   themeToggle.addEventListener("click", function () {

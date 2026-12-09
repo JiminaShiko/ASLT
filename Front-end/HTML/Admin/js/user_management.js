@@ -762,7 +762,7 @@
     const where = [`${item.browser} · ${item.os}`, item.ip_address].filter(Boolean).join(" · ");
     return el("article", { class: "um-session" + (ended ? " is-ended" : ""), "data-session-id": item.session_id },
       el("span", { class: "um-device", title: DEVICE_LABELS[item.device_type] || "Device" }, svg(item.device_type in ICONS ? item.device_type : "other")),
-      el("div", { style: "min-width:0" },
+      el("div", { class: "um-session-main" },
         el("div", { class: "um-session-user" }, el("span", { class: "um-mini-wrap" }, el("span", { class: "um-mini" }, avatarContent(item.user)), el("i", { class: `um-presence is-${item.status}`, title: SESSION_LABEL[item.status] || item.status })), el("strong", { text: item.user.display_name }), item.user.username ? el("span", { text: `@${item.user.username}` }) : null),
         el("p", { class: "um-meta" },
           el("span", { text: where }),

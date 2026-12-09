@@ -26,10 +26,8 @@
 }
 
 :root[data-theme="dark"] #admin-sidebar {
-  --sb-bg: #203427;
-  --sb-sage: #77d17d;
-  --sb-active: #063b1f;
-  --sb-action-text: #102719;
+  --sb-active: color-mix(in oklab, var(--sb-sage) 19%, var(--sb-bg));
+  --sb-action-text: #f1f1e8;
   background: var(--sb-bg);
 }
 
@@ -44,7 +42,7 @@
   display: flex;
   align-items: center;
   gap: 13px;
-  min-height: 96px;
+  min-height: 84px;
   padding: 0 26px 0 22px;
   border-bottom: 1px solid var(--sb-border);
   font: 500 25px "Playfair Display", Georgia, serif;
@@ -70,7 +68,7 @@
 
 #admin-sidebar .sidebar-collapse {
   position: absolute;
-  top: 34px;
+  top: 28px;
   right: -14px;
   z-index: 2;
   display: grid;

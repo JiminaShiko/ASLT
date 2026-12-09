@@ -168,8 +168,9 @@
 
 .effect-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 205px), 220px));
-  gap: 24px 16px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px clamp(6px, 1.5vw, 16px);
+  container: effect-gallery / inline-size;
   max-block-size: clamp(240px, 54dvh, 520px);
   margin: 20px 0 0;
   padding: 5px 6px 5px 5px;
@@ -212,6 +213,7 @@
   grid-template-rows: auto 1fr auto;
   gap: 10px;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .effect-art {
@@ -220,7 +222,7 @@
   place-items: center;
   aspect-ratio: 3 / 2;
   min-width: 0;
-  padding: 14px;
+  padding: clamp(5px, 1.4vw, 14px);
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -292,6 +294,32 @@
 
 .effect-actions {
   flex-wrap: wrap;
+}
+
+.effect-actions .settings-button {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+@container effect-gallery (width < 480px) {
+  .effect-details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .effect-status {
+    justify-self: start;
+  }
+
+  .effect-actions {
+    gap: 4px;
+  }
+
+  .effect-actions .settings-button {
+    min-height: 32px;
+    padding: 4px 6px;
+    font-size: 12px;
+  }
 }
 
 .delete-effect {
