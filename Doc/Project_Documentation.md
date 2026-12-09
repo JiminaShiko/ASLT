@@ -19,11 +19,12 @@ people, because few hearing people know sign language. Most tools translate
 only fingerspelled letters, but real conversation needs words. This project
 builds a web system that translates American Sign Language (ASL) to text and
 text to sign. MediaPipe finds the hand landmarks, and small CPU models classify
-them: an MLP for letters, with a separate motion model for J and Z, and a
-convolutional GRU network for 48 common words. The models use public data. The
-measured results are 68.7% pooled cross-dataset letter accuracy and 83.0% word
-top-1. Text to sign returns the stored sign images and videos. The system adds
-text to speech, accounts, translation history and an admin dashboard.
+them: an MLP for letters and digits, with a separate motion model for J and Z,
+and a convolutional GRU network for 48 common words. The models use public data.
+The measured results are 68.7% for the ASL alphabet model (landmark), 85.7%
+for the ASL number model (landmark) and 64.9% for the ASL word model (video).
+Text to sign returns the stored sign images and videos. The system adds text to
+speech, accounts, translation history and an admin dashboard.
 
 ## Acknowledgement
 
@@ -59,6 +60,8 @@ Generate in Word with References → Insert Table of Figures (choose Table capti
   word, which is slow for a real conversation.
 - Word-level models need video data and more compute. Public word datasets are
   large but noisy, and a small team has limited time and hardware.
+- In the dark, accuracy can be low. The camera cannot read the hand sign
+  perfectly in the dark.
 - The users also need one place to see history, practise signs, and for the
   administrator to watch model accuracy.
 
@@ -69,7 +72,8 @@ text back to sign media, using models that run on a CPU.
 
 ### 1.4 Objectives
 
-1. Train a letter model for A–Z, with a separate motion model for J and Z.
+1. Train a letter and digit model for A–Z and 0–9, with a separate motion
+   model for J and Z.
 2. Train a word model for 48 common daily words, plus REST and OTHER classes.
 3. Build sign → text with three inputs: live webcam, photo upload, video upload.
 4. Build text → sign that shows the stored sign image or video for each word.
@@ -100,7 +104,8 @@ text back to sign media, using models that run on a CPU.
 
 ### 1.7 Significance of the Project
 
-- Gives Deaf and hearing users a quick tool for common words and fingerspelling.
+- Gives Deaf and hearing users a quick tool for common words, digits and
+  fingerspelling.
 - Helps students practise letters and words with instant feedback.
 - Shows that landmark models can work on a normal CPU, which keeps the cost low
   for a school or clinic.
@@ -118,7 +123,13 @@ text back to sign media, using models that run on a CPU.
 
 - The letter model scores 68.7% pooled cross-dataset accuracy. Some letters are
   weak: N 0.3%, T 14.1%, M 15.9%.
-- The two models are measured on public datasets, not on live webcam users.
+- The number model scores 85.7% pooled cross-dataset accuracy. The weakest
+  digits are 6 (74.5%), 2 (76.1%) and 1 (76.9%).
+- The word model scores 64.9% top-1 on the signer-disjoint test set. Six words
+  are weakest: thanks, love, friend, no, happy, hello.
+- The three models are measured on public datasets, not on live webcam users.
+- In the dark, accuracy can be low. The camera cannot read the hand sign
+  perfectly in the dark.
 - The word vocabulary is 48 words plus REST and OTHER. A sign outside this set
   should be reported as uncertain, but it is not guaranteed.
 - MediaPipe costs about 45–52 ms per frame, so the webcam path is about 20 fps.
@@ -130,7 +141,7 @@ text back to sign media, using models that run on a CPU.
 - **Chapter 2** reviews related systems and research.
 - **Chapter 3** gives the analysis and design, with diagrams.
 - **Chapter 4** describes the datasets and the EDA.
-- **Chapter 5** describes the two AI models and their training.
+- **Chapter 5** describes the three AI models and their training.
 - **Chapter 6** describes the implementation of the web system.
 - **Chapter 7** gives the tests and the model evaluation.
 - **Chapter 8** discusses the results against the objectives.
@@ -196,9 +207,9 @@ adds.
 | Pose or skeleton transformer | Strong on large datasets | Large models; heavier to deploy |
 | Detection then classification | Works with a normal webcam | The detector is often the slowest part |
 
-This project uses a landmark MLP for letters, a small window model for the J and
-Z strokes, and a CNN + bidirectional GRU for words. This keeps the system on a
-CPU and matches the data we have.
+This project uses a landmark MLP for letters and digits, a small window model
+for the J and Z strokes, and a CNN + bidirectional GRU for words. This keeps
+the system on a CPU and matches the data we have.
 
 ### 2.6 Comparison of Existing Work
 
@@ -435,16 +446,16 @@ Existing pages: `Front-end/user_homepage/translation.html`,
 
 ### 4.1 Dataset Description
 
-| Item | Letters | Words |
-|---|---|---|
-| Dataset name | grassknoted ASL Alphabet, Massey fingerspelling, danrasband ASL test, rushil ASL Alphabet | ASL Citizen, PopSign ASL v1.0 |
-| Source | Kaggle public datasets | Microsoft Research; NeurIPS 2023 dataset |
-| Licence | GPL 2.0, research use, CC0, research use | ASL Citizen licence; PopSign terms |
-| Data type | RGB images, 200×200 and cropped frames | MP4 video, converted to landmarks |
-| Total samples | 152,250 images (78,000 + 65,774 + 780 + 7,696) | 83,399 videos, 52 signers; 2,160 PopSign clips in training |
-| Features / classes | 26 letter folders | 48 words + REST + OTHER = 50 classes |
-| Target / label | Letter | Word gloss |
-| Format | JPEG/PNG | Landmark arrays `[T, 136, 3]` |
+| Item | Letters | Words | Numbers |
+|---|---|---|---|
+| Dataset name | grassknoted ASL Alphabet, Massey fingerspelling, danrasband ASL test, rushil ASL Alphabet | ASL Citizen, PopSign ASL v1.0 | numberscore, vignonantoine combined, deeppythonist, kabilan03 |
+| Source | Kaggle public datasets | Microsoft Research; NeurIPS 2023 dataset | Kaggle public datasets |
+| Licence | GPL 2.0, research use, CC0, research use | ASL Citizen licence; PopSign terms | CC0, ODbL, MIT, research use |
+| Data type | RGB images, 200×200 and cropped frames | MP4 video, converted to landmarks | RGB images, 100×100 to 400×400 |
+| Total samples | 152,250 images (78,000 + 65,774 + 780 + 7,696) | 83,399 videos, 52 signers; 2,160 PopSign clips in training | 18,762 images; 14,013 with landmarks |
+| Features / classes | 26 letter folders | 48 words + REST + OTHER = 50 classes | 10 digit folders, 0–9 |
+| Target / label | Letter | Word gloss | Digit |
+| Format | JPEG/PNG | Landmark arrays `[T, 136, 3]` | Landmark rows, 71 features |
 
 The project plan named Sign Language MNIST and WLASL. The build uses the four
 letter sets above instead, because they give real photos and independent
@@ -454,6 +465,7 @@ signers. That change made an honest cross-dataset number possible.
 
 - All data is public. The team recorded no images or videos of any person.
 - Letter images come from the Kaggle download cache (`kagglehub`).
+- Number images come from four Kaggle sets through the same cache.
 - Word videos come from the ASL Citizen release and a small PopSign subset.
 - MediaPipe converts every frame to landmarks. The raw video is not used by the
   model, and webcam frames are never saved.
@@ -468,19 +480,22 @@ signers. That change made an honest cross-dataset number possible.
   signers.
 - Words: one landmark array per clip, `[T, 136, 3]`. 136 points are 27 pose,
   67 face and 2 × 21 hand points.
+- Numbers: 14,013 landmark rows from 18,762 images. Each row is one hand with
+  71 features, the same as a letter.
 - Letter classes are the 26 letters. J and Z are kept as shapes in the training
   data and handled at run time by the motion model.
 
 #### 4.3.2 Statistical Analysis
 
-- Letter features: 71 numbers per hand (xy, tip distances, finger curl, thumb).
+- Letter and number features: 71 numbers per hand (xy, tip distances, finger
+  curl, thumb).
 - Word features: 200 numbers per clip, from 64 resampled frames.
 - Clip length varies. The median WLASL word has about 10 videos (from the EDA
   report); ASL Citizen has about 30 per sign.
 
 #### 4.3.3 Missing Value Analysis
 
-- Letter images: no missing pixels.
+- Letter and number images: no missing pixels.
 - Word landmarks: NaN where MediaPipe saw no hand. Gaps of up to 5 frames are
   bridged before features are built. Longer gaps stay as missing evidence.
 - Word clips with no usable hand are dropped.
@@ -489,8 +504,8 @@ signers. That change made an honest cross-dataset number possible.
 
 - The early EDA found 0 duplicate rows in Sign Language MNIST and 0 duplicate
   metadata rows in WLASL.
-- Duplicates were not measured again for the shipped four letter sets. Marked
-  `TODO` for the final report.
+- Duplicates were not measured again for the shipped four letter sets or the
+  four number sets. Marked `TODO` for the final report.
 
 #### 4.3.5 Feature / Data Distribution
 
@@ -498,6 +513,9 @@ signers. That change made an honest cross-dataset number possible.
 - Massey: about 2,600–3,100 per letter, 5 non-native signers, Kinect frames.
 - danrasband: 30 per letter, 780 images.
 - rushil: about 256–322 per letter, 7,696 images.
+- Numbers: numberscore has 1,500 per digit on one camera; kabilan03 has 2,062
+  images from 218 students at 100×100; combined has about 95–120 per digit at
+  400×400; deeppythonist has 56 train + 14 test per class.
 - The styles differ a lot. Massey is the minority style and the weakest holdout.
 
 #### 4.3.6 Class / Label Distribution
@@ -507,6 +525,8 @@ signers. That change made an honest cross-dataset number possible.
   happy, hello (the "weak6" group).
 - REST and OTHER are added on purpose, so idle frames and unknown signs have a
   label. They are not words.
+- Digit classes are balanced inside each set. numberscore has an `unknown` folder;
+  it is excluded, so the number model has no OTHER class.
 
 #### 4.3.7 Relationship / Correlation Analysis
 
@@ -522,6 +542,8 @@ cross-dataset result in 4.3.9.
   length effect.
 - Some hand shapes are signed differently by one signer. Massey signs M and N
   with splayed fingers. These are valid cases, not errors.
+- Number images are often small. MediaPipe found a hand in 48.9% on the first
+  try and 74.7% after the retry ladder, so 4,749 images were dropped.
 
 #### 4.3.9 EDA Findings Summary
 
@@ -531,6 +553,7 @@ cross-dataset result in 4.3.9.
 | Landmark gaps are common | NaN frames in the arrays | Bridge gaps up to 5 frames; drop clips with no hand |
 | Clip length varies widely | `[T, 136, 3]` arrays | Resample every clip to 64 frames |
 | Six words are much weaker | weak6 table in `REPORT_WORDS.md` | Keep them, report them separately, keep the confidence gate |
+| Digit data has the same style gap | numberscore 81.9% vs combined 98.1% | Report digits per dataset |
 | Class counts differ across letter sets | `data/datasets.json` | Train on all signers equally; no resampling |
 
 ### 4.4 Data Preprocessing
@@ -544,6 +567,7 @@ cross-dataset result in 4.3.9.
 | Scaling / normalisation | Centre on shoulders, scale by shoulder width, flip y so up is up; train mean/std inside the model | Removes camera distance and body size | Same vector in training and live |
 | Feature engineering | 71 numbers per letter hand; 200 numbers per word clip | Small, fast, and the same for every input | Feature width check at load |
 | Image preprocessing | MediaPipe landmarks, not pixels | No background or skin bias; CPU only | 21 hand points per frame |
+| Detection retries (numbers) | Try direct → 0.3 → upscale/pad → flip → CLAHE, stop at the first hand | Number images are small or low contrast | Recall 48.9% → 74.7% |
 | Other | Resample every word clip to 64 frames | Fixed input length | `[64, 200]` tensor |
 
 The pipeline is one direction only: frame → landmarks → features → model. The
@@ -559,11 +583,13 @@ live path calls the same functions as training, so the two cannot drift apart.
 | Words — validation | Official validation signers | 84–109 samples per group | Tune, early stop |
 | Words — test | Official test signers | 1,243 samples / 944 videos / 11 signers | Final held-out evaluation |
 | Words — PopSign test | PopSign val+test signers | 720 videos | Second, independent style |
+| Numbers — train | All usable images except the held-out dataset | 3,661–13,328 images per fold | Fit the model |
+| Numbers — test | One whole dataset per fold | 14,013 held-out images | Cross-dataset evaluation |
 
 Split strategy and leakage prevention:
 
-- Letters use leave-one-dataset-out, so no test image comes from a dataset the
-  model saw.
+- Letters and numbers use leave-one-dataset-out, so no test image comes from a
+  dataset the model saw.
 - Words use the official signer-disjoint split. A check confirms that no
   (source, signer) pair appears in both training and a held-out split.
 - A random split would score higher and would overstate live accuracy. It is
@@ -571,32 +597,32 @@ Split strategy and leakage prevention:
 
 ### 4.6 Chapter Summary
 
-The data is public, large and clean enough to train both models. The main
+The data is public, large and clean enough to train all three models. The main
 difficulty is style: cameras, signers and hand shapes differ between datasets.
-The splits test that difficulty on purpose. Chapter 5 shows the two models and
+The splits test that difficulty on purpose. Chapter 5 shows the three models and
 their training.
 
 ## CHAPTER 5 — AI MODEL DEVELOPMENT
 
 ### 5.1 AI Task Definition
 
-Three supervised classification tasks work together:
+Four supervised classification tasks work together:
 
 1. **Letter:** one hand shape → 1 of 24 classes (A–Y, no J or Z).
 2. **J / Z motion:** a 1.2 s landmark window → `J`, `Z` or `neither`.
-3. **Word:** one isolated clip → 1 of 50 classes (48 words + REST + OTHER).
-
-Digits use a 10-class model built on the same letter pipeline.
+3. **Number:** one static hand shape → 1 of 10 digits (0–9).
+4. **Word:** one isolated clip → 1 of 50 classes (48 words + REST + OTHER).
 
 ### 5.2 Baseline / Candidate Approaches
 
 | Candidate | Result / Reason |
 |---|---|
 | Pixel CNN on 28×28 images | Rejected: needs the same crop and light; weak cross-dataset transfer |
-| Landmark MLP 128-64 | Chosen: 4,552 parameters, about 0.2 ms per hand |
+| Landmark MLP 128-64 | Chosen: about 19.4 k parameters, 4,552 hands/s, about 0.2 ms per hand |
 | Wider MLP 256-128 | Tested: 64.8% vs 65.3% pooled, no gain for 48% more parameters |
 | Gradient boosting | Tested in the ablation: no gain over the MLP |
 | Word: CNN + BiGRU | Chosen: reads motion; about 0.38 M parameters; CPU only |
+| Number: MLP 128-64 on the letter pipeline | Chosen: 85.7% pooled; same 71 features and feature code |
 
 ### 5.3 Model Selection
 
@@ -604,6 +630,8 @@ Digits use a 10-class model built on the same letter pipeline.
   skin colour and light from the input, and it is cheap on a CPU.
 - An MLP is enough for a single hand shape. The ablation shows a wider network
   does not help, so the smaller one ships.
+- Digits are static hand shapes like letters. The number model reuses the 71
+  features and the 128-64 MLP, and changes only the labels and the weights.
 - A shape-only model cannot name J or Z, because both need a stroke. A second
   window model reads the stroke.
 - Words need time order. A 1-D CNN finds local motion, and a bidirectional GRU
@@ -619,6 +647,14 @@ Digits use a 10-class model built on the same letter pipeline.
 71 features -> Linear 128 -> BatchNorm -> ReLU -> Dropout 0.25
             -> Linear 64  -> BatchNorm -> ReLU -> Dropout 0.25
             -> Linear 24 logits
+```
+
+**Number model** (`Model/numberModel/src/config.py`; the network code is shared)
+
+```text
+71 features -> Linear 128 -> BatchNorm -> ReLU -> Dropout 0.25
+            -> Linear 64  -> BatchNorm -> ReLU -> Dropout 0.25
+            -> Linear 10 logits
 ```
 
 **J / Z model** (`src/jz_model.py`, `src/jz_features.py`)
@@ -645,24 +681,26 @@ the same numbers as training.
 
 ### 5.5 Training Configuration
 
-| Parameter | Letter model | Word model |
-|---|---|---|
-| Framework | PyTorch 2.14.1 (CPU) | PyTorch 2.14.1 (CPU) |
-| Optimiser | AdamW | AdamW |
-| Learning rate | 1e-3 | 1e-3, OneCycle |
-| Weight decay | 1e-4 | 1e-4 |
-| Loss | Cross-entropy, label smoothing 0.05 | Cross-entropy, label smoothing 0.05 |
-| Epochs | 80 (30 per cross-dataset fold) | 60 |
-| Batch size | 256 | 64 |
-| Early stop | Patience 12; LR × 0.5 after 5 flat epochs | Patience 8 on val top-1 |
-| Input | 71 numbers per hand | `[64, 200]` per clip |
-| Seed | 0 | 20261117 (reported run) |
-| Hardware | CPU only | CPU only |
+| Parameter | Letter model | Word model | Number model |
+|---|---|---|---|
+| Framework | PyTorch 2.14.1 (CPU) | PyTorch 2.14.1 (CPU) | PyTorch 2.14.1 (CPU) |
+| Optimiser | AdamW | AdamW | AdamW |
+| Learning rate | 1e-3 | 1e-3, OneCycle | 1e-3 |
+| Weight decay | 1e-4 | 1e-4 | 1e-4 |
+| Loss | Cross-entropy, label smoothing 0.05 | Cross-entropy, label smoothing 0.05 | Cross-entropy, label smoothing 0.05 |
+| Epochs | 80 (30 per cross-dataset fold) | 55 of 60 max | 80 (30 per cross-dataset fold) |
+| Batch size | 256 | 64 | 256 |
+| Early stop | Patience 12; LR × 0.5 after 5 flat epochs | Patience 8 on val top-1 | Patience 12; LR × 0.5 after 5 flat epochs |
+| Input | 71 numbers per hand | `[64, 200]` per clip | 71 numbers per hand |
+| Seed | 0 | 20261117 (reported run) | 0 |
+| Hardware | CPU only | CPU only | CPU only |
 
 ### 5.6 Training Procedure
 
 - Letter training repeats four times, once per held-out dataset. Each run
   trains on the other three and tests on the unseen one.
+- Number training uses the same four-fold loop over its four number datasets,
+  with 10 classes and no motion stage.
 - Mini-batches are balanced by class. Augmentation adds scale, rotation, noise,
   landmark dropout and mirroring.
 - Word training uses the official train signers, checks the validation split
@@ -704,23 +742,27 @@ measured run-to-run spread (about 0.7 points).
 - Letter model: `models/asl_all.pt` (PyTorch) and `asl_all.onnx`, with a sidecar
   JSON that records features, labels, dropout and build date. Shipped build:
   2026-11-21.
+- Number model: `Model/numberModel/models/asl_numbers.pt` and a sidecar JSON
+  with the 0–9 labels and the same 71-feature definition. Shipped build:
+  2026-12-01.
 - J/Z model: `models/jz_motion.pt`, with its own metadata.
 - Word model: one checkpoint plus ONNX, with the label list, standardisation
   buffers and decision policy in the metadata. Shipped build: 2026-12-06,
   daily-48 vocabulary.
-- The checkpoint, ONNX graph and live path share the same feature code, so a
-  model cannot silently load with the wrong feature width.
+- The shipped files and the live path share the same feature code, so a model
+  cannot silently load with the wrong feature width.
 
 ### 5.10 Model Deployment / Inference Pipeline
 
 1. The browser sends a JPEG frame or an uploaded file.
-2. The server decodes it and runs MediaPipe. One hand (letters) or the full
-   body (words) becomes landmarks.
-3. Feature code turns landmarks into 71 numbers or a `[64, 200]` clip.
+2. The server decodes it and runs MediaPipe. One hand (letters and digits) or
+   the full body (words) becomes landmarks.
+3. Feature code turns landmarks into 71 numbers (letter or digit) or a
+   `[64, 200]` clip.
 4. The model returns class probabilities.
-5. A vote and hold window smooths letters. Words use a confidence floor and a
-   margin over the runner-up; below it the screen says `uncertain` and types
-   nothing.
+5. A vote and hold window smooths letters and digits. Words use a confidence
+   floor and a margin over the runner-up; below it the screen says `uncertain`
+   and types nothing.
 6. The result goes to the page and, for saved sessions, to the database.
 
 ### 5.11 Responsible AI / Ethical Considerations
@@ -730,8 +772,11 @@ measured run-to-run spread (about 0.7 points).
 - **Bias:** the four letter sets differ in signer, skin tone, camera and style.
   Massey (5 non-native signers) is the hardest holdout. Accuracy is lower there,
   and the report shows it.
-- **Weak classes:** N, T and M are unreliable. The UI shows confidence and top-3
-  predictions, so the user can see doubt.
+- **Bias in the number data:** the four sets differ in camera and signer too.
+  numberscore is the weakest holdout at 81.9%; combined reaches 98.1%.
+- **Weak classes:** N, T and M are unreliable letters; digits 6, 2 and 1 are
+  the weakest. The UI shows confidence and top-3 predictions, so the user can
+  see doubt.
 - **No live accuracy claim:** all numbers are offline, held-out results. Live
   webcam use is not measured on real Deaf users.
 - **Human oversight:** the tool is an aid. It does not replace a qualified
@@ -759,6 +804,7 @@ ASLT/
     HTML/Admin/       admin pages
   Model/
     asl_landmark_app/ letter MLP, J/Z model, reports
+    numberModel/      digit 0–9 MLP, reuses the letter pipeline
     videoModel/       word CNN + BiGRU, reports
   db/migrations/      SQL schema and data migrations
   Diagrams/           ER, use case, flowchart files
@@ -796,9 +842,9 @@ ASLT/
 - Models load once at startup and stay in memory.
 - A frame becomes landmarks with MediaPipe, then features with the same code as
   training, then class probabilities.
-- Letters vote over a window and hold the reading before they type. Digits do
-  the same with a 10-class head. Words use a confidence floor and a margin over
-  the runner-up.
+- Letters and digits vote over a window and hold the reading before they type;
+  the digit model is a 10-class head on the same 71 features. Words use a
+  confidence floor and a margin over the runner-up.
 - J and Z come from the motion model; if its weights are missing, a hand-written
   rule is the fallback.
 - ONNX is available as an alternative backend (`onnx`) and gives the same
@@ -868,8 +914,9 @@ All keys stay in `.env`. No key is written in the repository or in this report.
   20 fps; the classifier itself is below 1 ms.
 - **Closing MediaPipe:** its native close can block for tens of seconds. The
   session closes in a background thread, so stop is instant.
-- **Weak letters:** N, M and T transfer badly. The fix was data analysis, not a
-  bigger model; the report shows each confused pair.
+- **Weak classes:** letters N, M and T, digits 6, 2 and 1, and six words
+  transfer badly. The fix was data analysis, not a bigger model; the report
+  shows each confused pair.
 - **Remaining problem:** no live test with Deaf users. Accuracy numbers are
   offline only.
 
@@ -888,6 +935,9 @@ All keys stay in `.env`. No key is written in the repository or in this report.
 | `/api/words/live/frame` | POST | Send one frame | JPEG, `seq` | Word state, text | Session |
 | `/api/words/live/action` | POST | Space, back or clear | `session_id`, `action` | Updated text | Session |
 | `/api/numbers/live/start` | POST | Start a digit session | Settings | `session_id` | User |
+| `/api/numbers/live/frame` | POST | Send one frame | JPEG, `seq` | Digit state, text | Session |
+| `/api/numbers/live/action` | POST | Space, back or clear | `session_id`, `action` | Updated text | Session |
+| `/api/numbers/live/stop` | POST | Stop and save | `session_id` | Final text, saved id | Session |
 | `/api/text-to-sign` | POST | Text → sign | Text | Matched sign media | User |
 | `/api/tts` | POST | Speak the text | Text, language | Audio | User |
 | `/api/login` | POST | Log in | Email, password | Session, OTP step | None |
@@ -918,7 +968,7 @@ All keys stay in `.env`. No key is written in the repository or in this report.
 ### 7.1 Testing Objectives
 
 - Prove that each API and helper does what its contract says.
-- Prove that the two models are measured on data they never saw.
+- Prove that the three models are measured on data they never saw.
 - Find the weak letters and words and state them honestly.
 - Check access control, input validation and secret handling.
 
@@ -982,11 +1032,14 @@ No UAT was conducted. The team did not test with Deaf or hard-of-hearing users.
 | Letter accuracy, pooled | 68.7% [68.4–69.0] | Leave-one-dataset-out, 124,663 images |
 | Letter accuracy, macro | 79.0% | Mean of the four held-out sets |
 | Letter, unseen hands | 85.7% | Massey A+B → C+D+E, 35,893 images |
-| Word top-1, words only | 83.0% | ASL Citizen official test signers |
-| Word top-1, all classes | 64.9% | Same clips, REST/OTHER kept in the argmax |
+| Number accuracy, pooled | 85.7% [85.1–86.2] | Leave-one-dataset-out, 14,013 images |
+| Number accuracy, macro | 93.1% | Mean of the four held-out sets |
+| Number, unseen hands | 98.0% | deeppythonist official test split, 547 images |
+| Word top-1, all classes | 64.9% | ASL Citizen official test signers, 50 classes |
+| Word top-1, words only | 83.0% | Same clips, REST and OTHER removed from the argmax |
 | Word top-1 on PopSign | 83.2% | PopSign val+test signers, 720 videos |
-| Word live replay, typed share | 73% of word clips | 646 held-out clips through `update()` |
-| Word live replay, typed precision | about 92% | Same replay |
+| Word live replay, typed share | 64.2% of word clips | 646 held-out clips, 0.85 gate |
+| Word live replay, typed precision | 94.5% of typed words | Same replay; 83.1% over all commits |
 
 Error analysis:
 
@@ -994,6 +1047,8 @@ Error analysis:
   weakest letters.
 - Most letter errors are cross-dataset style errors. One signer signs M and N
   with splayed fingers, which the model reads as other letters.
+- The weakest digits are 6 (74.5%), 2 (76.1%) and 1 (76.9%). Most digit errors
+  are one finger off, such as 1 → 0 and 2 → 0.
 - Word errors cluster in the weak6 group: thanks, love, friend, no, happy,
   hello. `thanks` is the hardest word.
 - REST and OTHER lower the all-class word number on purpose. That is why the
@@ -1007,9 +1062,9 @@ Error analysis:
 |---|---|---|
 | MediaPipe hand detection | 45–52 ms per frame | Measured at any resolution, CPU |
 | Webcam path | about 20 fps | Frame loop, limited by MediaPipe |
-| Letter classifier | about 0.2 ms per hand | MLP 128-64, CPU |
+| Letter and number classifier | about 0.2 ms per hand | MLP 128-64, CPU |
 | Classifier on ONNX | 0.232 → 0.036 ms | About 6× faster than PyTorch |
-| Live code path, no camera | 71 of 72 letter blocks, median 85 fps | `src/live.py` replay |
+| Live code path, no camera | 90 of 95 letter blocks, median 74 fps | `src/live.py` replay |
 | Word model parameters | about 0.38 M | Checkpoint metadata |
 
 The detector, not the classifier, sets the speed. No GPU is needed.
@@ -1035,6 +1090,7 @@ Reviewed, not pen-tested:
 | Front-end merge test | 5 | Pass, 0 fail |
 | JavaScript page tests | 2 files | Not run (Node.js not installed) |
 | Letter app unit tests | none | No test folder; the model has reports only |
+| Number app unit tests | none | No test folder; reports only |
 | Manual functional cases | 9 | Not run (TODO) |
 | UAT | 0 | Not done |
 
@@ -1060,11 +1116,13 @@ users. Those gaps are stated in 7.5 and 7.6.
 
 - Letter model: 68.7% pooled cross-dataset accuracy over 124,663 held-out
   images. Macro 79.0%. Unseen-hand capture group 85.7%.
-- Word model: 83.0% words-only top-1 on the official signer-disjoint test set.
-  83.2% on PopSign signers. All-class top-1 is 64.9% because REST and OTHER
-  clips are in the argmax.
-- Live replay of the word rule types 73% of word clips, and about 92% of the
-  typed words are correct.
+- Number model: 85.7% pooled cross-dataset accuracy over 14,013 held-out
+  images. Macro 93.1%. Unseen hands 98.0% on the deeppythonist split.
+- Word model: 64.9% top-1 on the official signer-disjoint test set over all 50
+  classes. With REST and OTHER removed from the argmax it is 83.0%, and 83.2%
+  on the PopSign signers.
+- Live replay at the shipped 0.85 gate types a word for 64.2% of word clips,
+  and 94.5% of the typed words are correct (83.1% over all commits).
 - The letter classifier reads a hand in about 0.2 ms; MediaPipe is the cost.
 
 ### 8.3 Software System Results
@@ -1080,8 +1138,8 @@ users. Those gaps are stated in 7.5 and 7.6.
 
 | Objective | Evidence / Feature / Result | Status |
 |---|---|---|
-| Letter model for A–Z with J/Z motion | MLP 128-64 plus `jz_motion.pt`; 68.7% pooled | Achieved |
-| Word model for 48 words + REST/OTHER | CNN + BiGRU, 50 classes, 83.0% words-only top-1 | Achieved |
+| Letter and digit model for A–Z and 0–9, with J/Z motion | MLP 128-64 plus `jz_motion.pt`; 68.7% letters, 85.7% digits pooled | Achieved |
+| Word model for 48 words + REST/OTHER | CNN + BiGRU, 50 classes, 64.9% top-1 | Achieved |
 | Sign → text: live, photo, video | `/api/live/*`, `/api/predict-photo`, `/api/predict-word-video` | Achieved |
 | Text → sign | `/api/text-to-sign`, `sign_materials` table | Achieved |
 | History and accuracy in a database | `translations`, `model_accuracy`, admin pages | Achieved |
@@ -1096,8 +1154,8 @@ users. Those gaps are stated in 7.5 and 7.6.
   splits show the real difficulty, and weak classes are named.
 - **Trade-off:** landmark models are fast and background-free, but they lose
   skin and shape detail. That is why N, M and T fail across datasets.
-- **Trade-off:** a small vocabulary of 48 words keeps training and use
-  realistic, but it limits real conversation.
+- **Trade-off:** a small vocabulary of 48 words and 10 digits keeps training
+  and use realistic, but it limits real conversation.
 - **Error source:** most remaining errors are data style, not model capacity. A
   wider MLP and gradient boosting changed little.
 - **Gap:** no live test with Deaf users. The offline numbers are a ceiling
@@ -1110,7 +1168,7 @@ users. Those gaps are stated in 7.5 and 7.6.
 | WLASL (Li et al., 2020) | 2,000 words, video | about 62.6% top-10 | Much larger vocabulary; benchmark only |
 | ASL Citizen (Desai et al., 2023) | 2,731 signs, dictionary retrieval | 63% accuracy | One direction; no typed sentence or TTS |
 | PopSign (Starner et al., 2023) | 250 signs, phone game | Not reported as a single number here | Learning game, not a translator |
-| This project | 26 letters, 10 digits, 48 words | 68.7% letters, 83.0% words | Two-way web app, CPU only, small vocabulary |
+| This project | 26 letters, 10 digits, 48 words | 68.7% letters, 85.7% digits, 64.9% words | Two-way web app, CPU only, small vocabulary |
 
 The numbers are not directly comparable: the datasets, class counts and
 protocols differ. The table compares scope, not a league position.
@@ -1120,6 +1178,8 @@ protocols differ. The table compares scope, not a league position.
 - Vocabulary: 48 words. Signs outside it should be refused, but refusal is not
   guaranteed.
 - Letters: six letters are weak, and N is almost never right across datasets.
+- Digits: no OTHER class, so a non-digit sign is refused only by the
+  confidence gate.
 - Data: no live webcam measurement; no Deaf participants in testing.
 - Speed: about 20 fps, set by MediaPipe.
 - Deployment: needs a database, a server and a webcam; no offline mode.
@@ -1136,31 +1196,32 @@ accuracy record.
 ### 9.1 Conclusion
 
 This project built a two-way ASL web translator that runs on a CPU. MediaPipe
-landmarks feed a small MLP for letters, a window model for J and Z, and a CNN +
-BiGRU for 48 words. The system handles live camera, photo, video, text to sign,
-text to speech, accounts, history, practice quizzes and an admin dashboard. On
-held-out data it scores 68.7% pooled cross-dataset accuracy for letters and
-83.0% words-only top-1 for words. The project also shows where the models fail:
-N, M, T and a few words. Those limits are reported, not hidden.
+landmarks feed a small MLP for letters and digits, a window model for J and Z,
+and a CNN + BiGRU for 48 words. The system handles live camera, photo, video,
+text to sign, text to speech, accounts, history, practice quizzes and an admin
+dashboard. On held-out data it scores 68.7% for letters, 85.7% for digits and
+64.9% for words. The project also shows where the models fail: letters N, M
+and T, digits 6, 2 and 1, and a few words. Those limits are reported, not
+hidden.
 
 ### 9.2 Achievement of Objectives
 
-All seven objectives were met. The letter model, word model, sign → text, text
-→ sign, database history, accounts and admin dashboard all run. The measured
-results are in Chapter 7 and mapped to each objective in 8.4.
+All seven objectives were met. The letter and digit models, the word model,
+sign → text, text → sign, database history, accounts and admin dashboard all
+run. The measured results are in Chapter 7 and mapped to each objective in 8.4.
 
 ### 9.3 Limitations
 
-- 48 words and 26 letters; no continuous signing or ASL grammar.
-- Weak letters (N, M, T, C, Q, G) and weak words (thanks, love, friend, no,
-  happy, hello).
+- 48 words, 26 letters and 10 digits; no continuous signing or ASL grammar.
+- Weak letters (N, M, T, C, Q, G), weak digits (6, 2, 1) and weak words
+  (thanks, love, friend, no, happy, hello).
 - Offline evaluation only. No live webcam study and no UAT with Deaf users.
 - About 20 fps, limited by MediaPipe on a CPU.
 - Needs a server, a database and a webcam; no offline mode.
 
 ### 9.4 Future Work
 
-- Add more words and more signers, especially for the weak letters.
+- Add more words and more signers, especially for the weak words.
 - Test with Deaf and hard-of-hearing users and collect their feedback.
 - Add continuous signing support and simple ASL grammar.
 - Improve the live path: stronger framing hints, better refusal for unknown

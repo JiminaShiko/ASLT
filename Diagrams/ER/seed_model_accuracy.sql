@@ -3,7 +3,7 @@
 -- offline cross-dataset / signer-disjoint evaluation, not live webcam accuracy:
 --   Model/asl_landmark_app/reports/report_all.md      68.7% (85,641/124,663 images)
 --   Model/numberModel/reports/report_numbers.md        85.7% (12,003/14,013 images)
---   Model/videoModel/REPORT_WORDS.md                   65.2% (signer-disjoint test top-1)
+--   Model/videoModel/REPORT_WORDS.md                   64.9% (signer-disjoint test top-1)
 --
 -- model_version is the registry version_tag (Backend/config/ai_models.py) and
 -- eval_protocol is how the number was measured. Safe to re-run: a row is only
@@ -60,7 +60,7 @@ SELECT * FROM (
          'signer-disjoint test' AS eval_protocol,
          NULL AS total_samples,
          NULL AS correct_predictions,
-         65.20 AS accuracy_percentage,
+         64.90 AS accuracy_percentage,
          '2026-12-07 09:00:00' AS evaluated_at
 ) AS seed
 WHERE NOT EXISTS (
