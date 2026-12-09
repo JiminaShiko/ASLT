@@ -10,7 +10,7 @@ WHERE (m.model_key='alphabet' AND p.protocol_name='leave-one-dataset-out'
    OR (m.model_key='number' AND p.protocol_name='leave-one-dataset-out'
        AND a.evaluated_at='2026-12-01 21:53:10' AND a.accuracy_percentage=85.70)
    OR (m.model_key='word' AND p.protocol_name='signer-disjoint test'
-       AND a.accuracy_percentage=65.20 AND a.correct_predictions IS NULL
+       AND a.accuracy_percentage=64.90 AND a.correct_predictions IS NULL
        AND a.total_samples IS NULL);
 
 DELETE FROM translations WHERE input_text LIKE '__AI_ACCURACY_TEST__%';
