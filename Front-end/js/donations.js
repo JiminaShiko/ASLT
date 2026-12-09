@@ -17,8 +17,6 @@
   const logPrevious = logPager?.querySelector("[data-log-previous]");
   const logNext = logPager?.querySelector("[data-log-next]");
   const logPageLabel = logPager?.querySelector("[data-log-page]");
-  const donationsPerPage = 6;
-  let donationPage = 0;
   const statusNames = {pending:"Pending review", confirmed:"Confirmed", rejected:"Rejected", awaiting_evidence:"Evidence requested", evidence_received:"Evidence received"};
   const adminInbox = mode === "admin-inbox";
   let markingNotices = false;
@@ -786,60 +784,27 @@
         ? "No donations match these filters." : "Your first donation will appear here.";
     }
   }
-  function noticeDate(n) {
-    const stamp = String(n.created_at || "").replace(/^(\d{4}-\d\d-\d\d)[ T](\d\d:\d\d:\d\d(?:\.\d+)?)$/, "$1T$2Z");
-    return new Date(stamp);
+  function announceInboxChange() {
+    const shell = mode === "admin-inbox" ? window.parent : window;
+    shell.dispatchEvent(new Event("signrest-inbox-updated"));
   }
 
-  function matchingNotices() {
-    if (!inboxTools?.date.value) return rows;
-    const day = new Date(`${inboxTools.date.value}T00:00:00`).toDateString();
-    return rows.filter(n => noticeDate(n).toDateString() === day);
-  }
-
-  function updateNoticeSelection(shown) {
-    if (!inboxTools) return;
-    const {date, clearDate, select, selectAll, remove} = inboxTools;
-    const allSelected = shown.length > 0 && shown.every(n => selectedNotices.has(n.notification_id));
-    date.disabled = clearDate.disabled = deletingNotices;
-    clearDate.hidden = !date.value;
-    select.textContent = selectingNotices ? "Done" : "Select";
-    select.setAttribute("aria-pressed", String(selectingNotices));
-    select.disabled = deletingNotices || (!shown.length && !selectingNotices);
-    selectAll.hidden = remove.hidden = !selectingNotices;
-    selectAll.disabled = deletingNotices || !shown.length;
-    selectAll.textContent = allSelected ? "Deselect all" : "Select all";
-    remove.disabled = deletingNotices || !selectedNotices.size;
-    remove.textContent = selectedNotices.size ? `Delete selected (${selectedNotices.size})` : "Delete selected";
-  }
-
-  function setupInboxTools() {
-    const controls = el("div", null, "notice-tools");
-    const dateRow = el("div", null, "notice-date-filter");
-    const label = el("label", "Date");
-    const date = el("input");
-    date.type = "date";
-    date.setAttribute("aria-label", "Notification date");
-    label.append(date);
-    const clearDate = button("Clear date", () => {
-      date.value = "";
-      date.focus();
-      date.dispatchEvent(new Event("change"));
-    });
-    clearDate.hidden = true;
-    dateRow.append(label, clearDate);
-
-    const actions = el("div", null, "notice-select-actions");
-    const select = button("Select", () => {
-      selectingNotices = !selectingNotices;
-      selectedNotices.clear();
-      status.textContent = "";
-      notices();
-    });
-    const selectAll = button("Select all", () => {
-      const shown = matchingNotices();
-      if (shown.every(n => selectedNotices.has(n.notification_id))) selectedNotices.clear();
-      else shown.forEach(n => selectedNotices.add(n.notification_id));
+  async function markAllNotices() {
+    if (markingNotices || !rows.some(n => !n.is_read)) return;
+    const {markAll, status} = inboxTools;
+    markingNotices = true;
+    status.textContent = "";
+    markAll.setAttribute("aria-busy", "true");
+    notices();
+    try {
+      await api("/api/notifications/read-all", {method:"POST"});
+      rows.forEach(n => { n.is_read = true; });
+      announceInboxChange();
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      markingNotices = false;
+      markAll.removeAttribute("aria-busy");
       notices();
     }
   }
