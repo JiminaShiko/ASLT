@@ -271,8 +271,8 @@ class WordPredictor:
         self.state = "REST"
         self.log.info("loaded %s (%s, %d classes, feature v%s, %d features, "
                       "%d frames, stride %d, buffer %.1f s, gate p1 >= %.2f / "
-                      "margin >= %.2f, commit = top %d of last %d readings, "
-                      "mirror tta %s)", self.weights.name,
+                      "margin >= %.2f, commit = top %d of the segment's "
+                      "readings, mirror tta %s)", self.weights.name,
                       self.source, len(self.labels), self.fver,
                       self.net.arch.in_dim,
                       config.NUM_FRAMES, self.stride, self.buf_s,
@@ -379,15 +379,19 @@ class WordPredictor:
         return self._finish_segment()
 
     def _aggregate_probs(self) -> np.ndarray | None:
-        """Mean of the K most confident of the last N readings of this segment.
+        """Mean of the K most confident readings the segment produced.
 
-        A single window at the cut is the noisiest moment of the sign; the
-        readings taken while the hands were up carry the evidence the commit
-        needs. None means "no history" - the caller falls back to a live read.
+        A single window at the cut is the noisiest moment of the sign: the
+        hands are already moving away, so the readings of the last few frames
+        are weaker than the ones taken while the sign was held. Taking the
+        last N readings therefore measured the exit of the sign, not the sign.
+        The strongest readings of the open segment are the evidence a word is
+        committed on; the history is already bounded to the newest readings
+        (see _reading) and is cleared with the segment.
         """
         if self.seg_readings <= 0 or not self._history:
             return None
-        recent = self._history[-self.seg_readings:]
+        recent = self._history
         best = sorted(range(len(recent)),
                       key=lambda i: -float(recent[i].max()))[:self.seg_top_k]
         return np.mean([recent[i] for i in best], axis=0)
@@ -420,13 +424,22 @@ class WordPredictor:
         return same / len(recent)
 
     def _run_for(self, word: str) -> int:
-        """How many of the newest readings in a row named `word` above its gate."""
-        run = 0
-        for w, certain in reversed(self._recent):
-            if not certain or w != word:
-                break
-            run += 1
-        return run
+        """Longest run of readings in this segment that named `word` above its gate.
+
+        The run used to be counted back from the newest reading. The sign is
+        held at the middle of a segment and released at its end, so the newest
+        readings are the ones going uncertain - the run was always 0 by the
+        time the segment was cut. The evidence is the held stretch, wherever
+        in the segment it sat.
+        """
+        best = run = 0
+        for w, certain in self._recent:
+            if certain and w == word:
+                run += 1
+                best = max(best, run)
+            else:
+                run = 0
+        return best
 
     def _finish_segment(self) -> dict:
         rows = self._decision_rows()
