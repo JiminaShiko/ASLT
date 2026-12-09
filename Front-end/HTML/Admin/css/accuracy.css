@@ -157,6 +157,7 @@
   border-top: 1px solid var(--border);
   font-size: .75rem;
 }
+.accuracy-logs .log-pagination .pg-pager {padding: 0; border: 0}
 
 #modal.prediction-dialog {
   --detail-inset: clamp(12px, 3vw, 22px);

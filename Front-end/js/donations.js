@@ -724,13 +724,37 @@
   }
 
   function donations() {
-    const visible = rows.filter((row) => !filter || filter.value === "all" ||
-      (filter.value === "review" ? ["pending","evidence_received"].includes(row.status) : row.status === filter.value));
+    list.replaceChildren();
+    setDonationDateLimit();
+    const from = donationFrom?.value ? donationFrom.valueAsNumber : -Infinity;
+    const to = donationTo?.value ? donationTo.valueAsNumber : Infinity;
+    const hasDateFilter = Number.isFinite(from) || Number.isFinite(to);
+    if (clearDonationDates) clearDonationDates.hidden = !hasDateFilter;
+    let pager = root.querySelector(".giving-pagination");
+    const hasFutureDate = donationFrom?.validity.rangeOverflow || donationTo?.validity.rangeOverflow;
+    if (hasFutureDate || from > to) {
+      if (pager) pager.hidden = true;
+      const error = el("p", hasFutureDate ? "Choose dates on or before today."
+        : "Choose a From date on or before the To date.");
+      error.setAttribute("role", "status");
+      list.append(error);
+      return;
+    }
+
+    const status = filter?.value || "all";
+    const visible = rows.filter((row) => {
+      const matchesStatus = status === "all" || (status === "review"
+        ? ["pending", "evidence_received"].includes(row.status)
+        : row.status === status);
+      if (!matchesStatus || !hasDateFilter) return matchesStatus;
+      const submitted = submittedDate(row.created_at);
+      const day = Date.UTC(submitted.getFullYear(), submitted.getMonth(), submitted.getDate());
+      return day >= from && day <= to;
+    });
     // Only the admin review list pages; the donor log keeps its full history.
     const perPage = admin ? donationsPerPage : Math.max(visible.length, 1);
     const pages = Math.max(1, Math.ceil(visible.length / perPage));
     donationPage = Math.max(0, Math.min(donationPage, pages - 1));
-    let pager = root.querySelector(".giving-pagination");
     if (!pager && admin) {
       pager = el("nav", null, "giving-pagination pg-pager");
       pager.setAttribute("aria-label", "Donation pages");
@@ -749,27 +773,6 @@
       pager.firstElementChild.disabled = donationPage === 0;
       pager.lastElementChild.disabled = donationPage >= pages - 1;
     }
-    list.replaceChildren();
-    setDonationDateLimit();
-    const from = donationFrom?.value ? donationFrom.valueAsNumber : -Infinity;
-    const to = donationTo?.value ? donationTo.valueAsNumber : Infinity;
-    const hasDateFilter = Number.isFinite(from) || Number.isFinite(to);
-    if (clearDonationDates) clearDonationDates.hidden = !hasDateFilter;
-    const hasFutureDate = donationFrom?.validity.rangeOverflow || donationTo?.validity.rangeOverflow;
-    if (hasFutureDate || from > to) {
-      const error = el("p", hasFutureDate ? "Choose dates on or before today."
-        : "Choose a From date on or before the To date.");
-      error.setAttribute("role", "status");
-      list.append(error);
-      return;
-    }
-    for (const row of rows) {
-      if (filter && filter.value !== "all" && !(filter.value === "review" ? ["pending","evidence_received"].includes(row.status) : row.status===filter.value)) continue;
-      if (hasDateFilter) {
-        const submitted = submittedDate(row.created_at);
-        const day = Date.UTC(submitted.getFullYear(), submitted.getMonth(), submitted.getDate());
-        if (!(day >= from && day <= to)) continue;
-      }
     const start = donationPage * perPage;
     for (const row of visible.slice(start, start + perPage)) {
       const line=el("article",null,"giving-row");
@@ -794,26 +797,6 @@
     }
   }
 
-  function matchingNotices() {
-    if (!inboxTools?.date.value) return rows;
-    const day = new Date(`${inboxTools.date.value}T00:00:00`).toDateString();
-    return rows.filter(n => submittedDate(n.created_at).toDateString() === day);
-  }
-
-  function updateNoticeSelection(shown) {
-    if (!inboxTools) return;
-    const {date, clearDate, select, selectAll, remove} = inboxTools;
-    const allSelected = shown.length > 0 && shown.every(n => selectedNotices.has(n.notification_id));
-    date.disabled = clearDate.disabled = deletingNotices;
-    clearDate.hidden = !date.value;
-    select.textContent = selectingNotices ? "Done" : "Select";
-    select.setAttribute("aria-pressed", String(selectingNotices));
-    select.disabled = deletingNotices || (!shown.length && !selectingNotices);
-    selectAll.hidden = remove.hidden = !selectingNotices;
-    selectAll.disabled = deletingNotices || !shown.length;
-    selectAll.textContent = allSelected ? "Deselect all" : "Select all";
-    remove.disabled = deletingNotices || !selectedNotices.size;
-    remove.textContent = selectedNotices.size ? `Delete selected (${selectedNotices.size})` : "Delete selected";
   function announceInboxChange() {
     const shell = mode === "admin-inbox" ? window.parent : window;
     shell.dispatchEvent(new Event("signrest-inbox-updated"));
@@ -923,14 +906,12 @@
       head.type="button";
       head.setAttribute("aria-expanded",String(wasOpen));
       head.setAttribute("aria-controls",bodyId);
-      head.append(el("span",n.title,"giving-notice-title"),el("span",null,"giving-notice-chevron"),
-        el("span",submittedDate(n.created_at).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"}),"giving-notice-date"));
       head.append(el("span",n.title,"giving-notice-title"));
       // The admin card puts a delete button where the arrow was; the whole row
       // then opens the notice.
       if (!adminInbox) head.append(el("span",null,"giving-notice-chevron"));
       head.append(
-        el("span",noticeDate(n).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"}),"giving-notice-date"));
+        el("span",submittedDate(n.created_at).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"}),"giving-notice-date"));
       const panel=el("div",null,"giving-notice-body");
       panel.id=bodyId;
       panel.hidden=!wasOpen;
@@ -1013,18 +994,21 @@
       donations();
     }
   }
-  if (filter) filter.onchange=donations;
+  function resetDonationPage() {
+    donationPage = 0;
+    donations();
+  }
+  filter?.addEventListener("change", resetDonationPage);
   setDonationDateLimit();
   donationFrom?.addEventListener("focus", setDonationDateLimit);
   donationTo?.addEventListener("focus", setDonationDateLimit);
-  donationFrom?.addEventListener("change", donations);
-  donationTo?.addEventListener("change", donations);
+  donationFrom?.addEventListener("change", resetDonationPage);
+  donationTo?.addEventListener("change", resetDonationPage);
   clearDonationDates?.addEventListener("click", () => {
     donationFrom.value = donationTo.value = "";
-    donations();
+    resetDonationPage();
     donationFrom.focus();
   });
-  if (filter) filter.onchange=() => { donationPage = 0; donations(); };
   // account_realtime.js announces a submitted or reviewed donation; reload the list
   // (never under an open dialog, which may hold a form the reader is filling in).
   function refreshDonations() {
