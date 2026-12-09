@@ -77,9 +77,9 @@
 
     .learn-noti-mascot {
       position: absolute;
-      top: -36px;
-      left: -38px;
-      width: 124px;
+      top: -35px;
+      left: -17px;
+      width: 118px;
       height: 124px;
       object-fit: contain;
       pointer-events: none;
@@ -90,18 +90,6 @@
     body.dark-mode .learn-noti-card {
       background: #2b3f30;
       color: #eef4ec;
-    }
-
-    /* Overlapping Graduation Sprout (`learning_noti.png`) on Top-Left */
-    .learn-noti-mascot {
-      position: absolute;
-      top: -26px;
-      left: -30px;
-      width: 116px;
-      height: 116px;
-      object-fit: contain;
-      pointer-events: none;
-      filter: drop-shadow(0 8px 14px rgba(15, 28, 16, 0.24));
     }
 
     .learn-noti-close-btn {
@@ -384,15 +372,6 @@
       font-weight: 700;
     }
 
-    .tb-page-counter {
-      font-family: 'Inter', sans-serif;
-      font-size: 0.8rem;
-      font-weight: 600;
-      padding: 4px 12px;
-      border-radius: 9999px;
-      background: rgba(136, 164, 69, 0.22);
-    }
-
     .tb-chart-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
@@ -562,23 +541,6 @@
       line-height: 1.1;
     }
 
-    .tb-learned-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 5px 12px;
-      border-radius: 9999px;
-      font-family: 'Inter', sans-serif;
-      font-size: 0.76rem;
-      font-weight: 600;
-      background: rgba(136, 164, 69, 0.22);
-      color: #3d5a1c;
-    }
-
-    body.dark-mode .tb-learned-pill {
-      color: #bce079;
-    }
-
     .tb-nav-controls {
       display: flex;
       align-items: center;
@@ -697,8 +659,6 @@
     .learn-table-pane {overflow:auto;min-height:0;overscroll-behavior:contain;scrollbar-width:thin!important}
     .learn-table-pane::-webkit-scrollbar {display:block!important;width:6px!important;height:6px!important}
     .learn-table-pane::-webkit-scrollbar-thumb {display:block!important;background:#778e6f!important;border-radius:6px}
-    .quiz-review-item {padding:12px 0;border-bottom:1px solid #80957260}
-    .quiz-review-item h4 {margin:0 0 7px}
     .quiz-review-item p {margin:6px 0}
     .quiz-review-media {display:block;max-width:100%;max-height:168px;margin:6px 0;object-fit:contain}
     @media (min-width:901px) {
@@ -725,9 +685,30 @@
     .quiz-text-link { background: transparent; color: inherit; border: 0; padding: 3px 0; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
     .quiz-score { display: inline-grid; gap: 3px; min-width: 3rem; font-variant-numeric: tabular-nums; }
     .quiz-score progress, .quiz-run-progress { width: 100%; height: 7px; accent-color: #648537; }
-    .quiz-attempt-dots { display: inline-flex; gap: 4px; }
-    .quiz-attempt-dots i { width: 9px; height: 9px; border: 1px solid currentColor; border-radius: 50%; }
-    .quiz-attempt-dots i.available { background: currentColor; }
+    .quiz-attempt-dots { display: inline-flex; align-items: center; gap: 2px; }
+    .quiz-attempt-dots i { display: grid; width: 14px; height: 14px; place-items: center; }
+    .quiz-attempt-dots i::before {
+      content: "";
+      box-sizing: border-box;
+      width: 9px;
+      height: 9px;
+      border: 1px solid currentColor;
+      border-radius: 50%;
+    }
+    .quiz-attempt-dots i.available::before {
+      --try-petal: #e5ac7b;
+      width: 14px;
+      height: 14px;
+      border: 0;
+      background:
+        radial-gradient(circle at 50% 52%, #86522f 0 1.7px, transparent 2.1px),
+        radial-gradient(circle at 50% 23%, var(--try-petal) 0 2.9px, transparent 3.3px),
+        radial-gradient(circle at 77% 43%, var(--try-petal) 0 2.9px, transparent 3.3px),
+        radial-gradient(circle at 67% 77%, var(--try-petal) 0 2.9px, transparent 3.3px),
+        radial-gradient(circle at 33% 77%, var(--try-petal) 0 2.9px, transparent 3.3px),
+        radial-gradient(circle at 23% 43%, var(--try-petal) 0 2.9px, transparent 3.3px);
+    }
+    body.dark-mode .quiz-attempt-dots i.available::before { --try-petal: #ffc696; }
     .quiz-start-pill { border: 0; border-radius: 99px; padding: 8px 14px; font: 700 .8rem 'Inter', sans-serif; color: white; background: #315335; cursor: pointer; }
     body.dark-mode .quiz-start-pill { color: #17271a; background: #b6d68e; }
     .quiz-start-pill:hover:enabled { transform: translateY(-1px); }
@@ -761,40 +742,23 @@
     #quizWorkspace:not(.taking) .quiz-workspace-header { background: #88a44522; padding: 22px 24px; margin: 0; align-items: flex-start; }
     #quizWorkspace:not(.taking) #workspaceContent { padding: 18px 24px 24px; }
     #quizWorkspace.reviewing {width:min(67rem,94vw);max-height:85dvh}
-    #quizWorkspace.reviewing .quiz-workspace-header {
-      position:sticky;top:0;z-index:2;
-      padding:14px clamp(14px,3vw,26px);
-      align-items:center;background:#e7eedc;
-    }
-    body.dark-mode #quizWorkspace.reviewing .quiz-workspace-header {background:#273d2e}
     #quizWorkspace.reviewing #workspaceContent {padding:18px clamp(14px,3vw,26px)}
     .quiz-review-switch {
       position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:5px;margin-bottom:18px;
-      border:1px solid #879d8055;border-radius:14px;background:#849e641a;
     }
     .quiz-review-switch button {
       position:relative;z-index:1;padding:9px 12px;border:0;border-radius:10px;background:transparent;
-      color:inherit;font:600 .84rem Inter,sans-serif;cursor:pointer;
+      color:inherit;cursor:pointer;
     }
     .quiz-review-thumb {
       position:absolute;left:5px;top:5px;bottom:5px;width:calc(50% - 8px);border-radius:10px;
-      background:#37573b;box-shadow:0 2px 6px #1634203d;pointer-events:none;
+      pointer-events:none;
       transition:transform .35s cubic-bezier(.22,1.2,.36,1);
     }
     .quiz-review-switch.is-community .quiz-review-thumb {transform:translateX(calc(100% + 6px))}
-    .quiz-review-switch button[aria-pressed="true"] {color:#f8faef}
-    body.dark-mode .quiz-review-thumb {background:#c2d7a7}
-    body.dark-mode .quiz-review-switch button[aria-pressed="true"] {color:#213625}
-    #quizWorkspace.reviewing .quiz-workspace-header {justify-content:space-between}
-    #quizWorkspace.reviewing #workspaceTitle {font-size:clamp(1rem,2vw,1.35rem)}
     .quiz-review-item img.quiz-review-media {
       box-sizing:border-box;background:#fff;border-radius:7px;padding:5px;
     }
-    .quiz-review-attempt {display:flex;align-items:center;gap:8px;font:600 .84rem Inter,sans-serif}
-    .quiz-review-attempt[hidden] {display:none}
-    .quiz-review-attempt select {padding:6px 10px;border:1px solid #879d80;border-radius:8px;background:#eef3e7;color:#213625}
-    body.dark-mode .quiz-review-attempt select {background:#263b2b;color:#f1f6eb;color-scheme:dark}
-    .quiz-review-missed {margin-left:7px;color:inherit;font:600 .68rem Inter,sans-serif;opacity:.8;vertical-align:super}
     .quiz-table-actions {display:flex;justify-content:flex-end;flex-wrap:wrap;gap:5px}
     .quiz-finish-pill {background:transparent;color:inherit;border:1px solid #879d80}
     body.dark-mode .quiz-finish-pill {background:transparent;color:inherit}
@@ -818,25 +782,14 @@
     @media(prefers-reduced-motion:reduce) {.learn-table-skeleton-row span {animation:none}}
 
     @media(prefers-reduced-motion:reduce) {.quiz-review-thumb {transition:none}}
-    .quiz-review-question-number {
-      display:inline-block;margin-right:7px;padding:3px 7px;border-radius:6px;
-      background:#849e6425;font:700 .72rem Inter,sans-serif;
-    }
     .quiz-review-options {
       display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;
       list-style:none;margin:8px 0 2px;padding:0;
     }
     .quiz-review-choice {
       display:grid;align-content:start;gap:6px;min-width:0;min-height:64px;padding:9px;
-      border:1px solid #96a98c80;border-radius:10px;background:#80957212;
       overflow-wrap:anywhere;
     }
-    .quiz-review-choice.is-correct {border-color:#688749;background:#9aba5830}
-    .quiz-review-choice.is-picked {border-color:#ba6664;background:#b9555524}
-    .quiz-review-pick-count {margin-left:auto;color:#883b39}
-    body.dark-mode .quiz-review-pick-count {color:#ffc1ba}
-    .quiz-review-choice-head {display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;font:600 .74rem/1.35 'Inter',sans-serif}
-    .quiz-review-choice-name {display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#82967633}
     .quiz-review-choice .quiz-review-media {width:100%;max-height:110px;margin:0}
     #quizWorkspace.reviewing {scrollbar-width:thin!important}
     #quizWorkspace.reviewing::-webkit-scrollbar {display:block!important;width:6px!important}
@@ -1072,11 +1025,12 @@
 
 <div id="learningPageRoot" class="learn-page-root">
   <link rel="stylesheet" href="/css/action_button.css">
+  <link rel="stylesheet" href="/css/learning-woodland.css">
 
-  <!-- Top-Right Milestone Notification (`learning_noti.png` + 5 Timer Bars) -->
+  <!-- Milestone notification with a five-second countdown. -->
   <div id="learnNotiOverlay" class="learn-noti-overlay" role="status" aria-live="polite">
     <div class="learn-noti-card">
-      <img src="../assets/images/learning_noti.png" alt="" class="learn-noti-mascot" draggable="false" />
+      <img id="learnNotiMascot" alt="" class="learn-noti-mascot" draggable="false" hidden>
       <button type="button" id="learnNotiCloseBtn" class="learn-noti-close-btn" aria-label="Close notification">X</button>
       <div id="learnNotiText"></div>
       <div class="learn-noti-bars" id="learnNotiBars">
@@ -1089,11 +1043,35 @@
     </div>
   </div>
 
-  <div class="learn-top-heading">
-    <div>
-      <h2>Signrest Learning Studio</h2>
+  <header id="learnStudioBanner" class="learn-top-heading">
+    <div class="learn-heading-title">
+      <h2><span>Signrest</span> <span>Learning</span> <span>Studio</span></h2>
+      <button type="button" class="learn-studio-info" id="learnStudioInfoBtn" aria-label="About Learning Studio"
+        aria-haspopup="dialog" aria-controls="learnStudioInfo"><span aria-hidden="true">i</span></button>
     </div>
-  </div>
+    <span class="learn-heading-forest" aria-hidden="true"></span>
+    <span class="learn-heading-race" aria-hidden="true">
+      <img class="learn-racer learn-racer-turtle" src="/assets/gif/turtle-running.gif" alt="" draggable="false">
+      <img class="learn-racer learn-racer-rabbit" src="/assets/gif/rabbit-running.gif" alt="" draggable="false">
+      <img class="learn-racer learn-racer-turtle learn-racer-rest learn-racer-turtle-rest" src="/assets/images/turtle-running-rest.png" alt="" draggable="false">
+      <img class="learn-racer learn-racer-rabbit learn-racer-rest learn-racer-rabbit-rest" src="/assets/images/rabbit-running-rest.png" alt="" draggable="false">
+    </span>
+  </header>
+
+  <dialog id="learnStudioInfo" class="learn-studio-dialog" aria-labelledby="learnStudioInfoTitle">
+    <header>
+      <h3 id="learnStudioInfoTitle">About Learning Studio</h3>
+      <form method="dialog"><button type="submit" aria-label="Close Learning Studio details" autofocus>×</button></form>
+    </header>
+    <dl>
+      <dt>Textbooks</dt>
+      <dd>Practice ASL letters, words, and numbers at your own pace.</dd>
+      <dt>Quizzes</dt>
+      <dd>Use up to three attempts, or choose Finish after submitting at least one.</dd>
+      <dt>Reviews</dt>
+      <dd>Once you finish, revisit your saved answers and see common wrong picks.</dd>
+    </dl>
+  </dialog>
 
   <!-- =========================================================
        HUB VIEW: TEXTBOOKS (LEFT) + QUIZZES TABLE (RIGHT)
@@ -1105,21 +1083,33 @@
         <button type="button" id="openAslBookCard" class="learn-board-card asl-whiteboard-card">
           <span class="board-badge">Alphabet</span>
           <span class="board-main-title">ASL Fingerspelling</span>
-          <span class="board-arrow" aria-hidden="true">→</span>
+          <span class="alphabet-hand-window" aria-hidden="true">
+            <span class="alphabet-hand-pose"></span>
+            <span class="alphabet-hand-pose"></span>
+            <span class="alphabet-hand-pose"></span>
+            <span class="alphabet-hand-pose"></span>
+          </span>
+          <span class="board-arrow" aria-hidden="true"></span>
           <span class="progress-label-row"><span>Letters completed</span><span id="aslProgressText">Loading…</span></span>
           <span class="progress-track"><span id="aslProgressFill" class="progress-fill asl-fill"></span></span>
         </button>
         <button type="button" id="openWlaslBookCard" class="learn-board-card wlasl-matcha-card">
           <span class="board-badge">Words</span>
           <span class="board-main-title">WLASL Vocabulary</span>
-          <span class="board-arrow" aria-hidden="true">→</span>
+          <span class="words-cloud-scene" aria-hidden="true">
+            <img class="words-cloud-idle" src="/assets/images/learning-word-cloud-idle.png" alt="" draggable="false">
+          </span>
+          <span class="board-arrow" aria-hidden="true"></span>
           <span class="progress-label-row"><span>Words completed</span><span id="wlaslProgressText">Loading…</span></span>
           <span class="progress-track"><span id="wlaslProgressFill" class="progress-fill wlasl-fill"></span></span>
         </button>
         <button type="button" id="openNumbersBookCard" class="learn-board-card numbers-notes-card">
           <span class="board-badge">Numbers</span>
           <span class="board-main-title">Numbers 0 – 9</span>
-          <span class="board-arrow" aria-hidden="true">→</span>
+          <span class="numbers-sheep-scene" aria-hidden="true">
+            <img class="numbers-sheep-idle" src="/assets/images/learning-sheep-idle.png" alt="" draggable="false">
+          </span>
+          <span class="board-arrow" aria-hidden="true"></span>
           <span class="progress-label-row"><span>Numbers completed</span><span id="numbersProgressText">0 / 10 (0%)</span></span>
           <span class="progress-track"><span id="numbersProgressFill" class="progress-fill numbers-fill" style="width:0%"></span></span>
         </button>
@@ -1145,44 +1135,56 @@
     <div class="tb-topbar">
       <button type="button" id="tbBackToHubBtn" class="signrest-action-button textbook-action">&larr; Back to Books</button>
       <div class="tb-title-group">
-        <h3 id="tbBookTitle">ASL Alphabet Chart</h3>
+        <h3 id="tbBookTitle" tabindex="-1">ASL Alphabet Chart</h3>
       </div>
-      <span id="tbPageCounter" class="tb-page-counter">26 Signs</span>
+      <div class="tb-page-counter">
+        <span id="tbPageCounter"></span>
+        <progress id="tbPageProgress" aria-hidden="true" value="0"></progress>
+      </div>
     </div>
 
     <div id="tbChartModeWrapper">
       <div id="tbChartGrid" class="tb-chart-grid"></div>
       <div class="tb-chart-footer">
         <button type="button" id="tbStartOneByOneBtn" class="signrest-action-button textbook-action">
-          Start Learning One by One &rarr;
+          Start practice &rarr;
         </button>
       </div>
     </div>
 
     <div id="tbSpreadView" class="tb-spread">
-      <div id="tbMediaFrame" class="tb-media-frame"></div>
+      <div class="tb-lesson-media">
+        <div id="tbMediaFrame" class="tb-media-frame"></div>
+        <div id="tbClipControls"></div>
+      </div>
 
       <div class="tb-lesson-side">
-        <span id="tbLearnedBadge" class="tb-learned-pill">&#10003; Recorded in your progress</span>
+        <span id="tbLearnedBadge" class="tb-learned-status" hidden><span aria-hidden="true">&#10003;</span> Learned</span>
         <div id="tbSignWord" class="tb-sign-word">A</div>
-        <p id="tbSignHint" style="font-size:0.9rem; opacity:0.84;">Practice this handshape carefully, then move to the next sign.</p>
+        <p id="tbSignHint" class="tb-sign-hint"></p>
 
-        <button type="button" id="tbTestBtn" class="signrest-action-button textbook-action">Test with camera</button>
-        <p style="font-size:0.78rem; opacity:0.72; margin:0;">Progress is recorded only after the camera model reads the correct sign.</p>
-
-        <div class="tb-nav-controls">
+        <nav class="tb-nav-controls" aria-label="Lesson controls">
           <button type="button" id="tbPrevBtn" class="signrest-action-button textbook-action">&larr; Previous</button>
+          <button type="button" id="tbTestBtn" class="signrest-action-button textbook-action">Test with camera</button>
           <button type="button" id="tbNextBtn" class="signrest-action-button textbook-action">Next &rarr;</button>
-          <button type="button" id="tbBackToChartBtn" class="signrest-action-button textbook-action">View Full Chart</button>
-        </div>
+        </nav>
       </div>
     </div>
+    <button type="button" id="tbLadybug" class="tb-ladybug" aria-label="Lesson companion. Drag to a border or press Enter to move to the next border." title="Drag to another border" hidden>
+      <img src="/assets/images/lesson-ladybug.png" alt="" draggable="false">
+      <span class="tb-firefly" aria-hidden="true"></span>
+    </button>
   </div>
 
   <!-- =========================================================
        QUIZ SELECTION & QUIZ PLAYER MODAL
        ========================================================= -->
   <dialog id="quizWorkspace" aria-labelledby="workspaceTitle">
+    <div class="quiz-details-vine" aria-hidden="true">
+      <span class="quiz-vine-flower"></span>
+      <span class="quiz-vine-flower"></span>
+      <span class="quiz-vine-flower"></span>
+    </div>
     <div class="quiz-workspace-inner">
       <header class="quiz-workspace-header">
         <div class="quiz-heading-block">
@@ -1210,16 +1212,28 @@
        CAMERA SIGN TEST MODAL (AI MODEL CHECKS THE SIGN)
        ========================================================= -->
   <div id="learnTestBackdrop" class="learn-test-backdrop">
-    <div class="learn-test-card">
+    <div class="learn-test-card" role="dialog" aria-modal="true" aria-labelledby="ltTitle">
       <div class="lt-header">
         <h3 id="ltTitle">Sign test</h3>
-        <button type="button" id="ltCloseBtn" class="qm-close-btn" aria-label="Close test">X</button>
+        <button type="button" id="ltCloseBtn" class="qm-close-btn" aria-label="Close test">×</button>
       </div>
       <div class="lt-body">
         <div class="lt-cam-frame">
           <video id="ltVideo" autoplay playsinline muted></video>
           <canvas id="ltSkeleton" class="lt-skeleton" aria-hidden="true"></canvas>
-          <div id="ltCamPlaceholder" class="lt-cam-placeholder">Starting the camera…</div>
+          <div id="ltCamPlaceholder" class="lt-cam-placeholder">
+            <div class="lt-scene-banner" role="status">
+              <img id="ltSceneLoading" class="lt-pixel-label" src="/assets/images/practice-loading-label.png" alt="Loading" width="164" height="20" hidden>
+              <span id="ltSceneGoal" class="lt-scene-goal" hidden>
+                <img class="lt-pixel-label" src="/assets/images/practice-goal-label.png" alt="Goal! Progress saved." width="104" height="20">
+                <img id="ltSceneConfetti" class="lt-scene-confetti" alt="" width="160" height="160">
+              </span>
+            </div>
+            <picture class="lt-scene-runner">
+              <source media="(prefers-reduced-motion: reduce)" srcset="/assets/images/practice-rabbit-still.png">
+              <img src="/assets/gif/practice-rabbit.gif" alt="" width="384" height="156">
+            </picture>
+          </div>
         </div>
         <div class="lt-side">
           <div>
@@ -1227,7 +1241,14 @@
             <div id="ltTarget" class="lt-target">A</div>
           </div>
           <p id="ltInstruction" class="lt-instruction"></p>
-          <div id="ltReadout" class="lt-readout">Waiting for the model…</div>
+          <div id="ltReadout" class="lt-readout" hidden>
+            <span class="lt-hand-illustration" aria-hidden="true"></span>
+            <span id="ltReadoutText"></span>
+          </div>
+          <div id="ltSideCelebration" class="lt-side-celebration" hidden>
+            <img id="ltSideConfetti" class="lt-side-confetti" alt="" width="160" height="160">
+            <p class="lt-congratulations">Congratulations! You got it.</p>
+          </div>
           <div class="lt-actions">
             <button type="button" id="ltRetryBtn" class="signrest-action-button textbook-action" hidden>Start camera</button>
             <button type="button" id="ltStopBtn" class="signrest-action-button textbook-action" hidden>Stop camera</button>
@@ -1243,6 +1264,9 @@
 (function initSignrestLearning() {
 
   const hubView = document.getElementById("learnHubView");
+  const studioBanner = document.getElementById("learnStudioBanner");
+  const studioInfo = document.getElementById("learnStudioInfo");
+  document.getElementById("learnStudioInfoBtn").addEventListener("click", () => studioInfo.showModal());
   const quizSection = document.getElementById("learnQuizSection");
   const quizList = document.getElementById("learnQuizList");
   const reviewList = document.getElementById("learnReviewList");
@@ -1250,6 +1274,13 @@
 
   const tbTitle = document.getElementById("tbBookTitle");
   const tbCounter = document.getElementById("tbPageCounter");
+  const tbPageProgress = document.getElementById("tbPageProgress");
+
+  function setTextbookCounter(label, current, total) {
+    tbCounter.textContent = label;
+    tbPageProgress.max = Math.max(1, total);
+    tbPageProgress.value = current;
+  }
 
   const tbChartModeWrapper = document.getElementById("tbChartModeWrapper");
   const tbChartGrid = document.getElementById("tbChartGrid");
@@ -1257,21 +1288,25 @@
 
   const tbSpreadView = document.getElementById("tbSpreadView");
   const tbMediaFrame = document.getElementById("tbMediaFrame");
+  const tbClipControls = document.getElementById("tbClipControls");
   const tbSignWord = document.getElementById("tbSignWord");
   const tbSignHint = document.getElementById("tbSignHint");
   const tbLearnedBadge = document.getElementById("tbLearnedBadge");
   const tbPrevBtn = document.getElementById("tbPrevBtn");
   const tbNextBtn = document.getElementById("tbNextBtn");
-  const tbBackToChartBtn = document.getElementById("tbBackToChartBtn");
+  const tbBackBtn = document.getElementById("tbBackToHubBtn");
 
   const notiOverlay = document.getElementById("learnNotiOverlay");
   const notiText = document.getElementById("learnNotiText");
+  const notiMascot = document.getElementById("learnNotiMascot");
   const notiCloseBtn = document.getElementById("learnNotiCloseBtn");
   const notiSegs = Array.from(document.querySelectorAll("#learnNotiBars .learn-noti-seg"));
   let notiInterval = null;
 
   function hideMilestoneNoti() {
     notiOverlay.classList.remove("show");
+    notiMascot.hidden = true;
+    notiMascot.removeAttribute("src");
     if (notiInterval) {
       clearInterval(notiInterval);
       notiInterval = null;
@@ -1281,6 +1316,10 @@
   function showMilestoneNoti(htmlMessage) {
     let remainingBars = 5;
     notiText.innerHTML = htmlMessage;
+    notiMascot.src = reduceCardMotion.matches
+      ? "/assets/images/learning-rabbit-cheer-still.png"
+      : "/assets/gif/learning-rabbit-cheer.gif?" + Date.now();
+    notiMascot.hidden = false;
     notiSegs.forEach((seg) => seg.classList.remove("spent"));
     notiOverlay.classList.add("show");
 
@@ -1334,6 +1373,64 @@
     media_type: "image"
   }));
 
+  const LETTER_GESTURE_HINTS = {
+    A: "Make a fist with your thumb resting upright along the side of your index finger.",
+    B: "Hold four fingers straight together and fold your thumb across your palm.",
+    C: "Curve your fingers and thumb toward each other, leaving a wide opening like a C.",
+    D: "Point your index finger up and join the other fingertips to your thumb in a small circle.",
+    E: "Curl your fingertips toward your palm and tuck your thumb underneath them.",
+    F: "Touch your index fingertip to your thumb and extend the other three fingers.",
+    G: "Point your index finger and thumb sideways, roughly parallel, with a small gap between them.",
+    H: "Point your index and middle fingers sideways together and curl the other fingers in.",
+    I: "Make a fist and raise only your little finger.",
+    J: "Start with the I handshape. Trace a J in the air with your little finger.",
+    K: "Raise your index and middle fingers in a V. Rest your thumb against the middle finger between them.",
+    L: "Point your index finger up and extend your thumb sideways. Curl your other fingers.",
+    M: "Fold your index, middle and ring fingers over your thumb, with the little finger curled.",
+    N: "Fold your index and middle fingers over your thumb, with the other fingers curled.",
+    O: "Bring all your fingertips to your thumb to form a round opening.",
+    P: "Make the K handshape, then tip it so your middle finger points down.",
+    Q: "Make the G handshape, then turn your hand so your index finger and thumb point down.",
+    R: "Cross your middle finger over your index finger and curl the others in.",
+    S: "Make a fist with your thumb folded across the front of your fingers.",
+    T: "Make a fist and tuck the tip of your thumb between your index and middle fingers.",
+    U: "Hold your index and middle fingers straight up together and curl the other fingers.",
+    V: "Hold your index and middle fingers up and apart. Curl the other fingers in.",
+    W: "Raise and spread your index, middle and ring fingers. Hold your little finger down with your thumb.",
+    X: "Raise your index finger and bend it into a hook. Keep the other fingers curled.",
+    Y: "Extend your thumb and little finger. Keep the three middle fingers curled.",
+    Z: "Trace a Z in the air with your index finger, keeping the other fingers curled."
+  };
+  const NUMBER_GESTURE_HINTS = [
+    "Round your fingers and bring their tips to your thumb to form an O.",
+    "Raise your index finger and curl the other fingers in.",
+    "Raise and spread your index and middle fingers.",
+    "Extend your thumb, index and middle fingers. Curl your ring and little fingers in.",
+    "Extend your four fingers and tuck your thumb across your palm.",
+    "Spread all five fingers.",
+    "With your palm facing forward, touch your thumb to your little finger and extend the other fingers.",
+    "With your palm facing forward, touch your thumb to your ring finger and extend the other fingers.",
+    "With your palm facing forward, touch your thumb to your middle finger and extend the other fingers.",
+    "With your palm facing forward, touch your thumb to your index finger and extend the other fingers."
+  ];
+
+  function lessonSignLabel(item) {
+    return activeCategory === "numbers" && /^\d+$/.test(item.key) ? item.key : item.label;
+  }
+
+  function lessonGestureHint(item) {
+    const description = item.description?.trim();
+    if (description) return description;
+    if (activeCategory === "asl" && LETTER_GESTURE_HINTS[item.key]) return LETTER_GESTURE_HINTS[item.key];
+    if (activeCategory === "numbers" && NUMBER_GESTURE_HINTS[item.key]) {
+      return NUMBER_GESTURE_HINTS[item.key] + (/^[1-5]$/.test(item.key) && item.media_type === "image"
+        ? " Match the palm direction in the picture." : "");
+    }
+    return item.media_type === "video"
+      ? "Watch where the signer’s hands start. Copy the handshape, palm direction and movement shown in the clip."
+      : "Match the handshape and palm direction shown in the lesson.";
+  }
+
   let curriculum = {
     asl: { total: 26, completed: [], items: DEFAULT_LETTERS },
     wlasl: { total: 48, completed: [], items: DEFAULT_WORDS },
@@ -1345,7 +1442,8 @@
     asl_50: false,
     asl_100: false,
     wlasl_50: false,
-    wlasl_100: false
+    wlasl_100: false,
+    numbers_100: false
   };
 
   let activeCategory = "asl";
@@ -1364,7 +1462,8 @@
     document.getElementById("wlaslProgressText").textContent = `${wlaslDone} / ${wlaslTotal} (${wlaslPct}%)`;
     document.getElementById("wlaslProgressFill").style.width = `${wlaslPct}%`;
 
-    const numbersDone = new Set(curriculum.numbers.completed).size;
+    const learnedNumbers = new Set(curriculum.numbers.completed);
+    const numbersDone = curriculum.numbers.items.filter(item => learnedNumbers.has(item.key)).length;
     const numbersTotal = curriculum.numbers.total || 10;
     const numbersPct = Math.round((numbersDone / numbersTotal) * 100);
     document.getElementById("numbersProgressText").textContent = `${numbersDone} / ${numbersTotal} (${numbersPct}%)`;
@@ -1388,6 +1487,9 @@
         announcedMilestones.wlasl_50 = true;
         showMilestoneNoti("Over 50% of WLASL Vocabulary completed!<br>Keep going — you're more than halfway!");
       }
+    } else if (checkMilestoneForCategory === "numbers" && numbersDone === numbersTotal && !announcedMilestones.numbers_100) {
+      announcedMilestones.numbers_100 = true;
+      showMilestoneNoti("100% of Numbers completed!<br>Congratulations on learning every number sign!");
     }
   }
 
@@ -1439,20 +1541,24 @@
     const items = track.items || [];
     const learnedSet = new Set(track.completed);
 
+    tbMediaFrame.querySelector("video")?.pause();
     tbChartModeWrapper.style.display = "block";
     tbSpreadView.classList.remove("active");
+    lessonLadybug.hidden = true;
+    tbBackBtn.textContent = "← Back to Books";
 
     tbTitle.textContent = activeCategory === "asl"
       ? "ASL Alphabet Chart (A – Z)"
       : activeCategory === "numbers"
         ? "Numbers Chart (0 – 9)"
         : `WLASL Vocabulary Chart (${items.length} Words)`;
-    tbCounter.textContent = `${learnedSet.size} / ${items.length} Learned`;
+    setTextbookCounter(`${learnedSet.size} / ${items.length} Learned`, learnedSet.size, items.length);
 
     tbChartGrid.innerHTML = "";
     items.forEach((item, idx) => {
       const isLearned = learnedSet.has(item.key);
-      const card = document.createElement("div");
+      const card = document.createElement("button");
+      card.type = "button";
       card.className = "tb-chart-card" + (isLearned ? " learned" : "");
 
       if (isLearned) {
@@ -1465,13 +1571,13 @@
       if (item.media_type === "text") {
         const glyph = document.createElement("div");
         glyph.className = "tb-chart-glyph";
-        glyph.textContent = item.label;
+        glyph.textContent = lessonSignLabel(item);
         card.appendChild(glyph);
       } else if (item.media_type === "image") {
         const img = document.createElement("img");
         img.className = "tb-chart-thumb";
         img.src = item.media_url;
-        img.alt = item.label;
+        img.alt = lessonSignLabel(item);
         attachFallbackMediaHandlers(img, item);
         card.appendChild(img);
       } else {
@@ -1493,15 +1599,63 @@
 
       const lbl = document.createElement("div");
       lbl.className = "tb-chart-label";
-      lbl.textContent = item.label;
+      lbl.textContent = lessonSignLabel(item);
       card.appendChild(lbl);
 
       card.addEventListener("click", () => {
         openSingleSignLesson(idx);
+        tbTitle.focus();
       });
 
       tbChartGrid.appendChild(card);
     });
+  }
+
+  function renderLessonClipControls(video) {
+    const rates = [.5, .75, 1, 1.25, 1.5, 2];
+    const controls = document.createElement("div");
+    controls.className = "tb-clip-controls";
+    controls.setAttribute("role", "group");
+    controls.setAttribute("aria-label", "Lesson video controls");
+
+    const slower = document.createElement("button");
+    const toggle = document.createElement("button");
+    const faster = document.createElement("button");
+    for (const button of [slower, toggle, faster]) {
+      button.type = "button";
+      button.className = "signrest-action-button textbook-action";
+    }
+    slower.textContent = "− Slower";
+    faster.textContent = "Faster +";
+    toggle.classList.add("tb-clip-toggle");
+    const speed = document.createElement("output");
+    speed.setAttribute("aria-label", "Playback speed");
+
+    function syncControls() {
+      toggle.textContent = video.paused ? "Play" : "Pause";
+      speed.textContent = video.playbackRate + "×";
+      slower.disabled = video.playbackRate <= rates[0];
+      faster.disabled = video.playbackRate >= rates[rates.length - 1];
+    }
+
+    slower.addEventListener("click", () => {
+      const lower = rates.findLast(rate => rate < video.playbackRate);
+      if (lower !== undefined) video.playbackRate = lower;
+    });
+    faster.addEventListener("click", () => {
+      const higher = rates.find(rate => rate > video.playbackRate);
+      if (higher !== undefined) video.playbackRate = higher;
+    });
+    toggle.addEventListener("click", () => {
+      if (video.paused) video.play().catch(syncControls);
+      else video.pause();
+    });
+    for (const event of ["play", "pause", "ended", "ratechange"]) {
+      video.addEventListener(event, syncControls);
+    }
+    syncControls();
+    controls.append(slower, toggle, faster, speed);
+    tbClipControls.replaceChildren(controls);
   }
 
   function openSingleSignLesson(index) {
@@ -1515,19 +1669,14 @@
 
     tbChartModeWrapper.style.display = "none";
     tbSpreadView.classList.add("active");
+    tbBackBtn.textContent = "← Back to Chart";
 
     tbTitle.textContent = activeCategory === "asl"
       ? "ASL Fingerspelling Lesson"
       : activeCategory === "numbers" ? "Numbers Lesson" : "WLASL Word Lesson";
-    tbCounter.textContent = `${currentIndex + 1} of ${items.length}`;
-    tbSignWord.textContent = item.label;
-    const lessonHint = activeCategory === "asl"
-      ? `Fingerspelling letter "${item.label}". Match the handshape shown, then prove it with the camera test.`
-      : activeCategory === "numbers"
-        ? `Number sign for "${item.label}". Shape the digit with your hand, then prove it with the camera test.`
-        : `Word sign for "${item.label}". Watch the movement and facial expression, then prove it with the camera test.`;
-    // The administrator's explanation, when the catalogue has one.
-    tbSignHint.textContent = item.description ? `${item.description} ${lessonHint}` : lessonHint;
+    setTextbookCounter(`${currentIndex + 1} of ${items.length}`, currentIndex + 1, items.length);
+    tbSignWord.textContent = lessonSignLabel(item);
+    tbSignHint.textContent = lessonGestureHint(item);
     tbLearnedBadge.hidden = !new Set(track.completed).has(item.key);
 
     // A sign the shipped model was not trained on cannot be verified, so the page
@@ -1537,11 +1686,13 @@
     tbTestBtn.textContent = verifiable ? "Test with camera" : "Camera test unavailable";
     tbTestBtn.title = verifiable ? "" : "The sign model is not trained on this sign yet.";
 
-    tbMediaFrame.innerHTML = "";
+    tbMediaFrame.querySelector("video")?.pause();
+    tbMediaFrame.replaceChildren();
+    tbClipControls.replaceChildren();
     if (item.media_type === "text") {
       const glyph = document.createElement("div");
       glyph.className = "tb-media-glyph";
-      glyph.textContent = item.label;
+      glyph.textContent = lessonSignLabel(item);
       tbMediaFrame.appendChild(glyph);
     } else if (item.media_type === "video") {
       const vid = document.createElement("video");
@@ -1553,39 +1704,291 @@
       vid.playsInline = true;
       attachFallbackMediaHandlers(vid, item);
       tbMediaFrame.appendChild(vid);
+      renderLessonClipControls(vid);
     } else {
       const img = document.createElement("img");
       img.src = item.media_url;
-      img.alt = `ASL sign for ${item.label}`;
+      img.alt = `ASL sign for ${lessonSignLabel(item)}`;
       attachFallbackMediaHandlers(img, item);
       tbMediaFrame.appendChild(img);
     }
 
     tbPrevBtn.disabled = currentIndex === 0;
     tbNextBtn.disabled = currentIndex === items.length - 1;
+    showLessonLadybug();
   }
 
   function openDigitalTextbook(category) {
     activeCategory = category;
+    studioBanner.hidden = true;
     hubView.style.display = "none";
     quizSection.hidden = true;
     quizSection.classList.remove("active");
     bookView.classList.add("active");
 
     renderChartView();
+    tbTitle.focus();
   }
 
   document.getElementById("openAslBookCard").addEventListener("click", () => openDigitalTextbook("asl"));
-  document.getElementById("openWlaslBookCard").addEventListener("click", () => openDigitalTextbook("wlasl"));
-  document.getElementById("openNumbersBookCard").addEventListener("click", () => openDigitalTextbook("numbers"));
+  const numbersBook = document.getElementById("openNumbersBookCard");
+  const sheepScene = numbersBook.querySelector(".numbers-sheep-scene");
+  const wordsBook = document.getElementById("openWlaslBookCard");
+  const cloudScene = wordsBook.querySelector(".words-cloud-scene");
+  const reduceCardMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-  document.getElementById("tbBackToHubBtn").addEventListener("click", () => {
+  const lessonLadybug = document.getElementById("tbLadybug");
+  const ladybugBorders = [bookView, tbMediaFrame, tbBackBtn, tbPrevBtn, document.getElementById("tbTestBtn"), tbNextBtn];
+  let ladybugTracks = [];
+  let ladybugTrack = 0;
+  let ladybugDistance = 0;
+  let ladybugFrame = 0;
+  let ladybugPointer = null;
+
+  function ladybugOrigin() {
+    const box = bookView.getBoundingClientRect();
+    return { x: box.left + bookView.clientLeft, y: box.top + bookView.clientTop };
+  }
+
+  function readLadybugTrack(element, origin) {
+    const { left, top, right, bottom, width, height } = element.getBoundingClientRect();
+    const style = getComputedStyle(element);
+    const corners = [
+      [style.borderTopRightRadius, right, top, -1, 1, -Math.PI / 2],
+      [style.borderBottomRightRadius, right, bottom, -1, -1, 0],
+      [style.borderBottomLeftRadius, left, bottom, 1, -1, Math.PI / 2],
+      [style.borderTopLeftRadius, left, top, 1, 1, Math.PI]
+    ];
+    const points = corners.flatMap(([radius, x, y, xSide, ySide, angle]) => {
+      const [horizontal, vertical = horizontal] = radius.split(" ");
+      const rx = Math.min(width / 2, parseFloat(horizontal) * (horizontal.endsWith("%") ? width / 100 : 1));
+      const ry = Math.min(height / 2, parseFloat(vertical) * (vertical.endsWith("%") ? height / 100 : 1));
+      return Array.from({ length: 7 }, (_, index) => {
+        const theta = angle + index * Math.PI / 12;
+        return {
+          x: x - origin.x + xSide * rx + Math.cos(theta) * rx,
+          y: y - origin.y + ySide * ry + Math.sin(theta) * ry
+        };
+      });
+    });
+    let length = 0;
+    const segments = [];
+    points.forEach((point, index) => {
+      const end = points[(index + 1) % points.length];
+      const dx = end.x - point.x;
+      const dy = end.y - point.y;
+      const size = Math.hypot(dx, dy);
+      if (size < .01) return;
+      segments.push({ ...point, dx, dy, start: length, size });
+      length += size;
+    });
+    return { length, segments };
+  }
+
+  function refreshLadybugTracks() {
+    const previousLength = ladybugTracks[ladybugTrack]?.length;
+    const origin = ladybugOrigin();
+    ladybugTracks = ladybugBorders.map(element => readLadybugTrack(element, origin));
+    if (previousLength) ladybugDistance *= ladybugTracks[ladybugTrack].length / previousLength;
+  }
+
+  function moveLadybug(x, y, angle) {
+    lessonLadybug.style.transform = "translate(" + x + "px, " + y + "px) translate(-50%, -50%) rotate(" + angle + "rad)";
+  }
+
+  function paintLadybugOnBorder() {
+    const track = ladybugTracks[ladybugTrack];
+    if (!track?.length) return;
+    ladybugDistance %= track.length;
+    const segment = track.segments.find(part => ladybugDistance < part.start + part.size);
+    if (!segment) return;
+    const ratio = (ladybugDistance - segment.start) / segment.size;
+    moveLadybug(segment.x + ratio * segment.dx, segment.y + ratio * segment.dy, Math.atan2(segment.dy, segment.dx));
+  }
+
+  function snapLadybug(x, y) {
+    refreshLadybugTracks();
+    let closest = Infinity;
+    ladybugTracks.forEach((track, index) => {
+      for (const part of track.segments) {
+        const projection = ((x - part.x) * part.dx + (y - part.y) * part.dy) / (part.size ** 2);
+        const ratio = Math.max(0, Math.min(1, projection));
+        const distance = Math.hypot(x - part.x - ratio * part.dx, y - part.y - ratio * part.dy);
+        if (distance >= closest) continue;
+        closest = distance;
+        ladybugTrack = index;
+        ladybugDistance = part.start + ratio * part.size;
+      }
+    });
+    paintLadybugOnBorder();
+  }
+
+  let lastLadybugFrame = 0;
+  const ladybugResize = new ResizeObserver(() => {
+    if (!lessonLadybug.isConnected || lessonLadybug.hidden) {
+      ladybugResize.disconnect();
+      return;
+    }
+    refreshLadybugTracks();
+    if (ladybugPointer === null) paintLadybugOnBorder();
+  });
+
+  function walkLadybug(now) {
+    ladybugFrame = 0;
+    if (!lessonLadybug.isConnected || lessonLadybug.hidden) return;
+    if (ladybugPointer === null && !reduceCardMotion.matches) {
+      ladybugDistance += Math.min(50, now - lastLadybugFrame) * .032;
+      paintLadybugOnBorder();
+    }
+    lastLadybugFrame = now;
+    ladybugFrame = requestAnimationFrame(walkLadybug);
+  }
+
+  function showLessonLadybug() {
+    lessonLadybug.hidden = false;
+    refreshLadybugTracks();
+    if (ladybugPointer === null) paintLadybugOnBorder();
+    if (ladybugFrame) return;
+    ladybugBorders.forEach(element => ladybugResize.observe(element));
+    ladybugResize.observe(tbSpreadView.querySelector(".tb-lesson-side"));
+    lastLadybugFrame = performance.now();
+    ladybugFrame = requestAnimationFrame(walkLadybug);
+  }
+
+  lessonLadybug.addEventListener("pointerdown", event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    ladybugPointer = event.pointerId;
+    lessonLadybug.setPointerCapture(ladybugPointer);
+  });
+  lessonLadybug.addEventListener("pointermove", event => {
+    if (event.pointerId !== ladybugPointer) return;
+    const origin = ladybugOrigin();
+    moveLadybug(event.clientX - origin.x, event.clientY - origin.y, 0);
+  });
+  lessonLadybug.addEventListener("pointerup", event => {
+    if (event.pointerId !== ladybugPointer) return;
+    ladybugPointer = null;
+    const origin = ladybugOrigin();
+    snapLadybug(event.clientX - origin.x, event.clientY - origin.y);
+  });
+  lessonLadybug.addEventListener("lostpointercapture", event => {
+    if (event.pointerId !== ladybugPointer) return;
+    ladybugPointer = null;
+    paintLadybugOnBorder();
+  });
+  lessonLadybug.addEventListener("click", event => {
+    if (event.detail !== 0) return;
+    ladybugTrack = (ladybugTrack + 1) % ladybugTracks.length;
+    ladybugDistance = 0;
+    paintLadybugOnBorder();
+  });
+
+
+  /* Hover / keyboard-focus GIF: the still pose rests on the card, and a fresh
+     copy of the GIF plays from its first frame on each hover. */
+  function wireCardGif(button, scene, gifPath, imageClass) {
+    if (!button || !scene) return { stop() {} };
+    let gifBlob;
+    let animation = null;
+    let hovered = false;
+
+    const stop = () => {
+      animation?.remove();
+      animation = null;
+      scene.classList.remove("is-playing");
+    };
+    const wants = () => button.isConnected && !quizSection.hidden && !reduceCardMotion.matches
+      && (hovered || button.matches(":focus-visible"));
+
+    async function update() {
+      if (!wants()) {
+        stop();
+        return;
+      }
+      if (animation) return;
+      try {
+        gifBlob ??= fetch(gifPath).then(response => {
+          if (!response.ok) throw new Error(gifPath);
+          return response.blob();
+        });
+        const blob = await gifBlob;
+        if (!wants() || animation) return;
+
+        // A fresh URL restarts the action with each hover or keyboard focus.
+        const url = URL.createObjectURL(blob);
+        const image = new Image();
+        image.className = imageClass;
+        image.alt = "";
+        image.draggable = false;
+        animation = image;
+        image.onload = () => {
+          URL.revokeObjectURL(url);
+          if (animation !== image || !wants()) return;
+          scene.append(image);
+          scene.classList.add("is-playing");
+        };
+        image.onerror = () => {
+          URL.revokeObjectURL(url);
+          if (animation === image) stop();
+        };
+        image.src = url;
+      } catch {
+        gifBlob = undefined;
+      }
+    }
+
+    button.addEventListener("pointerenter", event => {
+      if (event.pointerType === "touch") return;
+      hovered = true;
+      update();
+    });
+    button.addEventListener("pointerleave", () => {
+      hovered = false;
+      update();
+    });
+    button.addEventListener("focus", update);
+    button.addEventListener("blur", update);
+    return {
+      stop() {
+        hovered = false;
+        stop();
+      }
+    };
+  }
+
+  const sheepGifCtl = wireCardGif(numbersBook, sheepScene, "/assets/gif/sheep-counting.gif", "numbers-sheep-animation");
+  const cloudGifCtl = wireCardGif(wordsBook, cloudScene, "/assets/gif/word-thinking.gif", "words-cloud-animation");
+
+  numbersBook.addEventListener("click", () => {
+    sheepGifCtl.stop();
+    openDigitalTextbook("numbers");
+    if (!reduceCardMotion.matches) {
+      bookView.animate?.(
+        [{ transform: "scale(.98)" }, { transform: "scale(1.012)", offset: .58 }, { transform: "scale(1)" }],
+        { duration: 240, easing: "cubic-bezier(.22,.7,.32,1)" }
+      );
+    }
+  });
+
+  wordsBook.addEventListener("click", () => {
+    cloudGifCtl.stop();
+    openDigitalTextbook("wlasl");
+  });
+
+  tbBackBtn.addEventListener("click", () => {
     closeSignTest();
+    if (tbSpreadView.classList.contains("active")) {
+      renderChartView();
+      tbChartGrid.children[currentIndex]?.focus();
+      return;
+    }
     bookView.classList.remove("active");
+    studioBanner.hidden = false;
     hubView.style.display = "grid";
     quizSection.hidden = false;
     quizSection.classList.add("active");
-
+    const bookButtonIds = { asl: "openAslBookCard", numbers: "openNumbersBookCard", wlasl: "openWlaslBookCard" };
+    document.getElementById(bookButtonIds[activeCategory]).focus();
   });
 
   tbStartOneByOneBtn.addEventListener("click", () => {
@@ -1593,11 +1996,7 @@
     const learnedSet = new Set(track.completed);
     const nextUnlearned = track.items.findIndex((it) => !learnedSet.has(it.key));
     openSingleSignLesson(nextUnlearned >= 0 ? nextUnlearned : 0);
-  });
-
-  tbBackToChartBtn.addEventListener("click", () => {
-    closeSignTest();
-    renderChartView();
+    tbTitle.focus();
   });
 
   tbPrevBtn.addEventListener("click", () => {
@@ -1622,6 +2021,12 @@
   const ltTarget = document.getElementById("ltTarget");
   const ltInstruction = document.getElementById("ltInstruction");
   const ltReadout = document.getElementById("ltReadout");
+  const ltReadoutText = document.getElementById("ltReadoutText");
+  const ltSceneLoading = document.getElementById("ltSceneLoading");
+  const ltSceneGoal = document.getElementById("ltSceneGoal");
+  const ltSceneConfetti = document.getElementById("ltSceneConfetti");
+  const ltSideCelebration = document.getElementById("ltSideCelebration");
+  const ltSideConfetti = document.getElementById("ltSideConfetti");
   const ltVideo = document.getElementById("ltVideo");
   const ltSkeleton = document.getElementById("ltSkeleton");
   const ltSkeletonCtx = ltSkeleton.getContext("2d");
@@ -1685,7 +2090,8 @@
   let testOverlayAt = 0;
 
   function testReadout(message, kind) {
-    ltReadout.textContent = message;
+    ltReadout.hidden = !message;
+    ltReadoutText.textContent = message;
     ltReadout.className = "lt-readout" + (kind ? " " + kind : "");
   }
 
@@ -1720,6 +2126,13 @@
       testStream = null;
     }
     ltVideo.srcObject = null;
+    ltSceneLoading.hidden = true;
+    ltSceneGoal.hidden = true;
+    ltSceneConfetti.removeAttribute("src");
+    ltSideCelebration.hidden = true;
+    ltSideConfetti.removeAttribute("src");
+    ltInstruction.hidden = false;
+    ltPlaceholder.hidden = false;
     clearTestSkeleton();
     ltStopBtn.hidden = true;
     endTestSession();
@@ -1728,8 +2141,6 @@
   function closeSignTest() {
     stopSignTest();
     testBackdrop.classList.remove("open");
-    ltPlaceholder.hidden = false;
-    ltPlaceholder.textContent = "Starting the camera…";
   }
 
   function drawTestCanvas() {
@@ -2028,16 +2439,10 @@
     const overlay = testOverlay(state);
     drawTestSkeleton(overlay.hands, overlay.head, overlay.body, ageMs);
     const reading = testReading(state);
-    if (reading.predicted) {
-      const pct = Math.round((reading.confidence || 0) * 100);
-      testReadout(`Model reads \u201c${reading.predicted}\u201d (${pct}%). Keep signing \u201c${testItem.label}\u201d.`);
+    if (!reading.handFound) {
+      testReadout("No hand detected. Move your hand into the frame.", "no-hand");
     } else {
-      testReadout(
-        reading.handFound
-          ? "Hold the sign steady in the middle of the frame."
-          : "No hand detected — move your hand into the frame.",
-        reading.handFound ? "" : "err"
-      );
+      testReadout(reading.predicted ? "Detected: " + reading.predicted : "");
     }
   }
 
@@ -2159,12 +2564,15 @@
     // Camera is off after a pass; the same button now repeats the test.
     ltRetryBtn.textContent = "Retry";
     ltRetryBtn.hidden = false;
-    ltPlaceholder.hidden = false;
-    ltPlaceholder.textContent = "Camera stopped";
-    testReadout(
-      `Correct! The model recognised \u201c${testItem.label}\u201d. Saved to your progress. Press \u201cRetry\u201d to test again.`,
-      "ok"
-    );
+    testReadout("");
+    const confetti = reduceCardMotion.matches
+      ? "/assets/images/practice-party-popper-still.png"
+      : "/assets/gif/practice-party-popper.gif?run=" + testRunId;
+    ltSceneConfetti.src = confetti;
+    ltSideConfetti.src = confetti;
+    ltInstruction.hidden = true;
+    ltSceneGoal.hidden = false;
+    ltSideCelebration.hidden = false;
     applyLearned(testCategory, testItem.key);
     if (testCategory === activeCategory) {
       tbLearnedBadge.hidden = false;
@@ -2181,12 +2589,11 @@
     ltRetryBtn.textContent = "Start camera";
     ltRetryBtn.hidden = true;
     ltNextBtn.hidden = true;
-    ltPlaceholder.hidden = false;
-    ltPlaceholder.textContent = "Starting the camera…";
-    testReadout("Starting the camera and loading the sign model…");
+    ltSceneLoading.hidden = false;
+    testReadout("");
 
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      ltPlaceholder.textContent = "Camera not available in this browser.";
+      ltSceneLoading.hidden = true;
       testReadout("This browser has no camera access. Open the app on localhost or HTTPS.", "err");
       ltRetryBtn.hidden = false;
       return;
@@ -2208,7 +2615,6 @@
       }
       testStream = stream;
       ltVideo.srcObject = stream;
-      ltPlaceholder.hidden = true;
 
       if (STATIC_TEST_CATEGORIES.has(testCategory)) {
         // Load in the background; frames use the JPEG path until it is ready.
@@ -2234,21 +2640,15 @@
       }
       testSessionId = started.session_id;
       testSessionCategory = testCategory;
+      ltSceneLoading.hidden = true;
+      ltPlaceholder.hidden = true;
       ltStopBtn.hidden = false;
-      testReadout(
-        testCategory === "asl"
-          ? `Show the letter \u201c${testItem.label}\u201d to the camera and hold it steady.`
-          : testCategory === "numbers"
-            ? `Show the number \u201c${testItem.label}\u201d to the camera and hold it steady.`
-            : `Sign \u201c${testItem.label}\u201d once, then lower your hands so the word is read.`
-      );
+      testReadout("");
       runTestFrame(runId);
       testVerifyTimer = setInterval(() => verifyTestFrame(runId), 250);
     } catch (err) {
       if (runId !== testRunId) return;
       stopSignTest();
-      ltPlaceholder.hidden = false;
-      ltPlaceholder.textContent = "Camera is off";
       testReadout(err.message || "Could not open the camera. Please allow camera permission.", "err");
       ltRetryBtn.hidden = false;
     }
@@ -2260,19 +2660,17 @@
     if (!item || item.verifiable === false) return;
     testCategory = activeCategory;
     testItem = item;
-    ltTarget.textContent = item.label;
+    ltTarget.textContent = lessonSignLabel(item);
     ltTitle.textContent = testCategory === "asl"
       ? "Alphabet sign test"
       : testCategory === "numbers" ? "Number sign test" : "Word sign test";
-    ltInstruction.textContent = testCategory === "asl"
-      ? (item.label === "J"
-          ? "Keep your hand steady and trace the J with your pinky in one continuous motion."
-          : item.label === "Z"
-            ? "Trace a clear Z-shaped zigzag in one continuous motion, with your hand centered in the frame."
-            : `Make the ASL handshape for \u201c${item.label}\u201d. Hold it in the middle of the frame, clearly visible, until the model reads it.`)
-      : testCategory === "numbers"
-        ? `Make the ASL handshape for the number \u201c${item.label}\u201d. Hold it in the middle of the frame, clearly visible, until the model reads it.`
-        : `Show the sign for \u201c${item.label}\u201d facing the camera. The word model needs the whole movement, so sign it once and then lower your hands.`;
+    ltInstruction.textContent = testCategory === "wlasl"
+      ? "Sign once, then lower your hands."
+      : testCategory === "asl" && item.label === "J"
+        ? "Trace J with your pinky."
+        : testCategory === "asl" && item.label === "Z"
+          ? "Trace a Z with your index finger."
+          : "Hold the sign steady in the center of the frame.";
     testBackdrop.classList.add("open");
     startSignTest();
   }
@@ -2285,9 +2683,7 @@
   ltRetryBtn.addEventListener("click", startSignTest);
   ltStopBtn.addEventListener("click", () => {
     stopSignTest();
-    ltPlaceholder.hidden = false;
-    ltPlaceholder.textContent = "Camera stopped";
-    testReadout("Camera stopped. Press \u201cStart camera\u201d to test again.");
+    testReadout("");
     ltRetryBtn.textContent = "Start camera";
     ltRetryBtn.hidden = false;
   });
@@ -2323,11 +2719,14 @@
     return el;
   }
 
-  function openWorkspace(quiz, taking, reviewing = false) {
+  function openWorkspace(quiz, mode) {
+    const taking = mode === "taking";
+    const reviewing = mode === "reviewing";
     activeQuizId = quiz.quiz_id;
     refreshOnClose = taking;
     workspace.classList.toggle("taking", taking);
     workspace.classList.toggle("reviewing", reviewing);
+    workspace.classList.toggle("quiz-details", mode === "details");
     workspaceTitle.textContent = quiz.title;
     workspaceClose.textContent = taking ? "← Leave quiz" : "×";
     workspaceClose.setAttribute("aria-label", taking ? "Leave quiz" : reviewing ? "Close quiz review" : "Close quiz details");
@@ -2335,6 +2734,7 @@
     workspaceContent.replaceChildren();
     workspace.showModal();
     workspace.scrollTop = 0;
+    if (mode === "details") workspace.querySelector(".quiz-workspace-inner").scrollTop = 0;
   }
 
   workspaceClose.addEventListener("click", () => workspace.close());
@@ -2357,27 +2757,30 @@
   });
 
   function quizDetails(quiz) {
-    openWorkspace(quiz, false);
+    openWorkspace(quiz, "details");
     if (quiz.description) workspaceContent.append(quizElement("p", "quiz-description", quiz.description));
     const facts = quizElement("dl", "quiz-facts");
-    for (const [label, value] of [["Questions", quiz.question_count], ["Attempts left", quiz.attempts_remaining + " / 3"]]) {
-      const fact = quizElement("div");
-      fact.append(quizElement("dt", "", label), quizElement("dd", "", value));
-      facts.append(fact);
-    }
-    workspaceContent.append(facts, quizElement("h3", "", "Attempt history"));
+    const questions = quizElement("div");
+    const attempts = quizElement("div", "quiz-fact-attempts");
+    questions.append(quizElement("dt", "", "Questions"), quizElement("dd", "", quiz.question_count));
+    attempts.append(quizElement("dt", "", "Attempts left"), quizElement("dd", "", quiz.attempts_remaining + " / 3"));
+    facts.append(questions, attempts);
+    workspaceContent.append(facts, quizElement("h3", "quiz-history-heading", "Attempt history"));
     const list = quizElement("ol", "quiz-history");
     function addRound(status, value, total) {
       const row = quizElement("li");
       const label = quizElement("strong", "", "Round " + (list.children.length + 1));
       label.append(quizElement("span", "quiz-round-state", status));
-      row.append(label, quizElement("span", "", value == null || !total ? "—" : value + " / " + total));
+      row.append(label, quizElement("span", "quiz-history-score", value == null || !total ? "—" : value + " / " + total));
       if (value != null && total) {
         const bar = quizElement("progress");
         bar.max = total;
         bar.value = value;
         bar.setAttribute("aria-label", status === "In progress" ? "Questions answered" : "Round score");
-        row.append(bar);
+        const meter = quizElement("div", "quiz-history-meter");
+        meter.style.setProperty("--round-progress", `${100 * bar.position}%`);
+        meter.append(bar);
+        row.append(meter);
       }
       list.append(row);
     }
@@ -2446,6 +2849,11 @@
         letterBadge.setAttribute("aria-label", `Option ${letter}, ${state}`);
       }
       head.append(letterBadge);
+      if (correct || incorrect) {
+        const mark = quizElement("span", "quiz-review-choice-mark");
+        mark.setAttribute("aria-hidden", "true");
+        head.append(mark);
+      }
       if (wrongPicks) head.append(quizElement("strong", "quiz-review-pick-count", `${wrongPicks} ${wrongPicks === 1 ? "pick" : "picks"}`));
       card.append(head);
       if (option.type === "image" || option.type === "video") {
@@ -2459,7 +2867,7 @@
   }
 
   async function showQuizReview(quiz) {
-    openWorkspace(quiz, false, true);
+    openWorkspace(quiz, "reviewing");
     const panel = quizElement("div", "", "Loading review…");
     workspaceContent.append(panel);
     try {
@@ -2471,7 +2879,40 @@
       selector.setAttribute("aria-label", "Review sections");
       const thumb = quizElement("span", "quiz-review-thumb");
       thumb.setAttribute("aria-hidden", "true");
+      const flowers = [6, 13, 21, 28, 36, 44, 53, 62, 70, 78, 86, 94].map(position => {
+        const flower = quizElement("span", "quiz-review-flower");
+        flower.style.setProperty("--bank", position + "%");
+        thumb.append(flower);
+        return { flower, position: position / 100 };
+      });
       selector.append(thumb);
+
+      function calmFlowers() {
+        for (const {flower} of flowers) {
+          flower.style.removeProperty("--escape-x");
+          flower.style.removeProperty("--escape-y");
+        }
+      }
+
+      selector.addEventListener("pointermove", event => {
+        if (event.pointerType === "touch" || reduceCardMotion.matches) return;
+        const water = thumb.getBoundingClientRect();
+        const pointer = event.clientX - water.left;
+        if (pointer < 0 || pointer > water.width) {
+          calmFlowers();
+          return;
+        }
+        for (const {flower, position} of flowers) {
+          const restingX = water.width * position;
+          const distance = restingX - pointer;
+          const push = Math.max(0, 1 - Math.abs(distance) / 58);
+          const offset = (distance < 0 ? -1 : 1) * 27 * push;
+          const bounded = Math.max(7 - restingX, Math.min(water.width - 7 - restingX, offset));
+          flower.style.setProperty("--escape-x", bounded + "px");
+          flower.style.setProperty("--escape-y", -6 * push + "px");
+        }
+      });
+      selector.addEventListener("pointerleave", calmFlowers);
       const content = quizElement("div");
       const toggleButtons = ["Your answers", "Common Wrong Pick"].map((label, index) => {
         const button = quizElement("button", "", label);
@@ -2481,23 +2922,28 @@
         return button;
       });
 
-      const label = quizElement("label", "quiz-review-attempt", "Attempt");
+      const attemptPicker = quizElement("div", "quiz-review-attempt");
       const select = quizElement("select");
+      select.setAttribute("aria-label", "Quiz attempt");
       for (const attempt of attempts) {
         const option = quizElement("option", "", `Attempt ${attempt.number}`);
         option.value = attempt.number;
         select.append(option);
       }
       select.selectedIndex = attempts.length - 1;
-      label.append(select);
+      attemptPicker.append(select);
       const questionsArea = quizElement("div");
-      content.append(label, questionsArea);
+      content.append(attemptPicker, questionsArea);
       select.addEventListener("change", () => showSection(false));
 
       function showSection(community) {
-        selector.classList.toggle("is-community", community);
+        if (selector.classList.contains("is-community") !== community) {
+          selector.classList.toggle("is-community", community);
+          selector.dataset.flow = community ? "right" : "left";
+          calmFlowers();
+        }
         toggleButtons.forEach((button, index) => button.setAttribute("aria-pressed", String(index === Number(community))));
-        label.hidden = community;
+        attemptPicker.hidden = community;
         const questions = community ? frequent : (attempts[select.selectedIndex]?.questions || []);
         if (!questions.length) {
           questionsArea.replaceChildren(quizElement("p", "", community
@@ -2519,7 +2965,7 @@
   }
 
   function confirmFinishQuiz(quiz) {
-    openWorkspace({...quiz, title: "Finish quiz?"}, false);
+    openWorkspace({...quiz, title: "Finish quiz?"}, "confirmation");
     const explanation = quiz.in_progress
       ? "Your current draft will be discarded and your submitted attempts will be available to review."
       : "Your submitted attempts will be available to review. Finishing uses up the remaining tries.";
@@ -2714,7 +3160,7 @@
   async function startQuizPlayer(summary, startButton) {
     startButton.disabled = true;
     const stopOpening = setQuizBusy(startButton);
-    openWorkspace(summary, true);
+    openWorkspace(summary, "taking");
     workspaceClose.disabled = true;
     workspaceContent.textContent = "Opening quiz…";
     let attempt;
