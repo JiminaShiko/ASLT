@@ -8,6 +8,11 @@
   const search = byId("search");
   const filters = document.querySelectorAll(".effect-filter");
   const effectList = byId("effect-list");
+  const effectPager = byId("effect-pagination");
+  const effectPageInfo = byId("effect-page-info");
+  const effectPagePrev = byId("effect-page-prev");
+  const effectPageNext = byId("effect-page-next");
+  const EFFECT_PAGE_SIZE = 9;
   const effectsMessage = byId("effects-message");
   const coverMessage = byId("cover-message");
   const effectDialog = byId("effect-dialog");
@@ -29,6 +34,7 @@
   const draftUrls = new Map();
   let effects = [];
   let statusFilter = "";
+  let effectPage = 1;
   let catalogLoaded = false;
   let editingEffect = null;
   let effectStatusChange = null;
@@ -61,13 +67,7 @@
     element.classList.toggle("error", isError);
   }
 
-  function renderEffects() {
-    const term = search.value.trim().toLowerCase();
-    const matches = effects.filter((effect) =>
-      (!statusFilter || statusFilter === effect.status) &&
-      effect.effect_name.toLowerCase().includes(term)
-    );
-    effectList.replaceChildren(...matches.map((effect) => {
+  function effectTile(effect) {
       const tile = byId("effect-template").content.firstElementChild.cloneNode(true);
       const image = tile.querySelector("img");
       const fallback = tile.querySelector(".effect-art-fallback");
@@ -115,19 +115,42 @@
           `“${effect.effect_name}” will be deleted from the catalog and cleared from users’ selections.`;
         deleteDialog.showModal();
       });
-      return tile;
-    }));
+    return tile;
+  }
+
+  function renderEffectPager(pages, total) {
+    effectPager.hidden = total <= EFFECT_PAGE_SIZE;
+    if (effectPager.hidden) { effectPageInfo.textContent = ""; return; }
+    effectPageInfo.textContent = `Page ${effectPage} of ${pages}`;
+    effectPagePrev.disabled = effectPage <= 1;
+    effectPageNext.disabled = effectPage >= pages;
+    effectPagePrev.onclick = () => { effectPage -= 1; renderEffects(); };
+    effectPageNext.onclick = () => { effectPage += 1; renderEffects(); };
+  }
+
+  function renderEffects() {
+    const term = search.value.trim().toLowerCase();
+    const matches = effects.filter((effect) =>
+      (!statusFilter || statusFilter === effect.status) &&
+      effect.effect_name.toLowerCase().includes(term)
+    );
+    const pages = Math.max(1, Math.ceil(matches.length / EFFECT_PAGE_SIZE));
+    effectPage = Math.min(Math.max(1, effectPage), pages);
+    const start = (effectPage - 1) * EFFECT_PAGE_SIZE;
+    effectList.replaceChildren(...matches.slice(start, start + EFFECT_PAGE_SIZE).map(effectTile));
+    renderEffectPager(pages, matches.length);
     return matches.length;
   }
 
   function filterEffects() {
     if (!catalogLoaded) return;
     message(effectsMessage, renderEffects() ? "" : "No matching cursor effects.");
+    effectList.scrollTop = 0;
   }
 
   async function loadEffects(successMessage) {
     const retry = byId("retry-effects");
-    retry.hidden = true;
+    if (retry) retry.hidden = true;
     catalogLoaded = false;
     addEffect.disabled = true;
     effectList.inert = true;
@@ -143,8 +166,9 @@
       message(effectsMessage, [successMessage, count ? "" : empty].filter(Boolean).join(" "));
     } catch (error) {
       effectList.replaceChildren();
+      effectPager.hidden = true;
       message(effectsMessage, [successMessage, error.message].filter(Boolean).join(" "), true);
-      retry.hidden = false;
+      if (retry) retry.hidden = false;
     }
   }
 
@@ -199,7 +223,7 @@
 
   async function loadCover(successMessage = "") {
     const retry = byId("retry-cover");
-    retry.hidden = true;
+    if (retry) retry.hidden = true;
     changeCover.disabled = true;
     coverHistory.inert = true;
     message(coverMessage, successMessage);
@@ -210,7 +234,7 @@
       if (!Array.isArray(cover.history)) {
         showCoverHistory([]);
         message(coverMessage, "Cover history is unavailable. Restart or redeploy the updated backend, then retry.", true);
-        retry.hidden = false;
+        if (retry) retry.hidden = false;
         return;
       }
       showCoverHistory(cover.history);
@@ -219,7 +243,7 @@
     } catch (error) {
       byId("cover-state").textContent = "";
       message(coverMessage, [successMessage, error.message].filter(Boolean).join(" "), true);
-      retry.hidden = false;
+      if (retry) retry.hidden = false;
     }
   }
 
@@ -293,16 +317,17 @@
     byId("cover-dialog-title").textContent = hasCustomCover ? "Replace profile cover video" : "Upload profile cover video";
     coverDialog.showModal();
   });
-  search.addEventListener("input", filterEffects);
+  search.addEventListener("input", () => { effectPage = 1; filterEffects(); });
   filters.forEach((filter) => {
     filter.addEventListener("click", () => {
       statusFilter = filter.dataset.status;
+      effectPage = 1;
       filters.forEach((button) => button.setAttribute("aria-pressed", String(button === filter)));
       filterEffects();
     });
   });
-  byId("retry-effects").addEventListener("click", () => loadEffects());
-  byId("retry-cover").addEventListener("click", () => loadCover());
+  byId("retry-effects")?.addEventListener("click", () => loadEffects());
+  byId("retry-cover")?.addEventListener("click", () => loadCover());
 
   handleForm(effectForm, (data) => editingEffect
     ? request(`${effectsUrl}/${editingEffect.effect_id}`, "PATCH", data)
@@ -325,7 +350,7 @@
     () => request(`${coverUrl}/history/${selectedCoverId}/publish`, "POST"),
     async () => {
       await loadCover("Saved cover video published.");
-      (changeCover.disabled ? byId("retry-cover") : changeCover).focus();
+      (changeCover.disabled ? byId("retry-cover") : changeCover)?.focus();
     });
 
   // Another administrator editing the catalog reaches this open page too, unless a

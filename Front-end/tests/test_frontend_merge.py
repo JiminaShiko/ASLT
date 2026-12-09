@@ -6,10 +6,13 @@ donor tree/receipt work from the donations branch.
 """
 
 import re
+import shutil
+import subprocess
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+NODE = shutil.which("node")
 
 LOCAL_REF = re.compile(r'(?:src|href)="(/[^"]+)"')
 SKIP_PREFIXES = ("/api/", "//")
@@ -39,6 +42,16 @@ def ref_to_path(ref):
 
 
 class FrontendMergeTests(unittest.TestCase):
+    @unittest.skipUnless(NODE, "Node.js is required to check script syntax")
+    def test_admin_accuracy_and_donation_scripts_parse(self):
+        for script in ("HTML/Admin/js/app.js", "js/donations.js"):
+            with self.subTest(script=script):
+                result = subprocess.run(
+                    [NODE, "--check", str(ROOT / script)],
+                    capture_output=True, text=True, check=False,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_no_conflict_markers_in_web_sources(self):
         suffixes = {".html", ".js", ".css"}
         offenders = []

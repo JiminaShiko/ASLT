@@ -139,7 +139,7 @@
      API
      ==================================================================== */
   async function api(path, { method = "GET", params, body } = {}) {
-    const url = new URL(API + path, location.origin);
+    const url = new URL(path.startsWith("/api/") ? path : API + path, location.origin);
     Object.entries(params || {}).forEach(([key, value]) => {
       if (value !== "" && value !== null && value !== undefined) url.searchParams.set(key, value);
     });
@@ -371,6 +371,8 @@
     } else if (node) {
       node.replaceWith(userTile(user));
     }
+    // A row that leaves the filtered view frees a slot: pull the next account in.
+    if (users.status !== "all" && users.status !== newStatus) loadUsers({ silent: true });
     renderPills();
     renderGalleryState();
     if (drawerUserId === user.user_id && drawer.open) openDetails(user);
@@ -411,7 +413,7 @@
       ...PILLS.map(([value, label]) =>
         el(
           "button",
-          { class: "um-pill", type: "button", "aria-pressed": String(users.status === value), onclick: () => { users.status = value; loadUsers(); } },
+          { class: "um-pill", type: "button", "aria-pressed": String(users.status === value), onclick: () => { users.status = value; users.page = 1; loadUsers(); } },
           label,
           users.counts ? el("small", { text: String(users.counts[value] ?? 0) }) : null
         )
@@ -439,9 +441,30 @@
       return;
     }
     if (users.error) box.append(el("p", { class: "um-note", style: "text-align:center", text: users.error }));
-    more.hidden = users.items.length >= users.total;
-    $("loadMore").disabled = users.loading;
-    $("loadMore").textContent = users.loading ? "Loading…" : "Load more";
+    renderPager();
+  }
+
+  function goToPage(page) {
+    if (users.loading) return;
+    const pages = Math.max(1, Math.ceil(users.total / PAGE_SIZE));
+    const next = Math.min(Math.max(1, page), pages);
+    if (next === users.page) return;
+    users.page = next;
+    loadUsers();
+  }
+
+  function renderPager() {
+    const pager = $("galleryMore");
+    const pages = Math.max(1, Math.ceil(users.total / PAGE_SIZE));
+    pager.hidden = users.total <= PAGE_SIZE;
+    if (pager.hidden) return;
+    $("galleryInfo").textContent = `Page ${users.page} of ${pages}`;
+    const prev = $("galleryPrev");
+    const next = $("galleryNext");
+    prev.disabled = users.loading || users.page <= 1;
+    next.disabled = users.loading || users.page >= pages;
+    prev.onclick = () => goToPage(users.page - 1);
+    next.onclick = () => goToPage(users.page + 1);
   }
 
   function renderGallery() {
@@ -454,34 +477,34 @@
     renderGalleryState();
   }
 
-  async function loadUsers({ append = false, silent = false } = {}) {
+  async function loadUsers({ silent = false } = {}) {
     const mine = ++users.req;
     closeMenu();
-    if (append) users.page += 1;
-    else if (!silent) {
-      users.page = 1;
-      users.items = [];
-    }
     users.loading = true;
     users.error = "";
-    if (append) renderGalleryState();
-    else if (!silent) {
+    if (!silent) {
+      users.items = [];
       renderGallery();
       renderPills();
+    } else {
+      // A silent refresh keeps the tiles on screen while presence/reordering changes.
+      renderPager();
     }
-    // A silent refresh keeps the tiles on screen while presence/reordering changes.
-    const page = silent ? 1 : users.page;
-    const size = silent ? Math.min(PAGE_SIZE * Math.max(users.page, 1), 48) : PAGE_SIZE;
     try {
-      const data = await api("/users", { params: { q: users.q, status: users.status, sort: users.sort, page, page_size: size } });
+      const data = await api("/users", { params: { q: users.q, status: users.status, sort: users.sort, page: users.page, page_size: PAGE_SIZE } });
       if (mine !== users.req) return;
-      users.items = append ? users.items.concat(data.items) : data.items;
+      users.items = data.items;
       users.total = data.total;
       users.counts = data.counts;
+      // The last page can empty out when accounts change on the server.
+      if (!data.items.length && data.total && users.page > 1) {
+        users.page = Math.max(1, Math.ceil(data.total / PAGE_SIZE));
+        users.loading = false;
+        return loadUsers({ silent: true });
+      }
     } catch (error) {
       if (mine !== users.req) return;
       users.error = error.message;
-      if (append) users.page -= 1;
     }
     users.loading = false;
     renderGallery();
@@ -515,18 +538,20 @@
   function clearUserFilters() {
     users.q = "";
     users.status = "all";
+    users.page = 1;
     $("userSearch").value = "";
     $("search").value = "";
     loadUsers();
   }
 
-  $("loadMore").addEventListener("click", () => loadUsers({ append: true }));
   $("userSort").addEventListener("change", (event) => {
     users.sort = event.target.value;
+    users.page = 1;
     loadUsers();
   });
   const searchUsers = debounce((value) => {
     users.q = value.trim();
+    users.page = 1;
     loadUsers();
   });
   $("userSearch").addEventListener("input", (event) => {
@@ -772,7 +797,7 @@
       box.append(stateBlock("empty", "No sessions", sessions.q ? "Nothing matches this search." : "Nobody is signed in right now."));
     } else {
       const start = (sessions.page - 1) * SESSION_PAGE_SIZE;
-      $("sessionInfo").textContent = `Showing ${start + 1}–${start + sessions.items.length} of ${sessions.total}`;
+      $("sessionInfo").textContent = `Page ${sessions.page} of ${Math.max(1, Math.ceil(sessions.total / SESSION_PAGE_SIZE))}`;
       $("sessionPrev").disabled = sessions.page <= 1;
       $("sessionNext").disabled = start + sessions.items.length >= sessions.total;
       pager.hidden = false;
@@ -859,7 +884,7 @@
     if (!window.Pusher) return;
     let config;
     try {
-      config = await api("/realtime/config");
+      config = await api("/api/realtime/config");
     } catch {
       return; // polling still keeps the monitor current
     }
@@ -958,7 +983,7 @@
       box.append(stateBlock("empty", "No events found", "Nothing matches these filters yet."));
     } else {
       const start = (hist.page - 1) * HISTORY_PAGE_SIZE;
-      $("historyInfo").textContent = `Showing ${start + 1}–${start + hist.items.length} of ${hist.total}`;
+      $("historyInfo").textContent = `Page ${hist.page} of ${Math.max(1, Math.ceil(hist.total / HISTORY_PAGE_SIZE))}`;
       $("historyPrev").disabled = hist.page <= 1;
       $("historyNext").disabled = start + hist.items.length >= hist.total;
       pager.hidden = false;

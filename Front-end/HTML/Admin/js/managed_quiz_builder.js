@@ -14,6 +14,13 @@
   const save = byId("managedQuizSave");
   const publish = byId("managedQuizPublish");
   const message = byId("managedQuizMessage");
+  const pager = byId("quizPager");
+  const pagerInfo = byId("quizPageInfo");
+  const pagerPrev = byId("quizPrev");
+  const pagerNext = byId("quizNext");
+  const PAGE_SIZE = 8;
+  let quizzes = [];
+  let page = 1;
   let quiz = null;
 
   const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"}[c]));
@@ -53,49 +60,66 @@
     note.textContent = text;
     list.replaceChildren(note);
     count.textContent = "";
+    pager.hidden = true;
+  }
+
+  function renderPager(pages, total) {
+    pager.hidden = total <= PAGE_SIZE;
+    if (pager.hidden) { pagerInfo.textContent = ""; return; }
+    pagerInfo.textContent = `Page ${page} of ${pages}`;
+    pagerPrev.disabled = page <= 1;
+    pagerNext.disabled = page >= pages;
+    pagerPrev.onclick = () => { page -= 1; renderList(); };
+    pagerNext.onclick = () => { page += 1; renderList(); };
+  }
+
+  function quizRow(item) {
+    const row = rowTemplate.content.firstElementChild.cloneNode(true);
+    row.dataset.title = item.title.toLowerCase();
+    row.querySelector("h3").textContent = item.title;
+    row.querySelector(".quiz-length").textContent = `${item.question_count} ${item.question_count === 1 ? "question" : "questions"}`;
+    const badge = row.querySelector(".quiz-status");
+    badge.textContent = item.status === "active" ? "Published" : item.status;
+    badge.classList.toggle("published", item.status === "active");
+    const button = row.querySelector("button");
+    button.setAttribute("aria-label", `Edit quiz, ${item.title}`);
+    button.addEventListener("click", async () => {
+      button.disabled = true; button.setAttribute("aria-busy", "true"); button.innerHTML = '<span class="builder-spinner" aria-hidden="true"></span>Loading';
+      try { const data = await request(`/${item.quiz_id}`); openEditor(data.item); dialog.showModal(); }
+      catch (error) { showListMessage(error.message); }
+      finally { button.disabled = false; button.removeAttribute("aria-busy"); button.textContent = "Edit quiz"; }
+    });
+    return row;
+  }
+
+  function renderList() {
+    const query = byId("search").value.trim().toLowerCase();
+    const visible = quizzes.filter((item) => item.title.toLowerCase().includes(query));
+    const pages = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
+    page = Math.min(Math.max(1, page), pages);
+    count.textContent = query ? `${visible.length} of ${quizzes.length}` : `${quizzes.length} ${quizzes.length === 1 ? "quiz" : "quizzes"}`;
+    if (!visible.length) {
+      showListMessage(quizzes.length ? "No quizzes match your search." : "No quizzes yet. Create a quiz to get started.");
+    } else {
+      const start = (page - 1) * PAGE_SIZE;
+      list.replaceChildren(...visible.slice(start, start + PAGE_SIZE).map(quizRow));
+    }
+    renderPager(pages, visible.length);
   }
 
   function filterList() {
-    const rows = list.querySelectorAll(".builder-row");
-    if (!rows.length) return;
-    const query = byId("search").value.trim().toLowerCase();
-    let visible = 0;
-    rows.forEach((row) => {
-      row.hidden = !row.dataset.title.includes(query);
-      if (!row.hidden) visible++;
-    });
-    list.querySelector(".library-message").hidden = visible > 0;
-    count.textContent = query ? `${visible} of ${rows.length}` : `${rows.length} ${rows.length === 1 ? "quiz" : "quizzes"}`;
+    page = 1;
+    renderList();
   }
 
   async function loadList() {
     count.textContent = "";
+    pager.hidden = true;
     list.replaceChildren(loading);
     try {
       const data = await request("");
-      if (!data.items.length) { showListMessage("No quizzes yet. Create a quiz to get started."); return; }
-      showListMessage("No quizzes match your search.");
-      const fragment = document.createDocumentFragment();
-      for (const item of data.items) {
-        const row = rowTemplate.content.firstElementChild.cloneNode(true);
-        row.dataset.title = item.title.toLowerCase();
-        row.querySelector("h3").textContent = item.title;
-        row.querySelector(".quiz-length").textContent = `${item.question_count} ${item.question_count === 1 ? "question" : "questions"}`;
-        const badge = row.querySelector(".quiz-status");
-        badge.textContent = item.status === "active" ? "Published" : item.status;
-        badge.classList.toggle("published", item.status === "active");
-        const button = row.querySelector("button");
-        button.setAttribute("aria-label", `Edit quiz, ${item.title}`);
-        button.addEventListener("click", async () => {
-          button.disabled = true; button.setAttribute("aria-busy", "true"); button.innerHTML = '<span class="builder-spinner" aria-hidden="true"></span>Loading';
-          try { const data = await request(`/${item.quiz_id}`); openEditor(data.item); dialog.showModal(); }
-          catch (error) { showListMessage(error.message); }
-          finally { button.disabled = false; button.removeAttribute("aria-busy"); button.textContent = "Edit quiz"; }
-        });
-        fragment.appendChild(row);
-      }
-      list.appendChild(fragment);
-      filterList();
+      quizzes = data.items;
+      renderList();
     } catch (error) { showListMessage(error.message); }
   }
 

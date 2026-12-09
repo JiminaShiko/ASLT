@@ -9,7 +9,8 @@
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/portal-theme.css">
   <link rel="stylesheet" href="css/cursor_settings.css">
-  <script src="js/cursor_settings.js" defer></script>
+  <link rel="stylesheet" href="/css/pagination.css">
+  <script src="js/cursor_settings.js?v=20261209-2" defer></script>
 </head>
 <body data-page="effects">
   <main class="cursor-settings" aria-labelledby="cursor-settings-heading">
@@ -58,7 +59,12 @@
         </div>
         <p id="effects-message" class="settings-message" role="status">Loading cursor effects…</p>
         <button id="retry-effects" class="settings-button" type="button" hidden>Retry</button>
-        <ul id="effect-list" class="effect-list" aria-label="Cursor effect catalog"></ul>
+        <ul id="effect-list" class="effect-list" aria-label="Cursor effect catalog" tabindex="0"></ul>
+        <nav id="effect-pagination" class="pg-pager" aria-label="Cursor effect pages" hidden>
+          <button id="effect-page-prev" class="pg-btn" type="button" aria-label="Previous page">Previous</button>
+          <span id="effect-page-info" class="pg-label" role="status"></span>
+          <button id="effect-page-next" class="pg-btn" type="button" aria-label="Next page">Next</button>
+        </nav>
       </section>
     </div>
   </main>
@@ -111,7 +117,7 @@
       <p id="effect-status-description"></p>
       <p class="settings-message" role="alert"></p>
       <div class="dialog-actions">
-        <button class="settings-button cancel" type="button" autofocus>Cancel</button>
+        <button class="settings-button cancel" type="button">Cancel</button>
         <button id="effect-status-submit" class="settings-button" type="submit"></button>
       </div>
     </form>
@@ -123,7 +129,7 @@
       <p id="delete-description"></p>
       <p class="settings-message" role="alert"></p>
       <div class="dialog-actions">
-        <button class="settings-button cancel" type="button" autofocus>Cancel</button>
+        <button class="settings-button cancel" type="button">Cancel</button>
         <button class="settings-button danger" type="submit">Delete effect</button>
       </div>
     </form>
@@ -151,7 +157,7 @@
       <video id="saved-cover-preview" class="cover-preview" aria-label="Saved cover video preview" controls muted playsinline preload="metadata"></video>
       <p class="settings-message" role="alert"></p>
       <div class="dialog-actions">
-        <button class="settings-button cancel" type="button" autofocus>Cancel</button>
+        <button class="settings-button cancel" type="button">Cancel</button>
         <button class="settings-button primary" type="submit">Use this video</button>
       </div>
     </form>

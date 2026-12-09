@@ -10,6 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Playfair+Display:wght@400;500;600&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/admin-dashboard/css/style.css">
   <link rel="stylesheet" href="/admin-dashboard/css/sidebar-toggle.css">
+  <link rel="stylesheet" href="/css/pagination.css">
   <script>
     /* Apply the saved theme before first paint to avoid a flash. */
     try { document.documentElement.dataset.theme = localStorage.getItem("signrest_theme") === "dark" ? "dark" : "light"; } catch (e) {}
@@ -230,7 +231,6 @@
     .um-skeleton { height: 318px; border-radius: 28px; background: linear-gradient(90deg, var(--um-tile-b), var(--um-tile-a), var(--um-tile-b)); background-size: 200% 100%; animation: um-shimmer 1.4s linear infinite; opacity: .7; }
     @keyframes um-shimmer { to { background-position: -200% 0; } }
 
-    .um-more { display: flex; justify-content: center; margin-top: 28px; }
 
     /* States */
     .um-state { display: grid; justify-items: center; gap: 6px; padding: 56px 24px; text-align: center; }
@@ -350,8 +350,6 @@
     .um-history .um-dot { width: 32px; height: 32px; }
     .um-history .um-event strong { font-weight: 500; }
     .um-history time { color: var(--um-muted); font-size: 12.5px; text-align: right; white-space: nowrap; }
-    .um-pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 14px; color: var(--um-muted); font-size: 13px; }
-    .um-pager div { display: flex; align-items: center; gap: 10px; }
 
     .um-toast { position: fixed; right: 24px; bottom: 24px; z-index: 90; max-width: min(380px, calc(100% - 48px)); padding: 12px 16px; border: 1px solid var(--um-success-border); border-radius: var(--um-radius-sm); background: var(--um-success-bg); color: var(--um-success); box-shadow: var(--um-shadow); font-size: 13.5px; font-weight: 500; opacity: 0; pointer-events: none; transform: translateY(8px); transition: opacity .2s, transform .2s; }
     .um-toast.is-visible { opacity: 1; transform: none; }
@@ -446,7 +444,11 @@
 
           <div id="gallery" class="um-gallery" aria-live="polite"></div>
           <div id="galleryState"></div>
-          <div class="um-more" id="galleryMore" hidden><button class="um-btn um-btn-secondary" id="loadMore" type="button">Load more</button></div>
+          <nav class="pg-pager" id="galleryMore" aria-label="User pages" hidden>
+            <button class="pg-btn" id="galleryPrev" type="button">Previous</button>
+            <span class="pg-label" id="galleryInfo" role="status"></span>
+            <button class="pg-btn" id="galleryNext" type="button">Next</button>
+          </nav>
         </section>
 
         <!-- ===================== SESSIONS ===================== -->
@@ -477,13 +479,11 @@
               </div>
               <div id="sessionList" class="um-sessions" aria-live="polite"></div>
               <div id="sessionState"></div>
-              <div class="um-pager" id="sessionPager" hidden>
-                <span id="sessionInfo"></span>
-                <div>
-                  <button class="um-btn um-btn-secondary" id="sessionPrev" type="button">Previous</button>
-                  <button class="um-btn um-btn-secondary" id="sessionNext" type="button">Next</button>
-                </div>
-              </div>
+              <nav class="pg-pager" id="sessionPager" aria-label="Session pages" hidden>
+                <button class="pg-btn" id="sessionPrev" type="button">Previous</button>
+                <span class="pg-label" id="sessionInfo" role="status"></span>
+                <button class="pg-btn" id="sessionNext" type="button">Next</button>
+              </nav>
             </div>
           </div>
 
@@ -510,13 +510,11 @@
               </div>
               <ul class="um-history" id="historyList" aria-live="polite"></ul>
               <div id="historyState"></div>
-              <div class="um-pager" id="historyPager" hidden>
-                <span id="historyInfo"></span>
-                <div>
-                  <button class="um-btn um-btn-secondary" id="historyPrev" type="button">Previous</button>
-                  <button class="um-btn um-btn-secondary" id="historyNext" type="button">Next</button>
-                </div>
-              </div>
+              <nav class="pg-pager" id="historyPager" aria-label="Login history pages" hidden>
+                <button class="pg-btn" id="historyPrev" type="button">Previous</button>
+                <span class="pg-label" id="historyInfo" role="status"></span>
+                <button class="pg-btn" id="historyNext" type="button">Next</button>
+              </nav>
             </div>
           </div>
         </section>
@@ -558,6 +556,6 @@
   <div class="um-toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="https://js.pusher.com/8.3.0/pusher.min.js" defer></script>
-  <script src="/admin-dashboard/js/user_management.js" defer></script>
+  <script src="/admin-dashboard/js/user_management.js?v=20261209-2" defer></script>
 </body>
 </html>

@@ -261,6 +261,20 @@ class DonationWorkflowTests(unittest.TestCase):
         self.login(99)
         self.assertEqual(self.inbox()[0]["notification_id"], admin_notice)
 
+    def test_clear_all_and_read_all_cover_every_owned_notification(self):
+        self.assertEqual(self.client.post("/api/notifications/clear-all").status_code, 401)
+        self.assertEqual(self.submit().status_code, 201)
+        self.review("confirm")
+        self.login(99)
+        self.assertEqual(self.client.post("/api/notifications/read-all").status_code, 200)
+        self.assertTrue(all(notice["is_read"] for notice in self.inbox()))
+        self.login(1)
+        self.assertEqual(self.inbox()[0]["is_read"], 0)
+        self.assertTrue(response_json(self.client.post("/api/notifications/clear-all"))["ok"])
+        self.assertEqual(self.inbox(), [])
+        self.login(99)
+        self.assertTrue(self.inbox(), "another account's notifications must survive")
+
     def test_validation_permissions_and_duplicate_reference(self):
         self.assertEqual(self.client.get("/api/donations").status_code, 401)
         self.assertEqual(self.submit(amount="0").status_code, 400)

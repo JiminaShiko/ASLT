@@ -2209,11 +2209,16 @@
         content.append(...parsed.querySelectorAll("style"));
         const translation = parsed.getElementById("translatePageRoot");
         const root = parsed.getElementById("cursorSettingRoot") || parsed.getElementById("learningPageRoot") || parsed.body;
-        content.append(...(translation ? [translation] : Array.from(root.children)));
+        const pageNodes = translation ? [translation] : Array.from(root.children);
+        content.append(...pageNodes);
+        // A page script must only run while its own markup is on screen. A
+        // second navigation can replace the page before a slow script starts;
+        // that script would then look up elements that are no longer there.
+        const pageMounted = () => pageNodes.some(node => node.isConnected);
 
         async function runPageScripts() {
           for (const source of scripts) {
-            if (request !== latestPageRequest) return;
+            if (request !== latestPageRequest || !pageMounted()) return;
             if (source.src && sharedPageScripts.has(source.src)) continue;
             const script = document.createElement("script");
             if (source.src) {

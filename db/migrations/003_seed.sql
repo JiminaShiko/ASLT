@@ -39,13 +39,13 @@ INSERT INTO model_accuracy
  (model_name,model_version,eval_protocol,model_id,protocol_id,
   accuracy_percentage,correct_predictions,total_samples,evaluated_at)
 SELECT m.display_name,'commitable-v1',p.protocol_name,m.model_id,p.protocol_id,
-  65.20,NULL,NULL,CURRENT_TIMESTAMP
+  64.90,NULL,NULL,CURRENT_TIMESTAMP
 FROM ai_models m JOIN eval_protocols p
  ON p.protocol_name='signer-disjoint test'
 WHERE m.model_key='word'
 AND NOT EXISTS (SELECT 1 FROM model_accuracy a
  WHERE a.model_id=m.model_id AND a.protocol_id=p.protocol_id
- AND a.accuracy_percentage=65.20 AND a.correct_predictions IS NULL
+ AND a.accuracy_percentage=64.90 AND a.correct_predictions IS NULL
  AND a.total_samples IS NULL);
 
 COMMIT;

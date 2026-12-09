@@ -804,6 +804,22 @@ def unread():
         return jsonify(count=cur.fetchone()["total"])
 
 
+@donations_bp.post("/api/notifications/read-all")
+def mark_all_read():
+    with database() as cur:
+        cur.execute("UPDATE notifications SET is_read=1 WHERE recipient_id=%s AND is_read=0",
+                    (g.account["user_id"],))
+    return jsonify(ok=True)
+
+
+@donations_bp.post("/api/notifications/clear-all")
+def clear_all_notifications():
+    """Remove every notification this account owns, read or unread."""
+    with database() as cur:
+        cur.execute("DELETE FROM notifications WHERE recipient_id=%s", (g.account["user_id"],))
+    return jsonify(ok=True)
+
+
 @donations_bp.post("/api/notifications/<int:ident>/read")
 def mark_read(ident):
     with database() as cur:

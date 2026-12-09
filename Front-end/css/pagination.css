@@ -1,0 +1,64 @@
+/* Shared pagination design: Previous | Page X of Y | Next */
+.pg-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 18px 20px;
+  border-top: 1px solid var(--pg-line, #e3e7da);
+  font-family: "Inter", system-ui, sans-serif;
+}
+
+.pg-pager[hidden] { display: none; }
+
+.pg-btn {
+  min-height: 44px;
+  padding: 9px 30px;
+  border: 1px solid var(--pg-btn-line, #e3e7da);
+  border-radius: 999px;
+  background: var(--pg-btn-bg, #f4f6ed);
+  color: var(--pg-ink, #2f3d33);
+  font: 700 15.5px/1.2 "Inter", system-ui, sans-serif;
+  letter-spacing: .01em;
+  cursor: pointer;
+  transition: background .15s, border-color .15s, color .15s;
+}
+
+.pg-btn:hover:not(:disabled) {
+  border-color: var(--pg-btn-line-hover, #b9c6b0);
+  background: var(--pg-btn-hover, #e9eede);
+}
+
+.pg-btn:focus-visible {
+  outline: 2px solid #4a6f53;
+  outline-offset: 2px;
+}
+
+.pg-btn:disabled {
+  color: var(--pg-muted, #9aa192);
+  cursor: not-allowed;
+}
+
+.pg-label {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--pg-ink, #2f3d33);
+  white-space: nowrap;
+}
+
+:root[data-theme="dark"] .pg-pager {
+  --pg-line: #39453b;
+  --pg-btn-bg: #2b352d;
+  --pg-btn-line: #424f45;
+  --pg-btn-line-hover: #5c6b5f;
+  --pg-btn-hover: #354038;
+  --pg-ink: #ebe9df;
+  --pg-muted: #7e8780;
+}
+
+@media (max-width: 480px) {
+  .pg-pager { gap: 10px; padding: 14px 12px; }
+  .pg-btn { padding: 8px 20px; }
+}
