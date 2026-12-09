@@ -8,7 +8,8 @@
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/sidebar-toggle.css">
 <link rel="stylesheet" href="css/quiz-manager.css">
-<link rel="stylesheet" href="css/forest-loading.css">
+  <link rel="stylesheet" href="css/forest-loading.css">
+  <link rel="stylesheet" href="/css/pagination.css">
 <link rel="stylesheet" href="/admin-dashboard/css/portal-theme.css">
 </head>
 <body data-page="quiz">
@@ -63,6 +64,11 @@
         <p class="skeleton-caption">Loading quizzes…</p>
       </div>
     </div>
+    <nav class="pg-pager" id="quizPager" aria-label="Quiz pages" hidden>
+      <button class="pg-btn" type="button" id="quizPrev">Previous</button>
+      <span class="pg-label" id="quizPageInfo" role="status"></span>
+      <button class="pg-btn" type="button" id="quizNext">Next</button>
+    </nav>
   </section>
   <template id="quizRow">
     <article class="builder-row">

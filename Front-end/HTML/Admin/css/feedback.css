@@ -239,15 +239,6 @@ body:has(.feedback-admin) {
 }
 
 .feedback-pagination {margin-top: 14px; text-align: center}
-.feedback-page-controls:not([hidden]) {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  font: 500 .82rem var(--ui-font);
-}
-.feedback-pagination .giving-btn {min-height: 42px}
 .feedback-pagination .giving-feedback {margin: 8px 0 0; color: var(--muted); font: .8rem/1.4 var(--ui-font)}
 .feedback-pagination .giving-feedback:empty {margin: 0}
 

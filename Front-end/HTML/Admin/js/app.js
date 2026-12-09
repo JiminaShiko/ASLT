@@ -155,6 +155,15 @@ function accuracyView(){
       </div>
     </div>
   </section>`;
+ const cards=apiState.evaluations.map((e,i)=>'<article class="card evaluation"><div class="kpi-top"><span>'+esc(e.name)+'</span><span class="icon-box '+(i%2?'tan':'')+'">'+icon('shield')+'</span></div><div class="kpi-value">'+accuracyLabel(e.accuracy)+'</div><p>'+esc(e.protocol||'Model evaluation')+'</p><div class="evaluation-meta"><span>'+(e.correct===null||e.correct===undefined?'—':esc(e.correct))+' / '+(e.samples===null||e.samples===undefined?'—':esc(e.samples))+' correct</span><span>'+esc(dateLabel(e.evaluatedAt))+'</span></div></article>').join('');
+ const rows=logs.map(l=>'<tr style="cursor:pointer" onclick="showLogDetails(\''+esc(l.id)+'\')"><td><strong>'+esc(l.id)+'</strong><small class="log-time">'+esc(dateLabel(l.createdAt))+'</small></td><td>'+person(l.user)+'</td><td>'+esc(l.mode)+'<small class="log-time">'+esc(l.source)+'</small></td><td>'+esc(l.output)+'</td><td><button class="icon-button" aria-label="View '+esc(l.id)+'" title="View prediction details" data-log-id="'+esc(l.id)+'" onclick="event.stopPropagation();showLogDetails(this.dataset.logId)">'+icon('arrow')+'</button></td></tr>');
+ return '<h1 class="view-title">AI Accuracy & Logs</h1>'+
+ '<div class="evaluation-heading"><h2>Model evaluations</h2><button class="text-button" onclick="loadEvaluations();loadTranslations()">Refresh '+icon('arrow')+'</button></div>'+
+ (apiState.evaluationStatus==='ready'&&apiState.evaluations.length?'<div class="evaluation-grid">'+cards+'</div>':statusBlock(apiState.evaluationStatus,apiState.evaluationError,'No model evaluations recorded.','loadEvaluations'))+
+  '<div class="logs-heading"><div><h2>Translation prediction logs</h2><p>'+(apiState.logStatus==='ready'?apiState.total+' records · ':'')+'Read-only</p></div></div>'+
+  '<div class="toolbar"><div class="log-controls"><select class="period" aria-label="Translation mode" onchange="changeLogModel(this.value)">'+modeOptions+'</select><button class="text-button" onclick="resetLogFilters()">Reset filters</button></div></div>'+
+ (apiState.logStatus==='ready'?table(['Record / Time','User','Mode / Source','Prediction','Details'],rows):statusBlock(apiState.logStatus,apiState.logError,'','loadTranslations'))+
+   '<div class="pg-pager"><button class="pg-btn" type="button" onclick="moveLogPage(-1)" '+(logPage===1||apiState.logStatus!=='ready'?'disabled':'')+'>Previous</button><span class="pg-label">Page '+logPage+' of '+last+'</span><button class="pg-btn" type="button" onclick="moveLogPage(1)" '+(logPage>=last||apiState.logStatus!=='ready'?'disabled':'')+'>Next</button></div>';
 }
 async function showLogDetails(id){
  const detailId=Number(id), fields=document.getElementById('modal-fields');
