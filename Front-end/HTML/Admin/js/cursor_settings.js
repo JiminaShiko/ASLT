@@ -145,6 +145,7 @@
   function filterEffects() {
     if (!catalogLoaded) return;
     message(effectsMessage, renderEffects() ? "" : "No matching cursor effects.");
+    effectList.scrollTop = 0;
   }
 
   async function loadEffects(successMessage) {

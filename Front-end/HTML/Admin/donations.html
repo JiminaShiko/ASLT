@@ -20,7 +20,12 @@
 .giving-panel{background:var(--g-surface);border:1px solid var(--g-border);border-radius:18px;padding:20px 22px}
 .giving-panel>header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
 .giving-panel h2{font:600 18px 'Playfair Display',serif;margin:0}
-.giving-panel label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.giving-panel>header>label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.donation-date-filter{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 12px}
+.donation-date-filter label{color:var(--muted);font-size:12px}
+.donation-date-filter input[type=date]{min-height:37px;font-size:13px}
+.donation-date-filter .giving-btn{min-height:37px;font-size:12px}
+[data-theme=dark] .donation-date-filter input[type=date]{color-scheme:dark}
 [data-list]{color:var(--g-muted);font-size:13px}
 [data-list] table{width:100%;border-collapse:collapse;color:var(--g-text)}
 [data-list] th{font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:var(--g-muted);text-align:left;padding:10px;border-bottom:1px solid var(--g-border)}
@@ -43,7 +48,18 @@
     <button class="giving-tab" role="tab" data-tab="confirmed" data-tone="green"><span class="ring"><svg viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></svg></span>Confirmed</button>
     <button class="giving-tab" role="tab" data-tab="rejected" data-tone="coral"><span class="ring"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></span>Rejected</button>
   </nav>
-  <section class="giving-panel"><header><h2>Donations</h2><label>Status <select data-filter><option value="review">Needs review</option><option value="all">All donations</option><option value="awaiting_evidence">Awaiting evidence</option><option value="confirmed">Confirmed</option><option value="rejected">Rejected</option></select></label></header><div data-list>Loading donations…</div></section>
+  <section class="giving-panel">
+    <header>
+      <h2>Donations</h2>
+      <label>Status <select data-filter><option value="review">Needs review</option><option value="all">All donations</option><option value="awaiting_evidence">Awaiting evidence</option><option value="confirmed">Confirmed</option><option value="rejected">Rejected</option></select></label>
+      <div class="donation-date-filter" role="group" aria-label="Donation submission dates">
+        <label>From <input type="date" data-donation-from></label>
+        <label>To <input type="date" data-donation-to></label>
+        <button class="giving-btn" type="button" data-clear-donation-dates hidden>Clear dates</button>
+      </div>
+    </header>
+    <div data-list>Loading donations…</div>
+  </section>
   <p class="giving-feedback" data-feedback role="status"></p>
   <dialog class="giving-dialog donation-details" aria-labelledby="donation-detail-title">
     <div class="donation-detail-card">

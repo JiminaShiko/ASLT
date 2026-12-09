@@ -170,9 +170,36 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 205px), 220px));
   gap: 24px 16px;
+  max-block-size: clamp(240px, 54dvh, 520px);
   margin: 20px 0 0;
-  padding: 0;
+  padding: 5px 6px 5px 5px;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
   list-style: none;
+  scrollbar-width: thin !important;
+  scrollbar-color: var(--sage) var(--shade);
+}
+
+.effect-list::-webkit-scrollbar {
+  display: block !important;
+  width: 8px !important;
+}
+
+.effect-list::-webkit-scrollbar-track {
+  display: block !important;
+  background: var(--shade) !important;
+  border-radius: 999px;
+}
+
+.effect-list::-webkit-scrollbar-thumb {
+  display: block !important;
+  background: var(--sage) !important;
+  border-radius: 999px;
+}
+
+.effect-list:focus-visible {
+  outline: 2px solid var(--sage);
+  outline-offset: 2px;
 }
 
 .effect-list:empty,
