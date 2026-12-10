@@ -101,6 +101,10 @@
             </section>
             <div class="giving-tree" data-tree data-tree-main data-stage="0" aria-busy="true">
               <img class="giving-tree-frame" data-tree-frame alt="" hidden>
+              <picture class="giving-tree-gardeners" aria-hidden="true">
+                <source media="(prefers-reduced-motion: reduce)" srcset="/assets/images/donation-tree-gardeners.png">
+                <img src="/assets/gif/donation-tree-gardeners.gif" alt="" width="512" height="144">
+              </picture>
               <div class="tree-insects" aria-hidden="true">
                 <span></span><span></span><span></span><span></span><span></span><span></span>
               </div>
@@ -216,7 +220,7 @@
           </figure>
         </div>
         <h3 id="giving-guide-methods">Choose how to give</h3>
-        <p>Give what works for you. Minimums are $1 USD or 1 MMK.</p>
+        <p>Start with $1 USD or 1 MMK.</p>
       </section>
 
       <section class="giving-guide-page" data-guide-page aria-labelledby="giving-guide-stripe" hidden>
@@ -224,7 +228,7 @@
           <img src="/assets/images/donation-guide-card.png" alt="">
         </div>
         <h3 id="giving-guide-stripe">Pay with Stripe</h3>
-        <p>Enter a USD amount and finish checkout on Stripe. Confirmation is automatic.</p>
+        <p>Enter an amount in USD and pay on Stripe. We confirm it automatically.</p>
       </section>
 
       <section class="giving-guide-page" data-guide-page aria-labelledby="giving-guide-mmqr" hidden>
@@ -232,7 +236,7 @@
           <img src="/assets/images/mmqrpay.png" alt="Signrest’s MM QR Pay poster">
         </div>
         <h3 id="giving-guide-mmqr">Pay with MM QR Pay</h3>
-        <p>Scan and pay in MMK. Send your payment details and a screenshot for review.</p>
+        <p>Scan the QR code and pay in MMK. Upload a screenshot for review.</p>
       </section>
 
       <section class="giving-guide-page" data-guide-page aria-labelledby="giving-guide-growth" hidden>
@@ -249,7 +253,7 @@
         <div class="giving-guide-visual giving-guide-rewards">
           <figure>
             <span class="giving-guide-voucher" aria-hidden="true"><img src="/assets/images/logo_bgremove.png" loading="lazy" alt=""><i></i><i></i></span>
-            <figcaption>Certificates</figcaption>
+            <figcaption>Donations log</figcaption>
           </figure>
           <figure>
             <img src="/assets/images/tree/japanese-maple/tree_stage_10.png" loading="lazy" alt="">
@@ -257,13 +261,23 @@
           </figure>
         </div>
         <h3 id="giving-guide-after">After you give</h3>
-        <p>Find your voucher and claimed trees here. Your gift supports Signrest’s learning materials.</p>
+        <p>Find vouchers in Donations Log and claimed trees in Tree Collections. Gifts support Signrest’s learning materials.</p>
       </section>
 
       <nav class="giving-guide-nav" aria-label="Donation guide pages">
         <button type="button" data-guide-prev aria-label="Previous page">‹</button>
         <button type="button" data-guide-next aria-label="Next page"><span data-guide-next-label></span><span aria-hidden="true">›</span></button>
       </nav>
+    </div>
+  </template>
+
+  <template data-giving-loader-template>
+    <div class="giving-mascot-loader" role="status">
+      <picture>
+        <source media="(prefers-reduced-motion: reduce)" srcset="/assets/images/rabbit-turtle-hop-still.png">
+        <img src="/assets/gif/rabbit-turtle-hop.gif" alt="" width="300" height="216">
+      </picture>
+      <p></p>
     </div>
   </template>
 

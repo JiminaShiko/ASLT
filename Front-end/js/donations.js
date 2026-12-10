@@ -13,6 +13,10 @@
   const close = dialog?.querySelector(".giving-close");
   const filter = root.querySelector("[data-filter]");
   const logFilters = root.querySelector("[data-log-filters]");
+  const logPayment = logFilters?.querySelector('[name="payment"]');
+  const donationFrom = root.querySelector('[data-donation-from], [data-log-filters] [name="from"]');
+  const donationTo = root.querySelector('[data-donation-to], [data-log-filters] [name="to"]');
+  const clearDonationDates = root.querySelector("[data-clear-donation-dates]");
   const logPager = root.querySelector("[data-log-pager]");
   const logPrevious = logPager?.querySelector("[data-log-previous]");
   const logNext = logPager?.querySelector("[data-log-next]");
@@ -124,6 +128,17 @@
   function say(message) {
     if (window.SignrestInform) window.SignrestInform.show(message);
     else if (feedback) feedback.textContent = message;
+  }
+  function sayPayment(message) {
+    if (!window.SignrestInform) {
+      say(message);
+      return;
+    }
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.SignrestInform.show(message, {
+      image: still ? "/assets/images/donation-turtle-post.png" : "/assets/gif/donation-turtle-post.gif",
+      compactArt: true,
+    });
   }
   function alertText(message) {
     const line = el("p", message, "giving-error");
@@ -293,11 +308,40 @@
     });
   }
 
+  if (donor && typeof ResizeObserver === "function") {
+    const paymentCard = root.querySelector(".giving-pay-card");
+    const stageNav = root.querySelector(".tree-stage-nav");
+    const treeColumn = stageNav?.closest(".giving-tree-column");
+    if (paymentCard && treeColumn) {
+      const alignPayment = new ResizeObserver(() => {
+        if (!root.isConnected) {
+          alignPayment.disconnect();
+          return;
+        }
+        const nav = stageNav.getBoundingClientRect();
+        if (!nav.height) {
+          paymentCard.style.removeProperty("--payment-card-height");
+          return;
+        }
+        const cardTop = paymentCard.getBoundingClientRect().top;
+        // The edge below the card contributes 4px to its visible height.
+        const height = Math.round(nav.top + nav.height / 2 - cardTop - 4);
+        if (height > 0) paymentCard.style.setProperty("--payment-card-height", `${height}px`);
+      });
+      alignPayment.observe(treeColumn);
+      alignPayment.observe(stageNav);
+    }
+  }
+
   /* The tree: one confirmed donation is one stage, ten stages make one tree. */
   let tree = null;
   let previewStage = 0;
   let savingSeed = false;
-  const treeNames = {oak: "Oak", "japanese-maple": "Japanese maple"};
+  // Add each offered tree here with its name and a fact for the seed catalog.
+  const treeTypes = {
+    oak: {name: "Oak", fact: "Oak acorns are snacks for squirrels, jays, and many other forest animals."},
+    "japanese-maple": {name: "Japanese maple", fact: "Its seeds grow in winged pairs called samaras."},
+  };
   const seedPicker = root.querySelector("[data-seed-picker]");
   const seedOptions = Array.from(root.querySelectorAll("[data-seed-option]"));
   seedOptions.forEach(choice => choice.addEventListener("click", async () => {
@@ -336,7 +380,7 @@
       }
       renderTree(saved);
       root.querySelector("[data-tree-name]").focus({preventScroll: true});
-      say(`${treeNames[treeType]} seed planted.`);
+      say(`${treeTypes[treeType].name} seed planted.`);
     } catch (err) {
       const message = err.status === 404
         ? "Seed selection is unavailable on this server. Reload after the server has been updated."
@@ -365,7 +409,7 @@
     seedPicker.hidden = !selectSeed;
     holder.hidden = selectSeed;
     root.querySelector(".giving-tree-progress").hidden = selectSeed;
-    const name = treeNames[tree.tree_type] || treeNames.oak;
+    const name = treeTypes[tree.tree_type]?.name || treeTypes.oak.name;
     if (selectSeed) {
       seedPicker.querySelector("h2").textContent = tree.trees_collected
         ? "Choose your next seed" : "Choose your first seed";
@@ -424,8 +468,8 @@
     say(`Special tag claimed: ${data.claimed_tag}. Choose a seed for your next tree.`);
     seedPicker.querySelector("[data-seed-option]")?.focus({preventScroll: true});
   }));
-  function collectionArtwork(className, stage, type) {
-    const art = el("div", null, className);
+  function collectionArtwork(className, stage, type, tag = "div") {
+    const art = el(tag, null, className);
     art.dataset.tree = "";
     art.dataset.treeType = type;
     const frame = el("img");
@@ -446,13 +490,105 @@
 
   root.querySelector("[data-tree-info]")?.addEventListener("click", () => {
     open("Available trees");
+    const catalog = el("div", null, "giving-tree-catalog");
+    const inventory = el("div", null, "giving-seed-inventory");
     const gallery = el("div", null, "giving-tree-guide");
-    for (const [type, name] of Object.entries(treeNames)) {
-      const item = el("figure");
-      item.append(collectionArtwork("giving-seed-preview", 0, type), el("figcaption", name));
-      gallery.append(item);
+    inventory.append(gallery);
+    const companion = el("div", null, "giving-seed-companion");
+    const bubble = el("div", null, "giving-seed-thought");
+    const thoughtName = el("strong");
+    const thoughtFact = el("p");
+    bubble.append(thoughtName, thoughtFact);
+    const meadow = el("div", null, "giving-seed-meadow");
+    meadow.setAttribute("aria-hidden", "true");
+    const insects = el("div", null, "tree-insects");
+    insects.setAttribute("aria-hidden", "true");
+    insects.append(...Array.from({length:3}, () => el("span")));
+    const rabbit = el("div", null, "giving-seed-rabbit");
+    for (const part of ["body", "head"]) {
+      const image = el("img", null, `giving-seed-rabbit-${part}`);
+      image.src = "/assets/images/signrest-rabbit.png";
+      image.alt = "";
+      image.width = 832;
+      image.height = 768;
+      image.draggable = false;
+      rabbit.append(image);
     }
-    dialogBody.append(gallery);
+    companion.append(bubble, meadow, rabbit, insects);
+    const entries = Object.entries(treeTypes);
+    const pageSize = 6;
+    const pageCount = Math.ceil(entries.length / pageSize);
+    let page = 0;
+    let selectedSeed;
+    let hoveredSeed;
+    let focusedSeed;
+    const pageLabel = el("span");
+    pageLabel.setAttribute("aria-live", "polite");
+    const previous = button("‹", () => showPage(page - 1));
+    const next = button("›", () => showPage(page + 1));
+    previous.setAttribute("aria-label", "Previous seed page");
+    next.setAttribute("aria-label", "Next seed page");
+    if (pageCount > 1) {
+      const pager = el("nav", null, "giving-log-pager giving-seed-pager");
+      pager.setAttribute("aria-label", "Seed catalog pages");
+      pager.append(previous, pageLabel, next);
+      inventory.append(pager);
+    }
+
+    function showSeedFact() {
+      const seed = hoveredSeed || focusedSeed || selectedSeed;
+      const {name, fact} = treeTypes[seed];
+      thoughtName.textContent = name;
+      thoughtFact.textContent = fact;
+    }
+
+    function showPage(index) {
+      page = Math.max(0, Math.min(index, pageCount - 1));
+      const visible = entries.slice(page * pageSize, (page + 1) * pageSize);
+      gallery.replaceChildren();
+      gallery.style.setProperty("--seed-columns", Math.min(3, visible.length));
+      selectedSeed = visible[0][0];
+      hoveredSeed = focusedSeed = null;
+      for (const [type, {name, fact}] of visible) {
+        const item = button("", () => { selectedSeed = type; showSeedFact(); });
+        item.className = "giving-seed-tile";
+        const description = el("span", fact, "giving-seed-description");
+        description.id = `giving-catalog-fact-${type}`;
+        item.setAttribute("aria-label", name);
+        item.setAttribute("aria-describedby", description.id);
+        item.append(collectionArtwork("giving-seed-preview", 0, type, "span"),
+                    el("span", name, "giving-seed-caption"), description);
+        item.addEventListener("pointerenter", () => { hoveredSeed = type; showSeedFact(); });
+        item.addEventListener("pointerleave", () => { hoveredSeed = null; showSeedFact(); });
+        item.addEventListener("focus", () => { focusedSeed = type; showSeedFact(); });
+        item.addEventListener("blur", () => { focusedSeed = null; showSeedFact(); });
+        gallery.append(item);
+      }
+      const focused = document.activeElement;
+      previous.disabled = page === 0;
+      next.disabled = page === pageCount - 1;
+      pageLabel.textContent = `Page ${page + 1} of ${pageCount}`;
+      if (previous.disabled && focused === previous) next.focus();
+      if (next.disabled && focused === next) previous.focus();
+      showSeedFact();
+    }
+    showPage(0);
+    catalog.addEventListener("pointermove", event => {
+      if (event.pointerType === "touch" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const bounds = rabbit.getBoundingClientRect();
+      const x = Math.max(-1, Math.min(1, (event.clientX - bounds.left - bounds.width / 2) / 180));
+      const y = Math.max(-1, Math.min(1, (event.clientY - bounds.top - bounds.height / 2) / 130));
+      rabbit.style.setProperty("--rabbit-turn", `${x * 6}deg`);
+      rabbit.style.setProperty("--rabbit-look-x", `${x * 2}px`);
+      rabbit.style.setProperty("--rabbit-look-y", `${y * 2}px`);
+    });
+    catalog.addEventListener("pointerleave", () => {
+      for (const property of ["--rabbit-turn", "--rabbit-look-x", "--rabbit-look-y"]) {
+        rabbit.style.removeProperty(property);
+      }
+    });
+    catalog.append(inventory, companion);
+    dialogBody.append(catalog);
   });
 
   function collections() {
@@ -479,7 +615,7 @@
       const card = el("div", null, "giving-collected");
       const type = tree.collected_tree_types?.[index] || "oak";
       const art = collectionArtwork("giving-collected-tree", 10, type);
-      card.append(art, el("span", `${treeNames[type]} · Tree ${index + 1}`));
+      card.append(art, el("span", `${(treeTypes[type] || treeTypes.oak).name} · Tree ${index + 1}`));
       cards.push(card);
     }
     box.replaceChildren(...cards);
@@ -500,7 +636,7 @@
       await api("/api/donations", {method:"POST", body:new FormData(qrForm)});
       qrForm.reset();
       fillQR();
-      say("Donation submitted for admin review.");
+      sayPayment("Donation submitted for admin review.");
       showView("donations");
       await load();
     });
@@ -578,6 +714,15 @@
     };
     return form;
   }
+  function donationLoader(label, size) {
+    const template = root.querySelector("[data-giving-loader-template]");
+    if (!template) return el("p", label);
+    const loader = template.content.firstElementChild.cloneNode(true);
+    loader.classList.add(size);
+    loader.querySelector("p").textContent = label;
+    return loader;
+  }
+
   function donorReceipt(id, row) {
     const receipt = el("div", null, "checkout-receipt");
     receipt.classList.toggle("is-rejected", row.status === "rejected");
@@ -594,14 +739,16 @@
       const image = el("img");
       image.alt = "Payment screenshot";
       image.hidden = true;
-      const state = el("p", "Loading screenshot…");
+      const state = donationLoader("Loading payment…", "is-payment-proof");
       image.addEventListener("load", () => {
         image.hidden = false;
         state.remove();
       }, {once:true});
       image.addEventListener("error", () => {
         image.remove();
-        state.textContent = "Preview unavailable.";
+        const unavailable = el("p", "Preview unavailable.");
+        unavailable.setAttribute("role", "status");
+        state.replaceWith(unavailable);
       }, {once:true});
       image.src = proofUrl + "?preview=1";
       figure.append(el("figcaption", "Payment screenshot"), state, image,
@@ -618,7 +765,7 @@
     // Keep review reasons and the evidence form accessible from the donation inbox link.
     const notes = el("div", null, "giving-receipt-notes");
     const attachments = el("div", null, "giving-evidence-files");
-    row.evidence_files.forEach((file, index) => {
+    (row.evidence_files || []).forEach((file, index) => {
       attachments.append(link(file.name, `/api/donations/${id}/proof/${index + 1}`, true));
     });
     const entries = [
@@ -640,12 +787,18 @@
 
   async function detail(id, {checkout = false} = {}) {
     const version = open(checkout ? "Donation confirmation" : "Donation details");
-    dialogBody.textContent = "Loading donation…";
+    dialogBody.replaceChildren(donationLoader("Loading donation…", "is-donation-details"));
     try {
       const row = await api(`/api/donations/${id}`);
       if (version !== dialogVersion || !dialog.open) return;
       if (!admin) {
         donorReceipt(id, row);
+        if (checkout) {
+          const message = row.status === "confirmed"
+            ? "Payment received. Your voucher is in the donations log."
+            : "Your payment is awaiting confirmation.";
+          dialog.addEventListener("close", () => sayPayment(message), {once:true});
+        }
         return;
       }
       const info = el("dl");
@@ -746,17 +899,16 @@
     const to = donationTo?.value ? donationTo.valueAsNumber : Infinity;
     const hasDateFilter = Number.isFinite(from) || Number.isFinite(to);
     if (clearDonationDates) clearDonationDates.hidden = !hasDateFilter;
-    let pager = root.querySelector(".giving-pagination");
+    const payment = logPayment?.value || "";
     const hasFutureDate = (Number.isFinite(from) && from > today) || (Number.isFinite(to) && to > today);
     if (hasFutureDate || from > to) {
-      if (pager) pager.hidden = true;
+      if (logPager) logPager.hidden = true;
       const error = el("p", hasFutureDate ? "Choose dates on or before today."
         : "Choose a From date on or before the To date.");
       error.setAttribute("role", "status");
       list.append(error);
       return;
     }
-    if (to) to.setDate(to.getDate() + 1);
     const matching = rows.filter(row => {
       if (filter && filter.value !== "all") {
         const matchesStatus = filter.value === "review"
@@ -764,7 +916,11 @@
           : row.status === filter.value;
         if (!matchesStatus) return false;
       }
-      return matchesLogFilters(row, payment, from, to);
+      if (payment && row.payment_method !== payment) return false;
+      if (!hasDateFilter) return true;
+      const date = submittedDate(row.created_at);
+      const day = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+      return day >= from && day <= to;
     });
     let pageRows = matching;
     if (logPager) {
@@ -1004,6 +1160,17 @@
     donations(changedDate);
   }
   filter?.addEventListener("change", () => resetDonationPage());
+  logPayment?.addEventListener("change", () => resetDonationPage());
+  logFilters?.addEventListener("submit", event => event.preventDefault());
+  logFilters?.addEventListener("reset", () => setTimeout(resetDonationPage, 0));
+  logPrevious?.addEventListener("click", () => {
+    donationPage--;
+    donations();
+  });
+  logNext?.addEventListener("click", () => {
+    donationPage++;
+    donations();
+  });
   syncDonationDates();
   donationFrom?.addEventListener("focus", () => syncDonationDates());
   donationTo?.addEventListener("focus", () => syncDonationDates());
@@ -1047,7 +1214,7 @@
         if (outcome === "success" && id && /^\d+$/.test(id)) {
           await detail(id, {checkout:true});
         } else if (outcome === "success") {
-          say("Payment received. You can find your voucher in the donations log.");
+          sayPayment("Payment received. You can find your voucher in the donations log.");
         } else if (outcome === "cancelled") {
           say("Stripe checkout was cancelled. Nothing was charged.");
         } else if (outcome === "error") {

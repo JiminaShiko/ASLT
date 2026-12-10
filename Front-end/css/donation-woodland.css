@@ -215,7 +215,7 @@
 .giving[data-giving="donor"] :is(.giving-guide,.giving-guide-page h3,.giving-receipt-notes h3,.checkout-amount,.checkout-donor dt,.receipt-preview figcaption) {
   font-family: var(--donor-body);
 }
-.giving[data-giving="donor"] :is(.giving-guide-visual,.checkout-receipt,.receipt-preview,.giving-receipt-notes section) {
+.giving[data-giving="donor"] :is(.checkout-receipt,.receipt-preview,.giving-receipt-notes section) {
   background: var(--donor-inset);
   border-radius: 14px 18px 13px 15px;
 }
@@ -225,3 +225,275 @@
 }
 .giving[data-giving="donor"] .giving-certificate-name { font-family: var(--donor-heading); }
 .giving[data-giving="donor"] .giving-certificate-empty .certificate-empty-copy h3 { font-family: var(--donor-heading); }
+
+/* The scene shares the soil anchor so its feet stay planted at every stage. */
+.giving[data-giving="donor"] .giving-tree-gardeners {
+  position: absolute;
+  z-index: 1;
+  top: var(--tree-ground-line);
+  left: 50%;
+  width: calc(var(--tree-soil-width) * .93);
+  transform: translate(-50%, -84%);
+  pointer-events: none;
+}
+.giving[data-giving="donor"] .giving-tree-gardeners img { display: block; width: 100%; height: auto; }
+.giving[data-giving="donor"] [data-tree-main][aria-busy="true"] .giving-tree-gardeners,
+.giving[data-giving="donor"] [data-tree-main]:has([data-tree-lock]:not([hidden])) .giving-tree-gardeners {
+  visibility: hidden;
+}
+:is(html[data-theme="dark"], body.dark-mode) .giving[data-giving="donor"] .giving-tree-gardeners {
+  filter: brightness(.8) saturate(.88);
+}
+
+/* Donor loading artwork is smaller inside the receipt preview. */
+.giving[data-giving="donor"] .giving-mascot-loader {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  padding-block: 9px 12px;
+  color: var(--donor-ink);
+  font: 850 .87rem/1.25 var(--donor-body);
+}
+.giving[data-giving="donor"] .giving-mascot-loader picture { width: min(100%, 116px); }
+.giving[data-giving="donor"] .giving-mascot-loader.is-payment-proof picture { width: min(100%, 76px); }
+.giving[data-giving="donor"] .giving-mascot-loader img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0;
+}
+.giving[data-giving="donor"] .giving-mascot-loader p { margin: 0; }
+
+/* Stage-zero seed catalog */
+.giving[data-giving="donor"] .giving-dialog:has(.giving-tree-catalog) { width: min(94vw, 720px); }
+.giving[data-giving="donor"] .giving-tree-catalog {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(170px, 1fr);
+  align-items: center;
+  gap: clamp(13px, 3vw, 27px);
+}
+.giving[data-giving="donor"] .giving-tree-guide {
+  display: grid;
+  grid-template-columns: repeat(var(--seed-columns, 3), minmax(0, 117px));
+  justify-content: center;
+  gap: clamp(8px, 1.6vw, 13px);
+  margin: 0;
+}
+.giving[data-giving="donor"] .giving-seed-pager .giving-btn {
+  min-width: 36px;
+  padding: 4px 9px;
+  font-size: 1.18rem;
+}
+.giving[data-giving="donor"] .giving-seed-tile {
+  --seed-edge: var(--donor-leaf-edge);
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 5px;
+  padding: 8px 4px;
+  border: 1px solid var(--seed-edge);
+  border-radius: 12px 15px 11px 14px;
+  background: var(--donor-field);
+  color: var(--donor-ink);
+  box-shadow: 0 3px var(--seed-edge);
+  min-width: 0;
+  cursor: pointer;
+  transition: scale .2s ease, background-color .2s ease;
+}
+.giving[data-giving="donor"] .giving-seed-tile:has([data-tree-type="japanese-maple"]) {
+  --seed-edge: #ad786c;
+}
+.giving[data-giving="donor"] .giving-seed-tile:is(:hover, :focus-visible) {
+  position: relative;
+  z-index: 1;
+  scale: 1.06;
+}
+.giving[data-giving="donor"] .giving-seed-tile:focus-visible {
+  outline: 2px solid var(--donor-focus);
+  outline-offset: 3px;
+}
+.giving[data-giving="donor"] .giving-seed-tile .giving-seed-preview { width: min(100%, 100px); }
+.giving[data-giving="donor"] .giving-seed-description {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.giving[data-giving="donor"] .giving-seed-caption {
+  color: var(--donor-ink);
+  font: 900 clamp(.69rem, 2.3vw, .88rem)/1.18 var(--donor-body);
+}
+.giving[data-giving="donor"] .giving-seed-companion {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  --thought-height: 7.1rem;
+  grid-template-rows: calc(var(--thought-height) + 14px) auto;
+  isolation: isolate;
+  padding-bottom: 8px;
+}
+.giving[data-giving="donor"] .giving-seed-rabbit {
+  position: relative;
+  width: min(100%, 174px);
+  aspect-ratio: 832 / 768;
+  filter: drop-shadow(0 5px 4px #643e2c30);
+}
+.giving[data-giving="donor"] .giving-seed-rabbit img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+  pointer-events: none;
+}
+.giving[data-giving="donor"] .giving-seed-rabbit-body { clip-path: inset(70% 0 0); }
+.giving[data-giving="donor"] .giving-seed-rabbit-head {
+  clip-path: inset(0 0 27% 0);
+  transform-origin: 50% 70%;
+  transform: translate(var(--rabbit-look-x, 0px), var(--rabbit-look-y, 0px)) rotate(var(--rabbit-turn, 0deg));
+  transition: transform .18s ease-out;
+}
+.giving[data-giving="donor"] .giving-seed-thought {
+  position: relative;
+  z-index: 2;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: min(100%, 232px);
+  height: var(--thought-height);
+  box-sizing: border-box;
+  padding: 9px 13px;
+  border: 1px solid #b38c72;
+  border-radius: 26px 29px 22px 30px / 23px 25px 24px 23px;
+  background: #fff4de;
+  color: #624231;
+  font: 750 .82rem/1.3 var(--donor-body);
+  text-align: center;
+}
+.giving[data-giving="donor"] .giving-seed-thought strong { font-weight: 900; }
+.giving[data-giving="donor"] .giving-seed-thought p {
+  min-height: 0;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  margin: 3px 0 0;
+}
+.giving[data-giving="donor"] .giving-seed-thought::after {
+  content: "";
+  position: absolute;
+  top: calc(100% + 3px);
+  left: 63%;
+  width: 7px;
+  height: 7px;
+  border: 1px solid #b38c72;
+  border-radius: 50%;
+  background: #fff4de;
+  box-shadow: -8px 9px 0 -2px #e7c5a3;
+}
+.giving[data-giving="donor"] .giving-seed-meadow {
+  position: absolute;
+  z-index: -1;
+  inset: auto 0 0;
+  height: 83px;
+  background: url("/assets/images/seed-catalog-meadow.png") center bottom / min(100%, 272px) auto no-repeat;
+  pointer-events: none;
+}
+:is(html[data-theme="dark"], body.dark-mode) .giving[data-giving="donor"] .giving-seed-meadow {
+  filter: brightness(.78) saturate(.84);
+}
+.giving[data-giving="donor"] .giving-seed-companion .tree-insects { inset: 39% 8% 9%; }
+.giving[data-giving="donor"] .giving-seed-companion .tree-insects span:nth-child(2) {
+  --x: 77%;
+  --y: 36%;
+  --dx: 15px;
+}
+.giving[data-giving="donor"] .giving-seed-companion .tree-insects span:nth-child(3) {
+  --x: 18%;
+  --y: 68%;
+  --dx: 15px;
+  --dy: -26px;
+}
+html:not([data-theme="dark"]) body:not(.dark-mode) .giving[data-giving="donor"] .giving-seed-companion .tree-insects span::before {
+  width: 17px;
+  height: 17px;
+}
+
+/* Five guide steps share one surface and use the existing stage track. */
+.giving[data-giving="donor"] .giving-guide { color: var(--donor-ink); }
+.giving[data-giving="donor"] .giving-guide-visual { background: none; }
+.giving[data-giving="donor"] .giving-guide-page {
+  align-content: center;
+  min-height: clamp(210px, 36dvh, 252px);
+  gap: 9px;
+}
+.giving[data-giving="donor"] .giving-guide-page h3 {
+  color: var(--donor-ink);
+  font: 800 clamp(1.18rem, 3.6vw, 1.48rem)/1.15 var(--donor-heading);
+}
+.giving[data-giving="donor"] .giving-guide-page p {
+  color: var(--donor-muted);
+  font: 700 .89rem/1.45 var(--donor-body);
+}
+.giving[data-giving="donor"] .giving-guide-visual figcaption {
+  color: var(--donor-muted);
+  font: 850 .76rem/1.25 var(--donor-body);
+}
+.giving[data-giving="donor"] .giving-guide-dots {
+  --accent: var(--donor-focus);
+  --line: var(--donor-line);
+  --muted: var(--donor-edge);
+  --paper: var(--donor-paper);
+}
+@media (min-width: 761px) {
+  .giving[data-giving="donor"] .giving-pay { margin-block-start: clamp(12px, 2.1vh, 22px); }
+}
+@media (min-width: 821px) {
+  .giving[data-giving="donor"] .giving-pay-card {
+    height: var(--payment-card-height, auto);
+    max-height: var(--payment-card-height, min(760px, calc(100dvh - 234px - var(--stage-bottom-pad, 30px))));
+  }
+}
+.giving[data-giving="donor"] .giving-guide-dots::before,
+.giving[data-giving="donor"] .giving-guide-dots::after { inset-inline: 12px; }
+.giving[data-giving="donor"] .giving-guide-dots span {
+  --petal: var(--donor-line);
+  --pollen: var(--donor-edge);
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 0;
+  background:
+    radial-gradient(circle, var(--pollen) 3px, transparent 3.3px) center / 100% 100%,
+    radial-gradient(circle at 50% 24%, var(--petal) 3.1px, transparent 3.4px),
+    radial-gradient(circle at 76% 44%, var(--petal) 3.1px, transparent 3.4px),
+    radial-gradient(circle at 67% 74%, var(--petal) 3.1px, transparent 3.4px),
+    radial-gradient(circle at 33% 74%, var(--petal) 3.1px, transparent 3.4px),
+    radial-gradient(circle at 24% 44%, var(--petal) 3.1px, transparent 3.4px),
+    var(--donor-paper);
+}
+.giving[data-giving="donor"] .giving-guide-dots .is-reached {
+  --petal: var(--donor-focus);
+  --pollen: #efbf61;
+}
+.giving[data-giving="donor"] .giving-guide-dots .is-current {
+  --petal: #d8829a;
+  outline: 0;
+  scale: 1.22;
+}
+@media (max-width: 540px) {
+  .giving[data-giving="donor"] .giving-tree-catalog { grid-template-columns: minmax(0, 1fr); }
+  .giving[data-giving="donor"] .giving-seed-companion {
+    width: min(100%, 270px);
+    justify-self: center;
+  }
+  .giving[data-giving="donor"] .giving-seed-rabbit { width: min(100%, 128px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .giving[data-giving="donor"] :is(.giving-seed-tile, .giving-seed-rabbit-head) { transition: none; }
+  .giving[data-giving="donor"] .giving-seed-tile:is(:hover, :focus-visible) { scale: 1; }
+  .giving[data-giving="donor"] .giving-seed-companion .tree-insects span,
+  .giving[data-giving="donor"] .giving-seed-companion .tree-insects span::before { animation: none; }
+}

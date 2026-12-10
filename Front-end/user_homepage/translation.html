@@ -70,7 +70,7 @@
     }
 
     /* =========================================================
-       SCOPED BLURRED LOADING OVERLAY (`green_element_1`)
+       SCOPED BLURRED LOADING OVERLAY
        Inside Webcam Box & Directly Over Uploaded Media
        ========================================================= */
     .scoped-loading-overlay {
@@ -98,21 +98,6 @@
       opacity: 1;
       visibility: visible;
       pointer-events: auto;
-    }
-
-    @keyframes spinSwirl {
-      0%   { transform: rotate(0deg) scale(0.96); }
-      50%  { transform: rotate(180deg) scale(1.04); }
-      100% { transform: rotate(360deg) scale(0.96); }
-    }
-
-    .scoped-loading-spinner {
-      width: 110px;
-      height: 110px;
-      object-fit: contain;
-      filter: drop-shadow(0 8px 18px rgba(15, 30, 18, 0.24));
-      animation: spinSwirl 1.45s linear infinite;
-      pointer-events: none;
     }
 
     /* =========================================================
@@ -589,21 +574,6 @@
       color: #eef5ec;
     }
     .prediction-info-dialog::backdrop { background: rgba(15, 28, 16, 0.55); backdrop-filter: blur(3px); }
-    .prediction-info-dialog h2 { margin: 2px 40px 18px 0; font-size: 1.35rem; }
-    .prediction-info-dialog .prediction-close {
-      float: right;
-      border: 1px solid var(--sage-bar-border);
-      background: rgba(255, 255, 255, 0.52);
-      color: inherit;
-      font: 600 1.25rem 'Inter', sans-serif;
-      cursor: pointer;
-    }
-    body.dark-mode .prediction-info-dialog .prediction-close { background: rgba(18, 28, 22, 0.65); }
-    .prediction-info-dialog .prediction-info-row { margin: 11px 0; line-height: 1.5; }
-    .prediction-info-dialog .prediction-unit-list { margin: 8px 0 0; padding: 10px 12px 10px 32px; border: 1px solid var(--sage-bar-border); border-radius: 14px; background: rgba(255, 255, 255, 0.5); }
-    body.dark-mode .prediction-info-dialog .prediction-unit-list { background: rgba(18, 28, 22, 0.55); }
-    .prediction-info-dialog .prediction-unit-list li { padding: 3px 0; }
-
     body.dark-mode .mode-tab-btn {
       background: rgba(255, 255, 255, 0.06);
       color: #d6e7d5;
@@ -1508,14 +1478,11 @@
 
     @media (prefers-reduced-motion: reduce) {
       .history-tab,
-      .scoped-loading-spinner {
-        animation: none;
-      }
       .history-drawer {
         transition: none;
       }
     }
-  
+
     #cam-box {box-shadow:inset 0 1px 2px #fff7, inset 0 -2px 4px #1b342224, 0 5px 14px #192e231c;overflow:hidden}
     #cam-box::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 2px 10px #253c332e;z-index:3}
     .typed-text-bar {box-shadow:inset 0 2px 6px #213a292c, inset 0 -1px 2px #fffc, 0 1px 1px #fff6;border-radius:12px}
@@ -1524,6 +1491,7 @@
 <body>
 
 <div id="translatePageRoot" class="translate-root">
+  <link rel="stylesheet" href="/css/translation-woodland.css">
 
   <div id="panel-sign" class="flow-panel" role="tabpanel" aria-labelledby="tab-sign">
     <div class="mode-switcher-wrap">
@@ -1580,9 +1548,15 @@
           <video id="cam" autoplay playsinline muted hidden></video>
           <canvas id="cam-skeleton" aria-hidden="true"></canvas>
 
-          <!-- Loading Effect Inside Webcam Area (`green_element_1`) -->
+
           <div id="camLoadingOverlay" class="scoped-loading-overlay" aria-hidden="true">
-            <img src="../assets/images/green_element_1.png" alt="" class="scoped-loading-spinner js-swirl-img" draggable="false" />
+            <div class="translation-loading" role="status">
+                <img class="translation-loading-label" src="/assets/images/practice-loading-label.png" alt="Loading">
+                <picture>
+                  <source media="(prefers-reduced-motion: reduce)" srcset="/assets/images/practice-rabbit-still.png">
+                  <img class="translation-loading-runner" src="/assets/gif/practice-rabbit.gif" alt="" width="384" height="156">
+                </picture>
+              </div>
           </div>
 
           <div class="cam-placeholder" id="cam-ph">
@@ -1813,9 +1787,15 @@
           <button type="button" id="remove-upload-btn" class="preview-remove-x" title="Remove file" aria-label="Remove uploaded file">&times;</button>
           <div class="preview-box">
             <div id="preview"></div>
-            <!-- Loading Effect Directly Over Uploaded Photo/Video (`green_element_1`) -->
+
             <div id="uploadLoadingOverlay" class="scoped-loading-overlay" aria-hidden="true">
-              <img src="../assets/images/green_element_1.png" alt="" class="scoped-loading-spinner js-swirl-img" draggable="false" />
+              <div class="translation-loading" role="status">
+                <img class="translation-loading-label" src="/assets/images/practice-loading-label.png" alt="Loading">
+                <picture>
+                  <source media="(prefers-reduced-motion: reduce)" srcset="/assets/images/practice-rabbit-still.png">
+                  <img class="translation-loading-runner" src="/assets/gif/practice-rabbit.gif" alt="" width="384" height="156">
+                </picture>
+              </div>
             </div>
           </div>
         </div>
@@ -1866,8 +1846,21 @@
     <div id="history-status" class="history-status" role="status" aria-live="polite"></div>
     <div id="history-list" class="history-list"></div>
   </aside>
-  <dialog class="prediction-info-dialog" id="history-prediction-dialog">
-    <button type="button" class="history-close prediction-close" id="history-prediction-close" aria-label="Close prediction details">×</button>
+  <template id="history-loader-template">
+    <div class="history-mascot-loader">
+      <picture>
+        <source media="(prefers-reduced-motion: reduce)" srcset="/assets/images/rabbit-turtle-hop-still.png">
+        <img src="/assets/gif/rabbit-turtle-hop.gif" alt="" width="300" height="216">
+      </picture>
+      <p></p>
+    </div>
+  </template>
+
+  <dialog class="prediction-info-dialog" id="history-prediction-dialog" aria-labelledby="history-prediction-title">
+    <header class="prediction-header">
+      <h2 id="history-prediction-title">Prediction</h2>
+      <button type="button" class="prediction-close" id="history-prediction-close" aria-label="Close prediction details" autofocus>×</button>
+    </header>
     <div id="history-prediction-details"></div>
   </dialog>
 
@@ -1920,14 +1913,6 @@
       stop: "/api/numbers/live/stop"
     }
   };
-
-  /* Scoped Blurred Loading Overlays (`green_element_1`) */
-  document.querySelectorAll(".js-swirl-img").forEach((img) => {
-    img.onerror = () => {
-      img.onerror = null;
-      img.src = "../assets/images/green_element_1.jpg";
-    };
-  });
 
   const camLoadingOverlay = document.getElementById("camLoadingOverlay");
   const uploadLoadingOverlay = document.getElementById("uploadLoadingOverlay");
@@ -2002,17 +1987,61 @@
     });
   }
 
+  function buildHistoryLoader(label) {
+    const template = document.getElementById("history-loader-template");
+    const loader = template.content.firstElementChild.cloneNode(true);
+    loader.querySelector("p").textContent = label;
+    return loader;
+  }
+
+  let predictionRequest = 0;
+
+  function predictionElement(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+
+  function predictionScore(value) {
+    if (value == null || value === "") return null;
+    const score = Number(value);
+    return Number.isFinite(score) && score >= 0 && score <= 100 ? score : null;
+  }
+
+  function predictionMeter(label, score, className, labelId) {
+    const row = predictionElement("div", className);
+    const caption = predictionElement("span", "prediction-meter-label", label);
+    if (labelId) caption.id = labelId;
+    const percent = predictionElement("strong", "prediction-meter-value",
+      score == null ? "Not recorded" : `${score.toFixed(1)}%`);
+    row.append(caption, percent);
+    if (score != null) {
+      const bar = predictionElement("meter", "prediction-meter");
+      bar.min = 0;
+      bar.max = 100;
+      bar.value = score;
+      bar.setAttribute("aria-hidden", "true");
+      row.append(bar);
+    }
+    return row;
+  }
+
   async function showHistoryPrediction(searchId, tokenIndex, tokenLabel, tokenCount) {
     const dialog = document.getElementById("history-prediction-dialog");
     const content = document.getElementById("history-prediction-details");
-    content.textContent = "Loading model details…";
-    dialog.showModal();
+    const request = ++predictionRequest;
+    const loading = buildHistoryLoader("Loading prediction…");
+    loading.setAttribute("role", "status");
+    content.replaceChildren(loading);
+    if (!dialog.open) dialog.showModal();
     try {
       const detailUrl = API_BASE + "/api/search-history/" + encodeURIComponent(searchId) + "/prediction?label=" + encodeURIComponent(tokenLabel) + "&token_count=" + encodeURIComponent(tokenCount);
       const response = await fetch(detailUrl, {
         credentials: API_CREDENTIALS, headers: { Accept: "application/json" }
       });
       const data = await response.json();
+      if (request !== predictionRequest || !dialog.open) return;
       if (!response.ok) throw new Error(data.error || "Could not load model details.");
       const item = data.item || {};
       const units = Array.isArray(item.prediction_items) ? item.prediction_items : [];
@@ -2020,10 +2049,6 @@
         ? units[Number(tokenIndex)]
         : units.find((candidate) => candidate.predicted_label === tokenLabel);
       const model = item.model || {};
-      const percent = (value) => value === null || value === undefined ? "—" : Number(value).toFixed(1) + "%";
-      content.replaceChildren();
-      const heading = document.createElement("h2");
-      heading.textContent = "Prediction: " + tokenLabel;
       const historyRecord = historyRecords.find((record) => String(record.search_id) === String(searchId));
       const parsedDate = item.date ? new Date(item.date) : null;
       const fallbackDate = historyRecord && historyRecord.searched_at
@@ -2032,40 +2057,44 @@
       const shownDate = parsedDate && !Number.isNaN(parsedDate.getTime()) ? parsedDate : fallbackDate;
       const dateText = shownDate && !Number.isNaN(shownDate.getTime())
         ? shownDate.toLocaleString()
-        : "—";
-      const confidenceValue = unit && unit.confidence_score != null
-        ? unit.confidence_score
-        : (Number(tokenCount) === 1 ? item.confidence_score : null);
-      const fields = [
+        : "Not recorded";
+      const confidenceValue = unit?.confidence_score ?? (Number(tokenCount) === 1 ? item.confidence_score : null);
+      const result = predictionElement("div", "prediction-result-card");
+      const sign = predictionElement("strong", "prediction-sign", tokenLabel);
+      if (String(tokenLabel).length > 3) sign.classList.add("is-word");
+      result.append(sign, predictionMeter("Confidence", predictionScore(confidenceValue), "prediction-confidence"));
+
+      const metadata = predictionElement("dl", "prediction-metadata");
+      for (const [label, value] of [
         ["Model", model.display_name || item.model_key || "Not recorded"],
-        ["Input type", model.input_type || "—"],
-        ["Date", dateText],
-        ["Confidence", confidenceValue == null ? "—" : percent(confidenceValue)]
-      ];
-      content.append(heading);
-      fields.forEach(([label, value]) => {
-        const p = document.createElement("p");
-        p.className = "prediction-info-row";
-        const strong = document.createElement("strong");
-        strong.textContent = label + ": ";
-        p.append(strong, document.createTextNode(value));
-        content.append(p);
-      });
-      const candidates = unit && Array.isArray(unit.candidates) ? unit.candidates : [];
-      if (candidates.length) {
-        const alternatives = document.createElement("ul");
-        alternatives.className = "prediction-unit-list";
-        candidates.forEach((candidate) => {
-          const label = candidate.candidate_label || candidate.label || "";
-          if (!label) return;
-          const li = document.createElement("li");
-          li.textContent = `${label}: ${percent(candidate.confidence_score)}`;
-          alternatives.append(li);
-        });
-        if (alternatives.childElementCount) content.append(alternatives);
+        ["Input type", model.input_type || "Not recorded"],
+        ["Date", dateText]
+      ]) {
+        const field = predictionElement("div");
+        field.append(predictionElement("dt", "", label), predictionElement("dd", "", value));
+        metadata.append(field);
+      }
+
+      const candidates = Array.isArray(unit?.candidates) ? unit.candidates : [];
+      const alternatives = predictionElement("ul", "prediction-unit-list");
+      for (const candidate of candidates) {
+        const label = candidate.candidate_label || candidate.label;
+        if (!label) continue;
+        const li = predictionElement("li", label === tokenLabel ? "is-predicted" : "");
+        li.append(predictionMeter(label, predictionScore(candidate.confidence_score), "prediction-candidate"));
+        alternatives.append(li);
+      }
+      content.replaceChildren(result, metadata);
+      if (alternatives.childElementCount) {
+        const scores = predictionElement("section", "prediction-candidates");
+        scores.append(predictionElement("h3", "", "Candidate scores"), alternatives);
+        content.append(scores);
       }
     } catch (error) {
-      content.textContent = error.message || "Could not load model details.";
+      if (request !== predictionRequest || !dialog.open) return;
+      const message = predictionElement("p", "prediction-state", error.message || "Could not load model details.");
+      message.setAttribute("role", "alert");
+      content.replaceChildren(message);
     }
   }
 
@@ -2274,7 +2303,7 @@
 
   async function loadHistory() {
     historyStatus.classList.remove("error");
-    historyStatus.textContent = "Loading history...";
+    historyStatus.replaceChildren(buildHistoryLoader("Loading history…"));
     try {
       const response = await fetch(API_BASE + "/api/search-history", {
         credentials: API_CREDENTIALS
