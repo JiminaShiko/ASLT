@@ -56,6 +56,33 @@ class QuizSchemaTests(unittest.TestCase):
         self.assertEqual(quiz["questions"][0]["correct"], 1)
         self.assertEqual(quiz["questions"][0]["options"][2]["type"], "video")
 
+    def test_multiple_images_are_valid_for_prompts_and_options(self):
+        prompt_images = ["https://example.com/1.png", "https://example.com/4.png", "https://example.com/2.png"]
+        option_images = ["https://example.com/sign-a-1.png", "https://example.com/sign-a-2.png"]
+        question = {"kind": "multiple_choice", "text": "What number is shown?", "media_type": "image",
+                    "media_url": prompt_images, "correct": 0,
+                    "options": [{"type": "image", "value": option_images},
+                                {"type": "text", "value": "142"},
+                                {"type": "text", "value": "124"},
+                                {"type": "text", "value": "214"}]}
+        quiz = _validate_managed_quiz({"title": "Numbers", "questions": [question]})
+        self.assertEqual(quiz["questions"][0]["media_url"], prompt_images)
+        self.assertEqual(quiz["questions"][0]["options"][0]["value"], option_images)
+
+    def test_single_image_prompt_remains_supported(self):
+        question = {"kind": "multiple_choice", "text": "Choose", "media_type": "image",
+                    "media_url": "https://example.com/sign.png", "correct": 0,
+                    "options": [{"type": "text", "value": value} for value in ["A", "B", "C", "D"]]}
+        quiz = _validate_managed_quiz({"title": "Existing format", "questions": [question]})
+        self.assertEqual(quiz["questions"][0]["media_url"], question["media_url"])
+
+    def test_multiple_image_urls_must_each_be_valid(self):
+        question = {"kind": "multiple_choice", "text": "Choose", "media_type": "image",
+                    "media_url": ["https://example.com/1.png", "javascript:alert(1)"], "correct": 0,
+                    "options": [{"type": "text", "value": value} for value in ["A", "B", "C", "D"]]}
+        with self.assertRaises(ApiError):
+            _validate_managed_quiz({"title": "Invalid", "questions": [question]})
+
     def test_missing_source_table_stops_migration(self):
         conn = Connection([])
         with self.assertRaises(RuntimeError):

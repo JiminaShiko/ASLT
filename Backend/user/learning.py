@@ -509,6 +509,14 @@ def _quiz_json(value, default):
     return value if value is not None else default
 
 
+def _quiz_prompt_media(value, media_type):
+    if media_type == "image" and isinstance(value, str) and value.startswith("["):
+        parsed = _quiz_json(value, None)
+        if isinstance(parsed, list):
+            return parsed
+    return value or ""
+
+
 def _answer_key(value):
     return str(value).strip().lower()
 
@@ -702,7 +710,8 @@ def start_or_resume_quiz(quiz_id):
         rows = cur.fetchall()
         if not rows or any(row[4] != "multiple_choice" for row in rows):
             return jsonify({"error": "This quiz is not available for multiple-choice play."}), 409
-        snapshot = [{"question_id": row[0], "question_text": row[1] or "", "image_path": row[2] or "",
+        snapshot = [{"question_id": row[0], "question_text": row[1] or "",
+                     "image_path": _quiz_prompt_media(row[2], row[5]),
                      "options": _quiz_json(row[3], []), "question_kind": row[4],
                      "prompt_media_type": row[5] or "text", "correct_answer": row[6]} for row in rows]
         if any(not isinstance(q["options"], list) or len(q["options"]) != 4 for q in snapshot):
@@ -849,7 +858,7 @@ def get_quiz_detail(quiz_id: int):
             {
                 "question_id": qid,
                 "question_text": qtext or "",
-                "image_path": img_path or "",
+                "image_path": _quiz_prompt_media(img_path, prompt_media_type),
                 "question_kind": question_kind or "multiple_choice",
                 "prompt_media_type": prompt_media_type or "text",
                 "options": parsed_opts,

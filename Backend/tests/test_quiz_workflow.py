@@ -260,10 +260,10 @@ class QuizWorkflowTests(unittest.TestCase):
         self.assertEqual(created.status_code, 201)
         quiz_id = response_json(created)["quiz_id"]
         question = {"kind": "multiple_choice", "text": "Choose a sign", "media_type": "image",
-                    "media_url": "https://example.test/prompt.png", "correct": 1,
+                    "media_url": ["https://example.test/prompt-1.png", "https://example.test/prompt-2.png"], "correct": 1,
                     "options": [{"type": "text", "value": "A"},
                                 {"type": "video", "value": "https://example.test/sign.mp4"},
-                                {"type": "image", "value": "https://example.test/sign.png"},
+                                {"type": "image", "value": ["https://example.test/sign-1.png", "https://example.test/sign-2.png"]},
                                 {"type": "text", "value": "D"}]}
         data = {"title": "Published", "status": "active", "questions": [question] * 10}
         response = self.client.put(f"/api/admin/quiz/managed-quizzes/{quiz_id}", headers=headers, json=data)
@@ -271,6 +271,8 @@ class QuizWorkflowTests(unittest.TestCase):
         details = response_json(self.client.get(f"/api/admin/quiz/managed-quizzes/{quiz_id}"))["item"]
         self.assertEqual(details["status"], "active")
         self.assertEqual(details["questions"][0]["options"][1]["type"], "video")
+        self.assertEqual(details["questions"][0]["media_url"], question["media_url"])
+        self.assertEqual(details["questions"][0]["options"][2]["value"], question["options"][2]["value"])
         drafted = self.client.put(f"/api/admin/quiz/managed-quizzes/{quiz_id}", headers=headers,
                                   json={**data, "status": "draft"})
         self.assertEqual(drafted.status_code, 200, drafted.get_json())
@@ -285,6 +287,9 @@ class QuizWorkflowTests(unittest.TestCase):
         self.assertEqual(started.status_code, 201)
         attempt = response_json(started)
         attempt_id = attempt["attempt_id"]
+        learner_question = attempt["questions"][0]
+        self.assertEqual(learner_question["image_path"], question["media_url"])
+        self.assertEqual(learner_question["options"][2]["value"], question["options"][2]["value"])
         saved = self.client.post(
             f"/api/quiz-attempts/{attempt_id}/answer",
             json={"question_id": attempt["questions"][0]["question_id"], "answer": "1"},

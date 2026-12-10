@@ -29,10 +29,17 @@
   let pendingDraft = null;
 
   const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"}[c]));
+  const imageValues = (value) => Array.isArray(value) ? value : String(value || "").split(/\r?\n/).map((url) => url.trim()).filter(Boolean);
   const choice = () => ({kind: "multiple_choice", text: "", media_type: "text", media_url: "", options: Array.from({length: 4}, () => ({type: "text", value: ""})), correct: 0});
   const camera = () => ({kind: "camera", text: "", media_type: "text", media_url: "", target_category: "asl", target_item_key: ""});
   const types = (selected) => ["text", "image", "video"].map((type) => `<option value="${type}" ${type === selected ? "selected" : ""}>${type}</option>`).join("");
-  const uploadControl = (target, type) => `<span><button type="button" class="q-btn ghost" data-upload="${target}">Upload ${type}</button><input type="file" hidden data-upload-file="${target}" accept="${type === "image" ? "image/png,image/jpeg,image/webp,image/gif" : "video/mp4,video/webm"}"></span>`;
+  const uploadControl = (target, type) => `<span><button type="button" class="q-btn ghost" data-upload="${target}">Upload ${type === "image" ? "images" : type}</button><input type="file" hidden data-upload-file="${target}" ${type === "image" ? "multiple" : ""} accept="${type === "image" ? "image/png,image/jpeg,image/webp,image/gif" : "video/mp4,video/webm"}"></span>`;
+  const mediaField = (target, type, value, label) => {
+    const field = target === "prompt" ? "media_url" : target;
+    return type === "image"
+      ? `<label>${label} image URLs in display order (one per line)<textarea data-field="${field}" maxlength="5000">${esc(imageValues(value).join("\n"))}</textarea>${uploadControl(target, type)}</label>`
+      : `<label>${label} URL<input data-field="${field}" value="${esc(value)}" maxlength="500" placeholder="https://…">${uploadControl(target, type)}</label>`;
+  };
 
   async function request(path, method = "GET", body) {
     const response = await fetch(`/api/admin/quiz/managed-quizzes${path}`, {
@@ -50,12 +57,12 @@
         <div class="q-actions"><h3>${index + 1}. ${q.kind === "camera" ? "Live camera" : "Multiple choice"}</h3><button type="button" class="q-btn ghost" data-remove="${index}">Remove</button></div>
         <label>Question text<input data-field="text" value="${esc(q.text)}" maxlength="4000"></label>
         <label>Question media type<select data-field="media_type">${types(q.media_type)}</select></label>
-        ${q.media_type !== "text" ? `<label>Question media URL<input data-field="media_url" value="${esc(q.media_url)}" maxlength="500" placeholder="https://…"></label>${uploadControl("prompt", q.media_type)}` : ""}
+        ${q.media_type !== "text" ? mediaField("prompt", q.media_type, q.media_url, "Question") : ""}
         ${q.kind === "camera" ? `
           <label>Model category<select data-field="target_category"><option value="asl" ${q.target_category === "asl" ? "selected" : ""}>Alphabet</option><option value="wlasl" ${q.target_category === "wlasl" ? "selected" : ""}>Word</option></select></label>
           <label>Target letter or supported word<input data-field="target_item_key" value="${esc(q.target_item_key)}" maxlength="100"></label>` : `
           <div>Four answer options — select the correct one</div>
-          ${q.options.map((option, n) => `<div class="builder-option"><select data-option-type="${n}" aria-label="Option ${n + 1} type">${types(option.type)}</select><div><input data-option-value="${n}" value="${esc(option.value)}" maxlength="500" placeholder="Text or media URL" aria-label="Option ${n + 1}">${option.type !== "text" ? uploadControl(String(n), option.type) : ""}</div><label><input type="radio" name="correct-${index}" data-correct="${n}" ${q.correct === n ? "checked" : ""}> Correct</label></div>`).join("")}`}
+          ${q.options.map((option, n) => `<div class="builder-option"><select data-option-type="${n}" aria-label="Option ${n + 1} type">${types(option.type)}</select><div>${option.type === "image" ? `<textarea data-option-value="${n}" maxlength="5000" placeholder="Images in display order, one per line" aria-label="Option ${n + 1} images">${esc(imageValues(option.value).join("\n"))}</textarea>${uploadControl(String(n), option.type)}` : `<input data-option-value="${n}" value="${esc(option.value)}" maxlength="500" placeholder="Text or media URL" aria-label="Option ${n + 1}">${option.type !== "text" ? uploadControl(String(n), option.type) : ""}`}</div><label><input type="radio" name="correct-${index}" data-correct="${n}" ${q.correct === n ? "checked" : ""}> Correct</label></div>`).join("")}`}
       </article>`).join("");
   }
 
@@ -213,9 +220,19 @@
     if (!card || !quiz) return;
     const q = quiz.questions[Number(card.dataset.question)];
     const field = event.target.dataset.field;
-    if (field) q[field] = event.target.value;
-    if (event.target.dataset.optionValue !== undefined) q.options[Number(event.target.dataset.optionValue)].value = event.target.value;
-    if (event.target.dataset.optionType !== undefined) q.options[Number(event.target.dataset.optionType)].type = event.target.value;
+    if (field === "media_type") {
+      if (q.media_type === "image" && event.target.value !== "image" && Array.isArray(q.media_url)) q.media_url = q.media_url[0] || "";
+      q.media_type = event.target.value;
+    } else if (field) q[field] = field === "media_url" && q.media_type === "image" ? imageValues(event.target.value) : event.target.value;
+    if (event.target.dataset.optionValue !== undefined) {
+      const option = q.options[Number(event.target.dataset.optionValue)];
+      option.value = option.type === "image" ? imageValues(event.target.value) : event.target.value;
+    }
+    if (event.target.dataset.optionType !== undefined) {
+      const option = q.options[Number(event.target.dataset.optionType)];
+      if (option.type === "image" && event.target.value !== "image" && Array.isArray(option.value)) option.value = option.value[0] || "";
+      option.type = event.target.value;
+    }
     if (event.target.dataset.correct !== undefined) q.correct = Number(event.target.dataset.correct);
     if (field === "media_type" || event.target.dataset.optionType !== undefined) renderQuestions();
   });
@@ -233,28 +250,35 @@
     const target = input.dataset.uploadFile;
     const button = input.parentElement.querySelector("[data-upload]");
     const previous = button.textContent;
-    const form = new FormData();
-    form.append("file", input.files[0]);
+    const files = Array.from(input.files);
     save.disabled = true; publish.disabled = true; button.disabled = true;
     button.setAttribute("aria-busy", "true");
     button.innerHTML = '<span class="builder-spinner" aria-hidden="true"></span>Uploading';
     message.textContent = "";
+    let uploaded = false;
     try {
-      const response = await fetch("/api/admin/quiz/media", { method:"POST", credentials:"same-origin", headers:{"X-Signrest-Request":"admin"}, body:form });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.detail || "Upload failed.");
-      if (!quiz.questions.includes(question)) return;
-      if (target === "prompt") {
-        if (question.media_type !== data.type) throw new Error("The uploaded file does not match the selected media type.");
-        question.media_url = data.url;
-      } else {
-        const option = question.options[Number(target)];
-        if (!option || option.type !== data.type) throw new Error("The uploaded file does not match the selected media type.");
-        option.value = data.url;
+      for (const file of files) {
+        const form = new FormData();
+        form.append("file", file);
+        const response = await fetch("/api/admin/quiz/media", { method:"POST", credentials:"same-origin", headers:{"X-Signrest-Request":"admin"}, body:form });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.detail || "Upload failed.");
+        if (!quiz.questions.includes(question)) return;
+        if (target === "prompt") {
+          if (question.media_type !== data.type) throw new Error("The uploaded file does not match the selected media type.");
+          question.media_url = data.type === "image" ? [...imageValues(question.media_url), data.url] : data.url;
+        } else {
+          const option = question.options[Number(target)];
+          if (!option || option.type !== data.type) throw new Error("The uploaded file does not match the selected media type.");
+          option.value = data.type === "image" ? [...imageValues(option.value), data.url] : data.url;
+        }
+        uploaded = true;
       }
-      renderQuestions();
     } catch (error) { message.textContent = error.message; }
-    finally { save.disabled = false; publish.disabled = false; button.disabled = false; button.removeAttribute("aria-busy"); button.textContent = previous; }
+    finally {
+      if (uploaded) renderQuestions();
+      save.disabled = false; publish.disabled = false; button.disabled = false; button.removeAttribute("aria-busy"); button.textContent = previous;
+    }
   });
   async function saveQuiz(status, button) {
     if (!quiz) return;
