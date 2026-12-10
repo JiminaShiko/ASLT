@@ -29,3 +29,24 @@
   font:14px/1.5 var(--font-ui);
 }
 
+.notice-clear-dialog {
+  box-sizing:border-box;
+  width:min(380px,calc(100% - 32px));
+  margin:auto;
+  padding:22px;
+  border:1px solid var(--border);
+  border-top:4px solid var(--sage);
+  border-radius:14px;
+  background:var(--surface);
+  color:var(--text);
+  box-shadow:0 12px 30px #132b2140;
+}
+.notice-clear-dialog::backdrop {background:#101d16a6;backdrop-filter:none}
+.notice-clear-dialog h2 {margin:0;font:600 1rem/1.4 Inter,system-ui,sans-serif;overflow-wrap:anywhere}
+.giving form.notice-clear-actions {display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.notice-clear-actions [value="delete"] {
+  background:var(--notice-danger);
+  border-color:var(--notice-danger);
+  color:#fff;
+}
+

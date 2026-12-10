@@ -3,7 +3,7 @@ import sqlite3
 import io
 import unittest
 from typing import Any, cast
-from unittest.mock import patch
+from unittest.mock import ANY, patch
 
 from flask import Flask, g
 from werkzeug.test import TestResponse
@@ -91,6 +91,9 @@ class Connection:
 class QuizWorkflowTests(unittest.TestCase):
     def setUp(self):
         self.connection = Connection()
+        live_events = patch("config.realtime._publish_live")
+        self.live_events = live_events.start()
+        self.addCleanup(live_events.stop)
         self.patches = [patch("admin.quiz_router.get_db_connection", return_value=self.connection),
                         patch("user.learning.get_db_connection", return_value=self.connection)]
         for item in self.patches:
@@ -268,12 +271,74 @@ class QuizWorkflowTests(unittest.TestCase):
         details = response_json(self.client.get(f"/api/admin/quiz/managed-quizzes/{quiz_id}"))["item"]
         self.assertEqual(details["status"], "active")
         self.assertEqual(details["questions"][0]["options"][1]["type"], "video")
+        drafted = self.client.put(f"/api/admin/quiz/managed-quizzes/{quiz_id}", headers=headers,
+                                  json={**data, "status": "draft"})
+        self.assertEqual(drafted.status_code, 200, drafted.get_json())
+        details = response_json(self.client.get(f"/api/admin/quiz/managed-quizzes/{quiz_id}"))["item"]
+        self.assertEqual(details["status"], "draft")
+        republished = self.client.put(f"/api/admin/quiz/managed-quizzes/{quiz_id}", headers=headers, json=data)
+        self.assertEqual(republished.status_code, 200, republished.get_json())
         self.sign_in(1, "user")
+        learner_quizzes = response_json(self.client.get("/api/quizzes"))["quizzes"]
+        self.assertIn(quiz_id, [item["quiz_id"] for item in learner_quizzes])
         started = self.client.post(f"/api/quizzes/{quiz_id}/attempts")
         self.assertEqual(started.status_code, 201)
+        attempt = response_json(started)
+        attempt_id = attempt["attempt_id"]
+        saved = self.client.post(
+            f"/api/quiz-attempts/{attempt_id}/answer",
+            json={"question_id": attempt["questions"][0]["question_id"], "answer": "1"},
+        )
+        self.assertEqual(saved.status_code, 200, saved.get_json())
+        answers_before = self.connection.db.execute(
+            "SELECT answer_state FROM quiz_attempts WHERE attempt_id=?", (attempt_id,)
+        ).fetchone()[0]
+        self.connection.db.execute(
+            "INSERT INTO quiz_results (quiz_id, user_id, score, total_questions, completed_at) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (quiz_id, 1, 7, 10, "2026-12-10"),
+        )
+        self.connection.commit()
         self.sign_in(99, "admin")
         blocked = self.client.put(f"/api/admin/quiz/managed-quizzes/{quiz_id}", headers=headers, json=data)
         self.assertEqual(blocked.status_code, 409)
+        question_count = self.connection.db.execute(
+            "SELECT COUNT(*) FROM quiz_questions WHERE quiz_id=?", (quiz_id,)
+        ).fetchone()[0]
+        result_count = self.connection.db.execute(
+            "SELECT COUNT(*) FROM quiz_results WHERE quiz_id=?", (quiz_id,)
+        ).fetchone()[0]
+        self.live_events.reset_mock()
+        drafted = self.client.patch(
+            f"/api/admin/quiz/managed-quizzes/{quiz_id}/status",
+            headers=headers,
+            json={"status": "draft"},
+        )
+        self.assertEqual(drafted.status_code, 200, drafted.get_json())
+        self.live_events.assert_called_once_with(
+            "quizzes-changed", {"action": "updated", "at": ANY, "quiz_id": quiz_id, "status": "draft"}, "pusher-quiz"
+        )
+        status = response_json(
+            self.client.get(f"/api/admin/quiz/managed-quizzes/{quiz_id}")
+        )["item"]["status"]
+        self.assertEqual(status, "draft")
+        self.assertEqual(
+            self.connection.db.execute("SELECT COUNT(*) FROM quiz_questions WHERE quiz_id=?", (quiz_id,)).fetchone()[0],
+            question_count,
+        )
+        self.assertEqual(
+            self.connection.db.execute("SELECT COUNT(*) FROM quiz_results WHERE quiz_id=?", (quiz_id,)).fetchone()[0],
+            result_count,
+        )
+        self.assertEqual(
+            self.connection.db.execute("SELECT answer_state FROM quiz_attempts WHERE attempt_id=?", (attempt_id,)).fetchone()[0],
+            answers_before,
+        )
+        self.sign_in(1, "user")
+        learner_quizzes = response_json(self.client.get("/api/quizzes"))["quizzes"]
+        self.assertNotIn(quiz_id, [item["quiz_id"] for item in learner_quizzes])
+        self.assertEqual(self.client.post(f"/api/quizzes/{quiz_id}/attempts").status_code, 404)
+        self.assertEqual(self.client.get(f"/api/quizzes/{quiz_id}").status_code, 404)
 
     def test_publishing_requires_ten_questions_and_disallows_camera_for_now(self):
         self.sign_in(99, "admin")
