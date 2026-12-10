@@ -69,7 +69,7 @@ CREATE TABLE `sign_materials` (
   `material_id` int PRIMARY KEY AUTO_INCREMENT,
   `category` varchar(30) NOT NULL,
   `sign_label` varchar(100) NOT NULL,
-  `image_path` varchar(500),
+  `image_path` text,
   `explanation` text,
   `created_at` datetime
 );
