@@ -137,6 +137,18 @@ def index():
     return send_from_directory(HTML_DIR, "Landing_page.html")
 
 
+@app.route("/landing-demo")
+def landing_demo():
+    # Keep old preview links pointed at the now-promoted landing page.
+    return redirect("/#hero")
+
+
+@app.route("/ranking-demo")
+def ranking_demo():
+    # Keep old preview links pointed at the now-promoted ranking page.
+    return redirect("/ranking.html")
+
+
 @app.route("/login")
 def login_signup_view():
     # A "remember me" session should take the user straight in instead of showing the
