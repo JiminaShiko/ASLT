@@ -1060,6 +1060,8 @@
     .dock-more-circle { letter-spacing: 0; }
     .dock-more-circle svg { width: 17px; height: 17px; opacity: 0.92; }
   </style>
+<link rel="stylesheet" href="/assets/css/cursor.css">
+<script src="/js/frog_cursor.js" defer></script>
 </head>
 <body>
 <script src="/__mock.js"></script>
@@ -1955,7 +1957,7 @@
 
     let pageTransition;
     let fallbackReveal;
-    const sharedPageScripts = new Set(["/js/session_presence.js", "/js/account_realtime.js"]
+    const sharedPageScripts = new Set(["/js/session_presence.js", "/js/account_realtime.js", "/js/frog_cursor.js"]
       .map(path => new URL(path, location.origin).href));
 
     async function loadPage(pageKey, revealOrigin) {

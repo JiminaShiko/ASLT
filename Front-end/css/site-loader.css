@@ -1,0 +1,86 @@
+.site-loader {
+  --loader-ink: #243b2c;
+  --loader-muted: #55715c;
+  position: fixed;
+  z-index: 2147483000;
+  inset: 0;
+  isolation: isolate;
+  display: grid;
+  overflow: hidden;
+  place-items: center;
+  color: var(--loader-ink);
+  background:
+    radial-gradient(ellipse at 50% 46%, rgba(255, 247, 202, .62), transparent 34%),
+    linear-gradient(145deg, #dcefe4 0%, #eaf1d8 55%, #d4e8cf 100%);
+  opacity: 1;
+  visibility: visible;
+  transition: opacity .52s ease, visibility .52s ease;
+}
+.site-loader.is-leaving { opacity: 0; visibility: hidden; pointer-events: none; }
+.site-loader__sky { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.site-loader__orb {
+  position: absolute;
+  top: 25%;
+  left: 50%;
+  width: clamp(48px, 7vw, 68px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform: translateX(-50%);
+  background: #ffe88f;
+  box-shadow: 0 0 0 12px rgba(255, 232, 143, .19), 0 0 58px rgba(255, 222, 127, .48);
+  animation: site-loader-orbit 4s ease-in-out infinite;
+}
+.site-loader__sun { position: absolute; inset: 7px; border-radius: inherit; background: radial-gradient(circle at 35% 30%, #fffbd7, #ffd65f 82%); }
+.site-loader__moon { display: none; position: absolute; inset: 3px; border-radius: inherit; background: #e9efcf; box-shadow: inset -12px -4px 0 #b6c99f; }
+.site-loader__star, .site-loader__leaf, .site-loader__spark { position: absolute; }
+.site-loader__star { color: #fff4c8; font-size: clamp(16px, 2.2vw, 24px); text-shadow: 0 0 12px rgba(255, 241, 188, .96); animation: site-loader-twinkle 1.9s ease-in-out infinite; }
+.site-loader__spark { border-radius: 50%; background: #fff8dc; box-shadow: 0 0 6px 1px rgba(255, 244, 200, .75); animation: site-loader-twinkle 3s ease-in-out infinite; }
+html:not([data-theme="dark"]) .site-loader__spark { display: none; }
+.site-loader__star:nth-child(2) { top: 20%; left: 20%; }
+.site-loader__star:nth-child(3) { top: 57%; right: 19%; animation-delay: -.65s; }
+.site-loader__star:nth-child(4) { bottom: 18%; left: 32%; font-size: 15px; animation-delay: -1.15s; }
+.site-loader__leaf { width: clamp(24px, 4vw, 38px); height: auto; opacity: .8; animation: site-loader-leaf 5s ease-in-out infinite; }
+.site-loader__leaf:nth-child(5) { top: 21%; left: 19%; rotate: -28deg; }
+.site-loader__leaf:nth-child(6) { top: 57%; right: 18%; width: clamp(20px, 3vw, 30px); animation-delay: -1.5s; }
+.site-loader__leaf:nth-child(7) { bottom: 17%; left: 31%; width: 22px; animation-delay: -.8s; }
+.site-loader__leaf--fall { top: -10%; animation: site-loader-leaf-fall var(--fall-time, 15s) linear infinite; animation-delay: var(--fall-delay, 0s); }
+html[data-theme="dark"] .site-loader {
+  --loader-ink: #f4efd9;
+  --loader-muted: #b6c7ad;
+  background:
+    radial-gradient(ellipse at 50% 44%, rgba(112, 138, 87, .2), transparent 35%),
+    linear-gradient(145deg, #071a18 0%, #0d2824 55%, #142c26 100%);
+}
+html[data-theme="dark"] .site-loader__orb { background: #cbd8b4; box-shadow: 0 0 0 12px rgba(185, 211, 157, .09), 0 0 54px rgba(202, 220, 169, .25); }
+html[data-theme="dark"] .site-loader__sun { display: none; }
+html[data-theme="dark"] .site-loader__moon { display: block; }
+html[data-theme="dark"] .site-loader__star { display: block; }
+html[data-theme="dark"] .site-loader__leaf { display: none; }
+html:not([data-theme="dark"]) .site-loader__star { display: none; }
+.site-loader__center { position: relative; z-index: 1; width: min(360px, calc(100vw - 44px)); margin-top: 7vh; text-align: center; }
+.site-loader__brand { display: inline-flex; align-items: center; justify-content: center; gap: 13px; color: var(--loader-ink); font: 700 clamp(34px, 6vw, 52px)/1 'Cormorant Garamond', 'Lora', Georgia, serif; letter-spacing: -.035em; }
+.site-loader__brand img { display: block; width: clamp(40px, 6vw, 54px); height: clamp(40px, 6vw, 54px); object-fit: contain; }
+.site-loader__caption { margin: 9px 0 0; color: var(--loader-muted); font: 600 12px/1.3 Inter, system-ui, sans-serif; letter-spacing: .17em; text-transform: uppercase; }
+.site-loader__track { position: relative; height: 9px; margin: 40px 0 0; overflow: visible; border: 1px solid rgba(69, 102, 70, .28); border-radius: 99px; background: rgba(255, 255, 255, .54); box-shadow: inset 0 2px 4px rgba(27, 51, 33, .12); }
+html[data-theme="dark"] .site-loader__track { border-color: rgba(185, 211, 157, .26); background: rgba(3, 15, 14, .48); }
+.site-loader__fill-clip { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.site-loader__fill { display: block; width: 34%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #5c8f55, #a9ce77, #f1d27b); box-shadow: 0 0 13px rgba(157, 195, 105, .4); animation: site-loader-progress 1.65s ease-in-out infinite; }
+html[data-theme="dark"] .site-loader__fill { background: linear-gradient(90deg, #598965, #a8cf7d, #e5cc83); }
+/* The turtle and rabbit run together along the bar. site-loader-face mirrors
+   the pair whenever the run reverses, so they always face their direction of
+   travel (the running GIFs are drawn heading right). */
+.site-loader__runner { position: absolute; left: 0; bottom: 2px; display: flex; align-items: flex-end; gap: 1px; width: 65px; transform-origin: center; animation: site-loader-run 2.35s ease-in-out infinite alternate, site-loader-face 4.7s linear infinite; will-change: left, transform; }
+.site-loader__runner img { display: block; width: auto; filter: drop-shadow(0 3px 3px rgba(22, 45, 27, .2)); }
+.site-loader__turtle { height: 32px; }
+.site-loader__rabbit { height: 40px; }
+@keyframes site-loader-orbit { 0%, 100% { translate: 0 0; } 50% { translate: 0 8px; } }
+@keyframes site-loader-twinkle { 0%, 100% { opacity: .28; transform: scale(.78) rotate(-12deg); } 50% { opacity: 1; transform: scale(1.16) rotate(10deg); } }
+@keyframes site-loader-leaf { 0%, 100% { translate: 0 0; rotate: -8deg; } 50% { translate: 12px -10px; rotate: 20deg; } }
+@keyframes site-loader-progress { 0% { transform: translateX(-110%); } 100% { transform: translateX(330%); } }
+@keyframes site-loader-leaf-fall { 0% { transform: translate3d(0, -12vh, 0) rotate(0deg); } 100% { transform: translate3d(40px, 112vh, 0) rotate(340deg); } }
+@keyframes site-loader-run { from { left: 0; } to { left: calc(100% - 65px); } }
+/* Hold each facing for half of the two-way run, then flip at the turn. */
+@keyframes site-loader-face { 0%, 49.99% { transform: scaleX(1); } 50%, 100% { transform: scaleX(-1); } }
+@media (prefers-reduced-motion: reduce) {
+  .site-loader, .site-loader * { animation: none !important; transition-duration: .12s !important; }
+}
