@@ -18,10 +18,15 @@
   const pagerInfo = byId("quizPageInfo");
   const pagerPrev = byId("quizPrev");
   const pagerNext = byId("quizNext");
+  const draftDialog = byId("moveToDraftDialog");
+  const draftName = byId("moveToDraftName");
+  const draftCancel = byId("moveToDraftCancel");
+  const draftConfirm = byId("moveToDraftConfirm");
   const PAGE_SIZE = 8;
   let quizzes = [];
   let page = 1;
   let quiz = null;
+  let pendingDraft = null;
 
   const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"}[c]));
   const choice = () => ({kind: "multiple_choice", text: "", media_type: "text", media_url: "", options: Array.from({length: 4}, () => ({type: "text", value: ""})), correct: 0});
@@ -81,14 +86,20 @@
     const badge = row.querySelector(".quiz-status");
     badge.textContent = item.status === "active" ? "Published" : item.status;
     badge.classList.toggle("published", item.status === "active");
-    const button = row.querySelector("button");
-    button.setAttribute("aria-label", `Edit quiz, ${item.title}`);
-    button.addEventListener("click", async () => {
-      button.disabled = true; button.setAttribute("aria-busy", "true"); button.innerHTML = '<span class="builder-spinner" aria-hidden="true"></span>Loading';
+    const editButton = row.querySelector("[data-edit-quiz]");
+    editButton.setAttribute("aria-label", `Edit quiz, ${item.title}`);
+    editButton.addEventListener("click", async () => {
+      editButton.disabled = true; editButton.setAttribute("aria-busy", "true"); editButton.innerHTML = '<span class="builder-spinner" aria-hidden="true"></span>Loading';
       try { const data = await request(`/${item.quiz_id}`); openEditor(data.item); dialog.showModal(); }
       catch (error) { showListMessage(error.message); }
-      finally { button.disabled = false; button.removeAttribute("aria-busy"); button.textContent = "Edit quiz"; }
+      finally { editButton.disabled = false; editButton.removeAttribute("aria-busy"); editButton.textContent = "Edit quiz"; }
     });
+    if (item.status === "active") {
+      const draftButton = row.querySelector("[data-move-to-draft]");
+      draftButton.hidden = false;
+      draftButton.setAttribute("aria-label", `Move ${item.title} to draft`);
+      draftButton.addEventListener("click", () => confirmMoveToDraft(item, draftButton));
+    }
     return row;
   }
 
@@ -122,6 +133,64 @@
       renderList();
     } catch (error) { showListMessage(error.message); }
   }
+
+  let toastTimer;
+  function showToast(text) {
+    const toast = byId("toast");
+    toast.textContent = text;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove("show"), 2200);
+  }
+
+  function confirmMoveToDraft(item, button) {
+    pendingDraft = { item, button };
+    draftName.textContent = item.title;
+    draftDialog.showModal();
+  }
+
+  async function moveToDraft() {
+    if (!pendingDraft) return;
+    const { item, button } = pendingDraft;
+    button.disabled = true;
+    button.setAttribute("aria-busy", "true");
+    draftCancel.disabled = true;
+    draftConfirm.disabled = true;
+    draftConfirm.textContent = "Moving...";
+    try {
+      await request(`/${item.quiz_id}/status`, "PATCH", { status: "draft" });
+      pendingDraft = null;
+      draftDialog.close();
+      showToast("Quiz moved to draft.");
+      await loadList();
+    } catch (error) {
+      pendingDraft = null;
+      draftDialog.close();
+      showToast(error.message);
+    } finally {
+      button.disabled = false;
+      button.removeAttribute("aria-busy");
+      draftCancel.disabled = false;
+      draftConfirm.disabled = false;
+      draftConfirm.textContent = "Move to draft";
+    }
+  }
+
+  draftCancel.addEventListener("click", () => {
+    pendingDraft = null;
+    draftDialog.close();
+  });
+  draftConfirm.addEventListener("click", moveToDraft);
+  draftDialog.addEventListener("cancel", (event) => {
+    if (draftConfirm.disabled) event.preventDefault();
+    else pendingDraft = null;
+  });
+  draftDialog.addEventListener("click", (event) => {
+    if (event.target === draftDialog && !draftConfirm.disabled) {
+      pendingDraft = null;
+      draftDialog.close();
+    }
+  });
 
   function openEditor(item) {
     quiz = item;

@@ -3426,6 +3426,9 @@
   window.addEventListener("signrest-quizzes-changed", () => {
     if (!document.hidden) refreshQuizList();
   });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) refreshQuizList();
+  });
 
   initCurriculum();
 })();

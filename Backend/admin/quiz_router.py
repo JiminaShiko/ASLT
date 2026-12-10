@@ -343,6 +343,39 @@ def update_managed_quiz(quiz_id):
         connection.close()
 
 
+@admin_quiz_bp.patch("/managed-quizzes/<int:quiz_id>/status")
+@admin_required
+def move_managed_quiz_to_draft(quiz_id):
+    if not _write_origin_allowed():
+        raise ApiError(403, "This origin is not allowed")
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or data.get("status") != "draft":
+        raise ApiError(422, "Only moving a published quiz to draft is supported")
+
+    connection = get_db_connection()
+    changed = False
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT status FROM quizzes WHERE quiz_id=%s FOR UPDATE", (quiz_id,))
+            existing = cursor.fetchone()
+            if not existing:
+                raise ApiError(404, "Quiz not found")
+            if existing[0] == "active":
+                cursor.execute("UPDATE quizzes SET status='draft' WHERE quiz_id=%s", (quiz_id,))
+                changed = True
+            elif existing[0] != "draft":
+                raise ApiError(409, "This quiz cannot be moved to draft")
+        connection.commit()
+        if changed:
+            realtime.publish_quizzes_changed("updated", quiz_id=quiz_id, status="draft")
+        return jsonify({"quiz_id": quiz_id, "status": "draft"})
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
+
+
 def _validate_question(cursor, data):
     if not isinstance(data, dict):
         raise ApiError(400, "A JSON object is required")

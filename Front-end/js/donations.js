@@ -13,6 +13,10 @@
   const close = dialog?.querySelector(".giving-close");
   const filter = root.querySelector("[data-filter]");
   const logFilters = root.querySelector("[data-log-filters]");
+  const logPayment = logFilters?.elements.namedItem("payment");
+  const donationFrom = admin ? root.querySelector("[data-donation-from]") : logFilters?.elements.namedItem("from");
+  const donationTo = admin ? root.querySelector("[data-donation-to]") : logFilters?.elements.namedItem("to");
+  const clearDonationDates = root.querySelector("[data-clear-donation-dates]");
   const logPager = root.querySelector("[data-log-pager]");
   const logPrevious = logPager?.querySelector("[data-log-previous]");
   const logNext = logPager?.querySelector("[data-log-next]");
@@ -686,12 +690,6 @@
   const submittedAtFormat = new Intl.DateTimeFormat(undefined, {
     year:"numeric", month:"short", day:"numeric", hour:"numeric", minute:"2-digit", timeZoneName:"short"
   });
-  function submittedDate(value) {
-    // SQL timestamps without an offset are stored in UTC.
-    const stamp = String(value || "").replace(/^(\d{4}-\d\d-\d\d)[ T](\d\d:\d\d:\d\d(?:\.\d+)?)$/, "$1T$2Z");
-    return new Date(stamp);
-  }
-
   function donorIdentity(row) {
     const name = row.username?.trim() || "Learner";
     const identity = el("div", null, "donation-identity");
@@ -711,7 +709,7 @@
     }
     const text = el("div");
     text.append(el("strong", name));
-    const submitted = submittedDate(row.created_at);
+    const submitted = donationDate(row.created_at);
     if (Number.isFinite(submitted.getTime())) {
       const time = el("time", submittedAtFormat.format(submitted));
       time.dateTime = submitted.toISOString();
@@ -722,7 +720,7 @@
   }
 
   function syncDonationDates(changed) {
-    if (!donationFrom || !donationTo) return;
+    if (!admin || !donationFrom || !donationTo) return;
     const current = new Date();
     const today = [current.getFullYear(), current.getMonth() + 1, current.getDate()]
       .map(part => String(part).padStart(2, "0")).join("-");
@@ -746,25 +744,27 @@
     const to = donationTo?.value ? donationTo.valueAsNumber : Infinity;
     const hasDateFilter = Number.isFinite(from) || Number.isFinite(to);
     if (clearDonationDates) clearDonationDates.hidden = !hasDateFilter;
-    let pager = root.querySelector(".giving-pagination");
-    const hasFutureDate = (Number.isFinite(from) && from > today) || (Number.isFinite(to) && to > today);
+    const hasFutureDate = admin && ((Number.isFinite(from) && from > today) || (Number.isFinite(to) && to > today));
     if (hasFutureDate || from > to) {
-      if (pager) pager.hidden = true;
+      if (logPager) logPager.hidden = true;
       const error = el("p", hasFutureDate ? "Choose dates on or before today."
         : "Choose a From date on or before the To date.");
       error.setAttribute("role", "status");
       list.append(error);
       return;
     }
-    if (to) to.setDate(to.getDate() + 1);
+    const payment = logPayment?.value;
+    const status = filter?.value || "all";
     const matching = rows.filter(row => {
-      if (filter && filter.value !== "all") {
-        const matchesStatus = filter.value === "review"
-          ? ["pending", "evidence_received"].includes(row.status)
-          : row.status === filter.value;
-        if (!matchesStatus) return false;
-      }
-      return matchesLogFilters(row, payment, from, to);
+      const matchesStatus = status === "all" || (status === "review"
+        ? ["pending", "evidence_received"].includes(row.status)
+        : row.status === status);
+      if (!matchesStatus || (payment && row.payment_method !== payment)) return false;
+      if (!hasDateFilter) return true;
+      const submitted = donationDate(row.created_at);
+      // Date inputs encode calendar dates at UTC midnight. Compare the user's local calendar day.
+      const day = Date.UTC(submitted.getFullYear(), submitted.getMonth(), submitted.getDate());
+      return day >= from && day <= to;
     });
     let pageRows = matching;
     if (logPager) {
@@ -798,8 +798,9 @@
       list.append(line);
     }
     if (!list.children.length) {
-      list.textContent = admin || payment || from || to
-        ? "No donations match these filters." : "Your first donation will appear here.";
+      list.textContent = hasDateFilter || payment || status !== "all"
+        ? "No donations match these filters."
+        : admin ? "No donations yet." : "Your first donation will appear here.";
     }
   }
   function announceInboxChange() {
@@ -827,7 +828,7 @@
     }
   }
 
-  async function deleteOneNotice(n) {
+  async function deleteOneNotice(notificationId) {
     if (markingNotices || !inboxTools) return;
     const {status} = inboxTools;
     markingNotices = true;
@@ -837,9 +838,10 @@
       await api("/api/notifications/delete", {
         method:"POST",
         headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({ids:[n.notification_id]}),
+        body:JSON.stringify({ids:[notificationId]}),
       });
-      rows = rows.filter(row => row !== n);
+      ++inboxRequest;
+      rows = rows.filter(row => row.notification_id !== notificationId);
       announceInboxChange();
     } catch (error) {
       status.textContent = error.message;
@@ -853,7 +855,6 @@
 
   async function clearNotices() {
     if (markingNotices || !rows.length) return;
-    if (!window.confirm(`Delete all ${rows.length} notifications?`)) return;
     const {status} = inboxTools;
     markingNotices = true;
     status.textContent = "";
@@ -878,14 +879,50 @@
     const controls = el("div", null, "notice-tools");
     const actions = el("div", null, "notice-select-actions");
     const markAll = button("Mark all read", markAllNotices);
-    const clearAll = button("Clear all", clearNotices);
+    const confirmation = el("dialog", null, "notice-clear-dialog");
+    const question = el("h2");
+    question.id = "notice-clear-question";
+    confirmation.setAttribute("aria-labelledby", question.id);
+    const form = el("form", null, "notice-clear-actions");
+    form.method = "dialog";
+    const cancel = el("button", "Cancel", "giving-btn");
+    cancel.type = "submit";
+    cancel.value = "cancel";
+    cancel.autofocus = true;
+    const confirm = el("button", "Delete all", "giving-btn");
+    confirm.type = "submit";
+    confirm.value = "delete";
+    form.append(cancel, confirm);
+    confirmation.append(question, form);
+    let onConfirm;
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      if (!confirmation.open) return;
+      const action = onConfirm;
+      onConfirm = null;
+      confirmation.close();
+      if (event.submitter === confirm) action();
+    });
+    function confirmDeletion(message, label, action) {
+      if (markingNotices || confirmation.open) return;
+      question.textContent = message;
+      confirm.textContent = label;
+      onConfirm = action;
+      confirmation.showModal();
+    }
+    const clearAll = button("Clear all", () => {
+      if (!rows.length) return;
+      const message = rows.length === 1 ? "Delete 1 notification?" : `Delete all ${rows.length} notifications?`;
+      confirmDeletion(message, "Delete all", clearNotices);
+    });
     markAll.disabled = clearAll.disabled = true;
     actions.append(markAll, clearAll);
     const status = el("p", null, "notice-selection-status");
     status.setAttribute("role", "status");
     controls.append(actions, status);
     list.before(controls);
-    return {markAll, clearAll, status};
+    list.after(confirmation);
+    return {markAll, clearAll, status, confirmDeletion};
   }
 
   const inboxTools = adminInbox ? setupInboxTools() : null;
@@ -916,7 +953,7 @@
       // then opens the notice.
       if (!adminInbox) head.append(el("span",null,"giving-notice-chevron"));
       head.append(
-        el("span",submittedDate(n.created_at).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"}),"giving-notice-date"));
+        el("span",donationDate(n.created_at).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"}),"giving-notice-date"));
       const panel=el("div",null,"giving-notice-body");
       panel.id=bodyId;
       panel.hidden=!wasOpen;
@@ -971,7 +1008,9 @@
         trash.setAttribute("aria-label", `Delete notification: ${n.title}`);
         trash.innerHTML = trashIcon;
         trash.disabled = markingNotices;
-        trash.addEventListener("click", () => { deleteOneNotice(n); });
+        trash.addEventListener("click", () => {
+          inboxTools.confirmDeletion(`Delete “${n.title}”?`, "Delete", () => deleteOneNotice(n.notification_id));
+        });
         line.append(trash);
       }
       list.append(line);
@@ -1013,6 +1052,17 @@
     donationFrom.value = donationTo.value = "";
     resetDonationPage();
     donationFrom.focus();
+  });
+  logFilters?.addEventListener("submit", event => event.preventDefault());
+  logFilters?.addEventListener("reset", () => setTimeout(resetDonationPage, 0));
+  logPayment?.addEventListener("change", () => resetDonationPage());
+  logPrevious?.addEventListener("click", () => {
+    donationPage--;
+    donations();
+  });
+  logNext?.addEventListener("click", () => {
+    donationPage++;
+    donations();
   });
   // account_realtime.js announces a submitted or reviewed donation; reload the list
   // (never under an open dialog, which may hold a form the reader is filling in).

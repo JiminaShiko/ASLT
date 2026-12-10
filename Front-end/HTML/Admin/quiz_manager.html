@@ -75,7 +75,10 @@
       <div class="quiz-identity"><span class="quiz-symbol" aria-hidden="true"></span><h3></h3></div>
       <span class="quiz-length"></span>
       <span class="quiz-status"></span>
-      <button type="button" class="q-btn ghost">Edit quiz</button>
+      <div class="quiz-actions">
+        <button type="button" class="q-btn ghost" data-edit-quiz>Edit quiz</button>
+        <button type="button" class="q-btn ghost" data-move-to-draft hidden>Move to draft</button>
+      </div>
     </article>
   </template>
   <div hidden>
@@ -143,6 +146,20 @@
     </div>
   </div>
   <div class="q-dlg-foot"><button type="button" class="q-btn ghost" id="managedQuizCancel">Close</button><button type="button" class="q-btn ghost" id="managedQuizSave" hidden>Save draft</button><button type="button" class="q-btn" id="managedQuizPublish" hidden>Publish quiz</button></div>
+</dialog>
+
+<dialog id="moveToDraftDialog" aria-labelledby="moveToDraftHeading" aria-describedby="moveToDraftDescription moveToDraftName">
+  <div class="q-dlg-head">
+    <div class="draft-confirm-heading">
+      <span class="draft-confirm-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14m-7-7 7 7 7-7"/></svg></span>
+      <div>
+        <h2 id="moveToDraftHeading">Move quiz to draft?</h2>
+        <p id="moveToDraftDescription">This hides the quiz from learners’ quiz lists and keeps their saved answers and results.</p>
+      </div>
+    </div>
+  </div>
+  <div class="q-dlg-body"><p class="draft-confirm-name" id="moveToDraftName"></p></div>
+  <div class="q-dlg-foot"><button type="button" class="q-btn ghost" id="moveToDraftCancel" autofocus>Cancel</button><button type="button" class="q-btn" id="moveToDraftConfirm">Move to draft</button></div>
 </dialog>
 
 <div class="q-toast" id="toast" role="status"></div>

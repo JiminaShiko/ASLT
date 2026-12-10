@@ -241,6 +241,7 @@ html:has(#admin-embed-style) .q-header { display: none; }
 }
 .quiz-status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .quiz-status.published { background: var(--q-ok-bg); color: var(--q-text); }
+.quiz-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .q-btn.ghost:hover { color: var(--q-accent); background: var(--q-tint); border-color: var(--q-accent); }
 
 :root:not([data-theme="dark"]) :is(.q-btn.ghost, .q-icon) {
@@ -274,6 +275,17 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 }
 #managedQuizDialog .q-dlg-body { min-height: 0; max-height: none; background: var(--q-bg); }
 #managedQuizDialog .q-dlg-head, #managedQuizDialog .q-dlg-foot { flex: none; }
+#moveToDraftDialog { width: min(460px, calc(100vw - 32px)); }
+#moveToDraftDialog .q-dlg-head { padding: 24px 24px 16px; border-bottom: 0; }
+#moveToDraftDialog .q-dlg-body { max-height: none; padding: 0 24px 20px; overflow: visible; }
+#moveToDraftDialog .q-dlg-foot { padding: 0 24px 24px; border-top: 0; }
+.draft-confirm-heading { display: flex; align-items: flex-start; gap: 14px; }
+.draft-confirm-heading h2 { font-size: 21px; }
+.draft-confirm-heading p { margin: 7px 0 0; color: var(--q-muted); font-size: 13px; font-weight: 400; line-height: 1.55; }
+.draft-confirm-icon { display: grid; flex: none; width: 42px; height: 42px; place-items: center; border-radius: 12px; background: var(--q-tint); color: var(--q-accent); }
+.draft-confirm-icon svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.draft-confirm-name { margin: 0; padding: 12px 14px; border: 1px solid var(--q-border); border-radius: 10px; background: var(--q-bg); font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.draft-confirm-name:empty { display: none; }
 .builder-hint { margin: 0; color: var(--q-muted); line-height: 1.6; }
 .builder-meta, .builder-question { background: var(--q-surface); border: 1px solid var(--q-border); border-radius: 12px; padding: 16px; }
 .builder-meta, .builder-meta label { display: grid; gap: 7px; }
