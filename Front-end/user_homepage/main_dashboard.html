@@ -156,122 +156,6 @@
       gap: 11px;
     }
 
-    .dock-circle-btn {
-      position: relative;
-      width: 36px;
-      height: 36px;
-      border-radius: 9999px;
-      border: none;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      box-shadow: 0 5px 15px rgba(14, 28, 16, 0.22);
-      transition: transform 0.22s cubic-bezier(0.22, 1.28, 0.36, 1), box-shadow 0.2s ease, outline 0.15s ease;
-    }
-
-    .dock-circle-btn:hover {
-      transform: scale(1.1);
-      box-shadow: 0 8px 20px rgba(14, 28, 16, 0.28);
-    }
-
-    .dock-circle-btn.active {
-      outline: 2.5px solid #ffffff;
-      outline-offset: 2px;
-      transform: scale(1.06);
-    }
-
-    .right-floating-dock.collapsed > .dock-circle-btn:not(.dock-toggle-btn):not(.dock-pinned) {
-      display: none;
-    }
-
-    .right-floating-dock.dock-hidden {
-      display: none;
-    }
-
-    .dock-more-circle {
-      background-color: #e4ead9;
-      color: #1c311e;
-      border: 1.5px solid rgba(44, 74, 44, 0.28);
-      font-weight: 800;
-      font-size: 1rem;
-      letter-spacing: 1px;
-    }
-
-    body.dark-mode .dock-more-circle {
-      background-color: #2b4232;
-      color: #eef4ec;
-      border-color: rgba(175, 212, 175, 0.28);
-    }
-
-    .dock-theme-circle {
-      background-color: #e4ead9;
-      color: #1c311e;
-      border: 1.5px solid rgba(44, 74, 44, 0.28);
-    }
-
-    .dock-noti-circle {
-      background-color: #e4ead9;
-      color: #f59e0b;
-      border: 1.5px solid rgba(44, 74, 44, 0.28);
-    }
-
-    .dock-donation-circle {
-      background-color: #7b9647;
-      color: #ffffff;
-      overflow: hidden;
-    }
-
-    .dock-learning-circle {
-      background-color: #3d5d3f;
-      color: #ffffff;
-    }
-
-    .dock-translation-circle {
-      background-color: #4a6b4d;
-      color: #ffffff;
-    }
-
-    body.dark-mode .dock-translation-circle {
-      background-color: #33513a;
-    }
-
-    body.dark-mode .dock-theme-circle,
-    body.dark-mode .dock-noti-circle {
-      background-color: #2b4232;
-      border-color: rgba(175, 212, 175, 0.28);
-    }
-
-    body.dark-mode .dock-theme-circle {
-      color: #eef4ec;
-    }
-
-    body.dark-mode .dock-donation-circle {
-      background-color: #688238;
-    }
-
-    body.dark-mode .dock-learning-circle {
-      background-color: #2e4b30;
-    }
-
-    .dock-circle-btn svg {
-      width: 20px;
-      height: 20px;
-    }
-
-    .dock-circle-btn img {
-      width: 22px;
-      height: 22px;
-      object-fit: contain;
-    }
-
-    .dock-donation-circle img {
-      width: 28px;
-      height: 28px;
-      object-fit: contain;
-      border-radius: 50%;
-    }
-
     .noti-badge-dot {
       position: absolute;
       top: 8px;
@@ -283,36 +167,42 @@
       border: 1.5px solid #ffffff;
     }
 
-    /* Walking sprout mascot — shared across all user pages */
+    /* Walking leaderboard mascot, shared across all user pages. */
     .quiz-rank-walker {
       position: fixed; left: max(8px, env(safe-area-inset-left)); bottom: max(2px, env(safe-area-inset-bottom)); z-index: 35;
-      --sprout-size: clamp(108px, 11.2vw, 140px);
+      --rank-mascot-size: clamp(92px, 9.8vw, 126px);
+      --rank-walk-period: 14s;
       display: grid; justify-items: center; gap: 0; width: max-content; padding: 0;
       background: none; border: 0; cursor: pointer;
-      animation: rank-patrol 7s ease-in-out infinite alternate;
+      animation: rank-patrol var(--rank-walk-period) ease-in-out infinite alternate;
     }
+    .quiz-rank-walker picture { display: block; }
     .quiz-rank-walker img {
-      width: var(--sprout-size); height: var(--sprout-size); object-fit: contain;
-      margin-block: calc(var(--sprout-size) * -.06) calc(var(--sprout-size) * -.085);
-      animation: rank-waddle .95s ease-in-out infinite alternate;
+      display: block;
+      width: var(--rank-mascot-size);
+      height: var(--rank-mascot-size);
+      object-fit: contain;
+      animation: rank-peach-facing calc(var(--rank-walk-period) * 2) steps(1, end) infinite;
     }
-    #learningRankBubble { position: relative; padding: 6px 12px; background: #fffef7; color: #28422d; border: 1.5px solid #668248; border-radius: 16px; font: 700 .84rem 'Lora', Georgia, serif; }
-    #learningRankBubble::after { content: ''; position: absolute; left: calc(50% - 5px); bottom: -6px; width: 9px; height: 9px; background: inherit; border: solid #668248; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
     @keyframes rank-patrol {
       to { transform: translateX(clamp(8px, calc(100vw - 100% - 232px - env(safe-area-inset-right) - env(safe-area-inset-left)), 48px)); }
     }
-    @keyframes rank-waddle { from { transform: rotate(-5deg); } to { transform: translateY(-5px) rotate(5deg); } }
-    .quiz-rank-walker:is(:hover,:focus-visible), .quiz-rank-walker:is(:hover,:focus-visible) img { animation-play-state: paused; }
+    @keyframes rank-peach-facing {
+      0%, 100% { scale: 1 1; }
+      50% { scale: -1 1; }
+    }
+    .quiz-rank-walker:is(:hover,:focus-visible),
+    .quiz-rank-walker:is(:hover,:focus-visible) img { animation-play-state: paused; }
     /* Learning page hides it while the digital textbook view is open. */
     .main-dashboard:has(#learnQuizSection[hidden]) .quiz-rank-walker { display: none; }
     @media (max-width: 600px) {
-      .quiz-rank-walker { animation-duration: 6s; }
+      .quiz-rank-walker { --rank-walk-period: 12s; --rank-mascot-size: 69px; }
     }
     @media (prefers-reduced-motion: reduce) {
       .quiz-rank-walker, .quiz-rank-walker img { animation: none; }
     }
 
-    /* Ranking modal (shared, opened by the sprout mascot) */
+    /* Ranking modal, opened by Mr. Peach. */
     .rank-modal-backdrop {
       position: fixed;
       inset: 0;
@@ -1057,8 +947,6 @@
       50% { background-position: 0 0; opacity: 1; }
     }
 
-    .dock-more-circle { letter-spacing: 0; }
-    .dock-more-circle svg { width: 17px; height: 17px; opacity: 0.92; }
   .rank-modal-card {border-radius:24px}
     #rankModalTitle {display:flex;align-items:center;gap:10px}
     .rank-modal-close {border-radius:50%}
@@ -1081,6 +969,7 @@
     .rank-scroll .rank-row {box-shadow:inset 0 1px 2px #fff7, inset 0 -2px 4px #1b342224, 0 5px 14px #192e231c}
   </style>
   <link rel="stylesheet" href="/css/user_dark_palette.css">
+  <link rel="stylesheet" href="/css/dashboard-woodland.css">
   <link rel="stylesheet" href="/css/page-skeleton.css">
 </head>
 <body data-user-palette="field-guide">
@@ -1095,7 +984,7 @@
     <header class="dashboard-topbar">
       <a href="/" class="brand-link" aria-label="Signrest Home">
         <img id="brandLogoImg" class="brand-logo-img" alt="Signrest Logo" />
-        <span class="brand-name">Signrest</span>
+        <span class="brand-name" aria-hidden="true">S<span class="brand-leaf-letter">ı</span>gnrest</span>
       </a>
 
       <button
@@ -1107,98 +996,102 @@
       >
         <span id="profileInitialText" style="font-weight:700; font-size:1.05rem;">U</span>
         <img id="profileAvatarImg" style="display:none;" alt="User Profile Photo" />
+        <span class="avatar-doodles" aria-hidden="true">
+          <i class="avatar-doodle doodle-star"></i><i class="avatar-doodle doodle-petal"></i>
+          <i class="avatar-doodle doodle-heart">♡</i><i class="avatar-doodle doodle-dot"></i>
+        </span>
       </button>
     </header>
 
-    <div class="right-floating-dock collapsed" aria-label="Quick Actions">
-      <button
-        type="button"
-        class="dock-circle-btn dock-translation-circle"
-        data-page-link="translation"
-        aria-label="Translation"
-        title="Translation"
-      >
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M7 4 3 8l4 4" />
-          <path d="M3 8h13" />
-          <path d="m17 20 4-4-4-4" />
-          <path d="M21 16H8" />
-        </svg>
-      </button>
-
-      <button
-        type="button"
-        id="themeSlotBtn"
-        class="dock-circle-btn dock-theme-circle"
-        aria-label="Toggle Light or Dark Mode"
-        title="Light / Dark Mode"
-      >
-        <img id="themeIconImg" alt="Theme Toggle" />
-      </button>
-
-
-      <button
-        type="button"
-        class="dock-circle-btn dock-donation-circle"
-        data-page-link="donation"
-        aria-label="Donation"
-        title="Support & Donation"
-      >
-        <img id="donationIconImg" alt="Donation" />
-      </button>
-
-      <button
-        type="button"
-        class="dock-circle-btn dock-learning-circle"
-        data-page-link="learning"
-        aria-label="Learning"
-        title="ASL Learning"
-      >
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
-          <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
-        </svg>
-      </button>
-
-      <button
-        type="button"
-        id="notificationBellBtn"
-        class="dock-circle-btn dock-noti-circle dock-pinned"
-        aria-label="Notifications"
-        title="Notifications"
-      >
-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M12 22c1.1 0 2-.9 2-2h-4a2 2 0 0 0 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z" />
+    <nav class="right-floating-dock collapsed" aria-label="Quick Actions">
+      <button type="button" id="notificationBellBtn" class="dock-circle-btn dock-noti-circle dock-pinned"
+        aria-label="Notifications" title="Notifications">
+        <svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <g id="dashboardBellArt">
+          <path d="M15 28.5c.2 3 5.8 3 6 0" fill="#d79045" stroke="#69462c" stroke-width="1.7"/>
+          <path d="M15.7 8V6.3a2.3 2.3 0 0 1 4.6 0V8" fill="#f8dc8a" stroke="#69462c" stroke-width="1.7"/>
+          <path d="M9 17a9 9 0 1 1 18 0v4.2c0 2.4 1.2 3.8 2.3 4.8a1.4 1.4 0 0 1-.9 2.5H7.6a1.4 1.4 0 0 1-.9-2.5C7.8 25 9 23.6 9 21.2Z"
+            fill="#ffc56d" stroke="#69462c" stroke-width="1.8" stroke-linejoin="round"/>
+          <path d="M12.5 18v-1.3c0-2.4 1.3-4.4 3.3-5.4M10.5 25h15" stroke="#fff2be" stroke-width="1.8" stroke-linecap="round"/>
+          </g>
         </svg>
         <span class="noti-badge-dot" data-unread-dot hidden aria-hidden="true"></span>
       </button>
 
-      <button
-        type="button"
-        id="dockToggleBtn"
-        class="dock-circle-btn dock-more-circle dock-toggle-btn"
-        aria-label="Quick Actions"
-        aria-expanded="false"
-        title="Quick Actions"
-      >
-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <circle cx="5" cy="12" r="2.2" />
-          <circle cx="12" cy="12" r="2.2" />
-          <circle cx="19" cy="12" r="2.2" />
+      <button type="button" class="dock-circle-btn dock-home" data-page-link="translation"
+        aria-label="Home" title="Home">
+        <svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <path d="M8 17v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V17L18 8Z" fill="#f6dfa5" stroke="#694d37" stroke-width="1.8"/>
+          <path d="M4.8 16 16.1 5.8a2.8 2.8 0 0 1 3.8 0L31.2 16a2 2 0 0 1-2.7 2.9L18 9.7 7.5 18.9A2 2 0 0 1 4.8 16Z" fill="#ce7866" stroke="#694d37" stroke-width="1.8" stroke-linejoin="round"/>
+          <path d="M15 31v-7.3a3 3 0 0 1 6 0V31Z" fill="#799264" stroke="#694d37" stroke-width="1.5"/>
+          <path d="M11 26h1.4m11.2 0H25" stroke="#b1875b" stroke-width="1.6" stroke-linecap="round"/>
         </svg>
       </button>
-    </div>
 
-    <button type="button" id="quizSproutWalker" class="quiz-rank-walker" aria-label="View your ranking">
-      <span id="learningRankBubble">Your rank</span>
-      <img id="sproutMascotImg" src="/assets/images/green_element_5.png" width="72" height="72" alt="">
+      <button type="button" class="dock-circle-btn dock-donation-circle" data-page-link="donation"
+        aria-label="Donation" title="Support & Donation">
+        <svg viewBox="0 0 36 36" fill="none" aria-hidden="true" stroke="#694d37" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 17v-5M18 13c0-6-4-8-9-8 .3 5 3.4 8 9 8Zm0 0c.1-6 4.4-9.4 9.5-9.2-.4 5.4-3.8 9.2-9.5 9.2Z" fill="#a5bf79"/>
+          <path d="M9 20h18l-2.1 9a3 3 0 0 1-2.9 2.3h-8a3 3 0 0 1-2.9-2.3Z" fill="#d98970"/>
+          <rect x="7.2" y="16" width="21.6" height="5" rx="2" fill="#f0ad83"/>
+          <path d="M15 24.5c0-1.6 2-2.3 3-1.1 1-1.2 3-.5 3 1.1 0 1.5-3 3.2-3 3.2s-3-1.7-3-3.2Z" fill="#ffe6ac" stroke="none"/>
+        </svg>
+      </button>
+
+      <button type="button" class="dock-circle-btn dock-learning-circle" data-page-link="learning"
+        aria-label="Learning" title="ASL Learning">
+        <svg viewBox="0 0 36 36" fill="none" aria-hidden="true" stroke="#694d37" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 10.5c5-2.2 9-1.7 14 1.5 5-3.2 9-3.7 14-1.5v17.2c-5-2-9-1.3-14 1.8-5-3.1-9-3.8-14-1.8Z" fill="#799264"/>
+          <path d="M6 8c4.5-1.4 8.5-.7 12 2.2C21.5 7.3 25.5 6.6 30 8v16c-4.5-1.4-8.5-.6-12 2.3C14.5 23.4 10.5 22.6 6 24Z" fill="#fff0c1"/>
+          <path d="M18 10.5v15.4M10 13c1.8-.1 3.4.2 4.8.9M10 17c1.8-.1 3.4.2 4.8.9M21.3 17.9c1.4-.7 3-.9 4.7-.9" />
+          <path d="M23.5 7.5v7l2-1.5 2.1 1V7.2" fill="#d9866d"/>
+        </svg>
+      </button>
+
+      <button type="button" id="themeSlotBtn" class="dock-circle-btn dock-theme-circle"
+        aria-label="Toggle Light or Dark Mode" title="Light / Dark Mode" aria-pressed="false">
+        <svg viewBox="0 0 36 36" fill="none" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">
+          <g class="dock-sun-mark">
+            <path d="M18 4v3m0 22v3M4 18h3m22 0h3M8 8l2 2m16 16 2 2M28 8l-2 2M10 26l-2 2" stroke="#745034" stroke-width="3.1"/>
+            <path d="M18 4v3m0 22v3M4 18h3m22 0h3M8 8l2 2m16 16 2 2M28 8l-2 2M10 26l-2 2" stroke="#ffc66b" stroke-width="1.45"/>
+            <circle cx="18" cy="18" r="8.6" fill="#ffce77" stroke="#745034" stroke-width="1.7"/>
+            <path d="M13.5 16.5a4.7 4.7 0 0 1 4.3-3.3" stroke="#fff1bc" stroke-width="1.7"/>
+          </g>
+          <g class="dock-moon-mark">
+            <path d="M22.5 6.1c-2.9 2.1-4.3 5.8-3.3 9.5 1.3 4.5 5.8 7.3 10.3 6.3-1.5 5-6 8.5-11.3 8.5a12 12 0 0 1 .2-24c1.3 0 2.7-.2 4.1-.3Z" fill="#a8cee8" stroke="#475469" stroke-width="1.8"/>
+            <path d="M11.3 22.9c-1.4-2.8-1.4-5.6.1-8.4" stroke="#e5f6f7" stroke-width="1.6"/>
+            <path d="m27.5 7.4 1.3 3 3.2 1.2-3.2 1.3-1.3 3-1.2-3-3-1.3 3-1.2Z" fill="#ffe2a0" stroke="#745034" stroke-width="1.25"/>
+          </g>
+        </svg>
+      </button>
+
+      <button type="button" id="dockToggleBtn" class="dock-circle-btn dock-toggle-btn"
+        aria-label="Quick Actions" aria-expanded="false" title="Quick Actions">
+        <svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <path d="m21 9-9 9 9 9" stroke="#6c4e31" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="m21 9-9 9 9 9" stroke="#ffe3a3" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    </nav>
+
+    <button type="button" id="quizSproutWalker" class="quiz-rank-walker" aria-label="View your ranking" aria-haspopup="dialog">
+      <span id="learningRankBubble">Leaderboard is here</span>
+      <picture>
+        <source media="(prefers-reduced-motion: reduce)" srcset="/assets/images/mr-peach-still.png">
+        <img src="/assets/gif/mr-peach-walk.gif?v=2" width="168" height="168" alt="">
+      </picture>
     </button>
 
     <div id="rankModalBackdrop" class="rank-modal-backdrop">
       <div class="rank-modal-card" role="dialog" aria-modal="true" aria-labelledby="rankModalTitle">
         <header class="rank-modal-header">
           <div>
-            <h3 id="rankModalTitle"><img src="/assets/images/signrest-favicon.png" width="32" height="32" alt="">Leaderboard</h3>
+            <h3 id="rankModalTitle">
+              <span class="rank-peach-sticker" aria-hidden="true">
+                <img src="/assets/images/mr-peach-still.png" width="168" height="168" alt="">
+              </span>
+              Leaderboard
+            </h3>
           </div>
           <button type="button" id="rankModalCloseBtn" class="rank-modal-close" aria-label="Close ranking">×</button>
         </header>
@@ -1215,7 +1108,12 @@
     <div id="notificationModal" class="noti-modal" hidden>
       <div class="noti-modal-panel" role="dialog" aria-modal="true" aria-labelledby="notiModalTitle">
         <header class="noti-modal-head">
-          <h2 id="notiModalTitle">Notifications</h2>
+          <h2 id="notiModalTitle">
+            <svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
+              <use href="#dashboardBellArt"/>
+            </svg>
+            Notifications
+          </h2>
           <button type="button" id="notificationCloseBtn" class="noti-modal-close" aria-label="Close notifications">×</button>
         </header>
         <div class="noti-toolbar">
@@ -1242,9 +1140,7 @@
     <div id="logoutConfirm" class="logout-confirm" hidden>
       <div class="logout-confirm-card" role="dialog" aria-modal="true" aria-labelledby="logoutConfirmTitle" aria-describedby="logoutConfirmText">
         <span class="logout-confirm-art" aria-hidden="true">
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <path d="M9 4H5v16h4"/><path d="M16 8l4 4-4 4"/><path d="M20 12H9"/>
-          </svg>
+          <img src="/assets/images/signrest-rabbit.png" alt="" width="832" height="768">
         </span>
         <h2 id="logoutConfirmTitle">Log out of Signrest?</h2>
         <p id="logoutConfirmText">Your progress is saved. You can sign back in any time.</p>
@@ -1277,17 +1173,11 @@
     const DASHBOARD_ASSETS = {
       logo:     "../assets/images/logo.png",
       bgLight:  "../assets/images/login_bg_11.jpg",
-      bgDark:   "../assets/images/login_bg_night_1.jpg",
-      iconSun:  "../assets/images/sun_bgremove.png",
-      iconMoon: "../assets/images/moon_bgremove.png",
-      donation: "../assets/images/donation.png"
+      bgDark:   "../assets/images/login_bg_night_1.jpg"
     };
 
     const DASHBOARD_FALLBACKS = {
-      logo:     "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='28' fill='#3e5d3e'/><path d='M20 40 C20 26, 34 18, 46 20 C44 33, 35 43, 20 40 Z' fill='#b9e396'/></svg>`),
-      iconSun:  "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='#f59e0b' stroke='#f59e0b' stroke-width='2'><circle cx='12' cy='12' r='5'/></svg>`),
-      iconMoon: "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='#e2e8f0'><path d='M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z'/></svg>`),
-      donation: "../assets/images/donation.jpg"
+      logo:     "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='28' fill='#3e5d3e'/><path d='M20 40 C20 26, 34 18, 46 20 C44 33, 35 43, 20 40 Z' fill='#b9e396'/></svg>`)
     };
 
     const PAGE_ROUTES = {
@@ -1305,8 +1195,7 @@
 
     const bgPhotoLayer = document.getElementById("bgPhotoLayer");
     const brandLogoImg = document.getElementById("brandLogoImg");
-    const themeIconImg = document.getElementById("themeIconImg");
-    const donationIconImg = document.getElementById("donationIconImg");
+    const themeSlotBtn = document.getElementById("themeSlotBtn");
     const sidebarMount = document.getElementById("sidebarMount");
     const drawerBackdrop = document.getElementById("drawerBackdrop");
     const pagesContainer = document.getElementById("pagesContainer");
@@ -1325,23 +1214,12 @@
       };
       brandLogoImg.src = DASHBOARD_ASSETS.logo;
 
-      const iconKey = isDark ? "iconMoon" : "iconSun";
-      themeIconImg.onerror = () => {
-        themeIconImg.onerror = null;
-        themeIconImg.src = DASHBOARD_FALLBACKS[iconKey];
-      };
-      themeIconImg.src = DASHBOARD_ASSETS[iconKey];
-
-      donationIconImg.onerror = () => {
-        donationIconImg.onerror = null;
-        donationIconImg.src = DASHBOARD_FALLBACKS.donation;
-      };
-      donationIconImg.src = DASHBOARD_ASSETS.donation;
+      themeSlotBtn.setAttribute("aria-pressed", String(isDark));
 
       bgPhotoLayer.style.backgroundImage = `url('${isDark ? DASHBOARD_ASSETS.bgDark : DASHBOARD_ASSETS.bgLight}')`;
     }
 
-    document.getElementById("themeSlotBtn").addEventListener("click", () => {
+    themeSlotBtn.addEventListener("click", () => {
       currentTheme = currentTheme === "light" ? "dark" : "light";
       applyDashboardTheme();
     });
@@ -1572,6 +1450,8 @@
       if (!drawer) return;
       drawer.classList.add("open");
       drawer.setAttribute("aria-hidden", "false");
+      drawer.inert = false;
+      drawer.querySelector("#drawerAvatarCloseBtn")?.focus({preventScroll: true});
       drawerBackdrop.classList.add("open");
       rightDock.classList.add("dock-hidden");
     }
@@ -1580,6 +1460,8 @@
       const drawer = document.getElementById("profileDrawer");
       if (!drawer) return;
       drawer.classList.remove("open");
+      if (drawer.contains(document.activeElement)) profileSlotBtn.focus({preventScroll: true});
+      drawer.inert = true;
       drawer.setAttribute("aria-hidden", "true");
       drawerBackdrop.classList.remove("open");
       rightDock.classList.remove("dock-hidden");
@@ -1611,24 +1493,8 @@
     const rankFooter = document.getElementById("rankFooter");
     const rankSwitchThumb = document.getElementById("rankSwitchThumb");
     const rankSwitchBtns = Array.from(document.querySelectorAll("[data-rank-board]"));
-    const rankBubble = document.getElementById("learningRankBubble");
-    let latestRank = null;
     let leaderboard = null;
     let activeBoard = "learning";
-
-    async function refreshLearningRank() {
-      try {
-        const response = await fetch("/api/learning/rank", { cache: "no-store" });
-        if (!response.ok) throw new Error("Rank unavailable");
-        latestRank = await response.json();
-        rankBubble.textContent = latestRank.learning_rank
-          ? `Your rank: #${latestRank.learning_rank}`
-          : "Not ranked yet";
-      } catch (_) {
-        latestRank = null;
-        rankBubble.textContent = "Rank unavailable";
-      }
-    }
 
     function rankInitials(name) {
       return (name || "?").trim().charAt(0).toUpperCase();
@@ -1648,7 +1514,7 @@
       return photo;
     }
 
-    const RANK_TREE_ICON = '<span aria-hidden="true">&#127795;</span>';
+    const RANK_TREE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#93684d" d="M10 14h4l.7 7H9.3Z"/><path fill="#7b9c58" stroke="#4b6940" stroke-width="1.3" d="M5 16a4.5 4.5 0 0 1-1-8.8A5 5 0 0 1 12 4a5 5 0 0 1 8 3.2 4.5 4.5 0 0 1-1 8.8Z"/></svg>';
 
     function rankSuffix(place) {
       const rest = place % 100;
@@ -1665,7 +1531,10 @@
       if (options.out) {
         place.textContent = "no rank";
       } else {
-        place.innerHTML = `${person.rank}<sup>${rankSuffix(person.rank)}</sup>`;
+        const suffix = document.createElement("sup");
+        suffix.textContent = rankSuffix(person.rank);
+        place.append(String(person.rank), suffix);
+        line.dataset.place = person.rank;
       }
       const identity = document.createElement("span");
       identity.className = "rank-id";
@@ -1729,7 +1598,9 @@
     }
 
     async function showRanking() {
+      const alreadyOpen = rankModalBackdrop.classList.contains("open");
       rankModalBackdrop.classList.add("open");
+      if (!alreadyOpen) document.getElementById("rankModalCloseBtn").focus({preventScroll: true});
       selectRankBoard(activeBoard);
       if (!leaderboard) {
         const skeleton = document.createElement("div");
@@ -1756,29 +1627,27 @@
       }
     }
 
-    // Learning page refreshes the shared bubble after progress/quiz updates.
-    window.refreshSignrestRank = refreshLearningRank;
+    function refreshOpenLeaderboard() {
+      if (rankModalBackdrop.classList.contains("open")) return showRanking();
+    }
+
+    window.refreshSignrestRank = refreshOpenLeaderboard;
 
     document.getElementById("quizSproutWalker").addEventListener("click", showRanking);
     rankSwitchBtns.forEach(btn => btn.addEventListener("click", () => selectRankBoard(btn.dataset.rankBoard)));
-    document.getElementById("rankModalCloseBtn").addEventListener("click", () => rankModalBackdrop.classList.remove("open"));
+    function closeRanking() {
+      rankModalBackdrop.classList.remove("open");
+      document.getElementById("quizSproutWalker").focus({preventScroll: true});
+    }
+    document.getElementById("rankModalCloseBtn").addEventListener("click", closeRanking);
     rankModalBackdrop.addEventListener("click", event => {
-      if (event.target === rankModalBackdrop) rankModalBackdrop.classList.remove("open");
+      if (event.target === rankModalBackdrop) closeRanking();
+    });
+    rankModalBackdrop.addEventListener("keydown", event => {
+      if (event.key === "Escape") closeRanking();
     });
 
-    const sproutImg = document.getElementById("sproutMascotImg");
-    sproutImg.onerror = () => {
-      sproutImg.onerror = null;
-      sproutImg.src = "../assets/images/green_element_5.jpg";
-    };
-    refreshLearningRank();
-
-    // A finished quiz (yours or another learner's) moved the leaderboard; a new quiz or
-    // completed sign does too. Keep the rank bubble and an open board current.
-    window.addEventListener("signrest-ranking-changed", () => {
-      refreshLearningRank();
-      if (rankModalBackdrop.classList.contains("open")) showRanking();
-    });
+    window.addEventListener("signrest-ranking-changed", refreshOpenLeaderboard);
 
     // An administrator adding, disabling or deleting a cursor effect updates the trail
     // this page is drawing, without a refresh.
@@ -1826,7 +1695,13 @@
 
     function renderNotifications() {
       updateNotificationSelection();
-      if (!notificationItems.length) { notificationList.textContent = "You’re all caught up."; return; }
+      if (!notificationItems.length) {
+        const empty = document.createElement("p");
+        empty.className = "noti-empty";
+        empty.textContent = "You’re all caught up.";
+        notificationList.replaceChildren(empty);
+        return;
+      }
       notificationList.replaceChildren(...notificationItems.map(notificationLine));
     }
 
@@ -1920,6 +1795,12 @@
         .finally(() => window.dispatchEvent(new Event("signrest-inbox-updated")));
     }
 
+    const notificationSymbols = {
+      donation: '<path d="M12 21v-9m0 3C6 15 4 11 4 8c5 0 8 2 8 7Zm0-2c0-5 4-8 8-8 0 5-3 8-8 8Z"/>',
+      learning: '<path d="M12 19c-3-2-6-2.4-9-1V5.5c3-1.4 6-1 9 1 3-2 6-2.4 9-1V18c-3-1.4-6-1-9 1Zm0-12v12"/>',
+      message: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="m4.5 7 7.5 6 7.5-6"/>',
+    };
+
     function notificationLine(item) {
       const line = document.createElement("article");
       line.className = "noti-item" + (item.is_read ? "" : " is-unread");
@@ -1938,10 +1819,18 @@
       const moment = notiMoment(item.created_at);
       when.textContent = moment ?
         moment.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "";
-      head.append(title, chevron, when);
+      const type = String(item.type || "");
+      const category = type.startsWith("donation_") ? "donation" : type.startsWith("learning_") ? "learning" : "message";
+      const icon = document.createElement("span");
+      icon.className = `noti-symbol is-${category}`;
+      icon.setAttribute("aria-hidden", "true");
+      icon.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${notificationSymbols[category]}</svg>`;
+      head.append(icon, title, when, chevron);
 
       const body = document.createElement("div");
       body.className = "noti-body";
+      body.id = `notification-body-${item.notification_id}`;
+      head.setAttribute("aria-controls", body.id);
       body.hidden = true;
       const text = document.createElement("p");
       text.textContent = item.message || "";
@@ -2027,6 +1916,7 @@
       if (!notificationModal.hidden) return;
       const currentRequest = ++notificationRequest;
       notificationModal.hidden = false;
+      document.getElementById("notificationCloseBtn").focus({preventScroll: true});
       selectedNotifications.clear();
       notificationSelection = false;
       notiSelectAll.checked = notiSelectAll.indeterminate = false;
@@ -2051,6 +1941,7 @@
     function closeNotifications() {
       notificationRequest += 1;
       notificationModal.hidden = true;
+      document.getElementById("notificationBellBtn").focus({preventScroll: true});
     }
 
     document.getElementById("notificationBellBtn").addEventListener("click", openNotifications);
@@ -2071,7 +1962,10 @@
 
     function setActiveDockCircle(pageKey) {
       document.querySelectorAll(".dock-circle-btn[data-page-link]").forEach((btn) => {
-        btn.classList.toggle("active", btn.dataset.pageLink === pageKey);
+        const active = btn.dataset.pageLink === pageKey;
+        btn.classList.toggle("active", active);
+        if (active) btn.setAttribute("aria-current", "page");
+        else btn.removeAttribute("aria-current");
       });
     }
 
@@ -2127,7 +2021,7 @@
       logoutCancelBtn.disabled = false;
       logoutConfirmBtn.textContent = "Log out";
       logoutConfirm.hidden = false;
-      requestAnimationFrame(() => logoutConfirmBtn.focus());
+      requestAnimationFrame(() => logoutCancelBtn.focus());
     }
 
     function closeLogoutConfirm() {
@@ -2141,7 +2035,16 @@
       if (event.target === logoutConfirm) closeLogoutConfirm();
     });
     document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && logoutConfirm && !logoutConfirm.hidden) closeLogoutConfirm();
+      if (logoutConfirm?.hidden === false) {
+        if (event.key === "Escape") {
+          closeLogoutConfirm();
+        } else if (event.key === "Tab") {
+          event.preventDefault();
+          if (!logoutBusy) (document.activeElement === logoutCancelBtn ? logoutConfirmBtn : logoutCancelBtn).focus();
+        }
+      } else if (event.key === "Escape" && document.getElementById("profileDrawer")?.classList.contains("open")) {
+        closeProfileDrawer();
+      }
     });
 
     logoutConfirmBtn?.addEventListener("click", async () => {

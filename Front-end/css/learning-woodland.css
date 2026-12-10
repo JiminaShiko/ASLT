@@ -851,11 +851,12 @@ body.dark-mode #quizWorkspace.quiz-details {
   #learnHubView .learn-quiz-table th { white-space: nowrap; }
 }
 @media (max-width: 1360px) {
-  .main-dashboard:has(#learnHubView) #quizSproutWalker { animation: none; }
+  .main-dashboard:has(#learnHubView) #quizSproutWalker,
+  .main-dashboard:has(#learnHubView) #quizSproutWalker img { animation: none; }
 }
 @media (max-width: 1120px) {
   .main-dashboard:has(#learnHubView) #quizSproutWalker {
-    --sprout-size: 42px;
+    --rank-mascot-size: 48px;
     bottom: max(9px, env(safe-area-inset-bottom));
   }
   .main-dashboard:has(#learnHubView) #learningRankBubble {
