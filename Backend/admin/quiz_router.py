@@ -72,6 +72,14 @@ def ensure_admin_quiz_schema():
         with connection.cursor() as cursor:
             cursor.execute(_QUESTION_SCHEMA)
             cursor.execute(_OPTION_SCHEMA)
+            cursor.execute(
+                "SELECT DATA_TYPE FROM information_schema.columns "
+                "WHERE table_schema = DATABASE() AND table_name = %s AND column_name = %s",
+                ("quiz_questions", "image_path"),
+            )
+            image_column = cursor.fetchone()
+            if image_column and image_column[0].lower() == "varchar":
+                cursor.execute("ALTER TABLE quiz_questions MODIFY COLUMN image_path TEXT NULL")
         connection.commit()
     except Exception:
         connection.rollback()
@@ -109,6 +117,15 @@ def _media_url(path):
     if path.startswith("https://") or (path.startswith("/") and not path.startswith("//")):
         return path
     return None
+
+
+def _valid_media_value(value, media_type):
+    if media_type == "image" and isinstance(value, list):
+        return bool(value) and all(
+            isinstance(url, str) and len(url) <= 500 and _media_url(url.strip())
+            for url in value
+        )
+    return isinstance(value, str) and len(value) <= 500 and bool(_media_url(value.strip()))
 
 
 def _admin_id():
@@ -181,15 +198,16 @@ def _validate_managed_quiz(data):
         media_url = item.get("media_url", "")
         if not isinstance(kind, str) or kind not in {"multiple_choice", "camera"} or not isinstance(media_type, str) or media_type not in {"text", "image", "video"}:
             raise ApiError(422, "Invalid question type or media type")
-        if not isinstance(text, str) or len(text) > 4000 or not isinstance(media_url, str) or len(media_url) > 500:
+        if not isinstance(text, str) or len(text) > 4000:
             raise ApiError(422, "Question content is invalid")
         if media_type == "text" and not text.strip():
             raise ApiError(422, "Enter the question text")
-        if media_type != "text" and not _media_url(media_url):
+        if media_type != "text" and not _valid_media_value(media_url, media_type):
             raise ApiError(422, "Image and video questions require a valid media URL")
         question: dict[str, object] = {
             "kind": kind, "text": text.strip(), "media_type": media_type,
-            "media_url": media_url if media_type != "text" else "",
+            "media_url": ([url.strip() for url in media_url] if media_type == "image" and isinstance(media_url, list)
+                          else media_url.strip() if media_type != "text" else ""),
         }
         if kind == "multiple_choice":
             options = item.get("options")
@@ -200,11 +218,22 @@ def _validate_managed_quiz(data):
                 if not isinstance(option, dict) or not isinstance(option.get("type"), str) or option.get("type") not in {"text", "image", "video"}:
                     raise ApiError(422, "Invalid answer option")
                 value = option.get("value")
-                if not isinstance(value, str) or not value.strip() or len(value) > 500:
+                if isinstance(value, list) and option["type"] == "image":
+                    if not _valid_media_value(value, "image"):
+                        raise ApiError(422, "Image options require valid media URLs")
+                    value = [url.strip() for url in value]
+                elif not isinstance(value, str) or not value.strip() or len(value) > 500:
                     raise ApiError(422, "Every answer option needs content")
-                if option["type"] != "text" and not _media_url(value.strip()):
+                elif option["type"] != "text" and not _valid_media_value(value.strip(), option["type"]):
                     raise ApiError(422, "Image and video options require a valid media URL")
-            question["options"] = [{"type": o["type"], "value": o["value"].strip()} for o in options]
+                if option["type"] == "image" and not isinstance(value, list):
+                    if not _valid_media_value(value.strip(), "image"):
+                        raise ApiError(422, "Image options require valid media URLs")
+                    value = value.strip()
+                elif isinstance(value, str):
+                    value = value.strip()
+                option["value"] = value
+            question["options"] = [{"type": o["type"], "value": o["value"]} for o in options]
             question["correct"] = correct
         else:
             from user.learning import ASL_LETTERS, WLASL_WORDS
@@ -242,7 +271,8 @@ def _insert_managed_questions(cursor, quiz_id, questions):
             (quiz_id, question_text, image_path, correct_answer, options, question_kind,
              prompt_media_type, target_category, target_item_key, display_order)
             VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
-            (quiz_id, question["text"], question["media_url"],
+            (quiz_id, question["text"],
+             json.dumps(question["media_url"]) if isinstance(question["media_url"], list) else question["media_url"],
              str(question.get("correct", "")), json.dumps(question.get("options", [])),
              question["kind"], question["media_type"], question.get("target_category"),
              question.get("target_item_key"), order))
@@ -266,8 +296,16 @@ def get_managed_quiz(quiz_id):
                 options = row["options"]
                 if isinstance(options, str):
                     options = json.loads(options)
+                media_url = row["image_path"] or ""
+                if row["prompt_media_type"] == "image" and isinstance(media_url, str) and media_url.startswith("["):
+                    try:
+                        parsed_media = json.loads(media_url)
+                        if isinstance(parsed_media, list):
+                            media_url = parsed_media
+                    except ValueError:
+                        pass
                 question = {"kind": row["question_kind"], "text": row["question_text"] or "",
-                            "media_type": row["prompt_media_type"], "media_url": row["image_path"] or ""}
+                            "media_type": row["prompt_media_type"], "media_url": media_url}
                 if row["question_kind"] == "camera":
                     question.update(target_category=row["target_category"], target_item_key=row["target_item_key"])
                 else:
@@ -336,6 +374,39 @@ def update_managed_quiz(quiz_id):
         if quiz["status"] == "active":
             realtime.publish_ranking_changed("quiz-library")
         return jsonify({"quiz_id": quiz_id})
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
+
+
+@admin_quiz_bp.patch("/managed-quizzes/<int:quiz_id>/status")
+@admin_required
+def move_managed_quiz_to_draft(quiz_id):
+    if not _write_origin_allowed():
+        raise ApiError(403, "This origin is not allowed")
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or data.get("status") != "draft":
+        raise ApiError(422, "Only moving a published quiz to draft is supported")
+
+    connection = get_db_connection()
+    changed = False
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT status FROM quizzes WHERE quiz_id=%s FOR UPDATE", (quiz_id,))
+            existing = cursor.fetchone()
+            if not existing:
+                raise ApiError(404, "Quiz not found")
+            if existing[0] == "active":
+                cursor.execute("UPDATE quizzes SET status='draft' WHERE quiz_id=%s", (quiz_id,))
+                changed = True
+            elif existing[0] != "draft":
+                raise ApiError(409, "This quiz cannot be moved to draft")
+        connection.commit()
+        if changed:
+            realtime.publish_quizzes_changed("updated", quiz_id=quiz_id, status="draft")
+        return jsonify({"quiz_id": quiz_id, "status": "draft"})
     except Exception:
         connection.rollback()
         raise

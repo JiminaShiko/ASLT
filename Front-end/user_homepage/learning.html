@@ -661,6 +661,8 @@
     .learn-table-pane::-webkit-scrollbar-thumb {display:block!important;background:#778e6f!important;border-radius:6px}
     .quiz-review-item p {margin:6px 0}
     .quiz-review-media {display:block;max-width:100%;max-height:168px;margin:6px 0;object-fit:contain}
+    .quiz-media-sequence {display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:100%}
+    .quiz-media-sequence .quiz-prompt-media {width:calc(50% - 4px);margin:0 0 18px}
     @media (min-width:901px) {
       /* Fit the hub and its mascot into the viewport instead of always
          overflowing by a fixed amount. */
@@ -2823,8 +2825,7 @@
     item.append(title);
     if (question.image_path) {
       const type = question.prompt_media_type === "video" || /\.(mp4|webm)(?:\?|$)/i.test(question.image_path) ? "video" : "image";
-      const media = quizMedia(type, question.image_path, "Question media", true);
-      media.classList.add("quiz-review-media");
+      const media = quizMediaGroup(type, question.image_path, "Question media", true, "quiz-review-media");
       item.append(media);
     }
     return item;
@@ -2857,8 +2858,7 @@
       if (wrongPicks) head.append(quizElement("strong", "quiz-review-pick-count", `${wrongPicks} ${wrongPicks === 1 ? "pick" : "picks"}`));
       card.append(head);
       if (option.type === "image" || option.type === "video") {
-        const media = quizMedia(option.type, option.value, `Option ${letter}`, true);
-        media.classList.add("quiz-review-media");
+        const media = quizMediaGroup(option.type, option.value, `Option ${letter}`, true, "quiz-review-media");
         card.append(media);
       } else card.append(quizElement("span", "", option.value));
       choices.append(card);
@@ -3108,6 +3108,29 @@
     }
   }
 
+  function quizMediaValues(value) {
+    if (Array.isArray(value)) return value.filter(item => typeof item === "string" && item);
+    if (typeof value !== "string" || !value) return [];
+    try {
+      const parsed = JSON.parse(value);
+      if (Array.isArray(parsed)) return parsed.filter(item => typeof item === "string" && item);
+    } catch {}
+    return [value];
+  }
+
+  function quizMediaGroup(type, value, alt, controls, mediaClass) {
+    const values = type === "image" ? quizMediaValues(value) : [value];
+    const media = values.map((url, index) => {
+      const item = quizMedia(type, url, values.length > 1 ? `${alt} ${index + 1}` : alt, controls);
+      item.classList.add(mediaClass);
+      return item;
+    });
+    if (media.length === 1) return media[0];
+    const group = quizElement("div", "quiz-media-sequence");
+    group.append(...media);
+    return group;
+  }
+
   function setQuizBusy(button) {
     button.setAttribute("aria-busy", "true");
     const spinner = quizElement("span", "quiz-save-spinner");
@@ -3284,8 +3307,7 @@
       heading.textContent = `${index + 1}. ${question.question_text || "Choose the matching answer."}`;
       if (question.image_path) {
         const type = question.prompt_media_type === "video" || /\.(mp4|webm)(?:\?|$)/i.test(question.image_path) ? "video" : "image";
-        const media = quizMedia(type, question.image_path, "Question media", true);
-        media.classList.add("quiz-prompt-media");
+        const media = quizMediaGroup(type, question.image_path, "Question media", true, "quiz-prompt-media");
         heading.after(media);
       }
       question.options.forEach((option, i) => {
@@ -3298,7 +3320,7 @@
         choices.push({button, answer});
         wrapper.append(button);
         if (type === "image" || type === "video") {
-          const media = quizMedia(type, value, `Answer ${i + 1}`, false);
+          const media = quizMediaGroup(type, value, `Answer ${i + 1}`, false, "quiz-answer-media");
           button.setAttribute("aria-label", `Choose answer ${i + 1}`);
           button.append(media);
           if (media.tagName === "VIDEO") {
@@ -3424,6 +3446,9 @@
   // An administrator published, edited or removed a quiz: reload the learner list in
   // place, so nobody has to refresh to see the new quiz set.
   window.addEventListener("signrest-quizzes-changed", () => {
+    if (!document.hidden) refreshQuizList();
+  });
+  document.addEventListener("visibilitychange", () => {
     if (!document.hidden) refreshQuizList();
   });
 

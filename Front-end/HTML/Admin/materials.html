@@ -364,9 +364,10 @@
     .ms-table tbody tr:last-child td { border-bottom: 0; }
     .ms-table tbody tr:hover { background: color-mix(in oklab, var(--ms-accent) 5%, transparent); }
 
-    :root[data-theme="dark"] .ms-panel,
-    :root[data-theme="dark"] .ms-panel .ms-table th {
-      background: var(--ms-bg);
+    :root[data-theme="dark"] .ms-panel {
+      --ms-surface: #212b23;
+      --ms-surface-tint: #2a392e;
+      --ms-field-bg: #26352a;
     }
 
     .ms-table .col-actions { width: 96px; text-align: right; white-space: nowrap; }
