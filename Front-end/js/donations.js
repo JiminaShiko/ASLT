@@ -341,6 +341,7 @@
   const treeTypes = {
     oak: {name: "Oak", fact: "Oak acorns are snacks for squirrels, jays, and many other forest animals."},
     "japanese-maple": {name: "Japanese maple", fact: "Its seeds grow in winged pairs called samaras."},
+    "christmas-fir": {name: "Christmas fir", fact: "Fir branches keep their needles through winter, giving the tree its evergreen color."},
   };
   const seedPicker = root.querySelector("[data-seed-picker]");
   const seedOptions = Array.from(root.querySelectorAll("[data-seed-option]"));
@@ -481,7 +482,7 @@
     if (window.SignrestTree) {
       window.SignrestTree.render(art, stage, type);
     } else {
-      const folder = type === "japanese-maple" ? "japanese-maple/" : "";
+      const folder = type !== "oak" && Object.hasOwn(treeTypes, type) ? `${type}/` : "";
       frame.src = `/assets/images/tree/${folder}tree_stage_${stage}.png`;
       frame.hidden = false;
     }
@@ -715,7 +716,8 @@
     return form;
   }
   function donationLoader(label, size) {
-    const template = root.querySelector("[data-giving-loader-template]");
+    const templateName = size === "is-payment-proof" ? "data-receipt-loader-template" : "data-giving-loader-template";
+    const template = root.querySelector(`[${templateName}]`);
     if (!template) return el("p", label);
     const loader = template.content.firstElementChild.cloneNode(true);
     loader.classList.add(size);
@@ -739,7 +741,7 @@
       const image = el("img");
       image.alt = "Payment screenshot";
       image.hidden = true;
-      const state = donationLoader("Loading payment…", "is-payment-proof");
+      const state = donationLoader("Loading payment screenshot…", "is-payment-proof");
       image.addEventListener("load", () => {
         image.hidden = false;
         state.remove();

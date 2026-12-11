@@ -14,7 +14,7 @@ from config.cloudinary import upload_to_cloudinary
 
 admin_cursor_settings_bp = Blueprint("admin_cursor_settings", __name__)
 
-EFFECT_TYPES = {"trail", "click", "both"}
+EFFECT_TYPES = {"trail", "click", "both", "pointer"}
 EFFECT_EXTENSIONS = {".png", ".webp", ".gif"}
 COVER_EXTENSIONS = {".mp4"}
 EFFECT_LIMIT = 5 * 1024 * 1024
@@ -100,15 +100,16 @@ def _media_file(field, extensions, size_limit):
     return file.stream, filename
 
 
-def _clear_effect_selections(cursor, effect_id, keep_trail=False, keep_click=False):
+def _clear_effect_selections(cursor, effect_id, keep_trail=False, keep_click=False, keep_pointer=False):
     # Preserve user sizing and any selection that still supports its slot.
     cursor.execute("""
         UPDATE users
         SET trail_effect_id = IF(%s AND trail_effect_id = %s, NULL, trail_effect_id),
-            click_effect_id = IF(%s AND click_effect_id = %s, NULL, click_effect_id)
+            click_effect_id = IF(%s AND click_effect_id = %s, NULL, click_effect_id),
+            pointer_effect_id = IF(%s AND pointer_effect_id = %s, NULL, pointer_effect_id)
         WHERE (%s AND trail_effect_id = %s) OR (%s AND click_effect_id = %s)
-    """, (not keep_trail, effect_id, not keep_click, effect_id,
-          not keep_trail, effect_id, not keep_click, effect_id))
+           OR (%s AND pointer_effect_id = %s)
+    """, (not keep_trail, effect_id, not keep_click, effect_id, not keep_pointer, effect_id) * 2)
 
 
 @admin_cursor_settings_bp.get("/api/admin/cursor-effects")
@@ -145,7 +146,7 @@ def save_effect(effect_id=None):
     if not 1 <= len(name) <= 100:
         return _err("Enter an effect name between 1 and 100 characters.", 400)
     if effect_type not in EFFECT_TYPES:
-        return _err("Choose Trail, Click burst, or Both.", 400)
+        return _err("Choose Trail, Click burst, Both, or Cursor arrow.", 400)
     if effect_id is None and asset is None:
         return _err("Choose a sticker image.", 400)
 
@@ -177,9 +178,9 @@ def save_effect(effect_id=None):
                     SET effect_name = %s, effect_type = %s, effect_path = COALESCE(%s, effect_path)
                     WHERE effect_id = %s AND created_by_user_id IS NULL
                 """, (name, effect_type, path, effect_id))
-                if (existing["status"] == "active" and effect_type != "both"
-                        and effect_type != existing["effect_type"]):
-                    _clear_effect_selections(cursor, effect_id, effect_type == "trail", effect_type == "click")
+                if effect_type != (existing["effect_type"] or "both"):
+                    _clear_effect_selections(cursor, effect_id, effect_type in {"trail", "both"},
+                                             effect_type in {"click", "both"}, effect_type == "pointer")
                 response_status = 200
             conn.commit()
         realtime.publish_cursor_changed("created" if response_status == 201 else "updated",
@@ -326,7 +327,9 @@ def save_cover_video():
 
     try:
         file_name = (request.files["video"].filename or "").replace("\\", "/").rsplit("/", 1)[-1].strip()
-        url = upload_to_cloudinary(asset[0], "profile_cover_video", asset[1], "video")
+        url = upload_to_cloudinary(
+            asset[0], "profile_cover_video", asset[1], "video", timeout=120,
+        )
         with _db() as (conn, cursor):
             _, history = _read_cover_settings(cursor, lock=True)
             history.setdefault(_cover_id(url), _video_entry(

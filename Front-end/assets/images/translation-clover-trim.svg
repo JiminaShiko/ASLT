@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="98" height="98" viewBox="0 0 98 98">
+  <defs>
+    <path id="leaf" d="M0 0C-1.8-1-4.7-2.2-4.4-4.4c.2-1.7 2.6-1.9 4.4-.6 1.8-1.3 4.2-1.1 4.4.6C4.7-2.2 1.8-1 0 0Z"/>
+    <g id="clover">
+      <use href="#leaf"/>
+      <use href="#leaf" transform="rotate(90)"/>
+      <use href="#leaf" transform="rotate(180)"/>
+      <use href="#leaf" transform="rotate(270)"/>
+    </g>
+    <g id="edge">
+      <use href="#clover" transform="translate(18 6) rotate(-19) scale(.65)" fill="#8fa64f"/>
+      <use href="#clover" transform="translate(31 6.5) rotate(17) scale(.96)" fill="#4b823e"/>
+      <use href="#clover" transform="translate(45 5) rotate(9) scale(.48)" fill="#acb954"/>
+      <use href="#clover" transform="translate(57 7) rotate(-24) scale(.73)" fill="#77a04d"/>
+      <use href="#clover" transform="translate(73 6) rotate(8) scale(.94)" fill="#548d43"/>
+    </g>
+    <g id="corner">
+      <use href="#clover" transform="translate(7 7) rotate(-18) scale(.83)" fill="#5e9249"/>
+    </g>
+  </defs>
+  <use href="#edge"/>
+  <use href="#edge" transform="translate(98 0) rotate(90)"/>
+  <use href="#edge" transform="translate(98 98) rotate(180)"/>
+  <use href="#edge" transform="translate(0 98) rotate(270)"/>
+  <use href="#corner"/>
+  <use href="#corner" transform="translate(98 0) rotate(90)"/>
+  <use href="#corner" transform="translate(98 98) rotate(180)"/>
+  <use href="#corner" transform="translate(0 98) rotate(270)"/>
+</svg>

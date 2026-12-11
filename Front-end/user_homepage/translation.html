@@ -598,7 +598,7 @@
       color: inherit;
     }
 
-    #model-numbers .mode-t-glyph {
+    :is(#model-numbers, [data-upload-model="numbers"]) .mode-t-glyph {
       font-size: 0.82rem;
     }
 
@@ -1314,8 +1314,6 @@
     .sgap { width: 28px; }
 
     .sign-word {
-      border: 1.5px dashed rgba(44, 74, 44, 0.45);
-      border-radius: 16px;
       padding: 8px 10px 8px 10px;
       background: rgba(255, 255, 255, 0.24);
     }
@@ -1362,8 +1360,6 @@
     .tile.speaking { outline: 2.5px solid #2c4a2c; }
 
     .drop-zone {
-      border: 2px dashed var(--input-line);
-      border-radius: 18px;
       padding: 44px 20px;
       text-align: center;
       background: rgba(255, 255, 255, 0.25);
@@ -1725,12 +1721,24 @@
       </div>
       <div class="status-line" id="text-status" role="status" aria-live="polite"></div>
 
-      <div class="text-output-section">
-        <div style="font-size:0.85rem; opacity:0.8;">Sign images</div>
-        <div class="tiles-grid" id="signs">
-          <p style="opacity:0.72; font-size:0.9rem;">Type a word, then tap "Show signs".</p>
+      <section class="text-output-section" aria-labelledby="sign-results-heading">
+        <h2 id="sign-results-heading">ASL signs</h2>
+        <div id="sign-activity-status" class="sr-only" role="status"></div>
+        <div id="sign-activity-choosing" class="sign-activity" hidden>
+          <picture>
+            <source media="(prefers-reduced-motion: reduce)" srcset="/assets/images/turtle-choosing-signs.png">
+            <img src="/assets/gif/turtle-choosing-signs.gif" width="256" height="184" alt="">
+          </picture>
         </div>
-      </div>
+        <div id="sign-activity-listening" class="sign-activity" hidden>
+          <picture>
+            <source media="(prefers-reduced-motion: reduce)" srcset="/assets/images/turtle-listening.png">
+            <img src="/assets/gif/turtle-listening.gif" width="256" height="184" alt="">
+          </picture>
+        </div>
+        <p id="sign-empty" class="sign-empty">Type a word or phrase and choose <strong>Show signs</strong>, or tap the microphone to speak.</p>
+        <div class="tiles-grid" id="signs"></div>
+      </section>
     </div>
   </div>
 
@@ -3685,6 +3693,22 @@
   const textBotanicalCard = document.getElementById("textBotanicalCard");
   const txtInput = document.getElementById("txt");
   const signsGrid = document.getElementById("signs");
+  const signEmpty = document.getElementById("sign-empty");
+  const defaultSignHint = signEmpty.innerHTML;
+  const choosingMascot = document.getElementById("sign-activity-choosing");
+  const listeningMascot = document.getElementById("sign-activity-listening");
+  const signActivityStatus = document.getElementById("sign-activity-status");
+  let signRunId = 0;
+  let choosingSigns = false;
+  let listeningForText = false;
+
+  function updateSignActivity() {
+    choosingMascot.hidden = !choosingSigns || listeningForText;
+    listeningMascot.hidden = !listeningForText;
+    signsGrid.setAttribute("aria-busy", String(choosingSigns));
+    const announcement = listeningForText ? "Listening for speech." : choosingSigns ? "Finding ASL signs." : "";
+    if (announcement !== signActivityStatus.textContent) signActivityStatus.textContent = announcement;
+  }
   const textStatus = document.getElementById("text-status");
   const clearSignsBtn = document.getElementById("clear-signs");
 
@@ -3856,27 +3880,31 @@
   }
 
   async function showSigns() {
+    const runId = ++signRunId;
     const raw = txtInput.value.trim();
     stopSpeech();
-    if (!raw) {
-      if (textBotanicalCard) textBotanicalCard.classList.remove("has-output");
-      signsGrid.innerHTML = '<p style="opacity:0.72; font-size:0.9rem;">Type a word or a sentence first.</p>';
-      setTextStatus("");
-      return;
-    }
-    signsGrid.innerHTML = '<p style="opacity:0.72; font-size:0.9rem;">Choosing signs...</p>';
+    textBotanicalCard.classList.remove("has-output");
+    signsGrid.replaceChildren();
+    signEmpty.hidden = Boolean(raw);
+    signEmpty.innerHTML = defaultSignHint;
+    choosingSigns = Boolean(raw);
+    updateSignActivity();
     setTextStatus("");
+    if (!raw) return;
     let result;
     try {
       result = await fetchSignPlan(raw);
     } catch (err) {
-      if (textBotanicalCard) textBotanicalCard.classList.remove("has-output");
-      signsGrid.innerHTML = "";
-      setTextStatus(err.message, true);
+      if (runId === signRunId) setTextStatus(err.message, true);
       return;
+    } finally {
+      if (runId === signRunId) {
+        choosingSigns = false;
+        updateSignActivity();
+      }
     }
 
-    signsGrid.innerHTML = "";
+    if (runId !== signRunId) return;
     let tileCount = 0;
     result.items.forEach((item) => {
       if (item.type === "space") {
@@ -3911,11 +3939,12 @@
     });
 
     if (!tileCount) {
-      if (textBotanicalCard) textBotanicalCard.classList.remove("has-output");
-      signsGrid.innerHTML = '<p style="opacity:0.72; font-size:0.9rem;">Type letters A to Z or digits 0 to 9 to see the signs.</p>';
+      signsGrid.replaceChildren();
+      signEmpty.textContent = "Try letters A to Z or numbers 0 to 9.";
+      signEmpty.hidden = false;
       return;
     }
-    if (textBotanicalCard) textBotanicalCard.classList.add("has-output");
+    textBotanicalCard.classList.add("has-output");
     const summary = result.summary || {};
     const parts = [];
     if (summary.words_signed) {
@@ -3935,7 +3964,9 @@
     try {
       await saveSearchHistory({ type: "text", keyword: raw, result });
     } catch (error) {
-      setTextStatus("Signs generated, but history could not be saved: " + error.message, true);
+      if (runId === signRunId) {
+        setTextStatus("Signs generated, but history could not be saved: " + error.message, true);
+      }
     }
   }
 
@@ -3943,8 +3974,13 @@
   clearSignsBtn.addEventListener("click", () => {
     stopSpeech();
     txtInput.value = "";
-    if (textBotanicalCard) textBotanicalCard.classList.remove("has-output");
-    signsGrid.innerHTML = '<p style="opacity:0.72; font-size:0.9rem;">Type a word, then tap "Show signs".</p>';
+    ++signRunId;
+    choosingSigns = false;
+    updateSignActivity();
+    textBotanicalCard.classList.remove("has-output");
+    signsGrid.replaceChildren();
+    signEmpty.innerHTML = defaultSignHint;
+    signEmpty.hidden = false;
     setTextStatus("");
     txtInput.focus();
   });
@@ -3994,21 +4030,28 @@
     rec.onstart = () => {
       speakLabel.textContent = "Listening...";
       speakBtn.classList.add("is-active");
-      setTextStatus("Listening... say the letters or words you want to sign.");
+      listeningForText = true;
+      updateSignActivity();
+      setTextStatus("");
     };
     rec.onresult = (event) => {
       const said = (event.results[0][0].transcript || "").trim();
       if (!said) return;
+      listeningForText = false;
       stopSpeech();
       txtInput.value = said;
       showSigns();
     };
     rec.onerror = (event) => {
+      listeningForText = false;
+      updateSignActivity();
       if (event.error !== "aborted") {
         setTextStatus("The microphone could not be used (" + event.error + ").", true);
       }
     };
     rec.onend = () => {
+      listeningForText = false;
+      updateSignActivity();
       speakLabel.textContent = "Speak";
       speakBtn.classList.remove("is-active");
       speakBtn.disabled = false;

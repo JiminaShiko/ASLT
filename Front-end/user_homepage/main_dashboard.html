@@ -625,27 +625,6 @@
       animation: logout-confirm-rise 0.24s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    .logout-confirm-art {
-      display: grid;
-      place-items: center;
-      width: 46px;
-      height: 46px;
-      margin: 0 auto 10px;
-      border-radius: 50%;
-      background: rgba(40, 70, 44, 0.12);
-      color: var(--circle-forest);
-    }
-
-    .logout-confirm-art svg {
-      width: 22px;
-      height: 22px;
-      fill: none;
-      stroke: currentColor;
-      stroke-width: 1.7;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-
     .logout-confirm-card h2 {
       font: 600 1.35rem 'Cormorant Garamond', Georgia, serif;
       color: var(--text-primary);
@@ -694,7 +673,6 @@
     .logout-confirm-actions button:disabled { opacity: 0.6; cursor: default; }
     .logout-confirm-actions button:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 2px; }
 
-    body.dark-mode .logout-confirm-art { background: rgba(255, 255, 255, 0.1); color: #cbe3bb; }
     body.dark-mode .logout-confirm-yes { background: #3d6b43; border-color: #558a5c; }
     body.dark-mode .logout-confirm-yes:hover:enabled { background: #4c7c53; }
     body.dark-mode .logout-confirm-error { color: #ffbcb5; }
@@ -971,6 +949,7 @@
   </style>
   <link rel="stylesheet" href="/css/user_dark_palette.css">
   <link rel="stylesheet" href="/css/dashboard-woodland.css">
+  <link rel="stylesheet" href="/css/profile-borders.css">
   <link rel="stylesheet" href="/css/page-skeleton.css">
 <script>try{var st=localStorage.getItem('signrest_theme');document.documentElement.dataset.theme=st==='dark'?'dark':'light'}catch(e){}</script>
 <link rel="stylesheet" href="/css/site-loader.css">
@@ -995,7 +974,7 @@
       <button
         type="button"
         id="profileSlotBtn"
-        class="profile-trigger-btn"
+        class="profile-trigger-btn avatar-border-host" data-saved-profile-border
         aria-label="Open Profile Menu"
         title="Profile & Settings"
       >
@@ -1144,9 +1123,26 @@
 
     <div id="logoutConfirm" class="logout-confirm" hidden>
       <div class="logout-confirm-card" role="dialog" aria-modal="true" aria-labelledby="logoutConfirmTitle" aria-describedby="logoutConfirmText">
-        <span class="logout-confirm-art" aria-hidden="true">
-          <img src="/assets/images/signrest-rabbit.png" alt="" width="832" height="768">
-        </span>
+        <div class="logout-confirm-art" aria-hidden="true">
+          <div class="logout-peach-frame">
+            <picture>
+              <source media="(prefers-reduced-motion: reduce)" srcset="/assets/images/mr-peach-wave-still.png">
+              <img src="/assets/gif/mr-peach-wave.gif" width="208" height="208" alt="">
+            </picture>
+          </div>
+          <svg class="logout-peach-crest" viewBox="0 0 240 185" focusable="false">
+            <defs>
+              <path id="logoutSignrestArc" d="M37 80 Q120 -7 203 80"/>
+              <g id="logoutFern">
+                <path class="logout-fern-stem" d="M103 174C73 174 42 162 26 137"/>
+                <path d="M82 171c-8-16-20-22-28-20 5 11 15 17 28 20ZM66 166c-7 8-19 9-27 5 8-6 16-7 27-5ZM56 160c-5-13-15-20-24-20 4 10 12 17 24 20ZM42 151c-10 2-20-1-26-8 11-2 20 2 26 8ZM32 144c-7-4-12-12-11-20 7 5 12 12 11 20Z"/>
+              </g>
+            </defs>
+            <text text-anchor="middle"><textPath href="#logoutSignrestArc" startOffset="50%">Signrest</textPath></text>
+            <use class="logout-fern" href="#logoutFern"/>
+            <use class="logout-fern" href="#logoutFern" transform="translate(240 0) scale(-1 1)"/>
+          </svg>
+        </div>
         <h2 id="logoutConfirmTitle">Log out of Signrest?</h2>
         <p id="logoutConfirmText">Your progress is saved. You can sign back in any time.</p>
         <p id="logoutConfirmError" class="logout-confirm-error" role="alert" hidden></p>
@@ -1174,6 +1170,7 @@
   </div>
 
   <script src="/js/page_skeleton.js"></script>
+  <script src="/js/profile-borders.js"></script>
   <script>
     const DASHBOARD_ASSETS = {
       logo:     "../assets/images/logo.png",
@@ -1231,7 +1228,8 @@
 
     function syncUserIdentityUI() {
       const name = currentUserData.username || "User";
-      const photo = currentUserData.profile_photo;
+      const rawPhoto = currentUserData.profile_photo;
+      const photo = rawPhoto && !rawPhoto.includes("default_avatar.") ? rawPhoto : null;
       const initial = name.trim().charAt(0).toUpperCase();
 
       const topInitial = document.getElementById("profileInitialText");
@@ -1239,7 +1237,7 @@
       if (topInitial) topInitial.textContent = initial;
       if (topAvatar) {
         if (photo) {
-          topAvatar.src = photo;
+          topAvatar.src = window.SignrestBorders.photo(photo);
           topAvatar.style.display = "block";
           if (topInitial) topInitial.style.display = "none";
         } else {
@@ -1256,7 +1254,7 @@
       if (drawerInitial) drawerInitial.textContent = initial;
       if (drawerAvatar) {
         if (photo) {
-          drawerAvatar.src = photo;
+          drawerAvatar.src = window.SignrestBorders.photo(photo);
           drawerAvatar.style.display = "block";
           if (drawerInitial) drawerInitial.style.display = "none";
         } else {
@@ -1269,10 +1267,8 @@
 
     window.addEventListener("signrest:user-profile-updated", (event) => {
       const user = event.detail || {};
-      currentUserData = {
-        username: user.username || "User",
-        profile_photo: user.profile_photo || null
-      };
+      currentUserData = { ...currentUserData, ...user };
+      window.signrestProfileIdentity = currentUserData;
       syncUserIdentityUI();
     });
 
@@ -1281,11 +1277,9 @@
         const res = await fetch("/api/user/me");
         if (!res.ok) return;
         const data = await res.json();
-        if (data && data.authenticated) {
-          currentUserData = {
-            username: data.username || "User",
-            profile_photo: data.profile_photo || null
-          };
+        if (data?.authenticated) {
+          currentUserData = data;
+          window.signrestProfileIdentity = data;
           syncUserIdentityUI();
         }
       } catch (err) {}
@@ -1342,6 +1336,7 @@
         if (!res.ok) return;
         const data = await res.json();
         window.setSignrestCursorEffects(data.trail_effect, data.click_effect);
+        window.setSignrestPointerEffect?.(data.pointer_effect, data.pointer_effect_enabled, data.pointer_effect_size);
       } catch (err) {}
     }
 
@@ -2081,7 +2076,7 @@
 
     let pageTransition;
     let fallbackReveal;
-    const sharedPageScripts = new Set(["/js/session_presence.js", "/js/account_realtime.js", "/js/frog_cursor.js"]
+    const sharedPageScripts = new Set(["/js/session_presence.js", "/js/account_realtime.js", "/js/frog_cursor.js", "/js/profile-borders.js"]
       .map(path => new URL(path, location.origin).href));
 
     function showPageSkeleton(pageKey) {
@@ -2116,8 +2111,10 @@
         const content = document.createDocumentFragment();
         content.append(...parsed.querySelectorAll("style"));
         const translation = parsed.getElementById("translatePageRoot");
-        const root = parsed.getElementById("cursorSettingRoot") || parsed.getElementById("learningPageRoot") || parsed.body;
-        const pageNodes = translation ? [translation] : Array.from(root.children);
+        const cursor = parsed.getElementById("cursorSettingRoot");
+        const root = parsed.getElementById("learningPageRoot") || parsed.body;
+        const scopedPage = translation || cursor;
+        const pageNodes = scopedPage ? [scopedPage] : Array.from(root.children);
         content.append(...pageNodes);
         // A page script must only run while its own markup is on screen. A
         // second navigation can replace the page before a slow script starts;
@@ -2194,10 +2191,15 @@
     (async function initDashboard() {
       applyDashboardTheme();
       showPageSkeleton(getCurrentPageKey());
-      await loadUserFromDatabase();
-      await loadUserCursorEffects();
-      await loadProfileDrawer();
+      const identity = loadUserFromDatabase();
+      const drawer = loadProfileDrawer().catch(() => {});
+      loadUserCursorEffects();
+      await identity;
+      const border = window.SignrestBorders.load().catch(() => {});
       if (latestPageRequest === 0) await loadPage(getCurrentPageKey(), false);
+      await Promise.all([drawer, border]);
+      syncUserIdentityUI();
+      window.SignrestBorders.refresh();
       if (new URLSearchParams(location.search).get("page") === "notification") openNotifications();
     })();
   </script>

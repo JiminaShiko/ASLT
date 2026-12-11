@@ -1,7 +1,7 @@
 /* Signrest frog cursor: one source for every page that links this file. */
-*{cursor:url('/assets/images/frog_cursor.png') 16 16,auto!important}
-:is(textarea,input:not([type=checkbox]):not([type=file]):not([type=range]):not([type=submit]):not([type=button]),[contenteditable]){cursor:text!important}
-:disabled,[aria-disabled="true"]{cursor:not-allowed!important}
+html:not(.frog-pointer-system) *{cursor:url('/assets/images/frog_cursor.png') 16 16,auto!important}
+html :is(textarea,input:not([type=checkbox]):not([type=file]):not([type=range]):not([type=submit]):not([type=button]),[contenteditable]){cursor:text!important}
+html :is(:disabled,[aria-disabled="true"]){cursor:not-allowed!important}
 
 /* Animated two-frame frog cursor (see /js/frog_cursor.js). The image above is
    the fallback for pages where JavaScript is still loading or unavailable. */
@@ -9,4 +9,10 @@
 .frog-cursor.is-visible{visibility:visible}
 html.frog-cursor-ready:not(.frog-cursor-paused),html.frog-cursor-ready:not(.frog-cursor-paused) *{cursor:none!important}
 html.frog-cursor-paused .frog-cursor{visibility:hidden!important}
+.frog-cursor.frog-cursor-custom{
+  translate:calc(-1 * var(--hotspot-x, 0%)) calc(-1 * var(--hotspot-y, 0%));
+  object-fit:contain;
+}
+.frog-cursor.frog-cursor-pressed{transform:scale(1.12);transform-origin:var(--hotspot-x, 0%) var(--hotspot-y, 0%)}
+@media (prefers-reduced-motion:reduce){.frog-cursor.frog-cursor-pressed{transform:none}}
 @media (hover:none),(pointer:coarse){.frog-cursor{display:none!important}}

@@ -10,6 +10,7 @@
     "japanese-maple": [[49.7, 91], [48.6, 91.2], [48.7, 92.2], [48.3, 89.6], [50.2, 90.7], [47.9, 91.4],
       [48.4, 90], [47.7, 92.9], [47.5, 93.2], [47.5, 93.8], [48.4, 96]]
   };
+  const FIR_ROOT = [50, 92];
   /* Leaf clusters, in growth order; stage N shows the first N of them. */
   var LEAVES = [
     [100, 196, 24], [80, 180, 21], [121, 176, 22], [99, 158, 23],
@@ -28,8 +29,8 @@
   }
 
   function framePath(stage, dark, type) {
-    var maple = type === "japanese-maple";
-    var folder = "/assets/images/tree/" + (maple ? "japanese-maple/" : "");
+    const hasSpeciesFolder = type === "japanese-maple" || type === "christmas-fir";
+    const folder = "/assets/images/tree/" + (hasSpeciesFolder ? `${type}/` : "");
     return folder + "tree_stage_" + stage + (dark ? "_night" : "") + ".png";
   }
 
@@ -44,7 +45,7 @@
   function setFrameSource(image, path, type) {
     const stage = Number(path.match(/tree_stage_(\d+)/)[1]);
     const anchors = type === "japanese-maple" ? ROOT_ANCHORS[type] : ROOT_ANCHORS.oak;
-    const [x, y] = anchors[stage];
+    const [x, y] = type === "christmas-fir" ? FIR_ROOT : anchors[stage];
     image.style.setProperty("--tree-root-shift-x", `${50 - x}%`);
     image.style.setProperty("--tree-root-y", `${y}%`);
     image.src = path;

@@ -41,6 +41,7 @@ def upload_to_cloudinary(
     folder: str = "general",
     filename: str = "upload.png",
     resource_type: str = "auto",
+    timeout: int = 30,
 ) -> str:
     """Upload a path, bytes, or stream to `signrest/<folder>`; returns the secure_url."""
     cloud_name, api_key, api_secret = _get_cloudinary_config()
@@ -105,7 +106,7 @@ def upload_to_cloudinary(
     # handshake; one quick retry rides that out without hiding real 4xx errors.
     for attempt in range(2):
         try:
-            with urllib.request.urlopen(req, timeout=30) as resp:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
                 result = json.loads(resp.read().decode("utf-8"))
             break
         except urllib.error.HTTPError:

@@ -163,7 +163,7 @@
       justify-content: flex-start;
     }
 
-    /* Idle Quote (`We act as your window to World`) shown centered when OFF */
+    /* Preview title shown when the editor is closed. */
     .trial-pad-quote {
       font-family: 'Cormorant Garamond', Georgia, serif;
       font-style: italic;
@@ -414,18 +414,13 @@
     }
 
     /* =========================================================
-       2 EFFECT OPTION BOXES + GAME-STYLE SAVE BUTTON UNDER THEM
+       EFFECT PANELS AND SAVE
        ========================================================= */
     .effect-controls-area {
       position: relative;
       width: 100%;
       max-width: 680px;
       margin-top: 20px;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      column-gap: 20px;
-      row-gap: 16px;
-      align-items: stretch;
       opacity: 0;
       transform: translateY(18px);
       pointer-events: none;
@@ -438,7 +433,8 @@
       opacity: 1;
       transform: translateY(0);
       pointer-events: auto;
-      max-height: 360px;
+      max-height: none;
+      overflow: visible;
       padding-bottom: 8px;
     }
 
@@ -517,32 +513,13 @@
       transform: translateX(22px);
     }
 
-    /* Horizontal Scrollable Sticker Tray */
+    /* Sticker tray controls */
     .sticker-filters { display: flex; gap: 18px; margin: 12px 2px 4px; }
     .sticker-filter { padding: 2px 0; border: 0; background: none; color: inherit; opacity: .65; font: 600 .8rem 'Inter', sans-serif; cursor: pointer; }
     .sticker-filter.active { opacity: 1; border-bottom: 2px solid currentColor; }
     .sticker-item { position: relative; display: flex; flex: 0 0 42px; width: 42px; height: 42px; }
     .sticker-new { position: absolute; z-index: 1; top: -5px; right: -4px; font: 700 .58rem 'Inter', sans-serif; color: #28462c; pointer-events: none; }
     .sticker-delete { position: absolute; top: -8px; right: -8px; z-index: 1; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 50%; background: #75413d; color: white; font: 700 13px/18px sans-serif; cursor: pointer; }
-    .sticker-scroll-tray {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      overflow-x: auto;
-      padding: 10px 2px 10px 2px;
-      scrollbar-width: thin;
-      scrollbar-color: rgba(255, 255, 255, 0.65) transparent;
-    }
-
-    .sticker-scroll-tray::-webkit-scrollbar {
-      height: 5px;
-    }
-
-    .sticker-scroll-tray::-webkit-scrollbar-thumb {
-      background: rgba(255, 255, 255, 0.65);
-      border-radius: 9999px;
-    }
-
     .sticker-circle-btn {
       flex: 0 0 42px;
       width: 42px;
@@ -605,39 +582,6 @@
       color: #eef4ec;
     }
 
-    .effect-size-range {
-      -webkit-appearance: none;
-      appearance: none;
-      flex: 1;
-      height: 14px;
-      border-radius: 9999px;
-      background: #ffffff;
-      outline: none;
-      cursor: pointer;
-      overflow: hidden;
-    }
-
-    .trail-panel-bg .effect-size-range::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      width: 14px;
-      height: 14px;
-      border-radius: 50%;
-      background: #b69492;
-      box-shadow: -200px 0 0 194px #c7a8a6;
-      cursor: pointer;
-    }
-
-    .burst-panel-bg .effect-size-range::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      width: 14px;
-      height: 14px;
-      border-radius: 50%;
-      background: #88a445;
-      box-shadow: -200px 0 0 194px #9bb55c;
-      cursor: pointer;
-    }
-
-    /* Game-Style Tactile Pop-Up Save Button in the space under the 2 boxes */
     .cs-save-row {
       grid-column: 1 / -1;
       display: flex;
@@ -660,9 +604,6 @@
     @media (prefers-reduced-motion: reduce) { .cs-button-spinner { animation: none; } }
 
     @media (max-width: 720px) {
-      .effect-controls-area {
-        grid-template-columns: 1fr;
-      }
       .hanging-tag-anchor {
         right: 12px;
       }
@@ -683,6 +624,7 @@
 
 <div id="cursorSettingRoot" class="cs-page-root">
   <link rel="stylesheet" href="/css/action_button.css">
+  <link rel="stylesheet" href="/css/cursor-woodland.css">
   <!-- Hidden File Input for Custom User Sticker Upload -->
   <input type="file" id="customStickerFileInput" accept="image/png,image/webp,image/gif" style="display:none;" />
 
@@ -691,7 +633,7 @@
     <div class="cs-noti-card">
       <img src="../assets/images/green_element_7.png" alt="" class="cs-noti-star-badge" draggable="false" />
       <button type="button" id="csNotiCloseBtn" class="cs-noti-close-btn" aria-label="Close notification">X</button>
-      <div id="csNotiText">your cursor effects are saved!<br>enjoy your new trail &amp; burst across Signrest</div>
+      <div id="csNotiText">your cursor effects are saved!<br>enjoy your new look across Signrest</div>
       <div class="cs-noti-bars" aria-hidden="true"><span class="cs-noti-bar"></span><span class="cs-noti-bar"></span><span class="cs-noti-bar"></span><span class="cs-noti-bar"></span><span class="cs-noti-bar"></span></div>
     </div>
   </div>
@@ -707,10 +649,10 @@
   <!-- Pullable Hanging Paper Tag (`paper_tag_9.png`) -->
   <div class="hanging-tag-anchor">
     <div id="tagCordLine" class="tag-cord-line"></div>
-    <div id="paperTagDraggable" class="paper-tag-draggable" role="button" tabindex="0" aria-label="Pull paper tag down to edit cursor effects">
+    <div id="paperTagDraggable" class="paper-tag-draggable" role="button" tabindex="0" aria-controls="cursorEffectControls" aria-expanded="false" aria-label="Edit cursor effects">
       <img id="paperTagImg" src="../assets/images/paper_tag_9.png" alt="Cursor Toggle Tag" draggable="false" />
       <div class="paper-tag-copy">
-        <span id="tagActionText" class="tag-action-text">Pull me to<br>edit</span>
+        <span id="tagActionText" class="tag-action-text">Edit your effects</span>
       </div>
     </div>
   </div>
@@ -721,8 +663,8 @@
     <!-- Trial Pad + Banker's Lamp (`green_element_6.png`) -->
     <div class="trial-pad-cluster">
       <div class="trial-pad-header">
-        <span class="trial-pad-quote">We act as your window to World</span>
-        <span class="trial-pad-label">trial pad</span>
+        <h1 class="trial-pad-quote">Cursor workshop</h1>
+        <h1 class="trial-pad-label">Trial pad</h1>
         <button type="button" id="lampThemeToggleBtn" class="lamp-toggle-btn" title="Toggle Light / Dark Mode" aria-label="Toggle Light or Dark Mode">
           <span class="lamp-light-cone" aria-hidden="true"></span>
           <img id="bankerLampImg" src="../assets/images/green_element_6.png" alt="Desk Lamp Theme Switch" draggable="false" />
@@ -733,64 +675,112 @@
         <video
           id="trialPadIdleVideo"
           class="trial-pad-idle-media"
-          src="../assets/images/trial_pad_idle.mp4"
+          src="/assets/images/cursor-woodland-preview.webm"
+          poster="/assets/images/cursor-woodland-preview.webp"
+          aria-label="Preview of the cursor arrow, trail, and click burst"
           autoplay
           loop
           muted
           playsinline
         ></video>
         <canvas id="trialPadCanvas"></canvas>
+        <div id="effectSizePreview" class="effect-size-preview" hidden>
+          <img alt="" hidden>
+          <span></span>
+        </div>
         <span class="trial-pad-hint">Move or click inside the trial pad to test before saving</span>
       </div>
     </div>
 
-    <!-- 2 Effect Panels (Equal width to Trial Pad) + Game-Style Save Button Underneath -->
-    <div class="effect-controls-area">
-
-      <!-- 1. Trail Effect Box -->
-      <div id="trailPanel" class="effect-panel trail-panel-bg">
-        <div class="panel-top-bar">
-          <span class="panel-title">trail effect</span>
-          <button type="button" id="trailSwitchBtn" class="mini-pill-switch is-active" aria-label="Toggle Trail Effect">
-            <span class="mini-pill-knob"></span>
-          </button>
+    <p id="cursorPreviewNote" class="cursor-preview-note">The cursor arrow follows your pointer, the trail leaves stickers as you move, and the burst pops when you click. Turn off any effect in the editor and choose <strong>Save</strong>.</p>
+    <div id="cursorEffectControls" class="effect-controls-area" inert>
+      <div class="effect-panels" role="group" aria-label="Cursor effects">
+        <div id="pointerPanel" class="effect-panel pointer-panel-bg">
+          <div class="panel-top-bar">
+            <span class="panel-title">Cursor arrow</span>
+            <button type="button" id="pointerSwitchBtn" class="mini-pill-switch is-active" aria-label="Cursor arrow" role="switch" aria-checked="true">
+              <span class="mini-pill-knob"></span>
+            </button>
+          </div>
+          <div class="sticker-filters" aria-label="Cursor arrow filters">
+            <button type="button" class="sticker-filter active" data-filter="all" data-target="pointer" aria-pressed="true">All</button>
+            <button type="button" class="sticker-filter" data-filter="new" data-target="pointer" aria-pressed="false">New</button>
+            <button type="button" class="sticker-filter" data-filter="mine" data-target="pointer" aria-pressed="false">Mine</button>
+          </div>
+          <div id="pointerStickerTray" class="sticker-scroll-tray" role="region" aria-label="Cursor arrow stickers" tabindex="0"></div>
+          <output class="effect-size-value" for="pointerSizeSlider">26 px</output>
+          <div class="size-slider-row">
+            <button type="button" class="size-sign" id="pointerSizeMinus" aria-label="Reduce arrow size">−</button>
+            <input type="range" id="pointerSizeSlider" class="effect-size-range" aria-label="Arrow size" min="16" max="56" value="26">
+            <button type="button" class="size-sign" id="pointerSizePlus" aria-label="Increase arrow size">+</button>
+          </div>
         </div>
 
-        <div class="sticker-filters" aria-label="Trail effect filters"><button type="button" class="sticker-filter active" data-filter="all" data-target="trail" aria-pressed="true">All</button><button type="button" class="sticker-filter" data-filter="mine" data-target="trail" aria-pressed="false">Mine</button></div>
-        <div id="trailStickerTray" class="sticker-scroll-tray"></div>
+        <!-- 1. Trail Effect Box -->
+        <div id="trailPanel" class="effect-panel trail-panel-bg">
+          <div class="panel-top-bar">
+            <span class="panel-title">trail effect</span>
+            <button type="button" id="trailSwitchBtn" class="mini-pill-switch is-active" aria-label="Trail effect" role="switch" aria-checked="true">
+              <span class="mini-pill-knob"></span>
+            </button>
+          </div>
 
-        <div class="size-slider-row">
-          <span class="size-sign" id="trailSizeMinus">-</span>
-          <input type="range" id="trailSizeSlider" class="effect-size-range" min="14" max="54" value="24" />
-          <span class="size-sign" id="trailSizePlus">+</span>
+          <div class="sticker-filters" aria-label="Trail effect filters"><button type="button" class="sticker-filter active" data-filter="all" data-target="trail" aria-pressed="true">All</button><button type="button" class="sticker-filter" data-filter="new" data-target="trail" aria-pressed="false">New</button><button type="button" class="sticker-filter" data-filter="mine" data-target="trail" aria-pressed="false">Mine</button></div>
+          <div id="trailStickerTray" class="sticker-scroll-tray" role="region" aria-label="Trail stickers" tabindex="0"></div>
+
+          <output class="effect-size-value" for="trailSizeSlider">24 px</output>
+          <div class="size-slider-row">
+            <button type="button" class="size-sign" id="trailSizeMinus" aria-label="Reduce trail size">-</button>
+            <input type="range" id="trailSizeSlider" class="effect-size-range" aria-label="Trail size" min="14" max="54" value="24" />
+            <button type="button" class="size-sign" id="trailSizePlus" aria-label="Increase trail size">+</button>
+          </div>
         </div>
+
+        <!-- 2. Burst Effect Box -->
+        <div id="burstPanel" class="effect-panel burst-panel-bg">
+          <div class="panel-top-bar">
+            <span class="panel-title">burst effect</span>
+            <button type="button" id="burstSwitchBtn" class="mini-pill-switch is-active" aria-label="Burst effect" role="switch" aria-checked="true">
+              <span class="mini-pill-knob"></span>
+            </button>
+          </div>
+
+          <div class="sticker-filters" aria-label="Burst effect filters"><button type="button" class="sticker-filter active" data-filter="all" data-target="click" aria-pressed="true">All</button><button type="button" class="sticker-filter" data-filter="new" data-target="click" aria-pressed="false">New</button><button type="button" class="sticker-filter" data-filter="mine" data-target="click" aria-pressed="false">Mine</button></div>
+          <div id="burstStickerTray" class="sticker-scroll-tray" role="region" aria-label="Burst stickers" tabindex="0"></div>
+
+          <output class="effect-size-value" for="burstSizeSlider">26 px</output>
+          <div class="size-slider-row">
+            <button type="button" class="size-sign" id="burstSizeMinus" aria-label="Reduce burst size">-</button>
+            <input type="range" id="burstSizeSlider" class="effect-size-range" aria-label="Burst size" min="16" max="62" value="26" />
+            <button type="button" class="size-sign" id="burstSizePlus" aria-label="Increase burst size">+</button>
+          </div>
+        </div>
+
       </div>
 
-      <!-- 2. Burst Effect Box -->
-      <div id="burstPanel" class="effect-panel burst-panel-bg">
-        <div class="panel-top-bar">
-          <span class="panel-title">burst effect</span>
-          <button type="button" id="burstSwitchBtn" class="mini-pill-switch is-active" aria-label="Toggle Burst Effect">
-            <span class="mini-pill-knob"></span>
-          </button>
-        </div>
-
-        <div class="sticker-filters" aria-label="Burst effect filters"><button type="button" class="sticker-filter active" data-filter="all" data-target="click" aria-pressed="true">All</button><button type="button" class="sticker-filter" data-filter="mine" data-target="click" aria-pressed="false">Mine</button></div>
-        <div id="burstStickerTray" class="sticker-scroll-tray"></div>
-
-        <div class="size-slider-row">
-          <span class="size-sign" id="burstSizeMinus">-</span>
-          <input type="range" id="burstSizeSlider" class="effect-size-range" min="16" max="62" value="26" />
-          <span class="size-sign" id="burstSizePlus">+</span>
-        </div>
-      </div>
-
-      <!-- Centered Game-Style Pop-Up Save Button in the space under the 2 boxes -->
       <div class="cs-save-row">
-        <button type="button" id="csSaveBtn" class="signrest-action-button"><span class="cs-button-spinner" hidden aria-hidden="true"></span><span>Save</span></button>
+        <button type="button" id="csSaveBtn" disabled class="signrest-action-button"><span class="cs-button-spinner" hidden aria-hidden="true"></span><span>Save</span></button>
       </div>
     </div>
   </div>
+  <dialog id="csAlignDialog" class="cs-delete-dialog cs-align-dialog" aria-labelledby="csAlignTitle" aria-describedby="csAlignHint">
+    <h3 id="csAlignTitle">Align your cursor</h3>
+    <p id="csAlignHint">Drag your image until its tip meets the crosshair, or click a point on the image. Arrow keys move the artwork.</p>
+    <div class="cs-align-stage" tabindex="0" role="group" aria-label="Cursor alignment preview" aria-describedby="csAlignHint">
+      <img class="cs-align-reference" src="/assets/images/frog_cursor.png" alt="" draggable="false">
+      <img class="cs-align-art" alt="" draggable="false">
+      <span class="cs-align-crosshair" aria-hidden="true"></span>
+    </div>
+    <label class="cs-align-zoom"><span>Artwork scale</span>
+      <input id="csAlignScale" type="range" min="50" max="400" step="5" value="100">
+      <output for="csAlignScale">100%</output>
+    </label>
+    <div class="cs-align-actions">
+      <button type="button" data-align-reset>Reset</button>
+      <button type="button" data-align-cancel>Cancel</button>
+      <button type="button" data-align-confirm>Add cursor</button>
+    </div>
+  </dialog>
   <dialog id="csDeleteDialog" class="cs-delete-dialog" aria-labelledby="csDeleteTitle" aria-describedby="csDeleteDescription">
     <h3 id="csDeleteTitle">Delete effect?</h3>
     <p id="csDeleteDescription">This effect will be removed from your collection.</p>
@@ -798,6 +788,7 @@
   </dialog>
 </div>
 
+<script src="/js/cursor_alignment.js"></script>
 <script>
 (function initSignrestCursorSettings() {
   const stageWrapper = document.getElementById("csStageWrapper");
@@ -805,6 +796,12 @@
   const tagCordLine = document.getElementById("tagCordLine");
   const tagActionText = document.getElementById("tagActionText");
 
+  const controls = document.getElementById("cursorEffectControls");
+  const previewNote = document.getElementById("cursorPreviewNote");
+  const pointerPanel = document.getElementById("pointerPanel");
+  const pointerSwitchBtn = document.getElementById("pointerSwitchBtn");
+  const pointerTray = document.getElementById("pointerStickerTray");
+  const pointerSizeSlider = document.getElementById("pointerSizeSlider");
   const trailPanel = document.getElementById("trailPanel");
   const burstPanel = document.getElementById("burstPanel");
   const trailSwitchBtn = document.getElementById("trailSwitchBtn");
@@ -825,8 +822,44 @@
 
   const trialPadBox = document.getElementById("trialPadBox");
   const trialPadIdleVideo = document.getElementById("trialPadIdleVideo");
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  function updatePreviewVideo() {
+    if (masterOn || reducedMotion.matches) trialPadIdleVideo.pause();
+    else trialPadIdleVideo.play().catch(() => {});
+  }
   const trialCanvas = document.getElementById("trialPadCanvas");
   const trialCtx = trialCanvas.getContext("2d");
+  const sizePreview = document.getElementById("effectSizePreview");
+  const sizePreviewImage = sizePreview.querySelector("img");
+  const sizePreviewLabel = sizePreview.querySelector("span");
+  let sizePreviewTimer;
+
+  function hideSizePreview() {
+    clearTimeout(sizePreviewTimer);
+    sizePreview.hidden = true;
+  }
+
+  function paintSizeControl(slider) {
+    const size = slider.valueAsNumber;
+    const min = Number(slider.min);
+    slider.style.setProperty("--size-fill", `${(size - min) / (Number(slider.max) - min) * 100}%`);
+    document.querySelector(`output[for="${slider.id}"]`).textContent = `${size} px`;
+    slider.setAttribute("aria-valuetext", `${size} pixels`);
+    return size;
+  }
+
+  function showSizePreview(label, size, effectId, fallback) {
+    const path = allStickers.find(sticker => sticker.effect_id === effectId)?.effect_path || fallback;
+    sizePreviewImage.hidden = !path;
+    if (path && sizePreviewImage.getAttribute("src") !== path) sizePreviewImage.src = path;
+    sizePreview.style.setProperty("--preview-size", `${size}px`);
+    sizePreviewLabel.textContent = `${label} · ${size} px`;
+    sizePreview.hidden = false;
+    clearTimeout(sizePreviewTimer);
+    sizePreviewTimer = setTimeout(hideSizePreview, 1500);
+  }
+
+  trialPadBox.addEventListener("pointerenter", hideSizePreview);
 
   function hideNotiBanner() {
     notiOverlay.classList.remove("show");
@@ -836,9 +869,9 @@
     }
   }
 
-  function showFiveSecondNoti(htmlMessage) {
+  function showFiveSecondNoti(message) {
     let secondsLeft = 5;
-    notiText.innerHTML = htmlMessage;
+    notiText.textContent = message.replace(/<br>/g, "\n");
     notiBars.forEach((bar) => bar.classList.remove("elapsed"));
     notiOverlay.classList.add("show");
 
@@ -854,10 +887,6 @@
 
   notiCloseBtn.addEventListener("click", hideNotiBanner);
 
-  if (trialPadIdleVideo) {
-    trialPadIdleVideo.play().catch(() => {});
-  }
-
   document.getElementById("csBackBtn").addEventListener("click", () => {
     const translationBtn = document.querySelector('.dock-circle-btn[data-page-link="translation"]');
     if (translationBtn) translationBtn.click();
@@ -871,14 +900,21 @@
 
   let allStickers = [];
   let masterOn = false;
-  let trailEnabled = true;
-  let burstEnabled = true;
+  let trailEnabled = false;
+  let burstEnabled = false;
+  let pointerEnabled = true;
+  let draftPointerId = null;
+  let draftPointerSize = 26;
+  let savedPointer = null;
+  let savedPointerEnabled = true;
+  let savedPointerSize = 26;
   let draftTrailId = null;
   let draftClickId = null;
   let draftTrailSize = 24;
   let draftClickSize = 26;
   let pendingUploadTarget = "both";
-  const trayFilters = { trail: "all", click: "all" };
+  const trayFilters = { pointer: "all", trail: "all", click: "all" };
+  const defaultArrow = {effect_id: null, effect_name: "Woodland frog", effect_path: "/assets/images/frog_cursor.png"};
   let savedTrail = null;
   let savedClick = null;
 
@@ -889,6 +925,8 @@
       clickId !== (savedClick?.effect_id ?? null) ||
       (trailId !== null && draftTrailSize !== savedTrail?.size) ||
       (clickId !== null && draftClickSize !== savedClick?.size));
+    const pointer = allStickers.find(effect => effect.effect_id === draftPointerId);
+    window.setSignrestPointerPreview?.(masterOn ? trialPadBox : null, pointer, pointerEnabled, draftPointerSize);
     const wasChanged = stageWrapper.dataset.previewOnly === "true";
     stageWrapper.dataset.previewOnly = String(changed);
     if (changed && !wasChanged && typeof window.clearSignrestCursorParticles === "function") {
@@ -898,7 +936,11 @@
 
   document.querySelectorAll(".sticker-filter").forEach((button) => {
     button.addEventListener("click", () => {
-      trayFilters[button.dataset.target] = button.dataset.filter;
+      const target = button.dataset.target;
+      const filter = button.dataset.filter;
+      if (trayFilters[target] === filter) return;
+      trayFilters[target] = filter;
+      ({pointer: pointerTray, trail: trailTray, click: burstTray})[target].scrollTop = 0;
       document.querySelectorAll(`.sticker-filter[data-target="${button.dataset.target}"]`).forEach((item) => {
         const active = item === button;
         item.classList.toggle("active", active);
@@ -910,24 +952,33 @@
 
   function syncMasterUI() {
     stageWrapper.classList.toggle("is-on", masterOn);
+    tagDraggable.setAttribute("aria-expanded", String(masterOn));
+    tagDraggable.setAttribute("aria-label", masterOn ? "Show cursor preview video" : "Edit cursor effects");
+    controls.inert = !masterOn;
+    if (!masterOn) hideSizePreview();
+    previewNote.hidden = masterOn;
+    updatePreviewVideo();
     syncPreviewOnly();
     if (masterOn) {
-      tagActionText.innerHTML = "Pull me to<br>turn off";
-      if (trialPadIdleVideo) trialPadIdleVideo.pause();
+      tagActionText.textContent = "Preview video";
     } else {
-      tagActionText.innerHTML = "Pull me to<br>edit";
+      tagActionText.textContent = "Edit your effects";
       trialParticles = [];
       trialCtx.clearRect(0, 0, trialCanvas.width, trialCanvas.height);
-      if (trialPadIdleVideo) trialPadIdleVideo.play().catch(() => {});
     }
   }
 
   function syncSubSwitchesUI() {
     syncPreviewOnly();
-    trailSwitchBtn.classList.toggle("is-active", trailEnabled);
-    burstSwitchBtn.classList.toggle("is-active", burstEnabled);
-    trailPanel.classList.toggle("panel-muted", !trailEnabled);
-    burstPanel.classList.toggle("panel-muted", !burstEnabled);
+    for (const [button, panel, enabled] of [
+      [pointerSwitchBtn, pointerPanel, pointerEnabled],
+      [trailSwitchBtn, trailPanel, trailEnabled],
+      [burstSwitchBtn, burstPanel, burstEnabled]
+    ]) {
+      button.classList.toggle("is-active", enabled);
+      button.setAttribute("aria-checked", String(enabled));
+      panel.classList.toggle("panel-muted", !enabled);
+    }
   }
 
   /* =========================================================
@@ -971,13 +1022,7 @@
 
     if (dy >= PULL_TRIGGER_PX && !hasPulledPastThreshold) {
       hasPulledPastThreshold = true;
-      masterOn = !masterOn;
-      if (masterOn && !draftTrailId && !draftClickId && allStickers.length > 0) {
-        draftTrailId = allStickers[0].effect_id;
-        draftClickId = allStickers[0].effect_id;
-        renderStickerTrays();
-      }
-      syncMasterUI();
+      toggleEditor();
     }
   });
 
@@ -992,14 +1037,28 @@
     tagDraggable.style.transform = "";
   }
 
-  tagDraggable.addEventListener("pointerup", releasePaperTag);
+  function toggleEditor() {
+    masterOn = !masterOn;
+    syncMasterUI();
+  }
+
+  tagDraggable.addEventListener("pointerup", event => {
+    if (isDraggingTag && !hasPulledPastThreshold && Math.abs(event.clientY - dragStartY) < 9) toggleEditor();
+    releasePaperTag(event);
+  });
+  tagDraggable.addEventListener("keydown", event => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    event.preventDefault();
+    toggleEditor();
+  });
   tagDraggable.addEventListener("pointercancel", releasePaperTag);
 
   /* =========================================================
      STICKER TRAYS (`+` CUSTOM UPLOAD AT FRONT + SCROLLABLE LIST)
      ========================================================= */
   function buildStickerTray(container, stickers, selectedId, targetType, onSelect) {
-    container.innerHTML = "";
+    const scrollTop = container.scrollTop;
+    container.replaceChildren();
 
     const addBtn = document.createElement("button");
     addBtn.type = "button";
@@ -1020,6 +1079,8 @@
       btn.type = "button";
       btn.className = "sticker-circle-btn" + (selectedId === st.effect_id ? " selected" : "");
       btn.title = st.effect_name;
+      btn.dataset.stickerId = st.effect_id ?? "default";
+      btn.setAttribute("aria-pressed", String(selectedId === st.effect_id));
       const img = document.createElement("img");
       img.src = st.effect_path;
       img.alt = st.effect_name;
@@ -1034,10 +1095,16 @@
             st.is_new = false;
           } catch (err) { showFiveSecondNoti(err.message); }
         }
+        const restoreFocus = document.activeElement === btn;
         renderStickerTrays();
+        if (restoreFocus) {
+          const replacement = [...container.querySelectorAll("[data-sticker-id]")]
+            .find(choice => choice.dataset.stickerId === btn.dataset.stickerId);
+          (replacement || container).focus({preventScroll: true});
+        }
       });
       item.appendChild(btn);
-      if (trayFilters[targetType] === "all" && !st.is_custom && st.is_new) {
+      if (!st.is_custom && st.is_new) {
         const badge = document.createElement("span");
         badge.className = "sticker-new";
         badge.textContent = "new";
@@ -1054,11 +1121,27 @@
       }
       container.appendChild(item);
     });
+    container.scrollTop = scrollTop;
   }
 
   function renderStickerTrays() {
-    const trailChoices = allStickers.filter((s) => (s.effect_type === "trail" || s.effect_type === "both") && (trayFilters.trail === "all" || s.is_custom));
-    const burstChoices = allStickers.filter((s) => (s.effect_type === "click" || s.effect_type === "both") && (trayFilters.click === "all" || s.is_custom));
+    function choicesFor(type) {
+      return allStickers.filter(sticker => {
+        const compatible = sticker.effect_type === type || (type !== "pointer" && sticker.effect_type === "both");
+        const filter = trayFilters[type];
+        return compatible && (filter === "all" || (filter === "mine" ? sticker.is_custom : sticker.is_new));
+      });
+    }
+    const trailChoices = choicesFor("trail");
+    const burstChoices = choicesFor("click");
+    const pointerChoices = choicesFor("pointer");
+    if (trayFilters.pointer === "all") pointerChoices.unshift(defaultArrow);
+
+    buildStickerTray(pointerTray, pointerChoices, draftPointerId, "pointer", id => {
+      draftPointerId = id;
+      pointerEnabled = true;
+      syncSubSwitchesUI();
+    });
 
     buildStickerTray(trailTray, trailChoices, draftTrailId, "trail", (id) => {
       draftTrailId = id;
@@ -1113,6 +1196,11 @@
       allStickers = allStickers.filter((effect) => effect.effect_id !== st.effect_id);
       if (draftTrailId === st.effect_id) draftTrailId = null;
       if (draftClickId === st.effect_id) draftClickId = null;
+      if (draftPointerId === st.effect_id) draftPointerId = null;
+      if (savedPointer?.effect_id === st.effect_id) {
+        savedPointer = null;
+        window.setSignrestPointerEffect?.(null, savedPointerEnabled, savedPointerSize);
+      }
       if (savedTrail?.effect_id === st.effect_id) savedTrail = null;
       if (savedClick?.effect_id === st.effect_id) savedClick = null;
       trialParticles = trialParticles.filter((particle) => particle.url !== st.effect_path);
@@ -1132,14 +1220,21 @@
   });
 
   customFileInput.addEventListener("change", async () => {
-    const file = customFileInput.files && customFileInput.files[0];
+    const file = customFileInput.files?.[0];
     if (!file) return;
-
-    showFiveSecondNoti("uploading your custom sticker...<br>please wait a moment");
-    const formData = new FormData();
-    formData.append("sticker", file);
+    const target = pendingUploadTarget;
 
     try {
+      const formData = new FormData();
+      formData.append("sticker", file);
+      formData.append("effect_type", target === "pointer" ? "pointer" : "both");
+      if (target === "pointer") {
+        const dialog = document.getElementById("csAlignDialog");
+        const alignment = await window.alignSignrestCursor(dialog, file, draftPointerSize);
+        if (!alignment || !dialog.isConnected) return;
+        formData.append("pointer_alignment", JSON.stringify(alignment));
+      }
+      showFiveSecondNoti("uploading your custom sticker...<br>please wait a moment");
       const res = await fetch("/api/cursor-effects/upload", {
         method: "POST",
         body: formData
@@ -1149,7 +1244,10 @@
 
       allStickers.unshift(data.effect);
       data.effect.is_new = false;
-      if (pendingUploadTarget === "trail") {
+      if (target === "pointer") {
+        draftPointerId = data.effect.effect_id;
+        pointerEnabled = true;
+      } else if (target === "trail") {
         draftTrailId = data.effect.effect_id;
         trailEnabled = true;
       } else {
@@ -1165,6 +1263,11 @@
     }
   });
 
+  pointerSwitchBtn.addEventListener("click", () => {
+    pointerEnabled = !pointerEnabled;
+    syncSubSwitchesUI();
+  });
+
   trailSwitchBtn.addEventListener("click", () => {
     trailEnabled = !trailEnabled;
     syncSubSwitchesUI();
@@ -1175,35 +1278,26 @@
     syncSubSwitchesUI();
   });
 
-  trailSizeSlider.addEventListener("input", () => {
-    draftTrailSize = Number(trailSizeSlider.value);
-    syncPreviewOnly();
-  });
-  document.getElementById("trailSizeMinus").addEventListener("click", () => {
-    trailSizeSlider.value = Math.max(14, Number(trailSizeSlider.value) - 4);
-    draftTrailSize = Number(trailSizeSlider.value);
-    syncPreviewOnly();
-  });
-  document.getElementById("trailSizePlus").addEventListener("click", () => {
-    trailSizeSlider.value = Math.min(54, Number(trailSizeSlider.value) + 4);
-    draftTrailSize = Number(trailSizeSlider.value);
-    syncPreviewOnly();
-  });
-
-  burstSizeSlider.addEventListener("input", () => {
-    draftClickSize = Number(burstSizeSlider.value);
-    syncPreviewOnly();
-  });
-  document.getElementById("burstSizeMinus").addEventListener("click", () => {
-    burstSizeSlider.value = Math.max(16, Number(burstSizeSlider.value) - 4);
-    draftClickSize = Number(burstSizeSlider.value);
-    syncPreviewOnly();
-  });
-  document.getElementById("burstSizePlus").addEventListener("click", () => {
-    burstSizeSlider.value = Math.min(62, Number(burstSizeSlider.value) + 4);
-    draftClickSize = Number(burstSizeSlider.value);
-    syncPreviewOnly();
-  });
+  function bindSize(prefix, slider, label, effectId, change, fallback) {
+    function applySize() {
+      const size = paintSizeControl(slider);
+      change(size);
+      syncPreviewOnly();
+      showSizePreview(label, size, effectId(), fallback);
+    }
+    slider.addEventListener("input", applySize);
+    for (const [suffix, step] of [["Minus", -4], ["Plus", 4]]) {
+      document.getElementById(prefix + "Size" + suffix).addEventListener("click", () => {
+        slider.value = Math.max(Number(slider.min), Math.min(Number(slider.max), Number(slider.value) + step));
+        applySize();
+      });
+    }
+  }
+  bindSize("pointer", pointerSizeSlider, "Cursor arrow", () => draftPointerId,
+    size => { draftPointerSize = size; }, defaultArrow.effect_path);
+  bindSize("trail", trailSizeSlider, "Trail", () => draftTrailId, size => { draftTrailSize = size; });
+  bindSize("burst", burstSizeSlider, "Burst", () => draftClickId, size => { draftClickSize = size; });
+  [pointerSizeSlider, trailSizeSlider, burstSizeSlider].forEach(paintSizeControl);
 
   /* =========================================================
      TRIAL-PAD-ONLY PREVIEW ENGINE (SINGLE POP-OUT BURST)
@@ -1232,7 +1326,6 @@
     if (!url) return null;
     if (!previewImageCache[url]) {
       const img = new Image();
-      img.crossOrigin = "anonymous";
       img.src = url;
       previewImageCache[url] = img;
     }
@@ -1359,6 +1452,9 @@
     const finalClickId = masterOn && burstEnabled ? draftClickId : null;
     const finalTrailSize = draftTrailSize;
     const finalClickSize = draftClickSize;
+    const finalPointerId = draftPointerId;
+    const finalPointerEnabled = pointerEnabled;
+    const finalPointerSize = draftPointerSize;
 
     try {
       const res = await fetch("/api/user/cursor-effects", {
@@ -1368,7 +1464,10 @@
           trail_effect_id: finalTrailId,
           click_effect_id: finalClickId,
           trail_effect_size: finalTrailSize,
-          click_effect_size: finalClickSize
+          click_effect_size: finalClickSize,
+          pointer_effect_id: finalPointerId,
+          pointer_effect_enabled: finalPointerEnabled,
+          pointer_effect_size: finalPointerSize
         })
       });
       const result = await res.json().catch(() => ({}));
@@ -1386,6 +1485,10 @@
       }
       savedTrail = trailObj;
       savedClick = clickObj;
+      savedPointer = allStickers.find(sticker => sticker.effect_id === finalPointerId) ?? null;
+      savedPointerEnabled = finalPointerEnabled;
+      savedPointerSize = finalPointerSize;
+      window.setSignrestPointerEffect?.(savedPointer, savedPointerEnabled, savedPointerSize);
       syncPreviewOnly();
 
       showFiveSecondNoti("your cursor effects are saved!<br>enjoy your new look across Signrest");
@@ -1418,9 +1521,20 @@
       trailSizeSlider.value = draftTrailSize;
       burstSizeSlider.value = draftClickSize;
 
-      masterOn = Boolean(draftTrailId || draftClickId);
-      trailEnabled = Boolean(draftTrailId) || !masterOn;
-      burstEnabled = Boolean(draftClickId) || !masterOn;
+      savedPointer = data.pointer_effect ?? null;
+      savedPointerEnabled = data.pointer_effect_enabled !== false;
+      savedPointerSize = data.pointer_effect_size || 26;
+      draftPointerId = data.pointer_effect_id ?? null;
+      pointerEnabled = savedPointerEnabled;
+      draftPointerSize = savedPointerSize;
+      pointerSizeSlider.value = draftPointerSize;
+      draftPointerSize = paintSizeControl(pointerSizeSlider);
+      draftTrailSize = paintSizeControl(trailSizeSlider);
+      draftClickSize = paintSizeControl(burstSizeSlider);
+      window.setSignrestPointerEffect?.(savedPointer, savedPointerEnabled, savedPointerSize);
+      trailEnabled = Boolean(draftTrailId);
+      burstEnabled = Boolean(draftClickId);
+      saveBtn.disabled = false;
 
       syncMasterUI();
       syncSubSwitchesUI();
@@ -1440,11 +1554,16 @@
       const data = await res.json();
       allStickers = data.effects || [];
       const usable = (id, type) => allStickers.some((sticker) => sticker.effect_id === id &&
-        (sticker.effect_type === type || sticker.effect_type === "both"));
+        (sticker.effect_type === type || (type !== "pointer" && sticker.effect_type === "both")));
       // The server clears a selection whose effect was disabled or deleted; clear the
       // local draft the same way so the trays never point at a vanished sticker.
       if (draftTrailId && !usable(draftTrailId, "trail")) draftTrailId = null;
       if (draftClickId && !usable(draftClickId, "click")) draftClickId = null;
+      if (draftPointerId && !usable(draftPointerId, "pointer")) draftPointerId = null;
+      savedPointer = data.pointer_effect ?? null;
+      savedPointerEnabled = data.pointer_effect_enabled !== false;
+      savedPointerSize = data.pointer_effect_size || 26;
+      window.setSignrestPointerEffect?.(savedPointer, savedPointerEnabled, savedPointerSize);
       savedTrail = data.trail_effect;
       savedClick = data.click_effect;
       if (typeof window.setSignrestCursorEffects === "function") {
@@ -1463,6 +1582,9 @@
   window.signrestCursorLiveHandler = refreshCatalogue;
   window.addEventListener("signrest-cursor-changed", window.signrestCursorLiveHandler);
 
+  saveBtn.disabled = true;
+  if (reducedMotion.matches) trialPadIdleVideo.removeAttribute("autoplay");
+  updatePreviewVideo();
   loadInitialState();
 })();
 </script>

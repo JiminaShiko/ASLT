@@ -352,15 +352,22 @@ class DonationWorkflowTests(unittest.TestCase):
         self.login(1)
         claimed = response_json(self.client.post("/api/donations/tree/claim"))["tree"]
         self.assertEqual((claimed["stage"], claimed["tree_type"]), (0, None))
-        for species in ("oak", "japanese-maple"):
+        for species in ("oak", "japanese-maple", "christmas-fir"):
             saved = self.client.post("/api/donations/tree/seed",
                                      json={"tree_type": species, "cycle": 1})
             self.assertEqual(saved.status_code, 200)
             saved_tree = response_json(saved)["tree"]
             self.assertEqual((saved_tree["stage"], saved_tree["tree_type"]), (0, species))
         after = response_json(self.client.get("/api/donations/tree"))["tree"]
-        self.assertEqual(after["tree_type"], "japanese-maple")
+        self.assertEqual(after["tree_type"], "christmas-fir")
         self.assertEqual(after["collected_tree_types"], ["oak"])
+
+        self.conn.db.executemany("INSERT INTO donations (user_id, status) VALUES (1, 'confirmed')",
+                                 [() for _ in range(10)])
+        completed = response_json(self.client.get("/api/donations/tree"))["tree"]
+        self.assertEqual((completed["tree_type"], completed["stage"]), ("christmas-fir", 10))
+        collected = response_json(self.client.post("/api/donations/tree/claim"))["tree"]
+        self.assertEqual(collected["collected_tree_types"], ["oak", "christmas-fir"])
 
     def test_existing_oak_cannot_be_replaced_and_overflow_waits_for_next_seed(self):
         self.conn.db.executemany("INSERT INTO donations (user_id, status) VALUES (1, 'confirmed')",

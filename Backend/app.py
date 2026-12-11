@@ -32,11 +32,12 @@ from login_signup_pages.profile_process import profile_bp  # noqa: E402
 from agent_mail import agent_mail_bp  # noqa: E402
 from user.api import api_bp as translation_api_bp  # noqa: E402
 from user.text_to_sign import text_to_sign_bp  # noqa: E402
-from cursor_effects_process import cursor_bp  # noqa: E402
+from cursor_effects_process import cursor_bp, ensure_cursor_pointer_schema  # noqa: E402
 from user.contact import contact_bp
 from user.donations import donations_bp, ensure_donation_schema, start_notification_cleanup
 from user.feedback import ensure_feedback_schema, feedback_bp
 from user.learning import learning_bp  # noqa: E402
+from user.profile_borders import profile_borders_bp, ensure_profile_border_schema
 from user.profile_routes import user_profile_bp  # noqa: E402
 from user.search_history import history_bp  # noqa: E402
 
@@ -83,6 +84,7 @@ app.register_blueprint(admin_users_bp)
 app.register_blueprint(admin_quiz_bp)
 app.register_blueprint(admin_materials_bp)
 app.register_blueprint(admin_cursor_settings_bp)
+app.register_blueprint(profile_borders_bp)
 app.register_blueprint(cursor_bp)
 app.register_blueprint(learning_bp)
 app.register_blueprint(donations_bp)
@@ -126,6 +128,8 @@ ensure_login_columns()
 ensure_user_management_schema()
 ensure_admin_quiz_schema()
 ensure_profile_cover_schema()
+ensure_profile_border_schema()
+ensure_cursor_pointer_schema()
 ensure_donation_schema()
 ensure_feedback_schema()
 ensure_ai_logging_schema()

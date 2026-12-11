@@ -7,28 +7,7 @@
 
 <svg class="feedback-star-defs" width="0" height="0" aria-hidden="true" focusable="false">
   <defs>
-    <path id="fbStarPath" d="M 32 7 L 38.23 23.42 L 55.78 24.27 L 42.08 35.28 L 46.69 52.23 L 32 42.6 L 17.31 52.23 L 21.92 35.28 L 8.22 24.27 L 25.77 23.42 Z"/>
-    <linearGradient id="fbStarGold" x1="14%" y1="2%" x2="82%" y2="98%">
-      <stop offset="0" stop-color="#fff7d4"/>
-      <stop offset=".3" stop-color="#ffdc6b"/>
-      <stop offset=".66" stop-color="#f5b62f"/>
-      <stop offset="1" stop-color="#cf8915"/>
-    </linearGradient>
-    <linearGradient id="fbStarOff" x1="14%" y1="2%" x2="82%" y2="98%">
-      <stop offset="0" stop-color="#ffffff"/>
-      <stop offset=".45" stop-color="#fbfaf3"/>
-      <stop offset=".8" stop-color="#e7e5da"/>
-      <stop offset="1" stop-color="#cfcec2"/>
-    </linearGradient>
-    <linearGradient id="fbStarGloss" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffffff" stop-opacity=".85"/>
-      <stop offset=".7" stop-color="#ffffff" stop-opacity="0"/>
-    </linearGradient>
-    <clipPath id="fbStarClip">
-      <path d="M 32 7 L 38.23 23.42 L 55.78 24.27 L 42.08 35.28 L 46.69 52.23 L 32 42.6 L 17.31 52.23 L 21.92 35.28 L 8.22 24.27 L 25.77 23.42 Z"/>
-    </clipPath>
-    <clipPath id="fbEyeClipLeft"><circle cx="236" cy="205" r="36"/></clipPath>
-    <clipPath id="fbEyeClipRight"><circle cx="364" cy="205" r="36"/></clipPath>
+    <path id="fbStarPath" d="M28 8 Q32 1 36 8 L42 19 L55 20 Q63 21 58 28 L48 38 L51 51 Q53 60 45 56 L32 50 L19 56 Q11 60 13 51 L16 38 L6 28 Q1 21 9 20 L22 19 Z"/>
   </defs>
 </svg>
 
@@ -43,137 +22,25 @@
 
 <form class="feedback-card" data-feedback-form novalidate>
   <aside class="feedback-mascot">
-    <div class="feedback-face" aria-hidden="true">
-      <svg class="fb-arms" viewBox="0 0 600 448" focusable="false">
-        <g class="fb-arm" data-arm="-1">
-          <path class="fb-twig"/>
-          <path class="fb-twig-fingers"/>
-        </g>
-        <g class="fb-arm" data-arm="1">
-          <path class="fb-twig"/>
-          <path class="fb-twig-fingers"/>
-        </g>
-      </svg>
-      <img src="/assets/images/feedback_base.png" width="600" height="448" alt="">
-      <svg class="fb-expression" viewBox="0 0 600 448" focusable="false">
-        <ellipse class="fb-cheek" cx="168" cy="262" rx="24" ry="9.5"/>
-        <ellipse class="fb-cheek" cx="432" cy="262" rx="24" ry="9.5"/>
-
-        <g class="fb-mood" data-mood="1">
-          <path class="fb-tear" data-tear="left" d="M228 242q-6 10 0 16 6-6 0-16Z"/>
-          <path class="fb-tear" data-tear="right" d="M372 242q-6 10 0 16 6-6 0-16Z"/>
-          <circle class="fb-eye-white" cx="236" cy="205" r="36"/>
-          <circle class="fb-eye-white" cx="364" cy="205" r="36"/>
-          <g clip-path="url(#fbEyeClipLeft)">
-            <g class="fb-look" data-look="left">
-              <circle class="fb-pupil" cx="242" cy="211" r="21"/>
-              <circle class="fb-glint" cx="235" cy="203" r="6"/>
-              <circle class="fb-glint is-small" cx="249" cy="220" r="2.4"/>
-            </g>
-          </g>
-          <g clip-path="url(#fbEyeClipRight)">
-            <g class="fb-look" data-look="right">
-              <circle class="fb-pupil" cx="358" cy="211" r="21"/>
-              <circle class="fb-glint" cx="365" cy="203" r="6"/>
-              <circle class="fb-glint is-small" cx="351" cy="220" r="2.4"/>
-            </g>
-          </g>
-          <circle class="fb-eye-ring" cx="236" cy="205" r="36"/>
-          <circle class="fb-eye-ring" cx="364" cy="205" r="36"/>
-          <path class="fb-mouth" d="M274 294 Q298 275 322 294"/>
-        </g>
-
-        <g class="fb-mood" data-mood="2">
-          <circle class="fb-eye-white" cx="236" cy="205" r="36"/>
-          <circle class="fb-eye-white" cx="364" cy="205" r="36"/>
-          <g clip-path="url(#fbEyeClipLeft)">
-            <g class="fb-look" data-look="left">
-              <circle class="fb-pupil" cx="242" cy="211" r="21"/>
-              <circle class="fb-glint" cx="235" cy="203" r="6"/>
-              <circle class="fb-glint is-small" cx="249" cy="220" r="2.4"/>
-            </g>
-          </g>
-          <g clip-path="url(#fbEyeClipRight)">
-            <g class="fb-look" data-look="right">
-              <circle class="fb-pupil" cx="358" cy="211" r="21"/>
-              <circle class="fb-glint" cx="365" cy="203" r="6"/>
-              <circle class="fb-glint is-small" cx="351" cy="220" r="2.4"/>
-            </g>
-          </g>
-          <circle class="fb-eye-ring" cx="236" cy="205" r="36"/>
-          <circle class="fb-eye-ring" cx="364" cy="205" r="36"/>
-          <path class="fb-mouth" d="M278 290 Q298 282 318 290"/>
-        </g>
-
-        <g class="fb-mood is-on" data-mood="3">
-          <circle class="fb-eye-white" cx="236" cy="205" r="36"/>
-          <circle class="fb-eye-white" cx="364" cy="205" r="36"/>
-          <g clip-path="url(#fbEyeClipLeft)">
-            <g class="fb-look" data-look="left">
-              <circle class="fb-pupil" cx="242" cy="211" r="21"/>
-              <circle class="fb-glint" cx="235" cy="203" r="6"/>
-              <circle class="fb-glint is-small" cx="249" cy="220" r="2.4"/>
-            </g>
-          </g>
-          <g clip-path="url(#fbEyeClipRight)">
-            <g class="fb-look" data-look="right">
-              <circle class="fb-pupil" cx="358" cy="211" r="21"/>
-              <circle class="fb-glint" cx="365" cy="203" r="6"/>
-              <circle class="fb-glint is-small" cx="351" cy="220" r="2.4"/>
-            </g>
-          </g>
-          <circle class="fb-eye-ring" cx="236" cy="205" r="36"/>
-          <circle class="fb-eye-ring" cx="364" cy="205" r="36"/>
-          <path class="fb-mouth" d="M280 283 Q298 292 316 283"/>
-        </g>
-
-        <g class="fb-mood" data-mood="4">
-          <circle class="fb-eye-white" cx="236" cy="205" r="36"/>
-          <circle class="fb-eye-white" cx="364" cy="205" r="36"/>
-          <g clip-path="url(#fbEyeClipLeft)">
-            <g class="fb-look" data-look="left">
-              <circle class="fb-pupil" cx="242" cy="211" r="21"/>
-              <circle class="fb-glint" cx="235" cy="203" r="6"/>
-              <circle class="fb-glint is-small" cx="249" cy="220" r="2.4"/>
-            </g>
-          </g>
-          <g clip-path="url(#fbEyeClipRight)">
-            <g class="fb-look" data-look="right">
-              <circle class="fb-pupil" cx="358" cy="211" r="21"/>
-              <circle class="fb-glint" cx="365" cy="203" r="6"/>
-              <circle class="fb-glint is-small" cx="351" cy="220" r="2.4"/>
-            </g>
-          </g>
-          <circle class="fb-eye-ring" cx="236" cy="205" r="36"/>
-          <circle class="fb-eye-ring" cx="364" cy="205" r="36"/>
-          <path class="fb-mouth" d="M268 279 Q298 298 328 279"/>
-        </g>
-
-        <g class="fb-mood" data-mood="5">
-          <circle class="fb-eye-white" cx="236" cy="205" r="36"/>
-          <circle class="fb-eye-white" cx="364" cy="205" r="36"/>
-          <g clip-path="url(#fbEyeClipLeft)">
-            <g class="fb-look" data-look="left">
-              <circle class="fb-pupil" cx="242" cy="211" r="21"/>
-              <circle class="fb-glint" cx="235" cy="203" r="6"/>
-              <circle class="fb-glint is-small" cx="249" cy="220" r="2.4"/>
-            </g>
-          </g>
-          <g clip-path="url(#fbEyeClipRight)">
-            <g class="fb-look" data-look="right">
-              <circle class="fb-pupil" cx="358" cy="211" r="21"/>
-              <circle class="fb-glint" cx="365" cy="203" r="6"/>
-              <circle class="fb-glint is-small" cx="351" cy="220" r="2.4"/>
-            </g>
-          </g>
-          <circle class="fb-eye-ring" cx="236" cy="205" r="36"/>
-          <circle class="fb-eye-ring" cx="364" cy="205" r="36"/>
-          <path class="fb-mouth-open" d="M274 277 Q298 308 322 277 Z"/>
-          <path class="fb-spark" data-spark="1" d="M164 124l5 11 11 5-11 5-5 11-5-11-11-5 11-5Z"/>
-          <path class="fb-spark" data-spark="2" d="M430 112l4 9 9 4-9 4-4 9-4-9-9-4 9-4Z"/>
-          <path class="fb-spark" data-spark="3" d="M456 190l3.5 8 8 3.5-8 3.5-3.5 8-3.5-8-8-3.5 8-3.5Z"/>
-        </g>
-      </svg>
+    <div class="feedback-rabbit" data-rabbit data-reaction="0" aria-hidden="true">
+      <div class="feedback-rabbit-stage">
+        <div class="feedback-rabbit-idle">
+          <img class="feedback-rabbit-body" src="/assets/images/feedback-rabbit-idle.webp" alt="" width="360" height="360">
+          <div class="feedback-rabbit-head">
+            <img src="/assets/images/feedback-rabbit-idle.webp" alt="" width="360" height="360">
+            <span class="feedback-rabbit-eye eye-left"></span><span class="feedback-rabbit-eye eye-right"></span>
+          </div>
+        </div>
+        <img class="feedback-rabbit-pose" data-rabbit-pose="1" src="/assets/images/feedback-rabbit-crying.webp" alt="" width="360" height="360" hidden>
+        <img class="feedback-rabbit-pose" data-rabbit-pose="2" src="/assets/images/feedback-rabbit-sad.webp" alt="" width="360" height="360" hidden>
+        <img class="feedback-rabbit-pose" data-rabbit-pose="3" src="/assets/images/feedback-rabbit-okay.webp" alt="" width="360" height="360" hidden>
+        <img class="feedback-rabbit-pose" data-rabbit-pose="4" src="/assets/images/feedback-rabbit-happy.webp" alt="" width="360" height="360" hidden>
+        <img class="feedback-rabbit-pose" data-rabbit-pose="5" src="/assets/images/feedback-rabbit-jump.webp" alt="" width="360" height="360" hidden>
+        <span class="feedback-rabbit-tear"></span><span class="feedback-rabbit-tear"></span>
+        <svg class="feedback-rabbit-sparkles" viewBox="0 0 360 360" aria-hidden="true">
+          <path d="M67 119q0 15-13 16 13 1 13 16 0-15 13-16-13-1-13-16ZM291 84q0 13-11 14 11 1 11 14 0-13 11-14-11-1-11-14Z"/>
+        </svg>
+      </div>
     </div>
 
     <div class="feedback-stars" role="radiogroup" aria-label="Rate your experience" data-stars>
@@ -181,35 +48,35 @@
         <svg class="feedback-star-art" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
           <use class="star-cast" href="#fbStarPath" transform="translate(0 3)"/>
           <use class="star-body" href="#fbStarPath"/>
-          <rect class="star-gloss" x="0" y="0" width="64" height="36" clip-path="url(#fbStarClip)"/>
+          <path class="star-gloss" d="M13 25l11-1 5-10"/>
         </svg>
       </button>
       <button class="feedback-star" type="button" role="radio" aria-checked="false" data-rating="2" aria-label="2 stars — unsatisfied">
         <svg class="feedback-star-art" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
           <use class="star-cast" href="#fbStarPath" transform="translate(0 3)"/>
           <use class="star-body" href="#fbStarPath"/>
-          <rect class="star-gloss" x="0" y="0" width="64" height="36" clip-path="url(#fbStarClip)"/>
+          <path class="star-gloss" d="M13 25l11-1 5-10"/>
         </svg>
       </button>
-      <button class="feedback-star is-on" type="button" role="radio" aria-checked="true" data-rating="3" aria-label="3 stars — neutral">
+      <button class="feedback-star" type="button" role="radio" aria-checked="false" data-rating="3" aria-label="3 stars — neutral">
         <svg class="feedback-star-art" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
           <use class="star-cast" href="#fbStarPath" transform="translate(0 3)"/>
           <use class="star-body" href="#fbStarPath"/>
-          <rect class="star-gloss" x="0" y="0" width="64" height="36" clip-path="url(#fbStarClip)"/>
+          <path class="star-gloss" d="M13 25l11-1 5-10"/>
         </svg>
       </button>
       <button class="feedback-star" type="button" role="radio" aria-checked="false" data-rating="4" aria-label="4 stars — pleased">
         <svg class="feedback-star-art" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
           <use class="star-cast" href="#fbStarPath" transform="translate(0 3)"/>
           <use class="star-body" href="#fbStarPath"/>
-          <rect class="star-gloss" x="0" y="0" width="64" height="36" clip-path="url(#fbStarClip)"/>
+          <path class="star-gloss" d="M13 25l11-1 5-10"/>
         </svg>
       </button>
       <button class="feedback-star" type="button" role="radio" aria-checked="false" data-rating="5" aria-label="5 stars — outstanding">
         <svg class="feedback-star-art" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
           <use class="star-cast" href="#fbStarPath" transform="translate(0 3)"/>
           <use class="star-body" href="#fbStarPath"/>
-          <rect class="star-gloss" x="0" y="0" width="64" height="36" clip-path="url(#fbStarClip)"/>
+          <path class="star-gloss" d="M13 25l11-1 5-10"/>
         </svg>
       </button>
     </div>

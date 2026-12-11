@@ -1,0 +1,21 @@
+/* The same percentage-based layout is used by the editor and each avatar. */
+.avatar-border-host { position:relative; overflow:visible; }
+.avatar-border-host > .avatar-border-layer {
+  position:absolute; inset:0; z-index:3; display:block; pointer-events:none;
+}
+.avatar-border-host > .avatar-border-layer img {
+  position:absolute; height:auto; aspect-ratio:1; object-fit:contain;
+  translate:-50% -50%; max-width:none; border:0; border-radius:0; box-shadow:none;
+}
+[data-saved-profile-border] > .avatar-border-layer { inset:-19%; }
+.has-custom-border > :is(.avatar-doodles,.profile-default-doodles) { display:none!important; }
+.avatar-border-host:is(:hover,:focus-visible) > .avatar-border-layer img {
+  animation:profile-sticker-twinkle .95s ease-in-out var(--twinkle-delay) infinite alternate;
+}
+@keyframes profile-sticker-twinkle {
+  from { scale:.94; filter:brightness(1); }
+  to { scale:1.14; filter:brightness(1.22) drop-shadow(0 0 5px #ffe695); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .avatar-border-host:is(:hover,:focus-visible) > .avatar-border-layer img { animation:none; }
+}

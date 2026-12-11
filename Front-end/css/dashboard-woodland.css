@@ -248,7 +248,7 @@ body.dark-mode #mainDashboard .doodle-heart { color: #ffabc2; }
   to { opacity: 1; transform: rotate(calc(var(--doodle-tilt, 0deg) + 17deg)) scale(1.38); }
 }
 
-#mainDashboard .logout-confirm { background: #172b21a6; }
+#mainDashboard .logout-confirm { background: #172b21a6; overflow-y: auto; }
 #mainDashboard .logout-confirm-card {
   width: min(100%, 380px);
   padding: 17px 23px 24px;
@@ -259,12 +259,42 @@ body.dark-mode #mainDashboard .doodle-heart { color: #ffabc2; }
   box-shadow: 0 5px var(--woodland-edge), 0 15px 40px #14231e6b;
 }
 #mainDashboard .logout-confirm-art {
-  width: 88px;
-  height: 84px;
-  margin: 0 auto 5px;
-  background: radial-gradient(ellipse at 50% 80%, var(--woodland-row) 25%, transparent 71%);
+  position: relative;
+  isolation: isolate;
+  width: min(100%, 224px);
+  aspect-ratio: 240 / 185;
+  margin: 0 auto 9px;
 }
-#mainDashboard .logout-confirm-art img { width: 100%; height: 100%; object-fit: contain; }
+#mainDashboard .logout-peach-frame {
+  position: absolute;
+  inset: 23% 23% 6%;
+  overflow: hidden;
+  display: grid;
+  place-items: end center;
+  border: 5px solid #809c58;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 48% 32%, #d1db98, #9aaf71 56%, #486644);
+  box-shadow: 0 0 0 1px #35563a, 0 0 0 3px #b5c780, 0 4px 9px #24372860,
+    inset 0 0 0 2px #dce6ae, inset 0 0 12px #203b2f65;
+}
+#mainDashboard .logout-peach-frame picture {
+  display: block;
+  width: 97%;
+  aspect-ratio: 1;
+  margin-bottom: -3%;
+}
+#mainDashboard .logout-peach-frame img { display: block; width: 100%; height: 100%; object-fit: contain; }
+#mainDashboard .logout-peach-crest { position: absolute; inset: 0; width: 100%; height: 100%; }
+#mainDashboard .logout-peach-crest text {
+  fill: var(--woodland-ink);
+  font: 900 25px var(--woodland-text);
+  letter-spacing: 1px;
+}
+#mainDashboard .logout-fern { fill: #86a65d; stroke: #496b43; stroke-width: .8; }
+#mainDashboard .logout-fern-stem { fill: none; stroke-width: 1.8; stroke-linecap: round; }
+body.dark-mode #mainDashboard .logout-peach-frame {
+  background: radial-gradient(ellipse at 48% 32%, #a8bf73, #667f4b 60%, #365546);
+}
 #mainDashboard .logout-confirm-card h2 { font: 800 1.55rem/1.15 var(--woodland-title); }
 #mainDashboard .logout-confirm-card p {
   color: var(--woodland-muted);
@@ -290,6 +320,12 @@ body.dark-mode #mainDashboard .logout-confirm-card .logout-confirm-error { color
   --wood-button-top: #f8dcc4;
   --wood-button-bottom: #efbda1;
   --wood-button-edge: #a76455;
+}
+#mainDashboard .logout-confirm-actions .logout-confirm-cancel {
+  --wood-button-top: #e8f1c6;
+  --wood-button-bottom: #bed294;
+  --wood-button-edge: #758e50;
+  color: #263d29;
 }
 #mainDashboard .drawer-logout-btn { gap: 8px; }
 #mainDashboard .drawer-logout-btn svg { width: 19px; height: 19px; }
