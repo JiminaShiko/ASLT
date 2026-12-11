@@ -204,7 +204,7 @@ def notify(cur, ident, kind, title, message, recipient=None, voucher=False):
 
 # One donation grows one stage; ten stages fill a tree that can be claimed as a tag.
 TREE_STAGES = 10
-TREE_TYPES = ("oak", "japanese-maple")
+TREE_TYPES = ("oak", "japanese-maple", "christmas-fir")
 TREE_LEVEL_TITLES = ("Seed", "Sprout", "Sapling", "Young Tree", "Leafing Tree",
                      "Blooming Tree", "Branching Tree", "Tall Canopy", "Old Oak",
                      "Elder Oak", "Grand Oak")

@@ -7,7 +7,7 @@
   <title>Signrest — Profile</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@400;500;600&family=Nunito:wght@600;700;800;900;1000&display=swap" rel="stylesheet" />
   <style>
     :root {
       --ink-dark: #182b1a;
@@ -33,553 +33,6 @@
       --input-line: #8ab88e;
     }
 
-    .profile-root {
-      position: relative;
-      width: 100%;
-      /* The shell already stretches to the viewport, so a fixed min-height only
-         added a phantom scrollbar once the browser chrome was accounted for. */
-      min-height: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      font-family: 'Lora', Georgia, serif;
-      color: var(--ink-dark);
-      padding: 2px 16px clamp(12px, 2.6vh, 40px);
-      box-sizing: border-box;
-      overflow-x: hidden;
-    }
-
-    .profile-stage {
-      position: relative;
-      z-index: 4;
-      width: 100%;
-      max-width: 720px;
-      display: flex;
-      flex-direction: column;
-    }
-
-    /* =========================================================
-       TOP HEADER: `<- Profile Setting`
-       ========================================================= */
-    .profile-top-header {
-      display: flex;
-      align-items: center;
-      margin-bottom: 8px;
-    }
-
-    .profile-back-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      background: transparent;
-      border: none;
-      padding: 2px 8px 2px 0;
-      font-family: 'Lora', Georgia, serif;
-      font-size: 1rem;
-      font-weight: 600;
-      color: var(--ink-dark);
-      text-decoration: none;
-      cursor: pointer;
-      transition: transform 0.2s ease, opacity 0.2s ease;
-    }
-
-    .profile-back-link:hover {
-      transform: translateX(-3px);
-      opacity: 0.84;
-    }
-
-    /* =========================================================
-       SYSTEM SKY COVER VIDEO (FADES ONLY AT BOTTOM EDGE)
-       ========================================================= */
-    .cover-sky-shell {
-      position: relative;
-      width: 100%;
-      /* A shorter cover on short viewports keeps the tree in the first screen. */
-      height: clamp(112px, 17vh, 158px);
-      border-radius: 14px 14px 0 0;
-      overflow: hidden;
-      background: linear-gradient(180deg, rgba(164, 198, 214, 0.45) 0%, rgba(196, 220, 224, 0.1) 100%);
-      -webkit-mask-image: linear-gradient(to bottom, #000000 56%, transparent 100%);
-      mask-image: linear-gradient(to bottom, #000000 56%, transparent 100%);
-      pointer-events: none;
-    }
-
-    .cover-sky-video {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-      opacity: 0.94;
-      filter: saturate(1.04) brightness(1.03);
-    }
-
-    /* =========================================================
-       IDENTITY ROW: AVATAR + OUTER `border_9.png` + NAME/EMAIL + EDIT
-       ========================================================= */
-    .profile-identity-row {
-      position: relative;
-      z-index: 6;
-      display: flex;
-      align-items: flex-end;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 14px;
-      padding: 0 20px;
-      margin-top: -66px;
-    }
-
-    .identity-left {
-      display: flex;
-      align-items: flex-end;
-      gap: 14px;
-      flex-wrap: wrap;
-    }
-
-    .avatar-wreath-box {
-      position: relative;
-      width: 122px;
-      height: 122px;
-      flex-shrink: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .avatar-photo-circle {
-      width: 106px;
-      height: 106px;
-      border-radius: 50%;
-      object-fit: cover;
-      background: #dce6d5;
-      box-shadow: 0 6px 18px rgba(15, 30, 18, 0.2);
-      position: relative;
-      z-index: 1;
-    }
-
-    .avatar-border-overlay {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      z-index: 2;
-      pointer-events: none;
-      transform: scale(1.2);
-    }
-
-    .identity-text-block {
-      display: flex;
-      align-items: baseline;
-      flex-wrap: wrap;
-      gap: 10px;
-      padding-bottom: 10px;
-    }
-
-    .profile-display-name {
-      margin: 0;
-      font-size: clamp(1.38rem, 2.4vw, 1.68rem);
-      font-weight: 600;
-      line-height: 1.12;
-      letter-spacing: 0.01em;
-      color: var(--ink-dark);
-    }
-
-    .profile-display-email {
-      margin: 0;
-      font-size: 0.85rem;
-      font-weight: 500;
-      color: var(--ink-muted);
-      opacity: 0.92;
-    }
-
-    /* EDIT BUTTON WITH BUTTERFLY (`green_element_20.png`) OVER TOP-RIGHT */
-    .edit-btn-wrap {
-      position: relative;
-      display: inline-flex;
-      align-items: center;
-      padding-bottom: 8px;
-    }
-
-    .butterfly-perch {
-      position: absolute;
-      top: -22px;
-      right: -8px;
-      width: 40px;
-      height: 40px;
-      object-fit: contain;
-      z-index: 4;
-      pointer-events: none;
-      filter: drop-shadow(0 3px 6px rgba(15, 28, 16, 0.22));
-      transform-origin: bottom left;
-      animation: butterflyIdle 4.5s ease-in-out infinite;
-      transition: transform 0.35s cubic-bezier(0.22, 1.4, 0.36, 1);
-    }
-
-    @keyframes butterflyIdle {
-      0%, 100% { transform: rotate(0deg) scale(1); }
-      50%      { transform: rotate(-4deg) scaleX(0.92) scaleY(1.03); }
-    }
-
-    .edit-btn-wrap:hover .butterfly-perch {
-      transform: translateY(-3px) rotate(-8deg) scale(1.07);
-    }
-
-    .profile-edit-btn {
-      position: relative;
-      z-index: 2;
-      background: var(--forest-btn);
-      color: #162617;
-      border: 1px solid rgba(40, 70, 44, 0.25);
-      border-radius: 9999px;
-      padding: 6px 22px;
-      font-family: 'Lora', Georgia, serif;
-      font-size: 0.8rem;
-      font-weight: 600;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      cursor: pointer;
-      box-shadow: 0 3px 10px rgba(15, 28, 16, 0.15);
-      transition: transform 0.2s cubic-bezier(0.22, 1.35, 0.36, 1),
-                  background-color 0.2s ease,
-                  box-shadow 0.2s ease;
-    }
-
-    body.dark-mode .profile-edit-btn {
-      color: #f2f7ef;
-    }
-
-    .profile-edit-btn:hover {
-      background: var(--forest-btn-hover);
-      transform: translateY(-2px);
-      box-shadow: 0 6px 14px rgba(15, 28, 16, 0.22);
-    }
-
-    /* =========================================================
-       HORIZONTAL LACE BAR WITH SUBTLE GREEN DIVIDERS
-       ========================================================= */
-    .lace-stats-bar {
-      position: relative;
-      z-index: 5;
-      margin-top: 8px;
-      width: 100%;
-      min-height: 52px;
-      border-radius: 6px;
-      background: var(--sage-strip);
-      border-top: 1px solid rgba(44, 74, 44, 0.22);
-      border-bottom: 1px solid rgba(44, 74, 44, 0.22);
-      box-shadow: 0 5px 15px rgba(15, 28, 16, 0.1);
-      overflow: hidden;
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      align-items: stretch;
-    }
-
-    .lace-texture-overlay {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      width: 58px;
-      height: 760px;
-      transform: translate(-50%, -50%) rotate(-90deg);
-      pointer-events: none;
-      opacity: 0.56;
-      mix-blend-mode: screen;
-      background-image: url('../assets/images/lace_1.jpg');
-      background-repeat: repeat-y;
-      background-size: 135px auto;
-      background-position: left top;
-    }
-
-    .stat-slot {
-      position: relative;
-      z-index: 2;
-      padding: 9px 14px;
-      text-align: center;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 2px;
-    }
-
-    .stat-slot + .stat-slot::before {
-      content: "";
-      position: absolute;
-      left: 0;
-      top: 18%;
-      bottom: 18%;
-      width: 1px;
-      background: rgba(36, 68, 38, 0.22);
-    }
-
-    body.dark-mode .stat-slot + .stat-slot::before {
-      background: rgba(185, 222, 185, 0.2);
-    }
-
-    .stat-slot-title {
-      font-size: 0.9rem;
-      font-weight: 500;
-      color: var(--ink-dark);
-      letter-spacing: 0.01em;
-    }
-
-    .stat-slot-value {
-      font-size: 0.78rem;
-      font-weight: 600;
-      color: var(--ink-muted);
-      min-height: 14px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-wrap: wrap;
-      gap: 4px;
-    }
-
-    .stat-rank {
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
-      font-weight: 600;
-    }
-
-    .stat-rank {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 2px 9px 2px 7px;
-      border-radius: 999px;
-      border: 1px solid rgba(36, 68, 38, 0.16);
-      background: rgba(255, 255, 255, 0.5);
-      font: 600 0.75rem 'Inter', sans-serif;
-      font-variant-numeric: tabular-nums;
-      color: var(--ink-dark);
-      letter-spacing: 0;
-    }
-
-    #statRankingValue {display:grid;justify-items:stretch;gap:4px}
-    #statRankingValue .stat-rank {border-radius:8px;padding:4px 8px;gap:6px}
-    .stat-rank b {margin-left:auto; font-weight: 700; }
-
-    .stat-rank-of {
-      font-weight: 500;
-      font-size: 0.62rem;
-      letter-spacing: 0.01em;
-      opacity: 0.62;
-    }
-
-    #statDonationValue a {color:inherit;text-underline-offset:3px}
-    .donation-tree-space[hidden], .profile-tree-slide > [hidden] {display:none}
-    .profile-tree-slide > .tree-svg-holder svg {width:100%;height:100%}
-
-    .stat-stage {
-      font: 600 0.78rem 'Inter', sans-serif;
-      font-variant-numeric: tabular-nums;
-      letter-spacing: 0.02em;
-    }
-
-    body.dark-mode .stat-rank {
-      border-color: rgba(185, 222, 185, 0.22);
-      background: rgba(255, 255, 255, 0.08);
-    }
-
-    .stat-icon {
-      width: 14px;
-      height: 14px;
-      flex: none;
-      color: var(--ink-muted);
-    }
-
-    .stat-sep {
-      opacity: 0.38;
-      padding: 0 2px;
-    }
-
-    .stat-sub {
-      font-size: 0.68rem;
-      opacity: 0.72;
-    }
-
-    .stat-claim {
-      margin-top: 3px;
-      padding: 3px 12px;
-      font-size: 0.68rem;
-      min-height: 0;
-    }
-
-    /* Donation tree: the grove treatment from the donation page (large tree,
-       stage dots and a Cormorant level line), standing freely on the page.
-       Neighbouring stages peek in at the sides, blurred, cover-flow style. */
-    .profile-tree-carousel {
-      position: relative;
-      width: 100%;
-      /* Shrinks on short viewports so the whole grove stays visible. */
-      height: clamp(196px, calc(100dvh - 480px), 286px);
-      margin-bottom: 2px;
-      overflow: hidden;
-    }
-
-    /* Every stage sits in one row; the track slides sideways so the next tree
-       travels in from the right (and the previous one out to the left). */
-    .profile-tree-track {
-      display: flex;
-      align-items: center;
-      height: 100%;
-      transform: translate3d(0, 0, 0);
-      transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
-      will-change: transform;
-    }
-
-    .profile-tree-slide {
-      flex: 0 0 auto;
-      width: min(74%, 336px);
-      aspect-ratio: 600 / 448;
-      opacity: 0;
-      visibility: hidden;
-      filter: blur(7px);
-      transform: scale(0.8);
-      transition: opacity 0.42s ease, filter 0.42s ease,
-        transform 0.52s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.42s;
-    }
-
-    .profile-tree-slide img {
-      display: block;
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      filter: drop-shadow(0 14px 20px rgba(35, 52, 30, 0.2));
-      transition: filter 0.3s ease;
-    }
-
-    .profile-tree-slide.is-adjacent {
-      opacity: 0.72;
-      visibility: visible;
-      filter: blur(2.4px) saturate(0.94);
-      transform: scale(0.9);
-    }
-
-    .profile-tree-slide.is-active {
-      opacity: 1;
-      visibility: visible;
-      filter: none;
-      transform: scale(1);
-      z-index: 2;
-    }
-
-    .profile-tree-slide.is-locked img {
-      filter: blur(10px) saturate(0.72) drop-shadow(0 14px 20px rgba(35, 52, 30, 0.2));
-    }
-
-    .profile-tree-lock {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      z-index: 3;
-      display: grid;
-      place-items: center;
-      width: 46px;
-      height: 46px;
-      border-radius: 50%;
-      background: #294333ed;
-      color: #fffdf5;
-      box-shadow: 0 3px 12px #203b2b33;
-      transform: translate(-50%, -50%);
-      pointer-events: none;
-    }
-
-    .profile-tree-lock[hidden] { display: none; }
-    .profile-tree-lock svg { width: 25px; height: 25px; }
-
-    @media (max-width: 620px) {
-      .profile-tree-slide { width: min(88%, 320px); }
-      .profile-tree-carousel { height: clamp(196px, 56vw, 262px); }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .profile-tree-track, .profile-tree-slide, .profile-tree-slide img { transition: none; }
-    }
-
-    .profile-tree-art svg,
-    .profile-tree-art img {
-      display: block;
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      filter: drop-shadow(0 14px 20px rgba(35, 52, 30, 0.2));
-    }
-
-    .profile-tree-nav {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-    }
-
-    .profile-tree-nav button {
-      display: grid;
-      place-items: center;
-      width: 38px;
-      height: 38px;
-      padding: 0;
-      border: 0;
-      border-radius: 50%;
-      background: transparent;
-      color: var(--ink-dark);
-      cursor: pointer;
-      transition: background 0.15s ease;
-    }
-
-    .profile-tree-nav button::after {
-      content: "";
-      width: 8px;
-      height: 8px;
-      border: solid currentColor;
-      border-width: 0 2px 2px 0;
-      transform: rotate(-45deg);
-    }
-
-    .profile-tree-nav button[data-stage-prev]::after { transform: rotate(135deg); }
-    .profile-tree-nav button:hover:enabled { background: rgba(25, 56, 37, 0.2); }
-    .profile-tree-nav button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
-    .profile-tree-nav button:disabled { opacity: 0.3; cursor: default; }
-    body.dark-mode .profile-tree-nav button:hover:enabled { background: rgba(255, 255, 255, 0.16); }
-
-    .profile-tree-dots {
-      display: flex;
-      gap: 6px;
-    }
-
-    .profile-tree-dots i {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      border: 1px solid #7d9464;
-      background: transparent;
-    }
-
-    .profile-tree-dots i.is-grown {
-      background: #6f9038;
-      border-color: #5d7c2c;
-    }
-
-    .profile-tree-dots i.is-preview {
-      outline: 1.5px solid #6f8a4e;
-      outline-offset: 3px;
-    }
-
-    .profile-tree-label {
-      margin: 0;
-      font: 400 0.92rem 'Cormorant Garamond', Georgia, serif;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: var(--ink-dark);
-      text-align: center;
-    }
-
-    body.dark-mode .profile-tree-dots i { border-color: #7f9a68; }
-
-    /* =========================================================
-       CENTERED EDIT MODAL & EMAIL OTP VERIFICATION
-       ========================================================= */
     .profile-modal-backdrop {
       position: fixed;
       inset: 0;
@@ -869,70 +322,11 @@
       color: #9be0a5;
     }
 
-    /* =========================================================
-       RESERVED SPACE FOR DONATION STATUS TREE
-       ========================================================= */
-    .donation-tree-space {
-      position: relative;
-      z-index: 4;
-      width: 100%;
-      margin-top: clamp(10px, 2.2vh, 40px);
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      align-items: center;
-      justify-content: center;
-    }
 
     @media (max-width: 720px) {
-      .profile-identity-row {
-        padding: 0 10px;
-        margin-top: -54px;
-      }
-      .avatar-wreath-box {
-        width: 102px;
-        height: 102px;
-      }
-      .avatar-photo-circle {
-        width: 88px;
-        height: 88px;
-      }
-      .edit-grid {
-        grid-template-columns: 1fr;
-        gap: 12px;
-      }
-      .profile-edit-modal {
-        padding: 18px;
-      }
-      .profile-security-panel {
-        margin-top: 14px;
-      }
-      .lace-stats-bar {
-        grid-template-columns: 1fr;
-        padding: 6px 0;
-      }
-      .stat-slot + .stat-slot::before {
-        left: 20%;
-        right: 20%;
-        top: 0;
-        bottom: auto;
-        width: auto;
-        height: 1px;
-      }
+      .edit-grid { grid-template-columns: 1fr; gap: 12px; }
+      .profile-edit-modal { padding: 18px; }
     }
-
-    @media (prefers-reduced-motion: reduce) {
-      .butterfly-perch {
-        animation: none;
-      }
-    }
-  
-    .lace-stats-bar {box-shadow:inset 0 1px 2px #fff7, inset 0 -2px 4px #1b342224, 0 5px 14px #192e231c;border-radius:15px}
-    .lace-stats-bar .stat-slot {min-width:0}
-    #statRankingValue .stat-rank {display:grid;grid-template-columns:16px 1fr auto auto;align-items:baseline;gap:5px;border:0;border-radius:0;background:transparent;text-align:left;padding:2px 0}
-    #statRankingValue .stat-rank b{font:700 1rem Georgia,serif}
-    #statRankingValue .stat-icon{align-self:center}
-    #statRankingValue .stat-rank+.stat-rank{border-top:1px solid #50634440}
   </style>
 </head>
 <body>
@@ -940,96 +334,57 @@
 <div id="profilePageRoot" class="profile-root">
   <div class="profile-stage">
 
-    <!-- Top-Left Back Header -->
-    <div class="profile-top-header">
-      <button type="button" id="profileBackBtn" class="profile-back-link">
-        <span aria-hidden="true">&larr;</span>
-        <span>Profile Setting</span>
-      </button>
-    </div>
-
-    <!-- System Sky Cover Video (Fades Only at Bottom Edge) -->
+    <div class="profile-top-header"><button type="button" id="profileBackBtn">← Profile settings</button></div>
     <div class="cover-sky-shell" aria-hidden="true">
-      <video id="profileCoverVideo" class="cover-sky-video" autoplay loop muted playsinline preload="auto"></video>
+      <video id="profileCoverVideo" class="cover-sky-video" autoplay loop muted playsinline preload="metadata"></video>
     </div>
-
-    <!-- Profile Avatar + Outer Wreath Border + Name/Email + Edit Button with Butterfly -->
-    <div class="profile-identity-row">
-      <div class="identity-left">
-        <div class="avatar-wreath-box">
-          <img id="profilePageAvatarImg" src="../assets/images/default_avatar.png" alt="User profile" class="avatar-photo-circle" />
-          <img src="../assets/images/border_9.png" alt="" class="avatar-border-overlay" aria-hidden="true" />
-        </div>
-
-        <div class="identity-text-block">
-          <h1 id="profileUsernameText" class="profile-display-name">Loading...</h1>
-          <p id="profileEmailText" class="profile-display-email"></p>
-        </div>
+    <div class="profile-identity-card">
+      <div class="profile-avatar-stage avatar-border-host" id="profileAvatarStage" tabindex="0" aria-label="Profile avatar">
+        <img id="profilePageAvatarImg" src="/assets/images/mr-peach-still.png" alt="" fetchpriority="high" class="profile-photo" />
+        <span class="profile-default-doodles" aria-hidden="true"><i>✦</i><i>♡</i><i>●</i><i>✿</i></span>
       </div>
-
-      <div class="edit-btn-wrap">
-        <img src="../assets/images/green_element_20.png" alt="" class="butterfly-perch" aria-hidden="true" />
-        <button type="button" id="openProfileEditBtn" class="profile-edit-btn">EDIT</button>
+      <h1 id="profileUsernameText">Loading profile…</h1>
+      <div class="profile-account">
+        <p class="profile-email"><strong>Email</strong> <span id="profileEmailText"></span></p>
+        <button type="button" id="openProfileEditBtn">Edit profile <span aria-hidden="true">›</span></button>
+        <button type="button" id="openProfilePasswordBtn">Change password <span aria-hidden="true">›</span></button>
+        <button type="button" id="openProfileBordersBtn">Profile border <span aria-hidden="true">›</span></button>
       </div>
     </div>
-
-    <!-- Ranking, Donation, Special Tag Strip with Horizontal Lace & Subtle Dividers -->
-    <section class="lace-stats-bar" aria-label="User achievements and status">
-      <div class="lace-texture-overlay" aria-hidden="true"></div>
-
-      <div class="stat-slot">
-        <span class="stat-slot-title">ranking</span>
-        <span class="stat-slot-value" id="statRankingValue"></span>
-      </div>
-
-      <div class="stat-slot">
-        <span class="stat-slot-title">donation</span>
-        <span class="stat-slot-value" id="statDonationValue"></span>
-      </div>
-
-      <div class="stat-slot">
-        <span class="stat-slot-title">special tag</span>
-        <span class="stat-slot-value" id="statSpecialTagValue"></span>
-      </div>
+    <section class="profile-stat-grid" aria-label="Your achievements">
+      <article class="profile-stat-card"><h2>Ranking</h2><div id="statRankingValue">Loading…</div></article>
+      <article class="profile-stat-card"><h2>Donation</h2><div id="statDonationValue">Loading…</div></article>
+      <article class="profile-stat-card"><h2>Special tag</h2><div id="statSpecialTagValue">Loading…</div></article>
     </section>
-
-    <!-- Donation Status Tree (design carried over from the donation page) -->
-    <section id="donationTreeContainer" class="donation-tree-space" aria-label="Donation tree">
-      <div id="profileTreeCarousel" class="profile-tree-carousel">
-        <div id="profileTreeTrack" class="profile-tree-track"></div>
-        <span id="profileTreeLock" class="profile-tree-lock" role="img" aria-label="Locked stage" hidden>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M8 10V7a4 4 0 0 1 8 0v3"/>
-            <rect x="5" y="10" width="14" height="11" rx="3"/>
-            <path d="M12 14v3"/>
-          </svg>
-        </span>
-      </div>
-      <div class="profile-tree-nav">
-        <button type="button" id="profileTreePrev" data-stage-prev aria-label="Previous tree stage"></button>
-        <div id="profileTreeDots" class="profile-tree-dots" aria-hidden="true">
-          <i class="is-grown"></i><i class="is-grown"></i><i class="is-grown"></i>
-          <i class="is-grown"></i><i class="is-grown"></i><i class="is-grown"></i>
-          <i></i><i></i><i></i><i></i>
-        </div>
-        <button type="button" id="profileTreeNext" data-stage-next aria-label="Next tree stage"></button>
-      </div>
-      <p id="profileTreeLevel" class="profile-tree-label">Tree level 6 of 10 &middot; Branching Tree</p>
-    </section>
-
   </div>
 
-  <!-- Centered Edit Profile & Email OTP Modal -->
+  <dialog id="profileBordersDialog" class="profile-border-dialog" aria-labelledby="profileBordersTitle">
+    <form method="dialog" class="profile-border-header">
+      <h2 id="profileBordersTitle">Profile border</h2>
+      <button class="profile-border-close" aria-label="Close">×</button>
+    </form>
+    <div class="profile-border-picker">
+      <div id="profileBorderPreview" class="profile-avatar-stage avatar-border-host" tabindex="0" aria-label="Live border preview">
+        <img class="profile-photo" alt="" src="/assets/images/mr-peach-still.png">
+        <span class="profile-default-doodles" aria-hidden="true"><i>✦</i><i>♡</i><i>●</i><i>✿</i></span>
+      </div>
+      <div id="profileBorderOptions" class="profile-border-options" role="group" aria-label="Available borders"></div>
+    </div>
+    <p id="profileBordersStatus" role="status"></p>
+    <button type="button" id="saveProfileBorder" disabled>Save border</button>
+  </dialog>
+
   <div id="profileEditBackdrop" class="profile-modal-backdrop" hidden>
     <section id="profileEditPanel" class="profile-edit-modal" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
       <div class="edit-panel-header">
-        <h3 id="editModalTitle">Edit Profile</h3>
+        <h3 id="editModalTitle">Edit profile</h3>
+        <button type="button" id="closeProfileEditBtn" class="profile-border-close" aria-label="Close">×</button>
       </div>
 
       <form id="profileEditForm" novalidate>
         <div class="edit-grid">
           <div class="photo-picker-col">
-            <img id="editAvatarPreview" src="../assets/images/default_avatar.png" alt="Avatar preview" class="edit-avatar-thumb" />
+            <img id="editAvatarPreview" src="/assets/images/mr-peach-still.png" alt="Avatar preview" class="edit-avatar-thumb" />
             <button type="button" id="chooseAvatarBtn" class="btn-sage-outline" style="padding:4px 12px; font-size:0.75rem;">Change Photo</button>
             <input type="file" id="avatarFileInput" accept="image/*" hidden />
           </div>
@@ -1061,7 +416,7 @@
           </div>
         </div>
 
-        <section class="profile-security-panel" aria-labelledby="profileSecurityTitle">
+        <section class="profile-security-panel" hidden aria-labelledby="profileSecurityTitle">
           <div class="profile-security-heading-row">
             <span class="profile-security-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21s7-3.8 7-10V5l-7-3-7 3v6c0 6.2 7 10 7 10Z"/><path d="m9 12 2 2 4-4"/></svg></span>
             <h3 id="profileSecurityTitle" class="profile-security-heading">Password &amp; security</h3>
@@ -1106,8 +461,9 @@
   </div>
 </div>
 
-<link rel="stylesheet" href="/css/tree_view.css">
-<script src="/js/tree_view.js"></script>
+<link rel="stylesheet" href="/css/profile-woodland.css">
+<link rel="stylesheet" href="/css/profile-borders.css">
+<script src="/js/profile-borders.js"></script>
 <script>
 (function initSignrestProfile() {
   const STATIC_PREVIEW_PORTS = { "5500": true, "8000": true, "3000": true };
@@ -1222,56 +578,17 @@
     });
   }
 
-  function getFallbackAvatarUrl() {
-    const topNavAvatar = document.querySelector("#profileAvatarImg, #userMenuBtn img, .user-avatar-btn img");
-    if (topNavAvatar && topNavAvatar.getAttribute("src")) {
-      return topNavAvatar.src;
-    }
-    return "../assets/images/default_avatar.png";
-  }
-
+  const fallbackPhoto = "/assets/images/mr-peach-still.png";
   function resolvePhotoUrl(rawPath) {
-    if (!rawPath) return getFallbackAvatarUrl();
-    if (/^(https?:|data:|blob:)/i.test(rawPath)) return rawPath;
-    if (rawPath.startsWith("/")) {
-      if (rawPath.includes("default_avatar")) {
-        const navSrc = getFallbackAvatarUrl();
-        if (navSrc && !navSrc.includes("default_avatar")) return navSrc;
-        return ".." + rawPath;
-      }
-      return API_BASE + rawPath;
-    }
-    return rawPath;
+    if (!rawPath || rawPath.includes("default_avatar.")) return fallbackPhoto;
+    return window.SignrestBorders.photo(rawPath.startsWith("/") ? API_BASE + rawPath : rawPath);
   }
 
-  function attachAvatarErrorHandler(imgEl) {
-    if (!imgEl) return;
-    imgEl.onerror = () => {
-      const navAvatar = document.querySelector("#profileAvatarImg, #userMenuBtn img, .user-avatar-btn img");
-      if (navAvatar && navAvatar.getAttribute("src") && imgEl.src !== navAvatar.src) {
-        imgEl.src = navAvatar.src;
-        return;
-      }
-      if (!imgEl.dataset.triedJpg) {
-        imgEl.dataset.triedJpg = "1";
-        imgEl.src = "../assets/images/default_avatar.jpg";
-        return;
-      }
-      imgEl.onerror = null;
-      imgEl.src =
-        "data:image/svg+xml;utf8," +
-        encodeURIComponent(
-          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">' +
-            '<circle cx="60" cy="60" r="60" fill="#cdd9c3"/>' +
-            '<circle cx="60" cy="46" r="21" fill="#4f6d4a"/>' +
-            '<path d="M24 106c6-21 20-31 36-31s30 10 36 31" fill="#4f6d4a"/>' +
-          "</svg>"
-        );
+  for (const image of [avatarImg, editAvatarPreview]) {
+    image.onerror = () => {
+      if (image.getAttribute("src") !== fallbackPhoto) image.src = fallbackPhoto;
     };
   }
-
-  attachAvatarErrorHandler(avatarImg);
-  attachAvatarErrorHandler(editAvatarPreview);
 
   function clearFieldErrors() {
     usernameInlineError.textContent = "";
@@ -1290,29 +607,15 @@
     saveProfileBtnSpinner.hidden = !loading;
   }
 
-  function syncNavAvatar(photoUrl) {
-    const topNavAvatar = document.querySelector("#profileAvatarImg, #userMenuBtn img, .user-avatar-btn img");
-    if (topNavAvatar && photoUrl) {
-      topNavAvatar.src = photoUrl;
-    }
-  }
-
-  function applyUserToView(user) {
+  function applyUserToView(user, notifyDashboard = false) {
     currentUser = { ...currentUser, ...user };
     usernameText.textContent = currentUser.username || "User";
     emailText.textContent = currentUser.email || "";
-    const resolvedPhoto = resolvePhotoUrl(currentUser.profile_photo);
-    delete avatarImg.dataset.triedJpg;
-    delete editAvatarPreview.dataset.triedJpg;
-    avatarImg.src = resolvedPhoto;
-    editAvatarPreview.src = resolvedPhoto;
-    syncNavAvatar(currentUser.profile_photo ? resolvedPhoto : null);
-    window.dispatchEvent(new CustomEvent("signrest:user-profile-updated", {
-      detail: {
-        username: currentUser.username,
-        profile_photo: currentUser.profile_photo || null
-      }
-    }));
+    const photo = resolvePhotoUrl(currentUser.profile_photo);
+    if (avatarImg.getAttribute("src") !== photo) avatarImg.src = photo;
+    if (notifyDashboard) {
+      window.dispatchEvent(new CustomEvent("signrest:user-profile-updated", { detail: currentUser }));
+    }
   }
 
   async function fetchCurrentProfile() {
@@ -1325,17 +628,19 @@
       applyUserToView(data.user || data);
     } catch (err) {
       console.error("Could not load the user profile.", err);
-      usernameText.textContent = "Profile unavailable";
-      emailText.textContent = "";
-      avatarImg.src = getFallbackAvatarUrl();
+      if (!currentUser.user_id) usernameText.textContent = "Profile unavailable";
     }
   }
 
-  function openEditModal() {
+  let modalOpener;
+  function openEditModal(passwordOnly = false) {
+    modalOpener = document.activeElement;
+    editBackdrop.dataset.mode = passwordOnly ? "password" : "profile";
+    editBackdrop.querySelector(".profile-security-panel").hidden = !passwordOnly;
+    document.getElementById("editModalTitle").textContent = passwordOnly ? "Change password" : "Edit profile";
     usernameInput.value = currentUser.username || "";
     emailInput.value = currentUser.email || "";
-    delete editAvatarPreview.dataset.triedJpg;
-    editAvatarPreview.src = resolvePhotoUrl(currentUser.profile_photo);
+    if (!passwordOnly) editAvatarPreview.src = resolvePhotoUrl(currentUser.profile_photo);
     pendingAvatarFile = null;
     awaitingOtpForEmail = "";
     otpBox.hidden = true;
@@ -1344,7 +649,7 @@
     setStatus("", "");
     clearPasswordForm();
     editBackdrop.hidden = false;
-    usernameInput.focus();
+    (passwordOnly ? currentPasswordInput : usernameInput).focus();
   }
 
   function closeEditModal() {
@@ -1359,6 +664,7 @@
     setStatus("", "");
     clearPasswordForm();
     editBackdrop.hidden = true;
+    modalOpener?.focus();
   }
 
   function setPasswordStatus(text, kind) {
@@ -1376,13 +682,15 @@
     setPasswordStatus("", "");
   }
 
-  openEditBtn.addEventListener("click", openEditModal);
+  openEditBtn.addEventListener("click", () => openEditModal());
+  document.getElementById("openProfilePasswordBtn").addEventListener("click", () => openEditModal(true));
+  document.getElementById("closeProfileEditBtn").addEventListener("click", closeEditModal);
   cancelEditBtn.addEventListener("click", closeEditModal);
   editBackdrop.addEventListener("click", (e) => {
     if (e.target === editBackdrop) closeEditModal();
   });
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !editBackdrop.hidden) closeEditModal();
+  editBackdrop.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeEditModal();
   });
 
   emailInput.addEventListener("input", () => {
@@ -1549,10 +857,10 @@
         otpBox.hidden = false;
         otpInput.value = "";
         otpInput.focus();
-        if (data.user) applyUserToView(data.user);
+        if (data.user) applyUserToView(data.user, true);
         setStatus(data.message || "Enter the OTP sent to your new email to finish updating.", "success");
       } else {
-        applyUserToView(data.user);
+        applyUserToView(data.user, true);
         setStatus("Profile updated!", "success");
         setTimeout(closeEditModal, 750);
       }
@@ -1565,6 +873,7 @@
 
   editForm.addEventListener("submit", (e) => {
     e.preventDefault();
+    if (editBackdrop.dataset.mode === "password") return;
     submitProfileSave();
   });
 
@@ -1599,7 +908,7 @@
         }
         return;
       }
-      applyUserToView(data.user);
+      applyUserToView(data.user, true);
       otpBox.hidden = true;
       awaitingOtpForEmail = "";
       setStatus("Email verified and profile updated!", "success");
@@ -1615,191 +924,92 @@
     submitProfileSave();
   });
 
-  /* Ranking, tree level and special tag, fetched with the profile. */
-  const statRanking = document.getElementById("statRankingValue");
-  const statDonation = document.getElementById("statDonationValue");
-  const statTag = document.getElementById("statSpecialTagValue");
-  let donationTree = null;
+  const rankValue = document.getElementById("statRankingValue");
+  const donationValue = document.getElementById("statDonationValue");
+  const tagValue = document.getElementById("statSpecialTagValue");
 
-  const ICON_LEARNING = '<svg class="stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1zm0 0v14"/></svg>';
-  const ICON_GIVING = '<svg class="stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-9a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 4.6-7 9-7 9z"/></svg>';
-
-  function rankPart(icon, label, rank, total) {
-    const place = rank ? `#${rank}` : "—";
-    const of = total ? `<span class="stat-rank-of">of ${total}</span>` : "";
-    return `<span class="stat-rank">${icon}<span>${label}</span><b>${place}</b>${of}</span>`;
+  function ordinal(rank) {
+    if (!rank) return "Unranked";
+    return rank + (rank % 100 >= 11 && rank % 100 <= 13
+      ? "th" : ({1: "st", 2: "nd", 3: "rd"})[rank % 10] || "th");
   }
 
-  function renderDonationTree() {
-    const tree = donationTree;
-    if (!tree) return;
-    statDonation.replaceChildren();
-    const stageLine = document.createElement("span");
-    stageLine.className = "stat-stage";
-    stageLine.innerHTML = `Stage : <b>${tree.stage}</b>`;
-    statDonation.append(stageLine);
-    document.getElementById("donationTreeContainer").hidden = Boolean(tree.seed_required);
+  async function profileData(path) {
+    const response = await fetch(API_BASE + path, { credentials: API_CREDENTIALS });
+    if (!response.ok) throw new Error("Profile data unavailable");
+    return response.json();
+  }
+
+  async function loadRanking() {
+    try {
+      const ranks = await profileData("/api/learning/rank");
+      const stats = [
+        ["Learning", ranks.learning_rank, ranks.learner_count],
+        ["Giving", ranks.donation_rank, ranks.donor_count]
+      ];
+      rankValue.replaceChildren(...stats.map(([label, rank, total]) => {
+        const row = document.createElement("p");
+        const place = document.createElement("strong");
+        place.textContent = ordinal(rank);
+        row.append(label + " ", place);
+        if (rank && total) row.append(" of " + total);
+        return row;
+      }));
+    } catch {
+      rankValue.textContent = "Ranking unavailable";
+    }
+  }
+
+  function paintDonation(tree) {
+    donationValue.replaceChildren();
+    const stage = document.createElement("strong");
+    stage.textContent = "Stage " + tree.stage;
+    const summary = document.createElement("p");
+    summary.textContent = tree.trees_collected + (tree.trees_collected === 1 ? " tree collected" : " trees collected");
+    donationValue.append(stage, summary);
     if (tree.seed_required) {
-      const chooseSeed = document.createElement("a");
-      chooseSeed.href = "/home?page=donation";
-      chooseSeed.textContent = tree.trees_collected ? "Choose your next seed" : "Choose a seed";
-      statDonation.append(chooseSeed);
+      const link = document.createElement("a");
+      link.href = "/home?page=donation";
+      link.textContent = "Choose a seed";
+      donationValue.append(link);
     }
-    statTag.replaceChildren(document.createTextNode(tree.special_tag || "—"));
-    if (tree.claimable) {
-      const claim = document.createElement("button");
-      claim.type = "button";
-      claim.className = "btn-sage-solid stat-claim";
-      claim.textContent = `Claim ${tree.next_tag}`;
-      claim.addEventListener("click", async () => {
-        claim.disabled = true;
-        try {
-          const res = await fetch(API_BASE + "/api/donations/tree/claim", {
-            method: "POST",
-            credentials: API_CREDENTIALS
-          });
-          const data = await res.json();
-          if (!res.ok) throw new Error(data.error || "Could not claim the tag.");
-          donationTree = data.tree;
-          renderDonationTree();
-        } catch (err) {
-          claim.disabled = false;
-          statTag.textContent = err.message;
-        }
-      });
-      statTag.append(claim);
-    }
-    treeTotal = Number(tree.stages) || 10;
-    treeEarned = Math.max(0, Math.min(treeTotal, Number(tree.stage) || 0));
-    if (!tree.seed_required) paintTreeStage(treeEarned, false);
+    tagValue.textContent = tree.special_tag || "No tag yet";
+    if (!tree.claimable) return;
+    const claim = document.createElement("button");
+    claim.type = "button";
+    claim.textContent = "Claim " + tree.next_tag;
+    const message = document.createElement("p");
+    message.setAttribute("role", "status");
+    claim.onclick = async () => {
+      claim.disabled = true;
+      try {
+        const result = await fetch(API_BASE + "/api/donations/tree/claim", {
+          method: "POST", credentials: API_CREDENTIALS
+        });
+        const data = await result.json();
+        if (!result.ok) throw new Error(data.error || "Could not claim the tag.");
+        paintDonation(data.tree);
+      } catch (error) {
+        message.textContent = error.message;
+        claim.disabled = false;
+      }
+    };
+    tagValue.append(claim, message);
   }
 
-  /* The tree plate, its ten growth dots, the level line and the stage arrows are
-     static markup, so the design shows before any data arrives; the fetched
-     stage then refines it. Stages above the earned one stay locked, as on the
-     donation page, and the arrows browse the grove cover-flow style. */
-  const TREE_LEVEL_TITLES = ["Seed", "Sprout", "Sapling", "Young Tree", "Leafing Tree",
-    "Blooming Tree", "Branching Tree", "Tall Canopy", "Old Oak", "Elder Oak", "Grand Oak"];
-  let treeStage = 6;
-  let treeTotal = 10;
-  let treeEarned = 6;
-
-  const treeCarousel = document.getElementById("profileTreeCarousel");
-  const treeTrack = document.getElementById("profileTreeTrack");
-
-  function buildTreeTrack() {
-    if (!treeTrack) return;
-    const type = donationTree?.tree_type || "oak";
-    if (treeTrack.children.length === treeTotal + 1 && treeTrack.dataset.treeType === type) return;
-    treeTrack.dataset.treeType = type;
-    treeTrack.replaceChildren();
-    for (let stage = 0; stage <= treeTotal; stage += 1) {
-      const slide = document.createElement("div");
-      slide.className = "profile-tree-slide";
-      slide.dataset.tree = "";
-      const image = document.createElement("img");
-      image.dataset.treeFrame = "";
-      image.loading = "lazy";
-      image.hidden = true;
-      image.alt = "";
-      image.width = 600;
-      image.height = 448;
-      slide.append(image);
-      treeTrack.append(slide);
-      window.SignrestTree?.render(slide, stage, type);
-    }
-  }
-
-  function centerTreeTrack() {
-    if (!treeCarousel || !treeTrack) return;
-    const active = treeTrack.children[treeStage];
-    if (!active) return;
-    const offset = (treeCarousel.clientWidth - active.offsetWidth) / 2;
-    treeTrack.style.transform = `translate3d(${offset - treeStage * active.offsetWidth}px, 0, 0)`;
-  }
-
-  function paintTreeStage(requested, animate = true) {
-    treeStage = Math.max(0, Math.min(treeTotal, Number(requested) || 0));
-    const locked = treeStage > treeEarned;
-    buildTreeTrack();
-
-    Array.from(treeTrack.children).forEach((slide, stage) => {
-      slide.classList.toggle("is-active", stage === treeStage);
-      slide.classList.toggle("is-adjacent", Math.abs(stage - treeStage) === 1);
-      slide.classList.toggle("is-locked", stage > treeEarned);
-      slide.setAttribute("aria-hidden", String(stage !== treeStage));
-      const image = slide.querySelector("[data-tree-frame]");
-      if (image) image.alt = stage === treeStage ? `Donation tree at stage ${stage} of ${treeTotal}` : "";
-    });
-
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!animate || reduce) {
-      treeTrack.style.transition = "none";
-      centerTreeTrack();
-      void treeTrack.offsetWidth;
-      treeTrack.style.transition = "";
-    } else {
-      centerTreeTrack();
-    }
-
-    const lock = document.getElementById("profileTreeLock");
-    if (lock) lock.hidden = !locked;
-
-    const dots = document.getElementById("profileTreeDots");
-    if (dots) {
-      Array.from(dots.children).forEach((dot, index) => {
-        dot.classList.toggle("is-grown", index < treeStage);
-        dot.classList.toggle("is-preview", index + 1 === treeStage);
-      });
-    }
-
-    const level = document.getElementById("profileTreeLevel");
-    if (level) {
-      const title = donationTree?.tree_type === "japanese-maple" && treeStage >= 8
-        ? ["Old Maple", "Elder Maple", "Grand Maple"][treeStage - 8]
-        : TREE_LEVEL_TITLES[treeStage];
-      level.textContent = locked
-        ? "Sorry, you need to help us first to unlock this level."
-        : `Tree level ${treeStage} of ${treeTotal} · ${title || ""}`;
-    }
-
-    const prev = document.getElementById("profileTreePrev");
-    const next = document.getElementById("profileTreeNext");
-    if (prev) prev.disabled = treeStage <= 0;
-    if (next) next.disabled = treeStage >= treeTotal;
-  }
-
-  document.getElementById("profileTreePrev")?.addEventListener("click", () => paintTreeStage(treeStage - 1));
-  document.getElementById("profileTreeNext")?.addEventListener("click", () => paintTreeStage(treeStage + 1));
-  window.addEventListener("resize", () => {
-    if (!treeTrack) return;
-    treeTrack.style.transition = "none";
-    centerTreeTrack();
-    window.requestAnimationFrame(() => { treeTrack.style.transition = ""; });
+  const cachedUser = window.signrestProfileIdentity;
+  if (cachedUser?.user_id) applyUserToView(cachedUser);
+  else fetchCurrentProfile();
+  window.SignrestBorders.mountPicker({
+    root: document.getElementById("profilePageRoot"),
+    api: API_BASE, credentials: API_CREDENTIALS, photo: () => avatarImg.src
   });
-  paintTreeStage(treeStage, false);
-
-  async function loadAchievements() {
-    const [rankRes, treeRes] = await Promise.all([
-      fetch(API_BASE + "/api/learning/rank", { credentials: API_CREDENTIALS }),
-      fetch(API_BASE + "/api/donations/tree", { credentials: API_CREDENTIALS })
-    ]).catch(() => []);
-    if (rankRes && rankRes.ok) {
-      const ranks = await rankRes.json();
-      statRanking.innerHTML = rankPart(ICON_LEARNING, "Learning", ranks.learning_rank, ranks.learner_count)
-        + rankPart(ICON_GIVING, "Donation", ranks.donation_rank, ranks.donor_count);
-      statRanking.title = `Learning #${ranks.learning_rank || "—"} · Donation #${ranks.donation_rank || "—"}`;
-    }
-    if (treeRes && treeRes.ok) {
-      const data = await treeRes.json();
-      donationTree = data.tree || null;
-      renderDonationTree();
-    }
-  }
-
-  startCoverVideo();
-  fetchCurrentProfile();
-  loadAchievements();
+  loadRanking();
+  profileData("/api/donations/tree").then(data => paintDonation(data.tree)).catch(() => {
+    donationValue.textContent = "Donation progress unavailable";
+    tagValue.textContent = "Tag unavailable";
+  });
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) startCoverVideo();
 })();
 </script>
 </body>

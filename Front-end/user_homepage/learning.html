@@ -1066,14 +1066,34 @@
       <h3 id="learnStudioInfoTitle">About Learning Studio</h3>
       <form method="dialog"><button type="submit" aria-label="Close Learning Studio details" autofocus>×</button></form>
     </header>
-    <dl>
-      <dt>Textbooks</dt>
-      <dd>Practice ASL letters, words, and numbers at your own pace.</dd>
-      <dt>Quizzes</dt>
-      <dd>Use up to three attempts, or choose Finish after submitting at least one.</dd>
-      <dt>Reviews</dt>
-      <dd>Once you finish, revisit your saved answers and see common wrong picks.</dd>
-    </dl>
+    <div class="studio-guide-progress" aria-hidden="true">
+      <span></span><span></span><span></span><span></span>
+    </div>
+    <p class="studio-guide-count" role="status"></p>
+    <section class="studio-guide-page" aria-label="Textbooks">
+      <img src="/assets/images/studio-guide-textbooks.webp" alt="" width="320" height="190">
+      <h4>Three textbooks</h4>
+      <p>Learn ASL fingerspelling, whole-word signs, and numbers 0–9. Use the camera test to record what you’ve learned.</p>
+    </section>
+    <section class="studio-guide-page" aria-label="Quizzes" hidden>
+      <img src="/assets/images/studio-guide-quizzes.webp" alt="" width="320" height="190">
+      <h4>Try a quiz</h4>
+      <p>Take up to three attempts per quiz. You can choose <strong>Finish</strong> after submitting your first attempt.</p>
+    </section>
+    <section class="studio-guide-page" aria-label="Reviews" hidden>
+      <img src="/assets/images/studio-guide-reviews.webp" alt="" width="320" height="190">
+      <h4>Review your answers</h4>
+      <p>After you finish, pick any saved attempt to see what you got right or missed. Check <strong>Common Wrong Pick</strong> to see where other learners got stuck.</p>
+    </section>
+    <section class="studio-guide-page" aria-label="Learning ranking" hidden>
+      <img src="/assets/images/studio-guide-ranking.webp" alt="" width="320" height="190">
+      <h4>How learning rank works</h4>
+      <p><strong>50%</strong> comes from average textbook completion and <strong>50%</strong> from your average best score across active quizzes. Quizzes you haven’t taken count as zero.</p>
+    </section>
+    <nav class="studio-guide-nav" aria-label="Learning Studio guide pages">
+      <button type="button" data-studio-prev aria-label="Previous page">‹</button>
+      <button type="button" data-studio-next aria-label="Next page">›</button>
+    </nav>
   </dialog>
 
   <!-- =========================================================
@@ -1269,7 +1289,45 @@
   const hubView = document.getElementById("learnHubView");
   const studioBanner = document.getElementById("learnStudioBanner");
   const studioInfo = document.getElementById("learnStudioInfo");
-  document.getElementById("learnStudioInfoBtn").addEventListener("click", () => studioInfo.showModal());
+  const studioPages = Array.from(studioInfo.querySelectorAll(".studio-guide-page"));
+  const studioTrack = studioInfo.querySelector(".studio-guide-progress");
+  const studioSteps = Array.from(studioTrack.children);
+  const studioCount = studioInfo.querySelector(".studio-guide-count");
+  const studioPrevious = studioInfo.querySelector("[data-studio-prev]");
+  const studioNext = studioInfo.querySelector("[data-studio-next]");
+  let studioPage = 0;
+
+  function showStudioPage(index) {
+    studioPage = Math.max(0, Math.min(index, studioPages.length - 1));
+    studioPages.forEach((panel, position) => { panel.hidden = position !== studioPage; });
+    studioSteps.forEach((step, position) => {
+      step.classList.toggle("is-reached", position <= studioPage);
+      step.classList.toggle("is-current", position === studioPage);
+    });
+    studioTrack.style.setProperty("--studio-progress", studioPage / (studioPages.length - 1));
+    studioCount.textContent = `${studioPage + 1} / ${studioPages.length}`;
+    const moveFocus = document.activeElement === studioPrevious && studioPage === 0;
+    studioPrevious.disabled = studioPage === 0;
+    const lastPage = studioPage === studioPages.length - 1;
+    studioNext.textContent = lastPage ? "Done" : "›";
+    studioNext.setAttribute("aria-label", lastPage ? "Finish Learning Studio guide" : "Next page");
+    if (moveFocus) studioNext.focus();
+  }
+
+  document.getElementById("learnStudioInfoBtn").addEventListener("click", () => {
+    showStudioPage(0);
+    studioInfo.showModal();
+  });
+  studioPrevious.addEventListener("click", () => showStudioPage(studioPage - 1));
+  studioNext.addEventListener("click", () => {
+    if (studioPage === studioPages.length - 1) studioInfo.close();
+    else showStudioPage(studioPage + 1);
+  });
+  studioInfo.addEventListener("keydown", event => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    showStudioPage(studioPage + (event.key === "ArrowRight" ? 1 : -1));
+  });
   const quizSection = document.getElementById("learnQuizSection");
   const quizList = document.getElementById("learnQuizList");
   const reviewList = document.getElementById("learnReviewList");
@@ -3248,7 +3306,10 @@
       const isLast = index === questions.length - 1;
       workspaceContent.innerHTML = `
         <p class="quiz-stage-label"></p>
-        <progress class="quiz-run-progress" aria-label="Questions answered"></progress>
+        <div class="quiz-run-track">
+          <progress class="quiz-run-progress" aria-label="Questions answered"></progress>
+          <img class="quiz-run-peach" src="/assets/images/mr-peach-still.png" width="34" height="34" alt="">
+        </div>
         <h3 class="quiz-prompt" tabindex="-1"></h3>
         <div class="qp-options-list" role="group" aria-label="Answer choices"></div>
         <p class="quiz-feedback" role="alert"></p>
@@ -3260,7 +3321,8 @@
       const heading = workspaceContent.querySelector(".quiz-prompt");
       const options = workspaceContent.querySelector(".qp-options-list");
       const feedback = workspaceContent.querySelector(".quiz-feedback");
-      const meter = workspaceContent.querySelector("progress");
+      const meter = workspaceContent.querySelector(".quiz-run-progress");
+      const track = meter.parentElement;
       const [previous, next] = workspaceContent.querySelectorAll("nav button");
       const pages = workspaceContent.querySelector(".quiz-pages");
       const numbers = questions.map((q, i) => {
@@ -3276,6 +3338,7 @@
         workspaceContent.querySelector(".quiz-stage-label").textContent = `Attempt ${attempt_number} of 3 · ${count} of ${questions.length} answered`;
         meter.max = questions.length;
         meter.value = count;
+        track.style.setProperty("--quiz-answered", `${meter.value / meter.max * 100}%`);
         previous.disabled = index === 0;
         next.disabled = isLast && (pending > 0 || count < questions.length);
         numbers.forEach((jump, i) => {

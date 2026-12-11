@@ -2,7 +2,7 @@
   const byId = (id) => document.getElementById(id);
   const effectsUrl = "/api/admin/cursor-effects";
   const coverUrl = "/api/admin/profile-cover-video";
-  const types = { trail: "Trail", click: "Click burst", both: "Trail and click burst" };
+  const types = { trail: "Trail", click: "Click burst", both: "Trail and click burst", pointer: "Cursor arrow" };
   const addEffect = byId("add-effect");
   const changeCover = byId("change-cover");
   const search = byId("search");

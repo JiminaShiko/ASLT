@@ -3,8 +3,8 @@
   if (!page) return;
   const form = page.querySelector("[data-feedback-form]");
   if (!form) return;
-  const face = page.querySelector(".fb-expression");
-  const moods = Array.from(face.querySelectorAll("[data-mood]"));
+  const rabbit = page.querySelector("[data-rabbit]");
+  const poses = Array.from(rabbit.querySelectorAll("[data-rabbit-pose]"));
   const stars = Array.from(page.querySelectorAll("[data-rating]"));
   const group = page.querySelector("[data-stars]");
   const back = page.querySelector("[data-feedback-back]");
@@ -21,140 +21,49 @@
   const historyFrom = page.querySelector("[data-history-from]");
   const historyTo = page.querySelector("[data-history-to]");
   let historyRequest = 0;
-  let rating = 3;
+  let rating = 0;
   let token = crypto.randomUUID();
 
-  // The eyes follow the pointer: every mood's iris + catchlights sit in a
-  // [data-look] group that slides inside the eye white, eased so it glides.
-  const lookers = Array.from(face.querySelectorAll("[data-look]"));
-  const arms = Array.from(page.querySelectorAll("[data-arm]"), arm => ({
-    side: Number(arm.dataset.arm),
-    stem: arm.querySelector(".fb-twig"),
-    fingers: arm.querySelector(".fb-twig-fingers"),
-  }));
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const lookNow = {x: 0, y: 0, curl: 0, pose: 0};
-  const lookTo = {...lookNow};
-  let lookFrame = 0;
+  const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const controller = new AbortController();
+  window.signrestFeedbackTracking?.abort();
+  window.signrestFeedbackTracking = controller;
+  const {signal} = controller;
+  let reaction = 0;
 
-  function placeLook() {
-    lookers.forEach(node => {
-      node.style.transform = `translate(${lookNow.x.toFixed(2)}px, ${lookNow.y.toFixed(2)}px)`;
-    });
-  }
-
-  function placeArms() {
-    const {pose} = lookNow;
-    const {x, y, curl} = reducedMotion.matches ? {x:0, y:0, curl:0} : lookNow;
-    const raised = Math.max(0, pose);
-    const lowered = Math.max(0, -pose);
-    for (const {side, stem, fingers} of arms) {
-      const shoulderX = 300 + side * 185;
-      const shoulderY = 272;
-      const restingHandX = 300 + side * (251 + raised * 23);
-      const restingHandY = 260 + lowered * 87 - raised * 122;
-
-      // Apply the cursor movement to the rating pose, with more reach at the fingers.
-      const armShiftX = x - side * curl * 10;
-      const armShiftY = y * 2;
-      const handX = restingHandX + x * 2.6 - side * curl * 17;
-      const handY = restingHandY + y * 4 - curl * 8;
-      const shoulderControlX = 300 + side * 222 + armShiftX;
-      const shoulderControlY = shoulderY + lowered * 12 - raised * 9 + armShiftY;
-      const handControlX = restingHandX - side * (24 - lowered * 15 - raised * 12) + armShiftX;
-      const handControlY = restingHandY + 7 - lowered * 39 + raised * 46 + armShiftY - curl * 16;
-      stem.setAttribute("d", `M${shoulderX} ${shoulderY}
-        C${shoulderControlX} ${shoulderControlY} ${handControlX} ${handControlY} ${handX} ${handY}`);
-
-      // Follow the curve's tangent so the fingers continue the arm's motion.
-      const wristLength = Math.hypot(handX - handControlX, handY - handControlY);
-      const forwardX = (handX - handControlX) / wristLength;
-      const forwardY = (handY - handControlY) / wristLength;
-      const branches = [-7, 0, 7].map((spread, index) => {
-        const offset = spread * side;
-        const length = [8, 13, 10][index];
-        const tipX = handX + forwardX * length - forwardY * offset;
-        const tipY = handY + forwardY * length + forwardX * offset;
-        return `M${handX} ${handY} Q${handX + forwardX * 4 - forwardY * offset * .35}
-          ${handY + forwardY * 4 + forwardX * offset * .35} ${tipX} ${tipY}`;
-      });
-      fingers.setAttribute("d", branches.join(" "));
-    }
-  }
-
-  function glideLook() {
-    lookFrame = 0;
-    lookNow.x += (lookTo.x - lookNow.x) * 0.2;
-    lookNow.y += (lookTo.y - lookNow.y) * 0.2;
-    lookNow.curl += (lookTo.curl - lookNow.curl) * 0.2;
-    lookNow.pose += (lookTo.pose - lookNow.pose) * 0.2;
-    const settled = Math.abs(lookTo.x - lookNow.x) < 0.02 &&
-      Math.abs(lookTo.y - lookNow.y) < 0.02 && Math.abs(lookTo.curl - lookNow.curl) < 0.005 &&
-      Math.abs(lookTo.pose - lookNow.pose) < 0.005;
-    if (settled) {
-      lookNow.x = lookTo.x;
-      lookNow.y = lookTo.y;
-      lookNow.curl = lookTo.curl;
-      lookNow.pose = lookTo.pose;
-    }
-    placeLook();
-    placeArms();
-    if (!settled) lookFrame = window.requestAnimationFrame(glideLook);
-  }
-
-  function queueLook() {
-    if (!lookFrame) lookFrame = window.requestAnimationFrame(glideLook);
+  function setLook(x, y) {
+    rabbit.style.setProperty("--rabbit-turn-x", `${x * 5}deg`);
+    rabbit.style.setProperty("--rabbit-turn-y", `${y * -3}deg`);
+    rabbit.style.setProperty("--rabbit-eye-x", `${x * 2.2}px`);
+    rabbit.style.setProperty("--rabbit-eye-y", `${y * 1.7}px`);
   }
 
   function trackLook(event) {
-    const box = face.getBoundingClientRect();
-    if (!box.width || !box.height) return;
-    const clamp = value => Math.max(-1, Math.min(1, value));
-    // Anchored between the eyes, so the gaze travels with the whole face.
-    const dx = (event.clientX - (box.left + box.width * 0.5)) / (box.width * 0.5);
-    const dy = (event.clientY - (box.top + box.height * 0.458)) / (box.height * 0.5);
-    lookTo.x = clamp(dx) * 7;
-    lookTo.y = clamp(dy) * 5;
-    lookTo.curl = Math.max(0, 1 - Math.hypot(dx, dy) * 0.7);
-    if (reducedMotion.matches) {
-      // Apply rating poses without pointer-driven movement.
-      lookNow.x = lookTo.x;
-      lookNow.y = lookTo.y;
-      placeLook();
+    if (!page.isConnected) {
+      controller.abort();
       return;
     }
-    queueLook();
+    if (reaction || motion.matches || event.pointerType === "touch") return;
+    const box = rabbit.getBoundingClientRect();
+    if (!box.width || !box.height) return;
+    const clamp = number => Math.max(-1, Math.min(1, number));
+    setLook(clamp((event.clientX - box.left - box.width / 2) / (box.width / 2)),
+            clamp((event.clientY - box.top - box.height * .59) / (box.height / 2)));
   }
 
-  window.addEventListener("pointermove", trackLook, {passive: true});
-  window.addEventListener("pointerdown", trackLook, {passive: true});
-  window.addEventListener("blur", () => {
-    lookTo.x = 0;
-    lookTo.y = 0;
-    lookTo.curl = 0;
-    if (!reducedMotion.matches) queueLook();
-  });
-  placeLook();
-  placeArms();
+  window.addEventListener("pointermove", trackLook, {passive: true, signal});
+  window.addEventListener("blur", () => setLook(0, 0), {signal});
 
   function paint(value) {
-    const shown = Math.max(1, Math.min(5, Number(value) || 3));
-    lookTo.pose = shown <= 2 ? -1 : shown >= 4 ? 1 : 0;
-    if (reducedMotion.matches) {
-      lookNow.pose = lookTo.pose;
-      placeArms();
-    } else if (lookNow.pose !== lookTo.pose) {
-      queueLook();
-    }
-    // classList, not the hidden property: SVG elements do not reflect `hidden`.
-    moods.forEach(mood => mood.classList.toggle("is-on", Number(mood.dataset.mood) === shown));
-    face.classList.toggle("is-crying", shown === 1);
-    face.classList.toggle("is-happy", shown >= 4);
-    face.classList.toggle("is-starry", shown === 5);
+    reaction = value;
+    rabbit.dataset.reaction = String(value);
+    poses.forEach(pose => { pose.hidden = Number(pose.dataset.rabbitPose) !== value; });
+    if (!value) setLook(0, 0);
     stars.forEach(star => {
       const chosen = Number(star.dataset.rating);
-      star.classList.toggle("is-on", chosen <= shown);
+      star.classList.toggle("is-on", chosen <= value);
       star.setAttribute("aria-checked", String(chosen === rating));
+      star.tabIndex = chosen === (rating || 1) ? 0 : -1;
     });
   }
 
@@ -167,13 +76,24 @@
 
   stars.forEach(star => {
     const value = Number(star.dataset.rating);
-    star.addEventListener("pointerenter", () => paint(value));
+    star.addEventListener("pointerenter", event => {
+      if (event.pointerType !== "touch") paint(value);
+    });
     star.addEventListener("focus", () => paint(value));
     star.addEventListener("click", () => {
       rating = value;
       paint(rating);
       popStars();
     });
+  });
+  group.addEventListener("keydown", event => {
+    const index = stars.indexOf(document.activeElement);
+    const direction = {ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1}[event.key];
+    if (index < 0 || !direction) return;
+    event.preventDefault();
+    rating = (index + direction + stars.length) % stars.length + 1;
+    stars[rating - 1].focus();
+    paint(rating);
   });
   group.addEventListener("pointerleave", () => paint(rating));
   group.addEventListener("focusout", event => {
@@ -183,8 +103,8 @@
   back.addEventListener("click", () => {
     // The dashboard pushes a history entry per page, so Back returns to the page
     // the reader came from; a direct visit falls back to the translation home.
-    if (history.state) {
-      history.back();
+    if (window.history.state) {
+      window.history.back();
       return;
     }
     const translation = document.querySelector('.dock-circle-btn[data-page-link="translation"]');
@@ -225,9 +145,17 @@
     const box = el("article", null, "feedback-entry");
     const heading = el("header", null, "feedback-entry-head");
     const meta = el("div", null, "feedback-entry-meta");
-    meta.append(el("span", contact ? "Contact us" : "Feedback", "feedback-entry-kind"));
+    meta.append(el("span", contact ? "Contact message" : "Feedback", contact
+      ? "feedback-entry-kind is-contact" : "feedback-entry-kind"));
     if (!contact && Number.isInteger(item.rating) && item.rating >= 1 && item.rating <= 5) {
-      const score = el("span", `★ ${item.rating}/5`, "feedback-entry-stars");
+      const score = el("span", null, "feedback-entry-stars");
+      const star = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      star.setAttribute("viewBox", "0 0 64 64");
+      star.setAttribute("aria-hidden", "true");
+      const shape = document.createElementNS("http://www.w3.org/2000/svg", "use");
+      shape.setAttribute("href", "#fbStarPath");
+      star.append(shape);
+      score.append(star, el("span", `${item.rating}/5`));
       score.setAttribute("aria-label", `${item.rating} out of 5 stars`);
       meta.append(score);
     }
@@ -318,6 +246,11 @@
       textarea.focus();
       return;
     }
+    if (!rating) {
+      statusLine.textContent = "Choose a star rating before sending.";
+      stars[0].focus();
+      return;
+    }
     submit.disabled = true;
     submit.setAttribute("aria-busy", "true");
     try {
@@ -331,10 +264,10 @@
       token = crypto.randomUUID();
       textarea.value = "";
       count();
-      rating = 3;
+      rating = 0;
       paint(rating);
       window.SignrestInform?.show("Thanks — your feedback reached the team.", {
-        image: "/assets/images/green_element_17.png", compactArt: true,
+        image: "/assets/images/feedback-rabbit-happy.webp", compactArt: true,
       });
       await loadHistory();
     } catch (error) {

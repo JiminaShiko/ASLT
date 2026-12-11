@@ -22,7 +22,11 @@
     pointer.width = 327;
     pointer.height = 304;
     pointer.setAttribute("aria-hidden", "true");
-    document.body.appendChild(pointer);
+    const customPointer = document.createElement("img");
+    customPointer.className = "frog-cursor frog-cursor-custom";
+    customPointer.alt = "";
+    customPointer.draggable = false;
+    document.body.append(pointer, customPointer);
 
     var ctx = pointer.getContext("2d");
     if (!ctx) return;
@@ -38,6 +42,47 @@
     var lastX = null;
     var lastY = null;
     var root = document.documentElement;
+    const defaultPreference = {effect: null, enabled: true, size: 22};
+    let preference = defaultPreference;
+    let preview = null;
+    let active = defaultPreference;
+
+    function selectPreference(x, y) {
+      const target = x === null ? null : document.elementFromPoint(x, y);
+      active = preview?.area.isConnected && target && preview.area.contains(target) ? preview : preference;
+      const path = active.enabled && active.effect?.effect_path;
+      if (path && customPointer.getAttribute("src") !== path) customPointer.src = path;
+      pointer.style.width = active.size + "px";
+      const {x: hotspotX = 0, y: hotspotY = 0, scale = 1} = active.effect?.pointer_alignment || {};
+      const width = customPointer.naturalWidth;
+      const height = customPointer.naturalHeight;
+      const longestSide = Math.max(1, width, height);
+      customPointer.style.width = active.size * scale * width / longestSide + "px";
+      customPointer.style.height = active.size * scale * height / longestSide + "px";
+      customPointer.style.setProperty("--hotspot-x", hotspotX * 100 + "%");
+      customPointer.style.setProperty("--hotspot-y", hotspotY * 100 + "%");
+      root.classList.toggle("frog-pointer-system", !active.enabled);
+    }
+
+    function refreshPreference() {
+      selectPreference(lastX, lastY);
+      if (lastX !== null) showAt(lastX, lastY);
+    }
+
+    function pointerPreference(effect, enabled, size) {
+      return {effect, enabled: enabled !== false, size: Math.max(16, Math.min(56, Number(size) || 26))};
+    }
+
+    window.setSignrestPointerEffect = (effect, enabled, size) => {
+      preference = pointerPreference(effect, enabled, size);
+      refreshPreference();
+    };
+    window.setSignrestPointerPreview = (area, effect, enabled, size) => {
+      preview = area ? {...pointerPreference(effect, enabled, size), area} : null;
+      refreshPreference();
+    };
+    customPointer.addEventListener("load", refreshPreference);
+    customPointer.addEventListener("error", refreshPreference);
 
     function drawFrog(index) {
       if (!sprite.complete || !sprite.naturalWidth || currentFrog === index) return;
@@ -74,6 +119,7 @@
 
     function updateFrog() {
       drawFrog(overAction || clicking ? 1 : 0);
+      customPointer.classList.toggle("frog-cursor-pressed", clicking);
     }
 
     function dialogIsOpen() {
@@ -86,6 +132,7 @@
       root.classList.toggle("frog-cursor-paused", paused);
       if (paused) {
         pointer.classList.remove("is-visible");
+        customPointer.classList.remove("is-visible");
       } else if (wasPaused && lastX !== null && lastY !== null) {
         /* Put the frog back as soon as a dialog closes, without making the
            person move the mouse to find their cursor again. */
@@ -95,10 +142,17 @@
 
     function showAt(x, y) {
       if (paused) return;
-      pointer.style.left = x + "px";
-      pointer.style.top = y + "px";
-      pointer.classList.add("is-visible");
-      if (spriteReady) root.classList.add("frog-cursor-ready");
+      selectPreference(x, y);
+      const customReady = Boolean(active.effect?.effect_path && customPointer.complete && customPointer.naturalWidth);
+      const showCustom = active.enabled && customReady;
+      const showFrog = active.enabled && !customReady && spriteReady;
+      for (const art of [pointer, customPointer]) {
+        art.style.left = x + "px";
+        art.style.top = y + "px";
+      }
+      pointer.classList.toggle("is-visible", showFrog);
+      customPointer.classList.toggle("is-visible", showCustom);
+      root.classList.toggle("frog-cursor-ready", showFrog || showCustom);
     }
 
     function savePosition(x, y) {
@@ -114,12 +168,16 @@
         var y = Number(parts[1]);
         if (!Number.isFinite(x) || !Number.isFinite(y)) return;
         if (x < 0 || x > innerWidth || y < 0 || y > innerHeight) return;
+        lastX = x;
+        lastY = y;
         showAt(x, y);
       } catch (err) { /* ignore */ }
     }
 
     function hideFrog(clearSaved) {
       pointer.classList.remove("is-visible");
+      customPointer.classList.remove("is-visible");
+      lastX = lastY = null;
       overAction = false;
       clicking = false;
       root.classList.remove("frog-cursor-ready");
@@ -132,8 +190,8 @@
       spriteReady = true;
       currentFrog = -1;
       updateFrog();
-      if (pointer.classList.contains("is-visible")) root.classList.add("frog-cursor-ready");
-      restorePointer();
+      if (lastX !== null) showAt(lastX, lastY);
+      else restorePointer();
     };
     sprite.src = SPRITE_SRC;
 

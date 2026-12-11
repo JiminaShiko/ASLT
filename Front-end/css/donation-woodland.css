@@ -255,7 +255,7 @@
   font: 850 .87rem/1.25 var(--donor-body);
 }
 .giving[data-giving="donor"] .giving-mascot-loader picture { width: min(100%, 116px); }
-.giving[data-giving="donor"] .giving-mascot-loader.is-payment-proof picture { width: min(100%, 76px); }
+.giving[data-giving="donor"] .giving-mascot-loader.is-payment-proof picture { width: min(100%, 116px); }
 .giving[data-giving="donor"] .giving-mascot-loader img {
   display: block;
   width: 100%;

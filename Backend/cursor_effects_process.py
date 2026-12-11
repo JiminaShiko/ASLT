@@ -1,5 +1,8 @@
+import json
+from contextlib import closing
 from datetime import datetime, timezone
 from flask import Blueprint, current_app, jsonify, request, session
+from mysql.connector import Error, errorcode
 from auth_utils import resolve_user_id
 from config.cloudinary import upload_to_cloudinary
 from config.database.db_connection import get_db_connection
@@ -7,6 +10,52 @@ from config.database.db_connection import get_db_connection
 cursor_bp = Blueprint("cursor_effects", __name__)
 
 ALLOWED_EXTS = {".png", ".webp", ".gif"}
+
+
+def ensure_cursor_pointer_schema():
+    with closing(get_db_connection()) as conn, conn.cursor() as cur:
+        for name, definition in (
+            ("pointer_effect_id", "INT NULL"),
+            ("pointer_effect_size", "TINYINT UNSIGNED NOT NULL DEFAULT 26"),
+            ("pointer_effect_enabled", "BOOLEAN NOT NULL DEFAULT TRUE"),
+        ):
+            cur.execute("SHOW COLUMNS FROM users LIKE %s", (name,))
+            if not cur.fetchone():
+                try:
+                    cur.execute(f"ALTER TABLE users ADD COLUMN {name} {definition}")
+                except Error as error:
+                    if error.errno != errorcode.ER_DUP_FIELDNAME:
+                        raise
+
+        cur.execute("SHOW COLUMNS FROM cursor_effects LIKE 'pointer_alignment'")
+        if not cur.fetchone():
+            try:
+                cur.execute("ALTER TABLE cursor_effects ADD COLUMN pointer_alignment JSON NULL")
+            except Error as error:
+                if error.errno != errorcode.ER_DUP_FIELDNAME:
+                    raise
+
+        cur.execute("SHOW COLUMNS FROM cursor_effects LIKE 'effect_type'")
+        column = cur.fetchone()
+        if column and column[1].lower().startswith("enum(") and "'pointer'" not in column[1]:
+            cur.execute("""ALTER TABLE cursor_effects MODIFY COLUMN effect_type
+                           ENUM('trail', 'click', 'both', 'pointer') NULL DEFAULT 'both'""")
+        conn.commit()
+
+
+def _read_pointer_alignment(value):
+    if isinstance(value, (str, bytes)):
+        try:
+            value = json.loads(value)
+        except (ValueError, UnicodeError):
+            return None
+    if not isinstance(value, dict) or set(value) != {"x", "y", "scale"}:
+        return None
+    bounds = {"x": (0, 1), "y": (0, 1), "scale": (.5, 4)}
+    if any(type(value[key]) not in (int, float) or not lower <= value[key] <= upper
+           for key, (lower, upper) in bounds.items()):
+        return None
+    return value
 
 
 def _ensure_seen_table(cur):
@@ -34,7 +83,7 @@ def list_cursor_effects():
     cur.execute(
         """
         SELECT e.effect_id, e.effect_name, e.effect_path, e.effect_type, e.created_by_user_id,
-               s.effect_id IS NOT NULL
+               s.effect_id IS NOT NULL, e.pointer_alignment
         FROM cursor_effects e
         LEFT JOIN cursor_effect_selections s ON s.effect_id = e.effect_id AND s.user_id = %s
         WHERE e.status = 'active'
@@ -52,6 +101,7 @@ def list_cursor_effects():
             "effect_type": r[3] or "both",
             "is_custom": r[4] is not None,
             "is_new": r[4] is None and not bool(r[5]),
+            "pointer_alignment": _read_pointer_alignment(r[6]) if r[3] == "pointer" else None,
         }
         for r in rows
     ]
@@ -60,11 +110,13 @@ def list_cursor_effects():
     selected_click_id = None
     trail_size = 24
     click_size = 26
+    pointer_id, pointer_size, pointer_enabled = None, 26, True
 
     if user_id:
         cur.execute(
             """
-            SELECT trail_effect_id, click_effect_id, trail_effect_size, click_effect_size
+            SELECT trail_effect_id, click_effect_id, trail_effect_size, click_effect_size,
+                   pointer_effect_id, pointer_effect_size, pointer_effect_enabled
             FROM users
             WHERE user_id = %s
             """,
@@ -76,8 +128,9 @@ def list_cursor_effects():
             selected_click_id = urow[1]
             trail_size = urow[2] or 24
             click_size = urow[3] or 26
+            pointer_id, pointer_size, pointer_enabled = urow[4:]
 
-    for selected_id in (selected_trail_id, selected_click_id):
+    for selected_id in (selected_trail_id, selected_click_id, pointer_id):
         if selected_id:
             cur.execute("INSERT IGNORE INTO cursor_effect_selections (user_id, effect_id) VALUES (%s, %s)", (user_id, selected_id))
     conn.commit()
@@ -86,7 +139,7 @@ def list_cursor_effects():
     conn.close()
 
     effect_map = {e["effect_id"]: e for e in effects}
-    for selected_id in (selected_trail_id, selected_click_id):
+    for selected_id in (selected_trail_id, selected_click_id, pointer_id):
         if selected_id in effect_map:
             effect_map[selected_id]["is_new"] = False
     trail_obj = effect_map.get(selected_trail_id)
@@ -105,6 +158,10 @@ def list_cursor_effects():
             "click_effect_size": click_size,
             "trail_effect": trail_obj,
             "click_effect": click_obj,
+            "pointer_effect_id": pointer_id if pointer_id in effect_map else None,
+            "pointer_effect_size": pointer_size,
+            "pointer_effect_enabled": bool(pointer_enabled),
+            "pointer_effect": effect_map.get(pointer_id),
         }
     ), 200
 
@@ -146,8 +203,9 @@ def delete_user_cursor_effect(effect_id):
         if cur.rowcount == 0:
             return jsonify({"error": "Effect not found."}), 404
         cur.execute("""UPDATE users SET trail_effect_id = CASE WHEN trail_effect_id = %s THEN NULL ELSE trail_effect_id END,
-                       click_effect_id = CASE WHEN click_effect_id = %s THEN NULL ELSE click_effect_id END
-                       WHERE user_id = %s""", (effect_id, effect_id, user_id))
+                       click_effect_id = CASE WHEN click_effect_id = %s THEN NULL ELSE click_effect_id END,
+                       pointer_effect_id = CASE WHEN pointer_effect_id = %s THEN NULL ELSE pointer_effect_id END
+                       WHERE user_id = %s""", (effect_id, effect_id, effect_id, user_id))
         conn.commit()
         return jsonify({"message": "Effect deleted."})
     except Exception:
@@ -175,6 +233,15 @@ def upload_user_custom_sticker():
 
     effect_name = (request.form.get("effect_name") or filename.rsplit(".", 1)[0]).strip()[:80] or "Custom Sticker"
 
+    effect_type = request.form.get("effect_type", "both")
+    if effect_type not in {"both", "pointer"}:
+        return jsonify({"error": "Choose a particle sticker or cursor arrow."}), 400
+    alignment = None
+    if effect_type == "pointer" and "pointer_alignment" in request.form:
+        alignment = _read_pointer_alignment(request.form["pointer_alignment"])
+        if alignment is None:
+            return jsonify({"error": "Invalid cursor alignment. Adjust the click point and try again."}), 400
+
     conn = get_db_connection()
     cur = conn.cursor()
     user_id = resolve_user_id(cur)
@@ -192,10 +259,12 @@ def upload_user_custom_sticker():
 
     cur.execute(
         """
-        INSERT INTO cursor_effects (effect_name, effect_path, effect_type, created_by_user_id, status, created_at)
-        VALUES (%s, %s, 'both', %s, 'active', %s)
+        INSERT INTO cursor_effects (effect_name, effect_path, effect_type, created_by_user_id, status, created_at,
+                                    pointer_alignment)
+        VALUES (%s, %s, %s, %s, 'active', %s, %s)
         """,
-        (effect_name, secure_url, user_id, datetime.now(timezone.utc)),
+        (effect_name, secure_url, effect_type, user_id, datetime.now(timezone.utc),
+         json.dumps(alignment) if alignment is not None else None),
     )
     conn.commit()
     new_id = cur.lastrowid
@@ -208,8 +277,9 @@ def upload_user_custom_sticker():
                 "effect_id": new_id,
                 "effect_name": effect_name,
                 "effect_path": secure_url,
-                "effect_type": "both",
+                "effect_type": effect_type,
                 "is_custom": True,
+                "pointer_alignment": alignment,
             }
         }
     ), 201
@@ -220,11 +290,25 @@ def save_user_cursor_effects():
     if not session.get("user_email") and not session.get("user_id"):
         return jsonify({"error": "Authentication required."}), 401
 
-    data = request.get_json(silent=True) or {}
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "Invalid cursor preferences."}), 400
     trail_id = data.get("trail_effect_id") or None
     click_id = data.get("click_effect_id") or None
-    trail_size = max(12, min(64, int(data.get("trail_effect_size") or 24)))
-    click_size = max(14, min(72, int(data.get("click_effect_size") or 26)))
+    pointer_id = data.get("pointer_effect_id") or None
+    update_pointer = "pointer_effect_id" in data
+    pointer_enabled = data.get("pointer_effect_enabled", True)
+    if not isinstance(pointer_enabled, bool) or any(
+        value is not None and (type(value) is not int or value <= 0)
+        for value in (trail_id, click_id, pointer_id)
+    ):
+        return jsonify({"error": "Invalid cursor preferences."}), 400
+    try:
+        trail_size = max(12, min(64, int(data.get("trail_effect_size") or 24)))
+        click_size = max(14, min(72, int(data.get("click_effect_size") or 26)))
+        pointer_size = max(16, min(56, int(data.get("pointer_effect_size") or 26)))
+    except (TypeError, ValueError, OverflowError):
+        return jsonify({"error": "Invalid cursor size."}), 400
 
     conn = get_db_connection()
     try:
@@ -234,15 +318,15 @@ def save_user_cursor_effects():
                 return jsonify({"error": "User record not found."}), 404
 
             # Keep the validated effects locked until the user preferences are saved.
-            selections = ((trail_id, "trail"), (click_id, "click"))
+            selections = ((trail_id, "trail"), (click_id, "click"), (pointer_id, "pointer"))
             for effect_id, effect_type in sorted(selections, key=lambda selection: str(selection[0])):
                 if effect_id:
                     cur.execute("""
                         SELECT effect_id FROM cursor_effects WHERE effect_id = %s AND status = 'active'
                           AND (created_by_user_id IS NULL OR created_by_user_id = %s)
-                          AND (effect_type = %s OR effect_type = 'both')
+                          AND (effect_type = %s OR (%s <> 'pointer' AND COALESCE(effect_type, 'both') = 'both'))
                         FOR UPDATE
-                    """, (effect_id, user_id, effect_type))
+                    """, (effect_id, user_id, effect_type, effect_type))
                     if not cur.fetchone():
                         return jsonify({"error": "A selected cursor effect is no longer available."}), 400
 
@@ -252,10 +336,14 @@ def save_user_cursor_effects():
                 SET trail_effect_id = %s,
                     click_effect_id = %s,
                     trail_effect_size = %s,
-                    click_effect_size = %s
+                    click_effect_size = %s,
+                    pointer_effect_id = IF(%s, %s, pointer_effect_id),
+                    pointer_effect_size = IF(%s, %s, pointer_effect_size),
+                    pointer_effect_enabled = IF(%s, %s, pointer_effect_enabled)
                 WHERE user_id = %s
                 """,
-                (trail_id, click_id, trail_size, click_size, user_id),
+                (trail_id, click_id, trail_size, click_size,
+                 update_pointer, pointer_id, update_pointer, pointer_size, update_pointer, pointer_enabled, user_id),
             )
             conn.commit()
     finally:

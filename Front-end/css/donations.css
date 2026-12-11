@@ -6,7 +6,7 @@
 .giving-seed-picker h2 {font-size:clamp(1.45rem,2.7vw,2rem)}
 .giving-seed-picker p {color:inherit;font-size:.85rem}
 .giving-seed-options {
-  display:grid;grid-auto-flow:column;grid-auto-columns:minmax(126px,calc((100% - 14px)/2));
+  display:grid;grid-auto-flow:column;grid-auto-columns:minmax(104px,calc((100% - 28px)/3));
   gap:14px;overflow-x:auto;scroll-snap-type:x proximity;padding:5px 4px 12px;
   scrollbar-width:thin!important;
 }

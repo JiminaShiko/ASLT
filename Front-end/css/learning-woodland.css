@@ -71,11 +71,12 @@
   outline-offset: 3px;
 }
 .learn-studio-dialog {
-  width: min(420px, calc(100% - 32px));
+  width: min(490px, calc(100% - 32px));
   max-height: calc(100dvh - 32px);
   margin: auto;
   padding: 20px;
-  background: #fbf0d7;
+  --studio-guide-paper: #fbf0d7;
+  background: var(--studio-guide-paper);
   color: #293c2c;
   border: 1px solid #ab9262;
   border-radius: 23px;
@@ -100,10 +101,106 @@
   cursor: pointer;
   font: 900 1.18rem/1 Nunito, sans-serif;
 }
-.learn-studio-dialog dt { margin-top: 9px; font: 900 .9rem Nunito, sans-serif; }
-.learn-studio-dialog dd { margin: 2px 0 0; font: 600 .86rem/1.42 Nunito, sans-serif; }
+.studio-guide-progress {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  justify-content: space-between;
+  width: min(62%, 200px);
+  margin: 6px auto 0;
+}
+.studio-guide-progress::before,
+.studio-guide-progress::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-inline: 5px;
+  top: calc(50% - 1px);
+  height: 2px;
+  background: #a69b7d;
+}
+.studio-guide-progress::after {
+  background: #6f9251;
+  transform: scaleX(var(--studio-progress, 0));
+  transform-origin: left;
+  transition: transform .22s ease;
+}
+.studio-guide-progress span {
+  --petal: #d8bd73;
+  --pollen: #997439;
+  width: 16px;
+  height: 16px;
+  background:
+    radial-gradient(circle, var(--pollen) 3px, transparent 3.3px) center / 100% 100%,
+    radial-gradient(circle at 50% 24%, var(--petal) 3.1px, transparent 3.4px),
+    radial-gradient(circle at 76% 44%, var(--petal) 3.1px, transparent 3.4px),
+    radial-gradient(circle at 67% 74%, var(--petal) 3.1px, transparent 3.4px),
+    radial-gradient(circle at 33% 74%, var(--petal) 3.1px, transparent 3.4px),
+    radial-gradient(circle at 24% 44%, var(--petal) 3.1px, transparent 3.4px),
+    var(--studio-guide-paper);
+}
+.studio-guide-progress .is-reached { --petal: #f4cc55; }
+.studio-guide-progress .is-current {
+  --petal: #ffdc68;
+  --pollen: #a06a28;
+  scale: 1.22;
+}
+.studio-guide-count { margin: 7px 0 0; text-align: center; font: 800 .75rem Nunito, sans-serif; }
+.studio-guide-page { text-align: center; }
+.studio-guide-page img {
+  display: block;
+  width: min(100%, 285px);
+  height: clamp(105px, 24dvh, 173px);
+  margin: 5px auto 0;
+  object-fit: contain;
+}
+.studio-guide-page h4 { margin: 4px 0 6px; font: 800 1.32rem/1.15 "Bricolage Grotesque", Nunito, sans-serif; }
+.studio-guide-page p {
+  max-width: 36ch;
+  min-height: 3.9em;
+  margin: 0 auto;
+  font: 700 .88rem/1.45 Nunito, sans-serif;
+}
+.studio-guide-nav { display: flex; justify-content: center; align-items: center; gap: 12px; margin-top: 14px; }
+.learn-studio-dialog .studio-guide-nav button {
+  width: auto;
+  min-width: 38px;
+  height: 36px;
+  padding-inline: 10px;
+  border-radius: 11px 14px 11px 13px;
+  box-shadow: 0 2px #9c7f50;
+}
+.learn-studio-dialog .studio-guide-nav button:disabled { opacity: .45; cursor: default; }
+.learn-studio-dialog .studio-guide-nav [data-studio-next] {
+  color: #293c2c;
+  background: linear-gradient(#e7f0c1, #b9ce8f);
+  border-color: #789154;
+  box-shadow: 0 2px #789154;
+  font-size: 1rem;
+}
+.quiz-run-track {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  margin-inline: 17px;
+}
+.quiz-run-peach {
+  position: absolute;
+  left: var(--quiz-answered, 0%);
+  top: 50%;
+  translate: -50% -77%;
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  pointer-events: none;
+  transition: left .24s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .studio-guide-progress::after, .quiz-run-peach { transition: none; }
+}
 body.dark-mode .learn-studio-dialog {
-  background: #292f23;
+  --studio-guide-paper: #292f23;
   color: #fff0ce;
   border-color: #8b7751;
 }

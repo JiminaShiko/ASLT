@@ -12,6 +12,7 @@
   --wood-green-top: #e6efbf;
   --wood-green-bottom: #b8ce8c;
   --wood-green-edge: #7d975f;
+  --wood-clover-trim: url("/assets/images/translation-clover-trim.svg");
   --sage-bar: var(--wood-tray);
   --sage-bar-border: var(--wood-edge);
   --typed-text-color: var(--wood-ink);
@@ -42,6 +43,11 @@
   border-color: var(--wood-edge);
   border-radius: 12px 16px 13px 16px;
 }
+#translatePageRoot :is(.sign-word, .drop-zone) {
+  border: 2px solid transparent;
+  border-image: var(--wood-clover-trim) 13 / 11px / 0 round;
+  border-radius: 14px 19px 15px 17px;
+}
 #translatePageRoot :is(.history-drawer-header h2) {
   font-family: "Bricolage Grotesque", Nunito, sans-serif;
   font-weight: 800;
@@ -71,6 +77,33 @@
 }
 #translatePageRoot :is(.forest-pill-btn, .forest-outline-btn, .icon-circle-btn, .another-media-btn, .subtle-tool-btn, .pill-space-btn, .pill-back-btn, .pill-clear-btn, .history-close):not(:disabled):hover { transform: scale(1.05); }
 #translatePageRoot .underlined-input { color: var(--wood-ink); }
+
+#translatePageRoot #sign-results-heading {
+  align-self: flex-start;
+  margin: 0;
+  padding-bottom: .35rem;
+  border-bottom: 2px solid var(--wood-edge);
+  font: 800 1.08rem/1.2 "Bricolage Grotesque", Nunito, sans-serif;
+}
+#translatePageRoot .sign-empty {
+  margin: .75rem 0 0;
+  max-width: 42ch;
+  font-size: .9rem;
+  line-height: 1.45;
+  opacity: .88;
+}
+#translatePageRoot .sign-activity {
+  width: min(100%, 170px);
+  margin: .55rem auto 0;
+}
+#translatePageRoot .sign-activity img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+#translatePageRoot .sign-activity:not([hidden]) ~ :is(.sign-empty, .tiles-grid) {
+  display: none;
+}
 #translatePageRoot :is(.history-tab svg, .typed-helper-links button) { color: inherit; }
 #translatePageRoot .cam-card { border-color: var(--wood-edge); border-radius: 17px 23px 18px 22px; }
 #translatePageRoot .scoped-loading-overlay { background: #142a20cc; }
@@ -83,7 +116,7 @@
   border: 1px solid #91a67a;
   border-radius: 14px 19px 12px 17px;
 }
-#translatePageRoot #camLoadingOverlay .translation-loading {
+#translatePageRoot :is(#camLoadingOverlay, #uploadLoadingOverlay) .translation-loading {
   border: 0;
   background: transparent;
   padding: 0;
@@ -237,8 +270,9 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 116px), 1fr));
   gap: 8px 13px;
   margin: 13px 0 0;
-  padding: 9px 1px;
-  border-bottom: 1px dashed var(--wood-edge);
+  padding: 9px 1px 16px;
+  border-bottom: 2px solid transparent;
+  border-image: var(--wood-clover-trim) 13 / 0 0 11px / 0 round;
 }
 #translatePageRoot .prediction-metadata dt { font-size: .75rem; font-weight: 900; }
 #translatePageRoot .prediction-metadata dd {
