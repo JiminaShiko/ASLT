@@ -1,8 +1,10 @@
 <!doctype html>
 <html lang="en"><head><link rel="stylesheet" href="/assets/css/cursor.css">
-<script src="/js/frog_cursor.js" defer></script><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Feedback · Signrest</title></head>
+<script src="/js/frog_cursor.js" defer></script><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Feedback · Signrest</title>  <link rel="stylesheet" href="/css/inform-woodland.css">
+</head>
 <body><section class="feedback-page" aria-labelledby="feedback-page-title">
 <link rel="stylesheet" href="/css/action_button.css">
+<link rel="stylesheet" href="/css/pagination.css">
 <link rel="stylesheet" href="/css/feedback.css">
 
 <svg class="feedback-star-defs" width="0" height="0" aria-hidden="true" focusable="false">
@@ -121,6 +123,11 @@
     <label>To <input type="date" data-history-to></label>
   </div>
   <div class="feedback-history-list" data-history aria-live="polite">Loading your feedback…</div>
+  <nav class="pg-pager feedback-history-pager" aria-label="Feedback history pages" data-history-pager hidden>
+    <button type="button" class="pg-btn" data-history-prev>Previous</button>
+    <span class="pg-label" data-history-page aria-live="polite"></span>
+    <button type="button" class="pg-btn" data-history-next>Next</button>
+  </nav>
 </section>
 </section>
 <script src="/js/inform_notice.js"></script>

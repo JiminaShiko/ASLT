@@ -4,16 +4,26 @@
 
   const clamp = value => Math.max(0, Math.min(1, value));
 
-  window.alignSignrestCursor = async function (dialog, file, size) {
+  window.alignSignrestCursor = async function (dialog, source, size, initial = null) {
     const stage = dialog.querySelector(".cs-align-stage");
-    const artwork = stage.querySelector(".cs-align-art");
+    const frame = stage.querySelector(".cs-align-frame");
+    const artwork = frame.querySelector(".cs-align-art");
     const zoom = dialog.querySelector("#csAlignScale");
     const scaleLabel = dialog.querySelector('output[for="csAlignScale"]');
-    const url = URL.createObjectURL(file);
+    const flipMenu = dialog.querySelector(".element-flips");
+    const flipX = flipMenu.querySelector('[data-flip-axis="x"]');
+    const flipY = flipMenu.querySelector('[data-flip-axis="y"]');
+    const {addHandles, localVector, mirror} = window.SignrestElementTransform;
+    const local = source instanceof Blob;
+    const url = local ? URL.createObjectURL(source) : source;
     const listeners = new AbortController();
     const {signal} = listeners;
     let x = .5;
     let y = .5;
+    let flip = false;
+    let flipYEnabled = false;
+    let rotation = 0;
+    let handles;
     let drag;
 
     try {
@@ -32,29 +42,54 @@
       const scale = () => zoom.valueAsNumber / 100;
 
       function render() {
-        artwork.style.width = initialWidth * scale() + "px";
-        artwork.style.height = initialHeight * scale() + "px";
-        artwork.style.translate = `${-x * 100}% ${-y * 100}%`;
+        frame.style.width = initialWidth * scale() + "px";
+        frame.style.height = initialHeight * scale() + "px";
+        frame.style.translate = (-x * 100) + "% " + (-y * 100) + "%";
+        frame.style.transformOrigin = (x * 100) + "% " + (y * 100) + "%";
+        frame.style.rotate = rotation + "deg";
+        artwork.style.scale = mirror(flip, flipYEnabled);
+        flipX.setAttribute("aria-pressed", String(flip));
+        flipY.setAttribute("aria-pressed", String(flipYEnabled));
         scaleLabel.textContent = zoom.value + "%";
         zoom.setAttribute("aria-valuetext", zoom.value + " percent");
       }
 
       function moveArtwork(dx, dy, startX = x, startY = y) {
-        x = clamp(startX - dx / (initialWidth * scale()));
-        y = clamp(startY - dy / (initialHeight * scale()));
+        const delta = localVector(dx, dy, -rotation);
+        x = clamp(startX - delta.x / frame.offsetWidth);
+        y = clamp(startY - delta.y / frame.offsetHeight);
         render();
       }
 
       function reset() {
         x = y = .5;
         zoom.value = 100;
+        flip = flipYEnabled = false;
+        rotation = 0;
         render();
       }
 
       zoom.addEventListener("input", render, {signal});
+      flipX.addEventListener("click", () => {
+        flip = !flip;
+        x = 1 - x;
+        render();
+      }, {signal});
+      flipY.addEventListener("click", () => {
+        flipYEnabled = !flipYEnabled;
+        y = 1 - y;
+        render();
+      }, {signal});
+      const hotspot = stage.querySelector(".cs-align-crosshair");
+      handles = addHandles(frame, () => {
+        const box = hotspot.getBoundingClientRect();
+        return {rotation, size: zoom.valueAsNumber, pivot: {x: box.left + box.width / 2, y: box.top + box.height / 2}};
+      }, (type, value) => {
+        if (type === "rotate") rotation = value;
+        else zoom.value = Math.min(400, Math.max(50, value));
+        render();
+      }, signal);
       dialog.querySelector("[data-align-reset]").addEventListener("click", reset, {signal});
-      dialog.querySelector("[data-align-cancel]").addEventListener("click", () => dialog.close(), {signal});
-      dialog.querySelector("[data-align-confirm]").addEventListener("click", () => dialog.close("add"), {signal});
 
       stage.addEventListener("pointerdown", event => {
         if (!event.isPrimary || event.button !== 0) return;
@@ -74,11 +109,14 @@
       stage.addEventListener("pointerup", event => {
         if (drag?.id !== event.pointerId) return;
         if (!drag.moved) {
-          const box = artwork.getBoundingClientRect();
-          if (event.clientX >= box.left && event.clientX <= box.right &&
-              event.clientY >= box.top && event.clientY <= box.bottom) {
-            x = clamp((event.clientX - box.left) / box.width);
-            y = clamp((event.clientY - box.top) / box.height);
+          const box = hotspot.getBoundingClientRect();
+          const delta = localVector(event.clientX - box.left - box.width / 2,
+            event.clientY - box.top - box.height / 2, -rotation);
+          const nextX = x + delta.x / frame.offsetWidth;
+          const nextY = y + delta.y / frame.offsetHeight;
+          if (nextX >= 0 && nextX <= 1 && nextY >= 0 && nextY <= 1) {
+            x = nextX;
+            y = nextY;
             render();
           }
         }
@@ -97,15 +135,37 @@
       }, {signal});
 
       reset();
+      if (initial) {
+        ({x, y, flip = false} = initial);
+        flipYEnabled = initial.flip_y || false;
+        rotation = initial.rotation || 0;
+        zoom.value = initial.scale * 100;
+        render();
+      }
+      flipMenu.open = false;
       dialog.returnValue = "";
-      dialog.showModal();
-      stage.focus();
-      await new Promise(resolve => dialog.addEventListener("close", resolve, {once: true, signal}));
-      return dialog.returnValue === "add" ? {x, y, scale: scale()} : null;
+      return await new Promise(resolve => {
+        function finish(confirmed) {
+          dialog.close();
+          resolve(confirmed ? {x, y, scale: scale(), flip, flip_y: flipYEnabled, rotation} : null);
+        }
+        dialog.querySelector("[data-align-cancel]").addEventListener("click", () => finish(false), {signal});
+        dialog.querySelector("[data-align-confirm]").addEventListener("click", () => finish(true), {signal});
+        dialog.addEventListener("cancel", event => {
+          event.preventDefault();
+          finish(false);
+        }, {signal});
+        dialog.addEventListener("close", () => {
+          if (!dialog.open) resolve(null);
+        }, {signal});
+        dialog.showModal();
+        stage.focus();
+      });
     } finally {
       listeners.abort();
+      handles?.remove();
       artwork.removeAttribute("src");
-      URL.revokeObjectURL(url);
+      if (local) URL.revokeObjectURL(url);
     }
   };
 })();

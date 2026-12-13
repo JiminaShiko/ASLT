@@ -24,6 +24,8 @@ class FakeCursor:
             self.rows = [
                 (17, "hello", "text", '{"items":[]}', None, None, None, None, "alphabet")
             ]
+        elif "SELECT COUNT(*) FROM search_history" in query:
+            self.rows = [(1,)]
         elif "INSERT INTO search_history" in query:
             self.media_path = params[4]
         elif "SELECT media_path, media_type" in query:
@@ -74,6 +76,81 @@ class SearchHistoryTests(unittest.TestCase):
         response = self.client.get("/api/search-history")
         self.assertEqual(response.status_code, 401)
 
+    def test_deletion_requires_authentication(self):
+        for path in ("/api/search-history", "/api/search-history/17"):
+            self.assertEqual(self.client.delete(path).status_code, 401)
+
+    @patch("user.search_history.get_db_connection")
+    def test_delete_one_scopes_to_the_user_and_removes_its_media(self, get_connection):
+        self.authenticate()
+        conn = get_connection.return_value
+        cursor = conn.cursor.return_value
+        cursor.fetchall.return_value = [(17, "entry.png")]
+        cursor.rowcount = 1
+
+        with tempfile.TemporaryDirectory() as directory:
+            media_dir = Path(directory)
+            attachment = media_dir / "entry.png"
+            attachment.touch()
+            conn.commit.side_effect = lambda: self.assertTrue(attachment.is_file())
+            with patch("user.search_history.MEDIA_DIR", media_dir):
+                response = self.client.delete("/api/search-history/17")
+            self.assertFalse(attachment.exists())
+
+        self.assertEqual(response.get_json(), {"deleted": 1})
+        select, delete = cursor.execute.call_args_list
+        self.assertIn("user_id = %s AND search_id = %s", select.args[0])
+        self.assertIn("user_id = %s AND search_id = %s", delete.args[0])
+        self.assertEqual(select.args[1], (42, 17))
+        self.assertEqual(delete.args[1], (42, 17, 17))
+
+    @patch("user.search_history.get_db_connection")
+    def test_delete_all_has_no_display_limit_and_is_account_scoped(self, get_connection):
+        self.authenticate()
+        cursor = get_connection.return_value.cursor.return_value
+        cursor.fetchall.return_value = [(entry_id, None) for entry_id in range(1, 122)]
+        cursor.rowcount = 121
+
+        response = self.client.delete("/api/search-history")
+        self.assertEqual(response.get_json(), {"deleted": 121})
+        select, delete = cursor.execute.call_args_list
+        self.assertNotIn("LIMIT", select.args[0])
+        self.assertEqual(select.args[1], (42,))
+        self.assertIn("WHERE user_id = %s", delete.args[0])
+        self.assertEqual(delete.args[1], (42, 121))
+
+    @patch("user.search_history.get_db_connection")
+    def test_bulk_delete_preserves_unchecked_entries(self, get_connection):
+        self.authenticate()
+        cursor = get_connection.return_value.cursor.return_value
+        cursor.fetchall.return_value = [(17, None), (19, None)]
+        cursor.rowcount = 2
+
+        response = self.client.delete("/api/search-history", json={"exclude_ids": [18, 20]})
+        self.assertEqual(response.get_json(), {"deleted": 2})
+        select, delete = cursor.execute.call_args_list
+        for call in (select, delete):
+            self.assertIn("user_id = %s AND search_id NOT IN (%s, %s)", call.args[0])
+        self.assertEqual(select.args[1], (42, 18, 20))
+        self.assertEqual(delete.args[1], (42, 18, 20, 19))
+
+    @patch("user.search_history.get_db_connection")
+    def test_malformed_selection_cannot_delete_all_history(self, get_connection):
+        self.authenticate()
+        for body in ({}, {"exclude_ids": ["18"]}, {"exclude_ids": [False]}):
+            self.assertEqual(self.client.delete("/api/search-history", json=body).status_code, 400)
+        get_connection.assert_not_called()
+
+    @patch("user.search_history.get_db_connection")
+    def test_missing_or_other_users_entry_cannot_be_deleted(self, get_connection):
+        self.authenticate()
+        conn = get_connection.return_value
+        cursor = conn.cursor.return_value
+        cursor.fetchall.return_value = []
+        self.assertEqual(self.client.delete("/api/search-history/18").status_code, 404)
+        cursor.execute.assert_called_once()
+        conn.commit.assert_not_called()
+
     @patch("user.search_history.get_db_connection")
     def test_list_returns_only_signed_in_users_records(self, get_connection):
         connection = FakeConnection()
@@ -84,6 +161,7 @@ class SearchHistoryTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.get_json()["items"][0]["search_keyword"], "hello")
+        self.assertEqual(response.get_json()["total"], 1)
         query, params = connection.cursor_instance.calls[0]
         self.assertIn("WHERE h.user_id = %s", query)
         self.assertEqual(params, (42,))

@@ -1,3 +1,5 @@
+@import url("/css/inform-woodland.css");
+
 /* signrest: hide every scrollbar (admin + user) */
 *{scrollbar-width:none!important;-ms-overflow-style:none!important}*::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}*::-webkit-scrollbar-thumb,*::-webkit-scrollbar-track{display:none!important;background:transparent!important}
 :root {
@@ -10,12 +12,6 @@
   --btn-main-text: #ffffff;
   --btn-google-bg: #445d44;
   --btn-google-text: #ffffff;
-  --toast-bg: #cfd9c7;
-  --toast-text: #141814;
-  --toast-close-bg: #4a4a35;
-  --toast-close-text: #ffffff;
-  --toast-bar-active: #1c221c;
-  --toast-bar-inactive: rgba(28, 34, 28, 0.22);
   --frog-filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.25));
 }
 
@@ -29,12 +25,6 @@ body.dark-mode {
   --btn-main-text: #ffffff;
   --btn-google-bg: #3e563e;
   --btn-google-text: #ffffff;
-  --toast-bg: rgba(34, 48, 38, 0.92);
-  --toast-text: #f1f5f9;
-  --toast-close-bg: #6b7a5e;
-  --toast-close-text: #ffffff;
-  --toast-bar-active: #a3d98c;
-  --toast-bar-inactive: rgba(163, 217, 140, 0.22);
   /* Warm lamp glow on the frog in dark mode */
   --frog-filter:
     brightness(1.22)
@@ -342,15 +332,13 @@ body.dark-mode .sub-link {
 }
 
 .leaf-toast-card {
-  position: relative;
   width: 390px;
   max-width: 100%;
-  background-color: var(--toast-bg);
-  color: var(--toast-text);
   padding: 20px 38px 22px 46px;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.16);
-  backdrop-filter: blur(6px);
-  transition: background-color 0.35s ease, color 0.35s ease;
+}
+
+.leaf-toast-card.toast-horn {
+  padding: 22px 44px 24px 54px;
 }
 
 .leaf-toast-plane {
@@ -369,61 +357,12 @@ body.dark-mode .sub-link {
   50% { transform: translate(3px, -3px) rotate(1.5deg); }
 }
 
-.leaf-toast-text {
-  margin: 0;
-  font-family: 'Lora', Georgia, serif;
-  font-size: 0.96rem;
-  line-height: 1.45;
-  text-align: center;
-  color: var(--toast-text);
-}
 
-.leaf-toast-close {
-  position: absolute;
-  top: 8px;
-  right: 10px;
-  width: 24px;
-  height: 24px;
-  border-radius: 9999px;
-  border: none;
-  background-color: var(--toast-close-bg);
-  color: var(--toast-close-text);
-  font-family: 'Inter', sans-serif;
-  font-size: 0.72rem;
-  font-weight: 700;
-  line-height: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: transform 0.2s ease, opacity 0.2s ease;
-}
 
-.leaf-toast-close:hover {
-  transform: scale(1.1);
-  opacity: 0.9;
-}
 
 /* One bar per second of the 5s resend cooldown */
-.leaf-toast-bars {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 14px;
-}
 
-.leaf-toast-bar {
-  height: 3px;
-  background-color: var(--toast-bar-active);
-  transition: background-color 0.3s ease, opacity 0.3s ease;
-}
 
-.leaf-toast-bar.elapsed {
-  background-color: var(--toast-bar-inactive);
-}
 
 .otp-dash-row {
   display: flex;
@@ -701,9 +640,6 @@ body.dark-mode .status-banner.success {
     top: -20px;
     left: -30px;
   }
-  .leaf-toast-text {
-    font-size: 0.85rem;
-  }
   .otp-dash-row {
     gap: 10px;
   }
@@ -736,26 +672,287 @@ body.dark-mode .status-banner.success {
   }
 }
 
-.leaf-toast-card.toast-horn {
-  background: rgba(216, 210, 195, 0.96);
-  color: #161816;
-  padding: 22px 44px 24px 54px;
+
+
+
+
+
+/* Shared styling for the public entry forms. */
+.auth-entry {
+  --entry-font: 'Nunito', 'Trebuchet MS', sans-serif;
+  --entry-field-radius: 12px;
+  --entry-field-bg: #fff6dc;
+  --entry-field-ink: #263e2c;
+  --entry-field-border: #9c8a59;
+  --entry-divider: #89794d;
+  --entry-focus: #4c743e;
+  --entry-google-top: #fff7dd;
+  --entry-google-bottom: #f0e3bc;
+  --entry-google-ink: #2b4130;
+  --entry-google-edge: #a49569;
 }
 
-body.dark-mode .leaf-toast-card.toast-horn {
-  background: rgba(58, 54, 46, 0.95);
-  color: #f5f2eb;
+.auth-entry.dark-mode {
+  --entry-field-bg: #1e332d;
+  --entry-field-ink: #fff3d5;
+  --entry-field-border: #9eab78;
+  --entry-divider: #b1ba88;
+  --entry-focus: #c0df92;
+  --entry-google-top: #3c5141;
+  --entry-google-bottom: #2a4036;
+  --entry-google-ink: #fff3d5;
+  --entry-google-edge: #869774;
 }
 
-.leaf-toast-card.toast-horn .leaf-toast-close {
-  background: #781c1c;
-  color: #ffffff;
+.auth-entry .brand-title {
+  font-family: var(--entry-font);
+  font-style: normal;
+  font-weight: 900;
+  letter-spacing: -.04em;
 }
 
-.leaf-toast-card.toast-horn .leaf-toast-bar {
-  background: #781c1c;
+.auth-entry .auth-entry-heading {
+  margin: 0 0 18px;
+  color: var(--text-primary);
+  font-family: var(--entry-font);
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: -.035em;
 }
 
-.leaf-toast-card.toast-horn .leaf-toast-bar.elapsed {
-  background: rgba(120, 28, 28, 0.24);
+.auth-entry .auth-back-link {
+  display: inline-block;
+}
+
+.auth-entry .auth-entry-form,
+.auth-entry .auth-entry-form :is(.underlined-field, .sub-link, .remember-me-label, .field-error-msg, button) {
+  font-family: var(--entry-font);
+}
+
+.auth-entry .auth-entry-form .field-label {
+  font-weight: 800;
+  margin-bottom: 3px;
+}
+
+.auth-entry .auth-entry-form :is(.sub-link, .remember-me-label, .field-error-msg) {
+  font-weight: 700;
+}
+
+.auth-entry .auth-entry-form .field-error-msg:empty {
+  min-height: 0;
+  margin-top: 0;
+}
+
+.auth-entry .auth-entry-form #signupSpacer {
+  height: 8px;
+}
+
+.auth-entry .auth-entry-form #forgotPswRow {
+  margin-top: 5px;
+  margin-bottom: 11px;
+}
+
+.auth-entry .auth-entry-form .auth-divider {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 9px;
+  margin-block: 7px 5px;
+  font-weight: 800;
+}
+
+.auth-entry .auth-entry-form .auth-divider::before,
+.auth-entry .auth-entry-form .auth-divider::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--entry-divider);
+  opacity: .55;
+}
+
+.auth-entry .auth-entry-form .auth-mode-row {
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 5px 9px;
+  margin-top: 10px;
+}
+
+.auth-entry .auth-entry-form .underlined-field {
+  background: var(--entry-field-bg);
+  color: var(--entry-field-ink);
+  border: 1px solid var(--entry-field-border);
+  border-radius: var(--entry-field-radius);
+  padding: 5px 11px;
+  font-weight: 700;
+  box-shadow: inset 0 2px 3px rgba(62, 48, 28, .12), 0 1px 0 rgba(255, 251, 229, .3);
+}
+
+.auth-entry .auth-entry-form .auth-field-frame {
+  position: relative;
+}
+
+.auth-entry .auth-entry-form .auth-field-frame:focus-within::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border: 3px dashed var(--entry-focus);
+  border-radius: calc(var(--entry-field-radius) + 4px);
+  pointer-events: none;
+}
+
+.auth-entry .auth-entry-form .auth-field-frame:focus-within > .underlined-field {
+  border-color: var(--entry-focus);
+}
+
+.auth-entry .auth-entry-form :is(button:focus-visible, .auth-back-link:focus-visible, .remember-me-checkbox:focus-visible) {
+  outline: 2px dotted var(--entry-focus);
+  outline-offset: 2px;
+}
+
+.auth-entry .auth-entry-form .btn-primary-pill,
+.auth-entry .auth-entry-form .btn-google-pill {
+  border-radius: 15px;
+  font-weight: 900;
+  letter-spacing: .01em;
+  border: 1px solid var(--entry-button-edge);
+  background: linear-gradient(var(--entry-button-top), var(--entry-button-bottom));
+  color: var(--entry-button-ink);
+  box-shadow: 0 4px 0 var(--entry-button-edge), inset 0 1px rgba(255, 255, 255, .5);
+  transition: transform .16s ease, box-shadow .16s ease, filter .16s ease;
+}
+
+.auth-entry .auth-entry-form .btn-primary-pill {
+  --entry-button-top: #e4efb0;
+  --entry-button-bottom: #a9c67e;
+  --entry-button-ink: #223b28;
+  --entry-button-edge: #728c58;
+}
+
+.auth-entry .auth-entry-form .btn-google-pill {
+  --entry-button-top: var(--entry-google-top);
+  --entry-button-bottom: var(--entry-google-bottom);
+  --entry-button-ink: var(--entry-google-ink);
+  --entry-button-edge: var(--entry-google-edge);
+}
+
+@media (hover: hover) {
+  .auth-entry .auth-entry-form :is(.btn-primary-pill, .btn-google-pill):hover:not(:disabled) {
+    opacity: 1;
+    filter: brightness(1.055);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 0 var(--entry-button-edge), 0 8px 12px rgba(41, 53, 28, .17), inset 0 1px rgba(255, 255, 255, .55);
+  }
+}
+
+.auth-entry .auth-entry-form :is(.btn-primary-pill, .btn-google-pill):active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--entry-button-edge), inset 0 2px 4px rgba(38, 48, 26, .18);
+}
+
+.auth-entry .auth-entry-form :is(.btn-primary-pill, .btn-google-pill):disabled {
+  opacity: .78;
+}
+
+.auth-entry .auth-entry-form :is(#switchModeBtn, .auth-back-link) {
+  border: 1px solid #b89458;
+  border-radius: 9px;
+  padding: 1px 8px;
+  background: #f5e2ad;
+  color: #473820;
+  box-shadow: 0 2px 0 #b89458;
+  font-weight: 800;
+  white-space: nowrap;
+  transition: transform .16s ease, box-shadow .16s ease, background-color .16s ease;
+}
+
+.auth-entry .auth-entry-form :is(#switchModeBtn, .auth-back-link):hover {
+  opacity: 1;
+  background: #ffedbf;
+  text-decoration: none;
+  transform: translateY(-1px);
+  box-shadow: 0 3px 0 #b89458;
+}
+
+.auth-entry .auth-entry-form :is(#switchModeBtn, .auth-back-link):active {
+  transform: translateY(2px);
+  box-shadow: inset 0 1px 2px rgba(85, 62, 30, .26);
+}
+
+@media (forced-colors: active) {
+  .auth-entry .auth-entry-form .auth-field-frame:focus-within > .underlined-field {
+    outline: 2px dashed Highlight;
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-entry .auth-entry-form :is(.btn-primary-pill, .btn-google-pill, #switchModeBtn, .auth-back-link):is(:hover, :active):not(:disabled) {
+    transform: none;
+    transition: none;
+  }
+}
+
+.auth-otp-form .otp-dash-row {
+  gap: clamp(7px, 2vw, 12px);
+  margin-bottom: 17px;
+}
+
+.auth-otp-form .otp-digit {
+  flex: 0 1 38px;
+  min-width: 0;
+}
+
+.auth-otp-form .otp-dash-input,
+.auth-otp-form .otp-dash-input:focus {
+  width: 100%;
+  border: 1px solid var(--entry-field-border);
+  border-radius: 11px;
+  background: var(--entry-field-bg);
+  color: var(--entry-field-ink);
+  box-shadow: 0 3px 0 var(--entry-field-border), inset 0 1px 0 rgba(255, 255, 255, .4);
+  transform: none;
+  padding: 0;
+  font-family: var(--entry-font);
+  font-weight: 900;
+  caret-color: var(--entry-focus);
+}
+
+.auth-otp-form .otp-dash-input:focus {
+  border-color: var(--entry-focus);
+  outline: 2px dashed var(--entry-focus);
+  outline-offset: 2px;
+}
+
+.auth-otp-form .otp-resend-row {
+  font-family: var(--entry-font);
+  font-weight: 800;
+}
+
+.auth-otp-form :is(#resendOtpBtn, #resendTimerText) {
+  font-weight: 900;
+}
+
+.auth-otp-form #resendOtpBtn {
+  color: var(--link-color);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: .17em;
+  transition: color .2s ease, opacity .15s ease;
+}
+
+.auth-otp-form #resendOtpBtn:disabled {
+  color: #626d72;
+  cursor: not-allowed;
+  text-decoration: none;
+}
+
+body.dark-mode .auth-otp-form #resendOtpBtn:disabled {
+  color: #a4afb4;
+}
+
+.auth-otp-form #resendOtpBtn:not(:disabled):hover {
+  text-shadow: 0 1px 0 var(--entry-field-bg);
+}
+
+.auth-otp-form #resendOtpBtn:not(:disabled):active {
+  opacity: .8;
 }

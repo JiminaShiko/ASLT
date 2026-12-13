@@ -10,22 +10,27 @@ import cloudinary.uploader
 import cloudinary.utils
 from PIL import Image
 from pypdf import PdfReader
-from reportlab.lib.colors import Color
-from reportlab.lib.utils import ImageReader
+from reportlab.lib.colors import HexColor
+from reportlab.lib.pagesizes import A4, landscape
+from reportlab.lib.utils import ImageReader, simpleSplit
 from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.pdfgen.canvas import Canvas
 from werkzeug.exceptions import BadRequest, ServiceUnavailable
 
 from config.cloudinary import _get_cloudinary_config
 
-VOUCHER_IMAGES = Path(__file__).resolve().parents[2] / "Front-end" / "assets" / "images"
-VOUCHER_BACKGROUND = VOUCHER_IMAGES / "voucher_8.jpg"
-VOUCHER_LOGO = VOUCHER_IMAGES / "signrest-favicon.png"
-VOUCHER_PAGE = (480, 852)
-VOUCHER_INK = Color(.20, .28, .22)
-VOUCHER_MUTED = Color(.38, .37, .33)
-VOUCHER_GOLD = Color(.66, .52, .28)
-VOUCHER_LEAF = Color(.40, .47, .36)
+DONATION_IMAGES = Path(__file__).resolve().parents[2] / "Front-end" / "assets" / "images"
+VOUCHER_BACKGROUND = DONATION_IMAGES / "donation-voucher-woodland.jpg"
+CERTIFICATE_BACKGROUND = DONATION_IMAGES / "donation-certificate-floral.jpg"
+DONATION_LOGO = DONATION_IMAGES / "signrest-favicon.png"
+VOUCHER_PAGE = (480, 640)
+CERTIFICATE_PAGE = landscape(A4)
+INK = HexColor("#2E4733")
+MUTED = HexColor("#555E46")
+PEACH_INK = HexColor("#974D40")
+GOLD_INK = HexColor("#77582C")
+PAPER = HexColor("#FFF8E6")
+RULE = HexColor("#C6BB93")
 VOUCHER_DEFAULT_MESSAGE = "Thank you for supporting Signrest."
 MONTH_NAMES = ("January", "February", "March", "April", "May", "June", "July",
                "August", "September", "October", "November", "December")
@@ -148,159 +153,121 @@ def _date_text(value):
     return f"{MONTH_NAMES[moment.month - 1]} {moment.day}, {moment.year}"
 
 
-def _wrap(text, font, size, width):
-    lines, line = [], ""
-    for word in text.split():
-        candidate = f"{line} {word}".strip()
-        if not line or stringWidth(candidate, font, size) <= width:
-            line = candidate
-        else:
-            lines.append(line)
-            line = word
-    if line:
-        lines.append(line)
-    return lines[:3]
+def _background(pdf, artwork, width, height):
+    if artwork.is_file():
+        pdf.drawImage(ImageReader(str(artwork)), 0, 0, width=width, height=height)
+    else:
+        pdf.setFillColor(PAPER)
+        pdf.rect(0, 0, width, height, fill=1, stroke=0)
+
+
+def _line(pdf, value, x, y, width, *, font="Helvetica", size=12, color=INK, centered=False):
+    text = _text(value)
+    measured = stringWidth(text, font, size)
+    if measured > width:
+        size *= width / measured
+    pdf.setFont(font, size)
+    pdf.setFillColor(color)
+    if centered:
+        pdf.drawCentredString(x, y, text)
+    else:
+        pdf.drawString(x, y, text)
+
+
+def _logo(pdf, x, y, size):
+    if DONATION_LOGO.is_file():
+        pdf.drawImage(ImageReader(str(DONATION_LOGO)), x, y, width=size, height=size,
+                      preserveAspectRatio=True, anchor="c", mask="auto")
 
 
 def voucher_pdf(row):
-    """A printable voucher laid over the Signrest watercolour paper background."""
+    """Issue one receipt-style voucher for a confirmed donation."""
     width, height = VOUCHER_PAGE
     buffer = io.BytesIO()
     pdf = Canvas(buffer, pagesize=VOUCHER_PAGE)
     pdf.setTitle("Signrest donation voucher")
     pdf.setAuthor("Signrest")
     pdf.setSubject("Donation voucher")
-    if VOUCHER_BACKGROUND.is_file():
-        pdf.drawImage(ImageReader(str(VOUCHER_BACKGROUND)), 0, 0, width=width, height=height,
-                      preserveAspectRatio=False, mask="auto")
-    else:
-        pdf.setFillColor(Color(.97, .96, .94))
-        pdf.rect(0, 0, width, height, fill=1, stroke=0)
+    _background(pdf, VOUCHER_BACKGROUND, width, height)
 
-    def centred(text, y, font, size, color, spacing: float = 0):
-        pdf.setFillColor(color)
-        run = stringWidth(text, font, size) + spacing * max(len(text) - 1, 0)
-        line = pdf.beginText()
-        line.setFont(font, size)
-        line.setCharSpace(spacing)
-        line.setTextOrigin((width - run) / 2, y)
-        line.textOut(text)
-        pdf.drawText(line)
+    pdf.setStrokeColor(RULE)
 
-    # Content block sits on the vertical centre of the page, like the reference.
-    top = height - 186
-
-    if VOUCHER_LOGO.is_file():
-        logo_width = 52
-        logo_height = logo_width * 222 / 256
-        pdf.drawImage(ImageReader(str(VOUCHER_LOGO)), (width - logo_width) / 2,
-                      top - logo_height / 2, width=logo_width, height=logo_height,
-                      preserveAspectRatio=True, mask="auto")
-    else:
-        pdf.saveState()
-        pdf.translate(width / 2, top)
-        leaf = pdf.beginPath()
-        leaf.moveTo(0, -13)
-        leaf.curveTo(9, -9, 12, 8, 0, 16)
-        leaf.curveTo(-12, 8, -9, -9, 0, -13)
-        pdf.setFillColor(VOUCHER_LEAF)
-        pdf.drawPath(leaf, fill=1, stroke=0)
-        pdf.restoreState()
-
-    centred("SIGNREST", top - 40, "Times-Roman", 12, VOUCHER_INK, 3.6)
-    centred("DONATION", top - 98, "Times-Roman", 30, VOUCHER_INK, 5)
-    centred("VOUCHER", top - 140, "Times-Roman", 30, VOUCHER_INK, 5)
-    centred("PRESENTED TO", top - 178, "Times-Roman", 8.5, VOUCHER_MUTED, 2)
-
-    name = _donor(row)[:60]
-    size = 26
-    while size > 12 and stringWidth(name, "Times-Italic", size) > width - 110:
-        size -= 1
-    centred(name, top - 232, "Times-Italic", size, VOUCHER_INK)
+    center = width / 2
+    inset_width = width - 172
+    _logo(pdf, center - 18, 506, 36)
+    _line(pdf, "SIGNREST", center, 488, inset_width, font="Helvetica-Bold", size=11, centered=True)
+    _line(pdf, "Donation voucher", center, 452, inset_width, font="Times-Bold", size=30, centered=True)
+    pdf.line(93, 432, width - 93, 432)
+    _line(pdf, "PRESENTED TO", center, 408, inset_width, font="Helvetica-Bold", size=9, color=MUTED, centered=True)
+    _line(pdf, _donor(row), center, 376, inset_width, font="Times-Italic", size=28, centered=True)
 
     message = _text(_field(row, "message")) or VOUCHER_DEFAULT_MESSAGE
-    for index, line in enumerate(_wrap(message, "Times-Roman", 11, width - 110)):
-        centred(line, top - 288 - index * 16, "Times-Roman", 11, VOUCHER_INK)
+    message_size = 11.5
+    message_lines = simpleSplit(message, "Helvetica", message_size, inset_width)
+    while len(message_lines) > 4 and message_size > 8:
+        message_size -= 0.5
+        message_lines = simpleSplit(message, "Helvetica", message_size, inset_width)
+    for index, line in enumerate(message_lines):
+        _line(pdf, line, center, 345 - index * 14, inset_width, size=message_size, color=MUTED, centered=True)
 
-    centred(_money(row), top - 404, "Times-Roman", 22, VOUCHER_GOLD, 1)
-    centred(_method(row), top - 455, "Times-Roman", 12, VOUCHER_INK)
-    centred(_voucher_date(row), top - 513, "Times-Roman", 11.5, VOUCHER_INK)
+    _line(pdf, _money(row), center, 251, inset_width, font="Times-Bold", size=27, color=GOLD_INK, centered=True)
+    _line(pdf, _method(row), center, 221, inset_width, size=11, centered=True)
+    _line(pdf, _voucher_date(row), center, 201, inset_width, size=11, centered=True)
+    voucher_no = _text(_field(row, "voucher_no"))
+    if voucher_no:
+        pdf.line(93, 174, width - 93, 174)
+        _line(pdf, "VOUCHER NUMBER", center, 151, inset_width, font="Helvetica-Bold", size=9, color=MUTED, centered=True)
+        _line(pdf, voucher_no, center, 131, inset_width, size=11, centered=True)
 
     pdf.showPage()
     pdf.save()
     return buffer.getvalue()
 
 
+def _ordinal(number):
+    if 11 <= number % 100 <= 13:
+        suffix = "th"
+    else:
+        suffix = {1: "st", 2: "nd", 3: "rd"}.get(number % 10, "th")
+    return f"{number}{suffix}"
+
+
 def certificate_pdf(donor, tree):
-    """The certificate for one completed tree: ten confirmed donations.
-
-    Unlike the old per-donation voucher, this states the total the donor gave
-    across the ten donations that grew the tree.
-    """
-    width, height = VOUCHER_PAGE
+    """Recognize one completed tree and the donations that grew it."""
+    width, height = CERTIFICATE_PAGE
     buffer = io.BytesIO()
-    pdf = Canvas(buffer, pagesize=VOUCHER_PAGE)
-    pdf.setTitle("Signrest tree certificate")
+    pdf = Canvas(buffer, pagesize=CERTIFICATE_PAGE)
+    pdf.setTitle("Signrest Grove Milestone Certificate")
     pdf.setAuthor("Signrest")
-    pdf.setSubject("Tree certificate")
-    if VOUCHER_BACKGROUND.is_file():
-        pdf.drawImage(ImageReader(str(VOUCHER_BACKGROUND)), 0, 0, width=width, height=height,
-                      preserveAspectRatio=False, mask="auto")
-    else:
-        pdf.setFillColor(Color(.97, .96, .94))
-        pdf.rect(0, 0, width, height, fill=1, stroke=0)
+    pdf.setSubject("Grove Milestone Certificate")
+    _background(pdf, CERTIFICATE_BACKGROUND, width, height)
 
-    def centred(text, y, font, size, color, spacing: float = 0):
-        pdf.setFillColor(color)
-        run = stringWidth(text, font, size) + spacing * max(len(text) - 1, 0)
-        line = pdf.beginText()
-        line.setFont(font, size)
-        line.setCharSpace(spacing)
-        line.setTextOrigin((width - run) / 2, y)
-        line.textOut(text)
-        pdf.drawText(line)
+    left = width * .413
+    right = width - 47
+    content_width = right - left
+    logo_size = 56
+    title_y = height - 135
+    _line(pdf, "SIGNREST", left, height - 83, content_width, font="Helvetica-Bold", size=13, color=MUTED)
+    _logo(pdf, right - logo_size, title_y - 17, logo_size)
+    title_offset = logo_size + 8
+    _line(pdf, "Grove Milestone Certificate", left, title_y, content_width - title_offset,
+          font="Times-Bold", size=31)
 
-    top = height - 186
+    _line(pdf, "PRESENTED TO", left, height - 201, content_width, font="Helvetica-Bold", size=11, color=MUTED)
+    _line(pdf, donor, left, height - 250, content_width, font="Times-Italic", size=41, color=PEACH_INK)
 
-    if VOUCHER_LOGO.is_file():
-        logo_width = 52
-        logo_height = logo_width * 222 / 256
-        pdf.drawImage(ImageReader(str(VOUCHER_LOGO)), (width - logo_width) / 2,
-                      top - logo_height / 2, width=logo_width, height=logo_height,
-                      preserveAspectRatio=True, mask="auto")
-    else:
-        pdf.saveState()
-        pdf.translate(width / 2, top)
-        leaf = pdf.beginPath()
-        leaf.moveTo(0, -13)
-        leaf.curveTo(9, -9, 12, 8, 0, 16)
-        leaf.curveTo(-12, 8, -9, -9, 0, -13)
-        pdf.setFillColor(VOUCHER_LEAF)
-        pdf.drawPath(leaf, fill=1, stroke=0)
-        pdf.restoreState()
+    milestone = _ordinal(int(tree["index"]))
+    _line(pdf, f"{milestone} Tree completed", left, height - 308, content_width, font="Helvetica-Bold", size=18)
+    _line(pdf, "Thank you for helping grow Signrest’s grove.",
+          left, height - 334, content_width, size=13, color=MUTED)
 
-    centred("SIGNREST", top - 40, "Times-Roman", 12, VOUCHER_INK, 3.6)
-    centred("TREE", top - 98, "Times-Roman", 30, VOUCHER_INK, 5)
-    centred("CERTIFICATE", top - 140, "Times-Roman", 26, VOUCHER_INK, 3)
-    centred("PRESENTED TO", top - 178, "Times-Roman", 8.5, VOUCHER_MUTED, 2)
-
-    name = _text(donor)[:60]
-    size = 26
-    while size > 12 and stringWidth(name, "Times-Italic", size) > width - 110:
-        size -= 1
-    centred(name, top - 232, "Times-Italic", size, VOUCHER_INK)
-
-    centred(f"Tree {int(tree['index'])} of ten confirmed donations", top - 282,
-            "Times-Roman", 11, VOUCHER_INK)
-    label = totals_label(tree.get("totals"))
-    size = 22
-    while size > 13 and stringWidth(label, "Times-Roman", size) > width - 90:
-        size -= 1
-    centred(label, top - 352, "Times-Roman", size, VOUCHER_GOLD, 1)
-    centred("given across the whole tree", top - 376, "Times-Roman", 9, VOUCHER_MUTED, 1.5)
-
-    centred(_date_text(tree.get("completed_at")), top - 470, "Times-Roman", 11.5, VOUCHER_INK)
-    centred("Thank you for growing Signrest's grove.", top - 508, "Times-Italic", 10, VOUCHER_MUTED)
+    pdf.setStrokeColor(RULE)
+    pdf.line(left, height - 363, right, height - 363)
+    _line(pdf, "TOTAL CONTRIBUTED", left, height - 391, content_width, font="Helvetica-Bold", size=10, color=MUTED)
+    _line(pdf, totals_label(tree.get("totals")), left, height - 428,
+          content_width, font="Times-Bold", size=28, color=GOLD_INK)
+    _line(pdf, f"Completed {_date_text(tree.get('completed_at'))}", left, height - 483,
+          content_width, size=12, color=MUTED)
 
     pdf.showPage()
     pdf.save()

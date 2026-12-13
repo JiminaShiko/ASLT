@@ -22,6 +22,9 @@
   const effectForm = byId("effect-form");
   const coverForm = byId("cover-form");
   const effectFile = byId("effect-file");
+  const effectType = byId("effect-type");
+  const adjustPointer = byId("adjust-effect-pointer");
+  const alignmentDialog = byId("csAlignDialog");
   const coverFile = byId("cover-file");
   const effectPreview = byId("effect-preview");
   const coverPreview = byId("cover-preview");
@@ -37,6 +40,7 @@
   let effectPage = 1;
   let catalogLoaded = false;
   let editingEffect = null;
+  let draftAlignment = null;
   let effectStatusChange = null;
   let deletingEffect = null;
   let hasCustomCover = false;
@@ -174,13 +178,15 @@
 
   function openEffect(effect = null) {
     editingEffect = effect;
+    draftAlignment = null;
     effectForm.reset();
     byId("effect-dialog-title").textContent = effect ? "Edit cursor effect" : "Add cursor effect";
     byId("effect-name").value = effect?.effect_name || "";
-    byId("effect-type").value = effect?.effect_type || "both";
+    effectType.value = effect?.effect_type || "both";
     effectFile.required = !effect;
     byId("effect-file-label").textContent = effect ? "Replace sticker image (optional)" : "Sticker image";
     previewFile(effectFile, effectPreview, effect?.effect_path);
+    updateAdjustButton();
     effectDialog.showModal();
   }
 
@@ -283,6 +289,10 @@
       message(status, "Saving…");
       try {
         const result = await save(data);
+        if (result === false) {
+          message(status);
+          return;
+        }
         dialog.close();
         onSaved(result);
       } catch (error) {
@@ -295,7 +305,40 @@
     });
   }
 
-  effectFile.addEventListener("change", () => previewFile(effectFile, effectPreview, editingEffect?.effect_path));
+  function updateAdjustButton() {
+    adjustPointer.hidden = effectType.value !== "pointer" || !(effectFile.files[0] || editingEffect?.effect_path);
+  }
+
+  function alignPointer(file) {
+    const source = file || editingEffect?.effect_path;
+    const initial = draftAlignment || (!file && editingEffect?.effect_type === "pointer" &&
+      (editingEffect.pointer_alignment || {x: 0, y: 0, scale: 1})) || null;
+    return window.alignSignrestCursor(alignmentDialog, source, 26, initial);
+  }
+
+  effectFile.addEventListener("change", () => {
+    draftAlignment = null;
+    previewFile(effectFile, effectPreview, editingEffect?.effect_path);
+    updateAdjustButton();
+  });
+  effectType.addEventListener("change", updateAdjustButton);
+  adjustPointer.addEventListener("click", async () => {
+    const file = effectFile.files[0];
+    const effect = editingEffect;
+    const submit = effectForm.querySelector('[type="submit"]');
+    adjustPointer.disabled = submit.disabled = true;
+    try {
+      const alignment = await alignPointer(file);
+      if (alignment && effectDialog.open && editingEffect === effect && effectFile.files[0] === file) {
+        draftAlignment = alignment;
+        message(effectForm.querySelector("[role=alert]"), "Alignment ready. Save the effect to apply it.");
+      }
+    } catch (error) {
+      message(effectForm.querySelector("[role=alert]"), error.message, true);
+    } finally {
+      adjustPointer.disabled = submit.disabled = false;
+    }
+  });
   coverFile.addEventListener("change", () => previewFile(coverFile, draftCoverPreview));
   effectDialog.addEventListener("close", () => {
     effectForm.reset();
@@ -329,9 +372,20 @@
   byId("retry-effects")?.addEventListener("click", () => loadEffects());
   byId("retry-cover")?.addEventListener("click", () => loadCover());
 
-  handleForm(effectForm, (data) => editingEffect
-    ? request(`${effectsUrl}/${editingEffect.effect_id}`, "PATCH", data)
-    : request(effectsUrl, "POST", data), () => loadEffects(editingEffect ? "Effect updated." : "Effect added."));
+  handleForm(effectForm, async (data) => {
+    if (data.get("effect_type") === "pointer") {
+      const file = data.get("sticker");
+      const needsAlignment = file.size > 0 || editingEffect?.effect_type !== "pointer";
+      if (!draftAlignment && needsAlignment) {
+        draftAlignment = await alignPointer(file.size ? file : null);
+        if (!draftAlignment) return false;
+      }
+      if (draftAlignment) data.set("pointer_alignment", JSON.stringify(draftAlignment));
+    }
+    return editingEffect
+      ? request(effectsUrl + "/" + editingEffect.effect_id, "PATCH", data)
+      : request(effectsUrl, "POST", data);
+  }, () => loadEffects(editingEffect ? "Effect updated." : "Effect added."));
   handleForm(byId("effect-status-form"),
     () => request(`${effectsUrl}/${effectStatusChange.id}/${effectStatusChange.action}`, "POST"),
     ({ status }) => {

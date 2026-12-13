@@ -700,21 +700,6 @@
       z-index: 10;
     }
 
-    /* Keep the outgoing snapshot in place while the next page opens over it. */
-    ::view-transition { pointer-events: none; }
-    ::view-transition-group(root), ::view-transition-old(root) { animation: none; }
-    ::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; }
-    ::view-transition-new(root) {
-      animation: dashboard-reveal 300ms cubic-bezier(.28, .08, .28, 1) both;
-    }
-    @keyframes dashboard-reveal {
-      from { clip-path: circle(0 at var(--origin-x) var(--origin-y)); }
-      to { clip-path: circle(var(--reveal-radius) at var(--origin-x) var(--origin-y)); }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      ::view-transition-new(root) { animation: none; }
-    }
-
     @media (max-width: 1120px) {
       /* The floating dock overlaps the stage once the 1040px column no longer
          leaves a side margin, so keep the old clearance on narrower screens. */
@@ -950,13 +935,13 @@
   <link rel="stylesheet" href="/css/user_dark_palette.css">
   <link rel="stylesheet" href="/css/dashboard-woodland.css">
   <link rel="stylesheet" href="/css/profile-borders.css">
-  <link rel="stylesheet" href="/css/page-skeleton.css">
 <script>try{var st=localStorage.getItem('signrest_theme');document.documentElement.dataset.theme=st==='dark'?'dark':'light'}catch(e){}</script>
 <link rel="stylesheet" href="/css/site-loader.css">
 <script src="/js/site_loader.js" defer></script>
+  <link rel="stylesheet" href="/css/inform-woodland.css">
 </head>
 <body data-user-palette="field-guide">
-<div class="site-loader" id="siteLoader" role="status" aria-label="Loading Signrest"><div class="site-loader__sky" aria-hidden="true"><span class="site-loader__orb"><i class="site-loader__sun"></i><i class="site-loader__moon"></i></span><span class="site-loader__star">✦</span><span class="site-loader__star">✦</span><span class="site-loader__star">✦</span><img class="site-loader__leaf" src="/assets/images/green_element_23.png" alt=""><img class="site-loader__leaf" src="/assets/images/green_element_23.png" alt=""><img class="site-loader__leaf" src="/assets/images/green_element_23.png" alt=""></div><div class="site-loader__center"><div class="site-loader__brand"><img src="/assets/images/signrest-favicon.png" alt=""><span>Signrest</span></div><p class="site-loader__caption">A little friendly growing</p><div class="site-loader__track" role="progressbar" aria-label="Loading page" aria-valuetext="Loading"><span class="site-loader__fill"></span><span class="site-loader__runner"><img class="site-loader__turtle" src="/assets/gif/turtle-running.gif" alt=""><img class="site-loader__rabbit" src="/assets/gif/rabbit-running.gif" alt=""></span></div></div></div>
+<div class="site-loader" id="siteLoader" data-wait-for-page role="status" aria-label="Loading Signrest"><div class="site-loader__sky" aria-hidden="true"><span class="site-loader__orb"><i class="site-loader__sun"></i><i class="site-loader__moon"></i></span><span class="site-loader__star">✦</span><span class="site-loader__star">✦</span><span class="site-loader__star">✦</span><img class="site-loader__leaf" src="/assets/images/green_element_23.png" alt=""><img class="site-loader__leaf" src="/assets/images/green_element_23.png" alt=""><img class="site-loader__leaf" src="/assets/images/green_element_23.png" alt=""></div><div class="site-loader__center"><div class="site-loader__brand"><img src="/assets/images/signrest-favicon.png" alt=""><span>Signrest</span></div><p class="site-loader__caption">A little friendly growing</p><div class="site-loader__path" aria-hidden="true"><span class="site-loader__runners"><picture class="race-turtle"><source media="(prefers-reduced-motion: reduce)" srcset="/assets/images/turtle-running-rest.png"><img src="/assets/gif/turtle-running.gif" alt=""></picture><picture class="race-rabbit"><source media="(prefers-reduced-motion: reduce)" srcset="/assets/images/rabbit-running-rest.png"><img src="/assets/gif/rabbit-running.gif" alt=""></picture><picture class="race-peach"><source media="(prefers-reduced-motion: reduce)" srcset="/assets/images/mr-peach-still.png"><img src="/assets/gif/mr-peach-running.gif" alt=""></picture></span><span class="race-goal"></span></div></div></div>
 
   <div id="bgPhotoLayer" class="bg-photo-layer"></div>
   <div class="bg-veil"></div>
@@ -1156,20 +1141,17 @@
     <div id="drawerBackdrop" class="drawer-backdrop"></div>
     <div id="sidebarMount"></div>
 
-    <main class="pages-stage" id="pagesContainer" aria-busy="true">
-      <div class="page-skeleton" id="pageSkeletonFallback" role="status" aria-label="Loading your page">
-        <span class="page-skeleton-label">Loading your page…</span>
-        <div class="sk-card sk-col">
-          <span class="sk-line sk-title" style="width: 38%"></span>
-          <span class="sk-line" style="width: 82%"></span>
-          <span class="sk-line" style="width: 64%"></span>
-        </div>
-      </div>
-    </main>
+    <main class="pages-stage" id="pagesContainer" aria-busy="true"></main>
+    <div class="page-switch-loader" id="pageSwitchLoader" role="status" hidden>
+      <picture>
+        <source type="image/webp" srcset="/assets/gif/signrest-jump-rope.webp">
+        <img src="/assets/gif/signrest-jump-rope.gif?v=2" alt="" width="704" height="388" loading="lazy" decoding="async">
+      </picture>
+      <span>Loading page&hellip;</span>
+    </div>
 
   </div>
 
-  <script src="/js/page_skeleton.js"></script>
   <script src="/js/profile-borders.js"></script>
   <script>
     const DASHBOARD_ASSETS = {
@@ -1502,13 +1484,18 @@
 
     function rankPhoto(person) {
       const photo = document.createElement("span");
-      photo.className = "rank-photo";
-      photo.textContent = rankInitials(person.username);
+      photo.className = "rank-photo avatar-border-host";
+      const initials = document.createElement("span");
+      initials.textContent = rankInitials(person.username);
+      photo.append(initials);
+      const doodles = document.querySelector(".profile-trigger-btn > .avatar-doodles");
+      if (doodles) photo.append(doodles.cloneNode(true));
+      window.SignrestBorders.render(photo, person.profile_border);
       const url = person.photo;
       if (url && (/^https:\/\//i.test(url) || /^\/assets\//.test(url))) {
         const image = new Image(38, 38);
         image.alt = "";
-        image.onload = () => photo.replaceChildren(image);
+        image.onload = () => initials.replaceWith(image);
         image.src = url;
       }
       return photo;
@@ -1969,19 +1956,12 @@
       });
     }
 
-    function navigateToPage(targetPage, expandOriginEvent) {
-      if (!PAGE_ROUTES[targetPage]) return;
+    function navigateToPage(targetPage) {
+      if (!Object.hasOwn(PAGE_ROUTES, targetPage)) return;
 
-      const trigger = expandOriginEvent?.currentTarget;
-      const originElement = trigger?.querySelector(".chevron-arrow") || trigger;
-      const originRect = originElement?.getBoundingClientRect();
-      const origin = originRect ? {
-        x: originRect.left + originRect.width / 2,
-        y: originRect.top + originRect.height / 2
-      } : null;
       closeProfileDrawer();
       window.history.pushState({ page: targetPage }, "", `/home?page=${targetPage}`);
-      loadPage(targetPage, origin);
+      loadPage(targetPage);
     }
 
     async function loadProfileDrawer() {
@@ -1995,8 +1975,8 @@
       }
 
       document.querySelectorAll("#sidebarMount .drawer-arrow-link[data-page]").forEach((btn) => {
-        btn.addEventListener("click", (e) => {
-          navigateToPage(btn.dataset.page, e);
+        btn.addEventListener("click", () => {
+          navigateToPage(btn.dataset.page);
         });
       });
 
@@ -2056,6 +2036,7 @@
       try {
         const response = await fetch("/api/logout", { method: "POST" });
         if (!response.ok) throw new Error("Logout failed");
+        window.clearSignrestPointerEffect?.();
         window.location.assign("/");
       } catch (error) {
         logoutBusy = false;
@@ -2070,133 +2051,175 @@
     document.querySelectorAll("[data-page-link]").forEach((el) => {
       el.addEventListener("click", (e) => {
         e.preventDefault();
-        navigateToPage(el.dataset.pageLink, e);
+        navigateToPage(el.dataset.pageLink);
       });
     });
 
-    let pageTransition;
-    let fallbackReveal;
     const sharedPageScripts = new Set(["/js/session_presence.js", "/js/account_realtime.js", "/js/frog_cursor.js", "/js/profile-borders.js"]
       .map(path => new URL(path, location.origin).href));
 
-    function showPageSkeleton(pageKey) {
-      const builder = window.SignrestPageSkeleton;
-      if (!builder) return;
-      pagesContainer.replaceChildren(builder.build(pageKey));
-      pagesContainer.setAttribute("aria-busy", "true");
+    const pageSwitchLoader = document.getElementById("pageSwitchLoader");
+    const PAGE_SWITCH_LOADER_DELAY = 250;
+    let pageSwitchLoaderTimer;
+    let initialPageSettled = false;
+
+    function setPageLoading(loading) {
+      clearTimeout(pageSwitchLoaderTimer);
+      pageSwitchLoader.hidden = true;
+      pagesContainer.inert = loading;
+      if (loading) {
+        pagesContainer.setAttribute("aria-busy", "true");
+        if (initialPageSettled) {
+          const request = latestPageRequest;
+          pageSwitchLoaderTimer = setTimeout(() => {
+            if (request === latestPageRequest && pagesContainer.inert) pageSwitchLoader.hidden = false;
+          }, PAGE_SWITCH_LOADER_DELAY);
+        }
+        return;
+      }
+      pagesContainer.removeAttribute("aria-busy");
+      if (!initialPageSettled) {
+        initialPageSettled = true;
+        window.dispatchEvent(new Event("signrest:initial-page-settled"));
+        preloadDashboardPages();
+      }
     }
 
-    async function loadPage(pageKey, revealOrigin) {
-      setActiveDockCircle(pageKey);
-      const fileUrl = PAGE_ROUTES[pageKey];
-      const request = ++latestPageRequest;
-      pageTransition?.skipTransition();
-      fallbackReveal?.cancel();
-      // A new page starts at its own top, never where the previous one ended.
-      if (window.scrollY) window.scrollTo(0, 0);
-      showPageSkeleton(pageKey);
+    const pageTemplates = new Map();
+    const pageRequests = new Map();
+    const preloadedAssets = new Set();
+    const canPreloadPages = !navigator.connection?.saveData;
 
-      try {
-        const res = await fetch(fileUrl);
-        const html = res.ok ? await res.text() : `
-          <div style="background:rgba(242,245,236,0.9); border-radius:20px; padding:28px; max-width:680px; margin:24px auto;">
-            <h2 style="margin-bottom:8px; text-transform:capitalize;">${pageKey.replace("_", " ")}</h2>
-            <p>This page (<code>Front-end${fileUrl}</code>) will be built next.</p>
-          </div>`;
-        if (request !== latestPageRequest) return;
+    function preloadPageAsset(path, type) {
+      const url = new URL(path, location.origin);
+      if (url.origin !== location.origin || preloadedAssets.has(url.href)) return;
+      preloadedAssets.add(url.href);
+      const link = document.createElement("link");
+      link.rel = "preload";
+      link.as = type;
+      link.href = url.href;
+      link.fetchPriority = "low";
+      link.addEventListener("error", () => {
+        preloadedAssets.delete(url.href);
+        link.remove();
+      }, {once: true});
+      document.head.append(link);
+    }
 
-        const parsed = new DOMParser().parseFromString(html, "text/html");
+    function getPageTemplate(pageKey, background = false) {
+      const cached = pageTemplates.get(pageKey);
+      if (cached) return Promise.resolve(cached);
+      if (pageRequests.has(pageKey)) return pageRequests.get(pageKey);
+
+      const pending = (async () => {
+        const response = await fetch(PAGE_ROUTES[pageKey], {priority: background ? "low" : "high"});
+        if (!response.ok || response.redirected) throw new Error("Could not load the page.");
+        const parsed = new DOMParser().parseFromString(await response.text(), "text/html");
         const scripts = Array.from(parsed.querySelectorAll("script"));
         scripts.forEach(script => script.remove());
+
         const content = document.createDocumentFragment();
         content.append(...parsed.querySelectorAll("style"));
-        const translation = parsed.getElementById("translatePageRoot");
-        const cursor = parsed.getElementById("cursorSettingRoot");
+        const scopedPage = parsed.querySelector("#translatePageRoot, #cursorSettingRoot");
         const root = parsed.getElementById("learningPageRoot") || parsed.body;
-        const scopedPage = translation || cursor;
-        const pageNodes = scopedPage ? [scopedPage] : Array.from(root.children);
-        content.append(...pageNodes);
-        // A page script must only run while its own markup is on screen. A
-        // second navigation can replace the page before a slow script starts;
-        // that script would then look up elements that are no longer there.
-        const pageMounted = () => pageNodes.some(node => node.isConnected);
+        content.append(...(scopedPage ? [scopedPage] : Array.from(root.children)));
 
-        async function runPageScripts() {
-          for (const source of scripts) {
-            if (request !== latestPageRequest || !pageMounted()) return;
-            if (source.src && sharedPageScripts.has(source.src)) continue;
-            const script = document.createElement("script");
-            if (source.src) {
-              script.src = source.src;
-              await new Promise(resolve => {
-                script.onload = script.onerror = resolve;
-                document.body.appendChild(script);
-              });
-            } else {
-              script.textContent = source.textContent;
-              document.body.appendChild(script);
-            }
-            script.remove();
+        if (background && canPreloadPages) {
+          for (const script of scripts) {
+            if (script.src && !sharedPageScripts.has(script.src)) preloadPageAsset(script.src, "script");
+          }
+          for (const link of content.querySelectorAll('link[rel="stylesheet"][href]')) {
+            preloadPageAsset(link.href, "style");
           }
         }
+        const template = {content, scripts};
+        pageTemplates.set(pageKey, template);
+        return template;
+      })().finally(() => pageRequests.delete(pageKey));
 
-        let initialization;
-        function swapPage() {
-          if (request !== latestPageRequest) return;
-          pagesContainer.replaceChildren(content);
-          pagesContainer.removeAttribute("aria-busy");
-          initialization = runPageScripts();
-        }
+      pageRequests.set(pageKey, pending);
+      return pending;
+    }
 
-        if (!revealOrigin || matchMedia("(prefers-reduced-motion: reduce)").matches) {
-          swapPage();
-        } else if (document.startViewTransition) {
-          const { x, y } = revealOrigin;
-          const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-          const style = document.documentElement.style;
-          style.setProperty("--origin-x", x + "px");
-          style.setProperty("--origin-y", y + "px");
-          style.setProperty("--reveal-radius", Math.ceil(radius + 1) + "px");
-          const transition = document.startViewTransition(swapPage);
-          pageTransition = transition;
-          // A second navigation or a hidden tab can skip the animation.
-          transition.ready.catch(() => {});
-          transition.finished.then(() => {
-            if (pageTransition === transition) pageTransition = null;
-          });
-          await transition.updateCallbackDone;
-        } else {
-          swapPage();
-          const bounds = pagesContainer.getBoundingClientRect();
-          const x = revealOrigin.x - bounds.left;
-          const y = revealOrigin.y - bounds.top;
-          const radius = Math.hypot(Math.max(x, bounds.width - x), Math.max(y, bounds.height - y)) + 1;
-          fallbackReveal = pagesContainer.animate([
-            {clipPath: `circle(0px at ${x}px ${y}px)`},
-            {clipPath: `circle(${radius}px at ${x}px ${y}px)`}
-          ], {duration: 300, easing: "cubic-bezier(.28, .08, .28, 1)"});
-        }
-        await initialization;
-      } catch (err) {
+    function preloadDashboardPages() {
+      if (!canPreloadPages) return;
+      const queue = Object.keys(PAGE_ROUTES).filter(pageKey => !pageTemplates.has(pageKey));
+      const next = async () => {
+        const pageKey = queue.shift();
+        if (!pageKey) return;
+        await getPageTemplate(pageKey, true).catch(() => {});
+        schedule();
+      };
+      const schedule = () => {
+        if ("requestIdleCallback" in window) window.requestIdleCallback(next, {timeout: 700});
+        else setTimeout(next, 100);
+      };
+      schedule();
+    }
+
+    function preloadPageForLink(event) {
+      if (!initialPageSettled || !canPreloadPages) return;
+      const link = event.target.closest("[data-page-link], #sidebarMount [data-page]");
+      const pageKey = link?.dataset.pageLink || link?.dataset.page;
+      if (Object.hasOwn(PAGE_ROUTES, pageKey)) getPageTemplate(pageKey, true).catch(() => {});
+    }
+    document.addEventListener("pointerover", preloadPageForLink);
+    document.addEventListener("focusin", preloadPageForLink);
+
+    async function loadPage(pageKey) {
+      setActiveDockCircle(pageKey);
+      const request = ++latestPageRequest;
+      if (window.scrollY) window.scrollTo(0, 0);
+      setPageLoading(true);
+
+      try {
+        const template = pageTemplates.get(pageKey) || await getPageTemplate(pageKey);
         if (request !== latestPageRequest) return;
-        pagesContainer.removeAttribute("aria-busy");
-        pagesContainer.innerHTML = `<p>Error loading ${pageKey} page.</p>`;
+
+        const content = template.content.cloneNode(true);
+        const pageNodes = Array.from(content.childNodes);
+        pagesContainer.replaceChildren(content);
+        setPageLoading(false);
+
+        // Run the page's normal initialization on every visit so its data is fresh.
+        for (const source of template.scripts) {
+          if (request !== latestPageRequest || !pageNodes.some(node => node.isConnected)) return;
+          if (source.src && sharedPageScripts.has(source.src)) continue;
+          const script = document.createElement("script");
+          if (source.src) {
+            script.src = source.src;
+            await new Promise(resolve => {
+              script.onload = script.onerror = resolve;
+              document.body.appendChild(script);
+            });
+          } else {
+            script.textContent = source.textContent;
+            document.body.appendChild(script);
+          }
+          script.remove();
+        }
+      } catch (error) {
+        if (request !== latestPageRequest) return;
+        setPageLoading(false);
+        const message = document.createElement("p");
+        message.textContent = "Could not load this page. Please try again.";
+        pagesContainer.replaceChildren(message);
       }
     }
 
     window.addEventListener("popstate", () => {
-      loadPage(getCurrentPageKey(), {x: innerWidth / 2, y: innerHeight / 2});
+      loadPage(getCurrentPageKey());
     });
 
     (async function initDashboard() {
       applyDashboardTheme();
-      showPageSkeleton(getCurrentPageKey());
+      getPageTemplate(getCurrentPageKey()).catch(() => {});
       const identity = loadUserFromDatabase();
       const drawer = loadProfileDrawer().catch(() => {});
       loadUserCursorEffects();
       await identity;
       const border = window.SignrestBorders.load().catch(() => {});
-      if (latestPageRequest === 0) await loadPage(getCurrentPageKey(), false);
+      if (latestPageRequest === 0) await loadPage(getCurrentPageKey());
       await Promise.all([drawer, border]);
       syncUserIdentityUI();
       window.SignrestBorders.refresh();

@@ -193,6 +193,21 @@ class FeedbackTests(unittest.TestCase):
             "created_from": "2026-12-03T00:00:00Z", "created_before": "2026-12-02T00:00:00Z"})
         self.assertEqual(reversed_range.status_code, 400)
 
+    def test_user_history_paginates_with_filters_and_stable_order(self):
+        self.connection.db.executemany(
+            "INSERT INTO feedbacks (user_id,kind,message,created_at) VALUES (?,?,?,'2026-12-01 12:00:00')",
+            [(1, "feedback", str(i)) for i in range(8)]
+            + [(1, "contact", "Contact question"), (99, "feedback", "Another account")],
+        )
+        self.login(1)
+        first = response_json(self.client.get("/api/feedback?kind=feedback&page=1"))
+        last = response_json(self.client.get("/api/feedback?kind=feedback&page=9"))
+        self.assertEqual((first["page"], first["page_count"]), (1, 2))
+        self.assertEqual([row["message"] for row in first["feedback"]], ["7", "6", "5", "4", "3", "2"])
+        self.assertEqual(last["page"], 2)
+        self.assertEqual([row["message"] for row in last["feedback"]], ["1", "0"])
+        self.assertEqual(self.client.get("/api/feedback?page=0").status_code, 400)
+
     def test_reply_notifies_the_author_and_moves_the_row(self):
         ident = response_json(self.send())["feedback_id"]
         self.login(99)

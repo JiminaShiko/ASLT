@@ -7,18 +7,6 @@
   var startedAt = performance.now();
   var dismissed = false;
 
-  /* Keep the moving green line inside the rounded progress bar. The runner
-     stays a sibling of the clip so the rabbit can still hop above the bar. */
-  function clipProgressFill() {
-    var track = loader.querySelector(".site-loader__track");
-    var fill = track && track.querySelector(".site-loader__fill");
-    if (!track || !fill || fill.parentElement.classList.contains("site-loader__fill-clip")) return;
-    var clip = document.createElement("span");
-    clip.className = "site-loader__fill-clip";
-    track.insertBefore(clip, fill);
-    clip.appendChild(fill);
-  }
-
   function randomBetween(min, max) {
     return min + Math.random() * (max - min);
   }
@@ -90,20 +78,54 @@
     }
   }
 
+  var race = loader.querySelector(".site-loader__path");
+  var reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var raceFrame;
+  var progress = 0;
+  var finishAt = 0;
+  var finishFrom = 0;
+
+  function moveRunners(now) {
+    if (finishAt) {
+      var elapsed = Math.min(1, (now - finishAt) / 290);
+      progress = finishFrom + (1 - finishFrom) * (1 - Math.pow(1 - elapsed, 2));
+    } else {
+      progress = Math.min(.87, 1 - Math.exp(-(now - startedAt) / 2350));
+    }
+    race.style.setProperty("--race-progress", progress.toFixed(4));
+    if (progress < 1) raceFrame = requestAnimationFrame(moveRunners);
+  }
+
+  if (race && !reducedMotion) raceFrame = requestAnimationFrame(moveRunners);
+
   function dismiss() {
     if (dismissed) return;
     dismissed = true;
     var holdFor = Math.max(0, 620 - (performance.now() - startedAt));
     setTimeout(function () {
+      finishAt = performance.now();
+      finishFrom = progress;
       loader.classList.add("is-leaving");
-      setTimeout(function () { loader.remove(); }, 560);
+      setTimeout(function () {
+        cancelAnimationFrame(raceFrame);
+        loader.remove();
+      }, 560);
     }, holdFor);
   }
 
-  clipProgressFill();
   addDecorations();
 
-  if (document.readyState === "complete") dismiss();
-  else window.addEventListener("load", dismiss, { once: true });
+  function dismissWhenReady() {
+    if (document.readyState !== "complete") return;
+    const page = loader.hasAttribute("data-wait-for-page") && document.getElementById("pagesContainer");
+    if (page && page.getAttribute("aria-busy") === "true") return;
+    dismiss();
+  }
+
+  window.addEventListener("load", dismissWhenReady, { once: true });
+  if (loader.hasAttribute("data-wait-for-page")) {
+    window.addEventListener("signrest:initial-page-settled", dismissWhenReady, { once: true });
+  }
+  dismissWhenReady();
   setTimeout(dismiss, 10000);
 })();

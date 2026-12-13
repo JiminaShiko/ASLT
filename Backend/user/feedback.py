@@ -159,14 +159,27 @@ def mine():
     if len(dates) == 2 and dates[0] >= dates[1]:
         return jsonify(error="The start date must be on or before the end date."), 400
 
+    raw_page = request.args.get("page")
+    requested_page = request.args.get("page", type=int)
+    if raw_page is not None and (requested_page is None or requested_page < 1):
+        return jsonify(error="Choose a valid feedback page."), 400
+
+    page_size = 6 if requested_page is not None else 30
+    current_page = page_count = 1
+    filters = f"WHERE f.user_id=%s AND f.status<>'sending' {' '.join(where)}"
     connection = get_db_connection()
     try:
         with connection.cursor(dictionary=True) as cur:
+            if requested_page is not None:
+                cur.execute(f"SELECT COUNT(*) AS total FROM feedbacks f {filters}", tuple(params))
+                total = cur.fetchone()["total"]
+                page_count = max(1, (total + page_size - 1) // page_size)
+                current_page = min(requested_page, page_count)
+            offset = (current_page - 1) * page_size
             cur.execute(f"""SELECT f.feedback_id,f.kind,f.subject,f.message,f.rating_score,f.status,
-                        f.admin_reply,f.created_at,f.updated_at
-                        FROM feedbacks f
-                        WHERE f.user_id=%s AND f.status<>'sending' {' '.join(where)}
-                        ORDER BY f.created_at DESC, f.feedback_id DESC LIMIT 30""", tuple(params))
+                        f.admin_reply,f.created_at,f.updated_at FROM feedbacks f
+                        {filters} ORDER BY f.created_at DESC, f.feedback_id DESC LIMIT %s OFFSET %s""",
+                        (*params, page_size, offset))
             rows = cur.fetchall()
     finally:
         connection.close()
@@ -180,7 +193,7 @@ def mine():
         "reply": row["admin_reply"] or "",
         "created_at": stamp(row["created_at"]),
         "replied_at": stamp(row["updated_at"]) if row["admin_reply"] else None,
-    } for row in rows])
+    } for row in rows], page=current_page, page_count=page_count)
 
 
 @feedback_bp.post("/api/feedback")

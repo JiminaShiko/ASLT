@@ -6,11 +6,19 @@
   // Day and night share these anchors so the artwork stays planted on a theme change.
   const ROOT_ANCHORS = {
     oak: [[49.7, 61.5], [49.8, 76.8], [52, 77.9], [51.1, 77.8], [51.1, 77.8], [50.8, 78.3],
-      [51, 90.4], [50.9, 91.5], [50.9, 91.5], [50.9, 91.5], [50.9, 91.5]],
+      [50.9, 90.4], [51.4, 91.5], [51.4, 91.5], [51.4, 91.5], [51.4, 91.5]],
     "japanese-maple": [[49.7, 91], [48.6, 91.2], [48.7, 92.2], [48.3, 89.6], [50.2, 90.7], [47.9, 91.4],
-      [48.4, 90], [47.7, 92.9], [47.5, 93.2], [47.5, 93.8], [48.4, 96]]
+      [48.4, 90], [47.3, 92.9], [47.3, 93.2], [47.4, 93.8], [48.3, 96]],
+    "christmas-fir": [[47.5, 92], [49.1, 92], [49.5, 92], [49.8, 92], [49.4, 92], [47.9, 92],
+      [47.4, 92], [47.4, 92], [47.2, 92], [47.7, 92], [47.9, 92]],
+    willow: [[49, 92], [48.9, 92], [49.6, 92], [48.6, 92], [49.8, 91.8], [50.3, 91.8],
+      [47.9, 91.8], [47, 91.8], [46.1, 91.8], [46.1, 91.8], [46.7, 91.6]],
+    "blue-hydrangea": [[49.1, 92], [47.1, 91.8], [49.3, 92], [49.9, 91.8], [49.5, 91.8], [50.3, 91.8],
+      [50.5, 91.8], [49.5, 91.8], [50.2, 91.8], [50.6, 91.8], [50.1, 91.8]],
+    "pink-hydrangea": [[49.1, 91.8], [48.7, 91.8], [49.9, 92], [50.4, 92], [48.2, 91.8], [50.7, 91.8],
+      [50.4, 92], [50.3, 91.8], [49.8, 92], [49.9, 92], [49.8, 92]]
   };
-  const FIR_ROOT = [50, 92];
+  const SQUARE_PLANT_TYPES = new Set(["willow", "blue-hydrangea", "pink-hydrangea"]);
   /* Leaf clusters, in growth order; stage N shows the first N of them. */
   var LEAVES = [
     [100, 196, 24], [80, 180, 21], [121, 176, 22], [99, 158, 23],
@@ -29,9 +37,11 @@
   }
 
   function framePath(stage, dark, type) {
-    const hasSpeciesFolder = type === "japanese-maple" || type === "christmas-fir";
+    const newPlant = SQUARE_PLANT_TYPES.has(type);
+    const hasSpeciesFolder = newPlant || type === "japanese-maple" || type === "christmas-fir";
     const folder = "/assets/images/tree/" + (hasSpeciesFolder ? `${type}/` : "");
-    return folder + "tree_stage_" + stage + (dark ? "_night" : "") + ".png";
+    const suffix = dark ? "_night" : "";
+    return folder + "tree_stage_" + stage + suffix + (newPlant ? ".webp" : ".png");
   }
 
   /* Newest stage first: a missing picture falls back within the same species. */
@@ -44,9 +54,9 @@
 
   function setFrameSource(image, path, type) {
     const stage = Number(path.match(/tree_stage_(\d+)/)[1]);
-    const anchors = type === "japanese-maple" ? ROOT_ANCHORS[type] : ROOT_ANCHORS.oak;
-    const [x, y] = type === "christmas-fir" ? FIR_ROOT : anchors[stage];
-    image.style.setProperty("--tree-root-shift-x", `${50 - x}%`);
+    const anchors = ROOT_ANCHORS[type] || ROOT_ANCHORS.oak;
+    const [x, y] = anchors[stage];
+    image.style.setProperty("--tree-root-x", `${x}%`);
     image.style.setProperty("--tree-root-y", `${y}%`);
     image.src = path;
   }

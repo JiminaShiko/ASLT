@@ -7,15 +7,21 @@
       <use href="#leaf" transform="rotate(180)"/>
       <use href="#leaf" transform="rotate(270)"/>
     </g>
+    <g id="flower">
+      <circle cy="-2.4" r="1.9"/>
+      <circle cy="-2.4" r="1.9" transform="rotate(72)"/>
+      <circle cy="-2.4" r="1.9" transform="rotate(144)"/>
+      <circle cy="-2.4" r="1.9" transform="rotate(216)"/>
+      <circle cy="-2.4" r="1.9" transform="rotate(288)"/>
+      <circle r="1.35" fill="#a97447"/>
+    </g>
     <g id="edge">
-      <use href="#clover" transform="translate(18 6) rotate(-19) scale(.65)" fill="#8fa64f"/>
-      <use href="#clover" transform="translate(31 6.5) rotate(17) scale(.96)" fill="#4b823e"/>
-      <use href="#clover" transform="translate(45 5) rotate(9) scale(.48)" fill="#acb954"/>
-      <use href="#clover" transform="translate(57 7) rotate(-24) scale(.73)" fill="#77a04d"/>
-      <use href="#clover" transform="translate(73 6) rotate(8) scale(.94)" fill="#548d43"/>
+      <use href="#flower" transform="translate(25 6.5) rotate(-12) scale(1.45)" fill="#e393a9"/>
+      <use href="#clover" transform="translate(49 6.5) rotate(18) scale(.55)" fill="#77964f"/>
+      <use href="#flower" transform="translate(73 6.5) rotate(16) scale(.85)" fill="#e6ba59"/>
     </g>
     <g id="corner">
-      <use href="#clover" transform="translate(7 7) rotate(-18) scale(.83)" fill="#5e9249"/>
+      <use href="#clover" transform="translate(6.5 6.5) rotate(-18) scale(.61)" fill="#77964f"/>
     </g>
   </defs>
   <use href="#edge"/>

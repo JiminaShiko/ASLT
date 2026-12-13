@@ -29,6 +29,11 @@ body.dark-mode #cursorSettingRoot {
 }
 #cursorSettingRoot .trial-pad-cluster,
 #cursorSettingRoot .effect-controls-area { max-width: 760px; }
+#cursorSettingRoot { box-sizing: border-box; }
+#cursorSettingRoot .cs-stage-wrapper:not(.is-on) { padding-top: 10px; }
+#cursorSettingRoot .cs-stage-wrapper:not(.is-on) .trial-pad-cluster {
+  max-width: min(680px, max(320px, calc((100dvh - 315px) * 2)));
+}
 #cursorSettingRoot:not(:has(.is-on)) #trialPadBox {
   height: auto;
   aspect-ratio: 2/1;
@@ -41,13 +46,19 @@ body.dark-mode #cursorSettingRoot {
 }
 #cursorSettingRoot .trial-pad-idle-media { object-fit: contain; }
 #cursorSettingRoot .cursor-preview-note {
-  max-width: 62ch;
-  margin: 17px auto 0;
-  padding-inline: 8px;
-  text-align: center;
-  color: var(--cursor-ink);
-  font: 750 .88rem/1.5 Nunito, sans-serif;
+  width: fit-content;
+  max-width: min(62ch, 100%);
+  box-sizing: border-box;
+  margin: 13px auto 0;
+  padding: 0 12px 0 28px;
+  list-style-type: "–  ";
+  color: #fffbee;
+  text-shadow: 0 1px 3px #192c23, 0 0 5px #192c23, 0 0 9px #192c23;
+  font: 750 .88rem/1.4 Nunito, sans-serif;
 }
+#cursorSettingRoot .cursor-preview-note li + li { margin-top: 4px; }
+#cursorSettingRoot .cursor-preview-note strong { font-weight: 900; }
+body.dark-mode #cursorSettingRoot .cursor-preview-note { color: #f8dfb3; }
 #cursorSettingRoot .effect-panels {
   display: grid;
   grid-template-columns: repeat(3, minmax(145px, 1fr));
@@ -101,6 +112,19 @@ body.dark-mode #cursorSettingRoot {
   scrollbar-width: thin !important;
   scrollbar-color: var(--cursor-edge) transparent;
 }
+#cursorSettingRoot .cursor-catalogue-status {
+  position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);
+}
+#cursorSettingRoot .cursor-sticker-area { position:relative; }
+#cursorSettingRoot .cursor-sticker-loading {
+  position:absolute; inset:0; display:grid; place-items:center;
+  color:var(--cursor-ink); font:800 .8rem Nunito,sans-serif;
+}
+#cursorSettingRoot .cursor-sticker-loading[hidden],
+#cursorSettingRoot .cursor-sticker-loading img[hidden] { display:none; }
+#cursorSettingRoot .cursor-sticker-loading img { width:100%; height:100%; max-height:109px; object-fit:contain; }
+#cursorSettingRoot .cursor-sticker-loading img:not([hidden]) + span { display:none; }
+#cursorSettingRoot .cursor-sticker-area > .sticker-scroll-tray[aria-busy="true"] { visibility:hidden; }
 #cursorSettingRoot .sticker-scroll-tray::-webkit-scrollbar {
   display: block !important;
   width: 6px !important;
@@ -229,82 +253,4 @@ body.dark-mode #cursorSettingRoot {
   #cursorSettingRoot :is(.effect-panel,.effect-controls-area,.trial-pad-idle-media,.trial-pad-box) {
     transition: none;
   }
-}
-
-#cursorSettingRoot .cs-align-dialog {
-  width: min(445px, calc(100vw - 32px));
-  max-height: calc(100dvh - 32px);
-  overflow: auto;
-}
-#cursorSettingRoot .cs-align-stage {
-  position: relative;
-  height: clamp(145px, 34dvh, 215px);
-  margin: 12px 0;
-  overflow: hidden;
-  touch-action: none;
-  border: 1px solid var(--cursor-edge);
-  border-radius: 14px 18px 15px 17px;
-  background-color: var(--cursor-tray);
-  background-image: radial-gradient(var(--cursor-edge) .6px, transparent .8px);
-  background-size: 13px 13px;
-  cursor: grab !important;
-}
-#cursorSettingRoot .cs-align-stage:active { cursor: grabbing !important; }
-#cursorSettingRoot .cs-align-stage:focus-visible { outline: 2px solid var(--cursor-ink); outline-offset: 2px; }
-#cursorSettingRoot .cs-align-stage img {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  max-width: none;
-  user-select: none;
-  pointer-events: none;
-}
-#cursorSettingRoot .cs-align-reference {
-  width: 64px;
-  height: 64px;
-  object-fit: contain;
-  translate: -50% -50%;
-  opacity: .4;
-}
-#cursorSettingRoot .cs-align-crosshair {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 17px;
-  height: 17px;
-  translate: -50% -50%;
-  border: 1px solid #80502c;
-  border-radius: 50%;
-  background:
-    linear-gradient(#80502c, #80502c) center / 1px 100% no-repeat,
-    linear-gradient(#80502c, #80502c) center / 100% 1px no-repeat;
-  box-shadow: 0 0 0 1px #fff2c9;
-  pointer-events: none;
-}
-#cursorSettingRoot .cs-align-zoom {
-  display: grid;
-  grid-template-columns: auto minmax(40px, 1fr) 4ch;
-  align-items: center;
-  gap: 8px;
-  font: 800 .8rem Nunito, sans-serif;
-}
-#cursorSettingRoot .cs-align-zoom input { width: 100%; accent-color: #748c52; }
-#cursorSettingRoot .cs-align-actions {
-  display: flex;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: 7px;
-  margin-top: 18px;
-}
-#cursorSettingRoot .cs-align-actions button {
-  padding: 6px 11px;
-  background: var(--cursor-tray);
-  color: var(--cursor-ink);
-  border: 1px solid var(--cursor-edge);
-  font-size: .9rem;
-}
-#cursorSettingRoot .cs-align-actions [data-align-confirm] {
-  background: #d9e7ab;
-  color: #293e2b;
-  border-color: #7a8e59;
 }

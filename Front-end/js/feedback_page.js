@@ -20,6 +20,11 @@
   const historyType = page.querySelector("[data-history-type]");
   const historyFrom = page.querySelector("[data-history-from]");
   const historyTo = page.querySelector("[data-history-to]");
+  const pager = page.querySelector("[data-history-pager]");
+  const previousPage = page.querySelector("[data-history-prev]");
+  const nextPage = page.querySelector("[data-history-next]");
+  const pageLabel = page.querySelector("[data-history-page]");
+  let historyPage = 1;
   let historyRequest = 0;
   let rating = 0;
   let token = crypto.randomUUID();
@@ -185,13 +190,14 @@
     history.replaceChildren(...items.map(entry));
   }
 
-  async function loadHistory() {
+  async function loadHistory(requestedPage = historyPage) {
     const current = ++historyRequest;
     const from = historyFrom.value;
     const to = historyTo.value;
     const filters = new URLSearchParams();
     if (historyType.value !== "all") filters.set("kind", historyType.value);
     if (from && to && from > to) {
+      pager.hidden = true;
       history.removeAttribute("aria-busy");
       historyRefresh.removeAttribute("aria-busy");
       historyRefresh.disabled = false;
@@ -204,17 +210,28 @@
       end.setDate(end.getDate() + 1);
       filters.set("created_before", end.toISOString());
     }
+    const filtered = filters.size > 0;
+    filters.set("page", String(requestedPage));
     const query = filters.toString();
+    previousPage.disabled = nextPage.disabled = true;
     history.setAttribute("aria-busy", "true");
     historyRefresh.setAttribute("aria-busy", "true");
     historyRefresh.disabled = true;
     try {
-      const response = await fetch(query ? `/api/feedback?${query}` : "/api/feedback", {cache: "no-store"});
+      const response = await fetch("/api/feedback?" + query, {cache: "no-store"});
       if (!response.ok) throw new Error("unavailable");
       const data = await response.json();
-      if (current === historyRequest) render(Array.isArray(data.feedback) ? data.feedback : [], Boolean(query));
+      if (current === historyRequest) {
+        historyPage = data.page;
+        pager.hidden = data.page_count <= 1;
+        pageLabel.textContent = "Page " + historyPage + " of " + data.page_count;
+        previousPage.disabled = historyPage <= 1;
+        nextPage.disabled = historyPage >= data.page_count;
+        render(Array.isArray(data.feedback) ? data.feedback : [], filtered);
+      }
     } catch {
       if (current === historyRequest) {
+        pager.hidden = true;
         history.replaceChildren(el("p", "Your earlier feedback could not be loaded right now.", "feedback-empty"));
       }
     } finally {
@@ -230,10 +247,12 @@
     historyType.value = "all";
     historyFrom.value = "";
     historyTo.value = "";
-    loadHistory();
+    loadHistory(1);
   });
+  previousPage.onclick = () => loadHistory(historyPage - 1);
+  nextPage.onclick = () => loadHistory(historyPage + 1);
   for (const control of [historyType, historyFrom, historyTo]) {
-    control.addEventListener("change", loadHistory);
+    control.addEventListener("change", () => loadHistory(1));
   }
 
   form.addEventListener("submit", async event => {
@@ -269,7 +288,7 @@
       window.SignrestInform?.show("Thanks — your feedback reached the team.", {
         image: "/assets/images/feedback-rabbit-happy.webp", compactArt: true,
       });
-      await loadHistory();
+      await loadHistory(1);
     } catch (error) {
       statusLine.textContent = error.message;
     } finally {

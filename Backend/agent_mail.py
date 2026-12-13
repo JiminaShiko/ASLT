@@ -9,7 +9,6 @@ Checks the key and opens the inbox from a shell (from Backend/):
 
 from __future__ import annotations
 
-import html
 import json
 import os
 import sys
@@ -18,6 +17,7 @@ import threading
 from flask import Blueprint, jsonify, request, session
 
 from config.environment import load_environment
+from config.mailer.woodland import mail_text, render_woodland_email
 from user.text_to_sign import plan as sign_plan
 
 load_environment()
@@ -83,6 +83,10 @@ def inbox(api=None):
 
 def send_email(to: str, subject: str, text: str, html_body: str | None = None) -> dict:
     """Send one message from the agent inbox."""
+    if html_body is None:
+        html_body = render_woodland_email(
+            subject, "Signrest assistant", f'<p style="margin:0">{mail_text(text)}</p>',
+        )
     api = _client()
     box = inbox(api)
     sent = api.inboxes.messages.send(
@@ -151,7 +155,11 @@ def _answer(message: dict) -> bool:
     if sender and sender.lower() == (inbox().email or "").lower():
         return False  # never answer the agent's own mail (webhook loop)
     text = sign_answer(body)
-    reply_to_message(message, text=text, html_body=f"<pre>{html.escape(text)}</pre>")
+    html_body = render_woodland_email(
+        "Your sign translation", "Signrest assistant",
+        f'<p style="margin:0">{mail_text(text)}</p>',
+    )
+    reply_to_message(message, text=text, html_body=html_body)
     return True
 
 

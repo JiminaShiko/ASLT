@@ -18,6 +18,9 @@
   const libraryStatus = byId("profile-sticker-status");
   const controls = byId("profile-sticker-controls");
   const size = byId("profile-sticker-size");
+  const flipMenu = byId("profile-sticker-flip");
+  const flipButtons = [...flipMenu.querySelectorAll("[data-flip-axis]")];
+  const {mirror, addHandles} = window.SignrestElementTransform;
   const remove = byId("remove-profile-sticker");
   const cancel = byId("cancel-profile-border");
   const save = byId("publish-profile-border");
@@ -44,19 +47,32 @@
   function choose(sticker) {
     selected = sticker;
     controls.hidden = !sticker;
-    if (sticker) size.value = sticker.size;
+    if (sticker) {
+      size.value = sticker.size;
+      sticker.frame.append(handles);
+      for (const button of flipButtons) {
+        button.setAttribute("aria-pressed", String(Boolean(sticker[button.dataset.flipAxis === "x" ? "flip" : "flip_y"])));
+      }
+    } else {
+      handles.remove();
+      flipMenu.open = false;
+    }
+    stickers.forEach(item => item.frame.classList.toggle("is-selected", item === sticker));
     stickers.forEach(item => item.button.setAttribute("aria-pressed", String(item === sticker)));
   }
 
   function place(sticker) {
-    Object.assign(sticker.button.style, {
-      left: sticker.x + "%", top: sticker.y + "%", width: sticker.size + "%"
+    Object.assign(sticker.frame.style, {
+      left: sticker.x + "%", top: sticker.y + "%", width: sticker.size + "%", rotate: (sticker.rotation || 0) + "deg"
     });
+    sticker.button.firstElementChild.style.scale = mirror(sticker.flip, sticker.flip_y);
   }
 
   const clamp = value => Math.max(0, Math.min(100, value));
 
   function addSticker(sticker) {
+    const frame = document.createElement("div");
+    frame.className = "profile-editor-sticker-frame";
     const button = document.createElement("button");
     button.type = "button";
     button.className = "profile-editor-sticker";
@@ -66,8 +82,10 @@
     img.alt = "";
     button.append(img);
     sticker.button = button;
+    sticker.frame = frame;
+    frame.append(button);
     stickers.push(sticker);
-    stage.append(button);
+    stage.append(frame);
     place(sticker);
 
     let drag;
@@ -142,7 +160,7 @@
     release(preview);
     preview = undefined;
     previewImage.removeAttribute("src");
-    for (const sticker of stickers) sticker.button.remove();
+    for (const sticker of stickers) sticker.frame.remove();
     stickers = [];
   });
 
@@ -237,12 +255,33 @@
     }
   };
 
+  const handles = addHandles(stage, () => ({rotation: selected.rotation || 0, size: selected.size}), (type, value) => {
+    if (busy || !selected) return;
+    if (type === "rotate") selected.rotation = value;
+    else {
+      size.value = Math.min(42, Math.max(8, value));
+      selected.size = size.valueAsNumber;
+    }
+    place(selected);
+  });
+  handles.remove();
+
+  for (const button of flipButtons) {
+    button.addEventListener("click", () => {
+      if (busy || !selected) return;
+      const field = button.dataset.flipAxis === "x" ? "flip" : "flip_y";
+      selected[field] = !selected[field];
+      button.setAttribute("aria-pressed", String(selected[field]));
+      place(selected);
+    });
+  }
+
   size.oninput = () => {
     selected.size = Number(size.value);
     place(selected);
   };
   remove.onclick = () => {
-    selected.button.remove();
+    selected.frame.remove();
     stickers = stickers.filter(sticker => sticker !== selected);
     choose(undefined);
   };
@@ -270,7 +309,8 @@
     message.textContent = "Saving border\u2026";
     try {
       const previewUrl = await upload(preview);
-      const placements = stickers.map(({ url, x, y, size }) => ({ url, x, y, size }));
+      const placements = stickers.map(({url, x, y, size, flip = false, flip_y = false, rotation = 0}) =>
+        ({url, x, y, size, flip, flip_y, rotation}));
       await api(effectId ? "/" + effectId : "", {
         method: effectId ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },

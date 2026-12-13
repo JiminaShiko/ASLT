@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en"><head><style id="signrest-no-scrollbar">*{scrollbar-width:none!important;-ms-overflow-style:none!important}*::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}*::-webkit-scrollbar-thumb,*::-webkit-scrollbar-track{display:none!important;background:transparent!important}</style><link rel="stylesheet" href="/assets/css/cursor.css">
-<script src="/js/frog_cursor.js" defer></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Donations · Signrest</title></head>
+<script src="/js/frog_cursor.js" defer></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Donations · Signrest</title>  <link rel="stylesheet" href="/css/inform-woodland.css">
+</head>
 <body><section class="giving" data-giving="donor">
   <link rel="stylesheet" href="/css/donations.css">
   <link rel="stylesheet" href="/css/tree_view.css">
@@ -84,26 +85,7 @@
             <section class="giving-seed-picker" data-seed-picker aria-labelledby="seedPickerTitle" hidden>
               <h2 id="seedPickerTitle">Choose a seed</h2>
               <p data-seed-progress aria-live="polite"></p>
-              <div class="giving-seed-options" role="group" aria-labelledby="seedPickerTitle">
-                <button type="button" data-seed-option="oak">
-                  <span class="giving-seed-preview" data-tree data-tree-type="oak">
-                    <img data-tree-frame alt="" hidden>
-                  </span>
-                  <span>Oak</span>
-                </button>
-                <button type="button" data-seed-option="japanese-maple">
-                  <span class="giving-seed-preview" data-tree data-tree-type="japanese-maple">
-                    <img data-tree-frame alt="" hidden>
-                  </span>
-                  <span>Japanese maple</span>
-                </button>
-                <button type="button" data-seed-option="christmas-fir">
-                  <span class="giving-seed-preview" data-tree data-tree-type="christmas-fir">
-                    <img data-tree-frame alt="" hidden>
-                  </span>
-                  <span>Christmas fir</span>
-                </button>
-              </div>
+              <div class="giving-seed-options" role="group" aria-labelledby="seedPickerTitle"></div>
               <div data-seed-error aria-live="polite"></div>
             </section>
             <div class="giving-tree" data-tree data-tree-main data-stage="0" aria-busy="true">
@@ -122,6 +104,17 @@
                   <path d="M12 14v3"/>
                 </svg>
               </span>
+              <button type="button" class="giving-claim" data-tree-claim hidden>
+                <span class="giving-claim-icon" aria-hidden="true">
+                  <svg class="giving-claim-tree" viewBox="0 0 24 24" focusable="false">
+                    <path d="M10 15h4v6h-4z" fill="#a87545" stroke="#725133"/>
+                    <path d="M7 17a4 4 0 0 1-1-7.9 4.5 4.5 0 0 1 8.7-2 5 5 0 0 1 2.6 9.9Z"
+                          fill="#a2b66c" stroke="#536638" stroke-width="1.5" stroke-linejoin="round"/>
+                  </svg>
+                </span>
+                <span>Claim tag</span>
+                <strong data-tree-claim-name></strong>
+              </button>
             </div>
 
             <div class="giving-tree-progress">
@@ -132,7 +125,6 @@
                 <button type="button" data-stage-next aria-label="Next tree stage" disabled></button>
               </div>
               <p class="giving-tree-level" data-tree-level aria-live="polite"></p>
-              <button type="button" class="giving-claim" data-tree-claim hidden>claim your special tag</button>
             </div>
           </div>
 
@@ -303,5 +295,5 @@
 <script src="/js/tree_view.js"></script>
 <script src="/js/inform_notice.js"></script>
 <link rel="stylesheet" href="/css/pagination.css">
-<script src="/js/donations.js"></script>
+<script src="/js/donations.js?v=grove-milestone"></script>
 </body></html>

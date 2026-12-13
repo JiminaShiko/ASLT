@@ -10,11 +10,11 @@
 [data-saved-profile-border] > .avatar-border-layer { inset:-19%; }
 .has-custom-border > :is(.avatar-doodles,.profile-default-doodles) { display:none!important; }
 .avatar-border-host:is(:hover,:focus-visible) > .avatar-border-layer img {
-  animation:profile-sticker-twinkle .95s ease-in-out var(--twinkle-delay) infinite alternate;
+  animation:profile-sticker-twinkle 1.65s ease-in-out var(--twinkle-delay) infinite alternate;
 }
 @keyframes profile-sticker-twinkle {
-  from { scale:.94; filter:brightness(1); }
-  to { scale:1.14; filter:brightness(1.22) drop-shadow(0 0 5px #ffe695); }
+  0%, 20% { scale:1; filter:brightness(1); }
+  100% { scale:1.075; filter:brightness(1.15) drop-shadow(0 0 3px #ffe695a0); }
 }
 @media (prefers-reduced-motion:reduce) {
   .avatar-border-host:is(:hover,:focus-visible) > .avatar-border-layer img { animation:none; }

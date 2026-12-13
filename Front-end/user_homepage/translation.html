@@ -366,6 +366,146 @@
       color: #cfe4cf;
     }
 
+    .history-bulk-actions,
+    .history-entry-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .history-bulk-actions {
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .history-bulk-actions button,
+    .history-delete-entry {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 34px;
+      padding: 5px 11px;
+      border: 1px solid #829768;
+      border-radius: 9px;
+      background: #e8edce;
+      color: #2c492d;
+      font-weight: 800;
+      box-shadow: 0 2px 0 #829768;
+      cursor: pointer;
+    }
+
+    .history-bulk-actions button[hidden] { display: none; }
+
+    .history-bulk-actions .history-delete-all,
+    .history-delete-entry {
+      border-color: #bb8678;
+      background: #f7dfd5;
+      color: #713e32;
+      box-shadow: 0 2px 0 #bb8678;
+    }
+
+    .history-delete-entry {
+      width: 34px;
+      flex: 0 0 34px;
+      padding: 0;
+    }
+
+    .history-entry-actions time { text-align: right; }
+
+    .history-bulk-actions button:disabled,
+    .history-delete-entry:disabled { opacity: .55; cursor: default; }
+
+    .history-bulk-actions button:not(:disabled):hover,
+    .history-delete-entry:not(:disabled):hover { filter: brightness(1.06); }
+
+    .history-bulk-actions button:not(:disabled):active,
+    .history-delete-entry:not(:disabled):active { transform: translateY(2px); box-shadow: none; }
+
+    .history-entry-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .history-select-entry {
+      width: 17px;
+      height: 17px;
+      margin: 0;
+      accent-color: #648449;
+      cursor: pointer;
+    }
+
+    .history-select-entry[hidden],
+    .history-selection-count[hidden] { display: none; }
+
+    .history-selection-count {
+      font-size: .83rem;
+      font-weight: 800;
+    }
+
+    .history-entry.history-selected {
+      outline: 2px solid #829768;
+      outline-offset: -3px;
+    }
+
+    .history-delete-icon {
+      width: 24px;
+      height: 24px;
+      object-fit: contain;
+      pointer-events: none;
+    }
+
+    #translatePageRoot .history-delete-entry {
+      border: 0;
+      background: transparent;
+      box-shadow: none;
+    }
+
+    #translatePageRoot .history-delete-entry:hover:not(:disabled) .history-delete-icon {
+      scale: 1.1;
+    }
+
+    #translatePageRoot .history-delete-dialog {
+      width: min(420px, calc(100vw - 32px));
+    }
+
+    .history-delete-dialog p {
+      margin: 0;
+      font: 700 .95rem/1.5 Nunito, "Trebuchet MS", sans-serif;
+    }
+
+    .history-confirm-actions {
+      display: flex;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    #translatePageRoot .history-confirm-actions button {
+      border: 1px solid #809761;
+      border-radius: 11px;
+      padding: 7px 14px;
+      background: #e8edce;
+      color: #2d482f;
+      box-shadow: 0 3px 0 #809761;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    #translatePageRoot .history-confirm-actions [value="delete"] {
+      border-color: #bc8977;
+      background: #f7dfd5;
+      color: #713e32;
+      box-shadow: 0 3px 0 #bc8977;
+    }
+
+    #translatePageRoot .history-confirm-actions button:active {
+      transform: translateY(2px);
+      box-shadow: none;
+    }
+
     .history-entry-head time {
       opacity: 0.72;
     }
@@ -1489,6 +1629,7 @@
 
 <div id="translatePageRoot" class="translate-root">
   <link rel="stylesheet" href="/css/translation-woodland.css">
+  <link rel="stylesheet" href="/css/inform-woodland.css">
 
   <div id="panel-sign" class="flow-panel" role="tabpanel" aria-labelledby="tab-sign">
     <div class="mode-switcher-wrap">
@@ -1852,6 +1993,11 @@
         </button>
       </div>
     </div>
+    <div class="history-bulk-actions">
+      <button type="button" id="history-select-all" aria-pressed="false" disabled>Select all</button>
+      <button type="button" class="history-delete-all" id="history-delete-all" hidden>Delete all</button>
+      <span class="history-selection-count" id="history-selection-count" aria-live="polite" hidden></span>
+    </div>
     <div id="history-status" class="history-status" role="status" aria-live="polite"></div>
     <div id="history-list" class="history-list"></div>
   </aside>
@@ -1865,6 +2011,21 @@
     </div>
   </template>
 
+  <dialog class="prediction-info-dialog history-delete-dialog" id="history-delete-dialog"
+      aria-labelledby="history-delete-title" aria-describedby="history-delete-copy">
+    <form method="dialog">
+      <header class="prediction-header">
+        <h2 id="history-delete-title">Delete history entry?</h2>
+        <button type="submit" value="cancel" class="prediction-close" aria-label="Cancel deletion">×</button>
+      </header>
+      <p id="history-delete-copy"></p>
+      <div class="history-confirm-actions">
+        <button type="submit" value="cancel" autofocus>Cancel</button>
+        <button type="submit" value="delete" id="history-delete-confirm">Delete entry</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog class="prediction-info-dialog" id="history-prediction-dialog" aria-labelledby="history-prediction-title">
     <header class="prediction-header">
       <h2 id="history-prediction-title">Prediction</h2>
@@ -1875,6 +2036,7 @@
 
 </div>
 
+<script src="/js/inform_notice.js?v=art-slot"></script>
 <script>
 (function initSignrestTranslation() {
   const STATIC_PREVIEW_PORTS = { "5500": true, "8000": true, "3000": true };
@@ -1969,10 +2131,59 @@
   const historyCountBadge = document.getElementById("history-count-badge");
   const historyList = document.getElementById("history-list");
   const historyStatus = document.getElementById("history-status");
+  const historySelectAll = document.getElementById("history-select-all");
+  const historyDeleteAll = document.getElementById("history-delete-all");
+  const historySelectionCount = document.getElementById("history-selection-count");
+  const historyDeleteDialog = document.getElementById("history-delete-dialog");
+  const historyDeleteTitle = document.getElementById("history-delete-title");
+  const historyDeleteCopy = document.getElementById("history-delete-copy");
+  const historyDeleteConfirm = document.getElementById("history-delete-confirm");
   const historyLayout = document.getElementById("translatePageRoot") ||
     document.getElementById("panel-sign").parentElement;
   let historyRecords = [];
   let historyLoaded = false;
+  let historySelecting = false;
+  let historyTotal = 0;
+  const historyExcludedIds = new Set();
+  let historyDeleting = false;
+  let historyLoadRequest = 0;
+  let pendingHistoryDelete;
+  const historyBinGif = "/assets/gif/history-paper-bin.gif?v=3";
+  const historyBinStill = "/assets/images/history-trash-bin.webp";
+  const historyMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+  let historyNoticeArt;
+
+  function selectedHistoryCount() {
+    return Math.max(0, historyTotal - historyExcludedIds.size);
+  }
+
+  function clearHistorySelection() {
+    historySelecting = false;
+    historyExcludedIds.clear();
+  }
+
+  function updateHistoryActions() {
+    if (!historySelectAll || !historyDeleteAll) return;
+    if (historyTotal === 0) clearHistorySelection();
+    historySelectAll.disabled = historyTotal === 0 || historyDeleting;
+    historySelectAll.setAttribute("aria-pressed", String(historySelecting));
+    historySelectAll.textContent = historySelecting ? "Cancel" : "Select all";
+    historyDeleteAll.hidden = !historySelecting;
+    historyDeleteAll.disabled = historyDeleting || selectedHistoryCount() === 0;
+    if (historySelectionCount) {
+      historySelectionCount.hidden = !historySelecting;
+      historySelectionCount.textContent = historySelecting ? selectedHistoryCount() + " selected" : "";
+    }
+    historyList.querySelectorAll(".history-select-entry").forEach((checkbox) => {
+      checkbox.hidden = !historySelecting;
+      checkbox.disabled = historyDeleting;
+      checkbox.checked = historySelecting && !historyExcludedIds.has(Number(checkbox.value));
+      checkbox.closest(".history-entry").classList.toggle("history-selected", checkbox.checked);
+    });
+    historyList.querySelectorAll(".history-delete-entry").forEach((button) => {
+      button.disabled = historyDeleting;
+    });
+  }
 
   function historyPredictionTokens(record) {
     const text = String(record.search_result || "").trim();
@@ -2224,6 +2435,7 @@
       empty.className = "history-empty";
       empty.textContent = historyLoaded ? "No history for this filter yet." : "";
       historyList.appendChild(empty);
+      updateHistoryActions();
       return;
     }
 
@@ -2237,7 +2449,33 @@
       category.textContent = historyTypeLabel(record.search_type);
       const date = document.createElement("time");
       date.textContent = record.searched_at ? new Date(record.searched_at).toLocaleString() : "";
-      head.append(category, date);
+      const actions = document.createElement("div");
+      actions.className = "history-entry-actions";
+      const deleteButton = document.createElement("button");
+      deleteButton.type = "button";
+      deleteButton.className = "history-delete-entry";
+      deleteButton.dataset.deleteHistoryId = record.search_id;
+      deleteButton.setAttribute("aria-label", "Delete " + category.textContent + " history entry");
+      deleteButton.title = "Delete entry";
+      deleteButton.disabled = historyDeleting;
+      const deleteIcon = document.createElement("img");
+      deleteIcon.className = "history-delete-icon";
+      deleteIcon.src = "/assets/images/history-trash-bin.webp";
+      deleteIcon.alt = "";
+      deleteIcon.width = 24;
+      deleteIcon.height = 24;
+      deleteIcon.decoding = "async";
+      deleteButton.appendChild(deleteIcon);
+      actions.append(date, deleteButton);
+      const label = document.createElement("div");
+      label.className = "history-entry-label";
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.className = "history-select-entry";
+      checkbox.value = record.search_id;
+      checkbox.setAttribute("aria-label", "Select " + category.textContent + " history entry");
+      label.append(checkbox, category);
+      head.append(label, actions);
       entry.appendChild(head);
 
       if (record.search_type === "text" && record.search_keyword) {
@@ -2308,9 +2546,12 @@
       }
       historyList.appendChild(entry);
     });
+    updateHistoryActions();
   }
 
   async function loadHistory() {
+    if (historyDeleting) return;
+    const requestId = ++historyLoadRequest;
     historyStatus.classList.remove("error");
     historyStatus.replaceChildren(buildHistoryLoader("Loading history…"));
     try {
@@ -2321,13 +2562,83 @@
       if (!response.ok) {
         throw new Error(data.error || "Could not load history.");
       }
+      if (requestId !== historyLoadRequest) return;
       historyRecords = Array.isArray(data.items) ? data.items : [];
+      historyTotal = Number.isInteger(data.total) ? data.total : historyRecords.length;
       historyLoaded = true;
       historyStatus.textContent = "";
       renderHistory();
     } catch (error) {
+      if (requestId !== historyLoadRequest) return;
       historyStatus.textContent = error.message;
       historyStatus.classList.add("error");
+    }
+  }
+
+  function confirmHistoryDeletion(searchId = null) {
+    if (!historyDeleteDialog || historyDeleteDialog.open || historyDeleting) return;
+    const deletingAll = searchId === null;
+    if (deletingAll && (!historySelecting || selectedHistoryCount() === 0)) return;
+    pendingHistoryDelete = searchId;
+    const partial = deletingAll && historyExcludedIds.size > 0;
+    historyDeleteTitle.textContent = partial ? "Delete selected entries?"
+      : deletingAll ? "Delete all translation history?" : "Delete this history entry?";
+    historyDeleteCopy.textContent = partial
+      ? "This removes " + selectedHistoryCount() + " selected entries, including selected entries outside this view."
+      : deletingAll ? "This removes every entry, including ones outside the current filters. It can’t be undone."
+      : "This entry will be permanently removed from your history.";
+    historyDeleteConfirm.textContent = partial ? "Delete selected" : deletingAll ? "Delete all" : "Delete entry";
+    historyDeleteDialog.showModal();
+  }
+
+  async function deleteHistory(searchId) {
+    if (historyDeleting) return;
+    const deletingAll = searchId === null;
+
+    historyDeleting = true;
+    historyLoadRequest++;
+    updateHistoryActions();
+    historyStatus.classList.remove("error");
+    historyStatus.textContent = deletingAll ? "Deleting history…" : "Deleting entry…";
+    const path = deletingAll ? "/api/search-history" : "/api/search-history/" + encodeURIComponent(searchId);
+    let successMessage = "";
+    try {
+      const options = { method: "DELETE", credentials: API_CREDENTIALS };
+      if (deletingAll) {
+        options.headers = { "Content-Type": "application/json" };
+        options.body = JSON.stringify({ exclude_ids: [...historyExcludedIds] });
+      }
+      const response = await fetch(API_BASE + path, options);
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not delete translation history.");
+      const partial = deletingAll && historyExcludedIds.size > 0;
+      historyRecords = deletingAll
+        ? historyRecords.filter((record) => historyExcludedIds.has(Number(record.search_id)))
+        : historyRecords.filter((record) => String(record.search_id) !== searchId);
+      historyTotal = Math.max(0, historyTotal - data.deleted);
+      clearHistorySelection();
+      renderHistory();
+      successMessage = partial ? "Selected history entries deleted."
+        : deletingAll ? "History deleted." : "History entry deleted.";
+    } catch (error) {
+      historyStatus.textContent = error.message;
+      historyStatus.classList.add("error");
+    } finally {
+      historyDeleting = false;
+      updateHistoryActions();
+    }
+
+    if (successMessage) {
+      window.SignrestInform?.show(successMessage, {
+        image: historyMotion?.matches ? historyBinStill : historyBinGif,
+        fallbackImage: historyBinStill,
+        inlineArt: true
+      });
+      await loadHistory();
+      if (historyDrawer.isConnected && historyDrawer.classList.contains("open") && historyDrawer.ownerDocument.activeElement === historyDrawer.ownerDocument.body) {
+        const focusTarget = historySelectAll?.disabled ? historyCloseButton : historySelectAll;
+        focusTarget?.focus();
+      }
     }
   }
 
@@ -2375,6 +2686,10 @@
   }
 
   async function openHistory() {
+    if (!historyMotion?.matches && !historyNoticeArt) {
+      historyNoticeArt = new Image();
+      historyNoticeArt.src = historyBinGif;
+    }
     historyLayout.classList.add("history-open");
     historyDrawer.classList.add("open");
     historyDrawer.setAttribute("aria-hidden", "false");
@@ -2400,13 +2715,38 @@
     historyCloseButton && historyFilter);
   if (historyReady) {
     historyOpenButton.addEventListener("click", openHistory);
+    historySelectAll?.addEventListener("click", () => {
+      if (historySelecting) clearHistorySelection();
+      else historySelecting = true;
+      updateHistoryActions();
+    });
+    historyDeleteAll?.addEventListener("click", () => confirmHistoryDeletion());
+    historyList.addEventListener("change", (event) => {
+      if (!historySelecting || !event.target.matches(".history-select-entry")) return;
+      const id = Number(event.target.value);
+      if (event.target.checked) historyExcludedIds.delete(id);
+      else historyExcludedIds.add(id);
+      updateHistoryActions();
+    });
+    historyDeleteDialog?.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const searchId = pendingHistoryDelete;
+      pendingHistoryDelete = undefined;
+      historyDeleteDialog.close();
+      if (event.submitter === historyDeleteConfirm && searchId !== undefined) deleteHistory(searchId);
+    });
     historyList.addEventListener("click", (event) => {
+      const deleteButton = event.target.closest("button[data-delete-history-id]");
+      if (deleteButton) {
+        confirmHistoryDeletion(deleteButton.dataset.deleteHistoryId);
+        return;
+      }
       const button = event.target.closest("button[data-history-id]");
       if (button) showHistoryPrediction(button.dataset.historyId, button.dataset.tokenIndex, button.dataset.tokenLabel, button.dataset.tokenCount);
     });
     historyCloseButton.addEventListener("click", closeHistory);
     document.addEventListener("pointerdown", (event) => {
-      if (historyDrawer.classList.contains("open") &&
+      if (!historyDeleteDialog?.open && historyDrawer.classList.contains("open") &&
           !historyDrawer.contains(event.target) &&
           !historyOpenButton.contains(event.target)) {
         closeHistory(false);
@@ -2417,7 +2757,7 @@
       historyTimeFilter.addEventListener("change", renderHistory);
     }
     document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && historyDrawer.classList.contains("open")) {
+      if (event.key === "Escape" && !historyDeleteDialog?.open && historyDrawer.classList.contains("open")) {
         closeHistory();
       }
     });

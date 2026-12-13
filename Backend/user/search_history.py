@@ -102,7 +102,9 @@ def list_search_history():
             """,
             (user_id,),
         )
-        return jsonify({"items": [_history_row(row) for row in cursor.fetchall()]})
+        items = [_history_row(row) for row in cursor.fetchall()]
+        cursor.execute("SELECT COUNT(*) FROM search_history WHERE user_id = %s", (user_id,))
+        return jsonify({"items": items, "total": cursor.fetchone()[0]})
     except Exception:
         current_app.logger.exception("Failed to load translation search history")
         return jsonify({"error": "Could not load translation history."}), 500
@@ -111,6 +113,83 @@ def list_search_history():
             cursor.close()
         if conn:
             conn.close()
+
+
+@history_bp.delete("/api/search-history")
+@history_bp.delete("/api/search-history/<int:search_id>")
+def delete_search_history(search_id: int | None = None):
+    if not _session_identity_present():
+        return jsonify({"error": "Authentication required."}), 401
+
+    excluded = []
+    if search_id is None and request.get_data(cache=True):
+        payload = request.get_json(silent=True)
+        excluded = payload.get("exclude_ids") if isinstance(payload, dict) else None
+        if (
+            not isinstance(excluded, list)
+            or len(excluded) > 1000
+            or any(type(entry_id) is not int or not 0 < entry_id <= 9223372036854775807
+                   for entry_id in excluded)
+        ):
+            return jsonify({"error": "Invalid history selection."}), 400
+
+    conn = None
+    cursor = None
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        user_id = _resolve_user_id(cursor)
+        if user_id is None:
+            return jsonify({"error": "Could not resolve the signed-in user."}), 401
+
+        where = "user_id = %s"
+        params = (user_id,)
+        if search_id is not None:
+            where += " AND search_id = %s"
+            params += (search_id,)
+        elif excluded:
+            placeholders = ", ".join("%s" for _ in excluded)
+            where += f" AND search_id NOT IN ({placeholders})"
+            params += tuple(excluded)
+
+        cursor.execute(
+            f"SELECT search_id, media_path FROM search_history WHERE {where} FOR UPDATE",
+            params,
+        )
+        rows = cursor.fetchall()
+        if not rows and search_id is not None:
+            return jsonify({"error": "History entry not found."}), 404
+        if not rows:
+            return jsonify({"deleted": 0})
+
+        # Exclude entries inserted after the locked read from this deletion.
+        last_id = max(row[0] for row in rows)
+        cursor.execute(
+            f"DELETE FROM search_history WHERE {where} AND search_id <= %s",
+            (*params, last_id),
+        )
+        deleted = cursor.rowcount
+        conn.commit()
+    except Exception:
+        if conn:
+            conn.rollback()
+        current_app.logger.exception("Failed to delete translation search history")
+        return jsonify({"error": "Could not delete translation history."}), 500
+    finally:
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
+
+    # Uploaded media is stored under a unique basename by create_search_history.
+    # Remove files only after committing so a rolled-back entry remains usable.
+    for _, filename in rows:
+        if filename and Path(filename).name == filename and filename not in {".", ".."}:
+            try:
+                (MEDIA_DIR / filename).unlink(missing_ok=True)
+            except OSError:
+                current_app.logger.warning("Could not remove deleted history media", exc_info=True)
+    return jsonify({"deleted": deleted})
 
 
 @history_bp.post("/api/search-history")
