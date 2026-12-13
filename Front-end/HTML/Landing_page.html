@@ -89,19 +89,26 @@ header.shell.stuck .nav{
   pointer-events:none;opacity:0;transform:translateY(-6px);
   transition:opacity .4s var(--ease),transform .45s var(--ease);
 }
-.trail .rail{position:absolute;left:30px;right:30px;bottom:0;height:4px;border-radius:4px;background:rgba(47,90,63,.58);box-shadow:inset 0 1px rgba(255,255,255,.4)}
+.trail .rail{
+  --trail-progress:0;--runner-width:74px;
+  position:absolute;left:30px;right:34px;bottom:0;height:4px;border-radius:4px;
+  background:rgba(47,90,63,.42);box-shadow:inset 0 1px rgba(255,255,255,.4)
+}
 html[data-theme="dark"] .trail .rail{background:rgba(255,240,205,.2);box-shadow:inset 0 1px rgba(255,255,255,.16)}
-.trail .fill{position:absolute;left:30px;bottom:0;height:4px;width:0;border-radius:4px;background:linear-gradient(90deg,var(--forest),var(--moss));box-shadow:0 0 10px rgba(47,90,63,.5)}
-.trail img{position:absolute;left:0;bottom:2px;height:26px;width:auto;--face:-1;transform:translateX(-50%) scaleX(var(--face));filter:drop-shadow(0 3px 4px rgba(20,40,25,.35));will-change:left,transform}
-html[data-dir="up"] .trail img{--face:1}
-.trail .tr-turtle{height:20px;bottom:2px}
-.trail .tr-rabbit{animation:hop .85s ease-in-out infinite}
-.trail .tr-turtle{animation:toddle 1.9s ease-in-out infinite}
-html[data-theme="dark"] .trail .fill{background:linear-gradient(90deg,var(--honey-deep),var(--honey));box-shadow:0 0 10px rgba(255,205,120,.8)}
-header.shell.stuck .trail{opacity:1;transform:none;animation:trailin .6s .12s var(--ease) both}
-@keyframes trailin{from{opacity:0;transform:translateY(-7px)}to{opacity:1;transform:none}}
-@keyframes hop{0%,100%{transform:translateX(-50%) rotate(-3deg) scaleX(var(--face))}50%{transform:translate(-50%,-3px) rotate(4deg) scaleX(var(--face))}}
-@keyframes toddle{0%,100%{transform:translateX(-50%) rotate(2deg) scaleX(var(--face))}50%{transform:translate(-50%,-1px) rotate(-3deg) scaleX(var(--face))}}
+.trail .fill{
+  position:absolute;inset:0;border-radius:inherit;background:linear-gradient(90deg,var(--forest),var(--moss));
+  transform:scaleX(var(--trail-progress));transform-origin:left
+}
+.trail-runners{
+  position:absolute;bottom:2px;left:calc(var(--trail-progress) * (100% - var(--runner-width)));
+  width:var(--runner-width);display:flex;align-items:flex-end;justify-content:space-between
+}
+.trail-runners img{display:block;height:24px;width:auto;filter:drop-shadow(0 2px 2px rgba(20,40,25,.35))}
+.trail-runners .race-turtle img{height:18px}
+.trail-runners .race-peach img{height:20px}
+html[data-dir="up"] .trail-runners{transform:scaleX(-1)}
+html[data-theme="dark"] .trail .fill{background:linear-gradient(90deg,var(--honey-deep),var(--honey))}
+header.shell.stuck .trail{opacity:1;transform:none}
 .brand{display:flex;align-items:center;gap:9px;font:700 1.26rem/1 'Lora',Georgia,serif;letter-spacing:-.01em;flex:none}
 .brand img{width:32px;height:32px;object-fit:contain}
 /* Same wordmark as the signed-in dashboard: bold Nunito, warm stroke/shadow and
@@ -334,39 +341,38 @@ html[data-theme="dark"] .hero-sub{color:#c7d8ca}
 .hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px;opacity:0;transform:translateY(14px);transition:opacity .8s var(--ease) .55s,transform .8s var(--ease) .55s}
 .ready .hero-actions{opacity:1;transform:none}
 
-.hero-mascot{position:absolute;right:clamp(18px,12vw,190px);bottom:clamp(58px,8vh,98px);width:clamp(96px,11vw,164px);z-index:5;cursor:pointer}
-.hero-mascot::before{content:"";position:absolute;left:50%;bottom:-2px;width:86%;height:18px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse,rgba(24,48,30,.45),rgba(24,48,30,0) 72%);filter:blur(2.5px);z-index:0}
-.hero-mascot img{position:relative;width:100%;height:auto;filter:drop-shadow(0 4px 6px rgba(29,55,41,.18));transform-origin:50% 96%;animation:sproutbob 5.5s ease-in-out infinite}
-@keyframes sproutbob{0%,100%{transform:rotate(-1.5deg)}50%{transform:rotate(1.5deg)}}
-.hero-mascot.talking img{animation:sprouttalk .42s ease-in-out infinite}
-@keyframes sprouttalk{
-  0%,100%{transform:translateY(0) rotate(-1deg)}
-  35%{transform:translateY(-7px) rotate(2deg)}
-  70%{transform:translateY(-3px) rotate(-2deg)}
+.hero-mascot-stage{position:relative;z-index:5;margin-top:auto}
+.hero-mascot{
+  position:absolute;right:clamp(40px,23vw,360px);bottom:clamp(12px,1.8vh,20px);
+  width:clamp(86px,8vw,124px);isolation:isolate;
+  display:block;padding:0;border:0;background:none;border-radius:24px;cursor:pointer
 }
-.hero-mascot.wave img{animation:sproutwave 1.1s var(--ease) 2}
-@keyframes sproutwave{
-  0%,100%{transform:rotate(0)}
-  20%{transform:rotate(-7deg) translateY(-6px)}
-  55%{transform:rotate(6deg) translateY(-10px)}
-  80%{transform:rotate(-3deg)}
+.hero-mascot::before{
+  content:"";position:absolute;inset:auto 5% -3% 5%;height:12%;z-index:-1;pointer-events:none;
+  background:radial-gradient(ellipse,rgba(22,42,30,.35),transparent 70%)
 }
+.hero-mascot:focus-visible{outline:2px solid var(--forest);outline-offset:5px}
+html[data-theme="dark"] .hero-mascot:focus-visible{outline-color:var(--honey-hi)}
+.hero-mascot img{display:block;width:100%;height:auto;pointer-events:none}
+.hero-mascot .mascot-bow{position:absolute;bottom:0;left:-62.5%;width:164.285714%;max-width:none}
+.hero-mascot.bowing .mascot-idle{visibility:hidden}
 .mascot-tip{
-  position:absolute;left:36%;bottom:calc(100% + 6px);z-index:6;
+  position:absolute;left:50%;bottom:calc(100% + 5px);z-index:6;
   padding:9px 16px;border-radius:18px;border:2px solid #e6dfc8;
   background:#fffdf6;color:#2b3a2b;
   font:800 1rem/1.1 'Nunito',sans-serif;letter-spacing:0;white-space:nowrap;
   box-shadow:0 10px 20px -10px rgba(20,40,30,.45);
-  opacity:0;transform:translateY(8px) scale(.92);transform-origin:20% 100%;
-  transition:opacity .3s var(--ease),transform .35s var(--ease);
+  opacity:0;transform:translate(-50%,8px) scale(.92);transform-origin:50% 100%;
+  transition:opacity .25s var(--ease),transform .25s var(--ease),left .25s var(--ease),bottom .25s var(--ease);
   pointer-events:none;
 }
 .mascot-tip::after{
-  content:"";position:absolute;left:16px;bottom:-8px;width:13px;height:13px;
+  content:"";position:absolute;left:calc(50% - 7px);bottom:-8px;width:13px;height:13px;
   background:#fffdf6;border-right:2px solid #e6dfc8;border-bottom:2px solid #e6dfc8;
   transform:rotate(45deg);border-bottom-right-radius:3px;
 }
-.mascot-tip.show{opacity:1;transform:none}
+.hero-mascot.greeting .mascot-tip{opacity:1;transform:translateX(-50%)}
+.hero-mascot.bowing .mascot-tip{left:26%;bottom:87%}
 html[data-theme="dark"] .mascot-tip{background:#f7f2df;border-color:#c9c3a8;color:#25332a}
 
 /* drifting leaves (real leaf icon, decoration only) */
@@ -389,7 +395,7 @@ html[data-theme="dark"] .badge svg{color:var(--honey)}
 @keyframes brot{to{transform:rotate(360deg)}}
 
 /* ---------------- Feature ticker ---------------- */
-.strip{position:relative;z-index:4;margin-top:auto;background:var(--forest);color:var(--cream);padding:15px 0 16px;overflow:hidden}
+.strip{position:relative;z-index:4;background:var(--forest);color:var(--cream);padding:15px 0 16px;overflow:hidden}
 html[data-theme="dark"] .strip{background:#0c211f;border-top:1px solid rgba(255,240,205,.12)}
 .strip::before{
   content:"";position:absolute;left:-12px;right:-12px;top:-9px;height:10px;
@@ -438,12 +444,7 @@ html[data-theme="dark"] h2 em{color:var(--honey)}
 .rv.in{opacity:1;transform:none}
 .rv.out-up{opacity:0;transform:translateY(-28px) scale(.985)}
 .rv.out-down{opacity:0;transform:translateY(28px) scale(.985)}
-.stop.rv{opacity:1;transform:none}
-.stop.rv .post,.stop.rv .box{opacity:0;transform:translateY(22px) scale(.97);transition:opacity .62s var(--ease),transform .72s var(--ease)}
-.stop.rv .box{transition-delay:.1s}
-.stop.rv.in .post,.stop.rv.in .box{opacity:1;transform:none}
-.stop.rv.out-up .post,.stop.rv.out-up .box{opacity:0;transform:translateY(-24px) scale(.97)}
-.stop.rv.out-down .post,.stop.rv.out-down .box{opacity:0;transform:translateY(24px) scale(.97)}
+
 
 
 /* ---- statement on the grass ---- */
@@ -517,11 +518,52 @@ html[data-theme="dark"] .out .big{color:var(--honey)}
 /* ---- scene 3: the path ---- */
 .sec-path{background:linear-gradient(180deg,#e7efcf,#f2efd3 45%,#eef2d8)}
 html[data-theme="dark"] .sec-path{background:linear-gradient(180deg,#09201f,#0c2b2b 45%,#0a2224)}
-.stops{position:relative;display:grid;gap:clamp(12px,1.8vw,20px);max-width:880px;margin-inline:auto}
-.stops::before{content:"";position:absolute;left:52px;top:8px;bottom:8px;border-left:3px dashed rgba(120,140,105,.42);z-index:0}
-.stop{position:relative;z-index:1;display:grid;grid-template-columns:104px 1fr;gap:clamp(12px,2vw,24px);align-items:center}
-.post{position:relative;width:74px;height:74px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(180deg,var(--cream-hi),#e9d9b3);border:2px solid rgba(160,130,75,.45);box-shadow:0 3px 0 rgba(150,120,70,.3), 0 12px 18px -14px rgba(25,50,30,.7)}
-html[data-theme="dark"] .post{background:linear-gradient(180deg,#1e2e3a,#17242e);border-color:rgba(255,215,128,.26);box-shadow:0 3px 0 rgba(0,0,0,.45)}
+.stops{
+  --marker-column:104px;--path-green:#597f3d;--path-yellow-green:#beca78;
+  position:relative;display:grid;gap:clamp(12px,1.8vw,20px);max-width:880px;margin-inline:auto
+}
+html[data-theme="dark"] .stops{--path-green:#7ca65b;--path-yellow-green:#c0cc77}
+.stops::before{
+  content:"";position:absolute;left:calc(var(--marker-column) / 2);top:8px;
+  width:4px;height:var(--path-length,calc(100% - 16px));border-radius:999px;
+  transform:translateX(-50%);pointer-events:none;
+  background:linear-gradient(to bottom,var(--path-green) var(--path-filled,0px),var(--path-yellow-green) var(--path-filled,0px))
+}
+.stop{
+  position:relative;z-index:1;display:grid;grid-template-columns:var(--marker-column) minmax(0,1fr);
+  gap:clamp(12px,2vw,24px);align-items:center
+}
+.post{position:relative;isolation:isolate;justify-self:center;display:grid;place-items:center;width:74px;aspect-ratio:1;border-radius:50%}
+.post::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;
+  background:linear-gradient(180deg,var(--cream-hi),#e9d9b3);border:2px solid rgba(160,130,75,.45);
+  box-shadow:0 3px 0 rgba(150,120,70,.3),0 12px 18px -14px rgba(25,50,30,.7);
+  transition:border-color .2s var(--ease),box-shadow .2s var(--ease)
+}
+html[data-theme="dark"] .post::before{
+  background:linear-gradient(180deg,#1e2e3a,#17242e);border-color:rgba(255,215,128,.26);
+  box-shadow:0 3px 0 rgba(0,0,0,.45)
+}
+.stop.is-reached .post::before{
+  --ring-band:clamp(2px,.28vw,3.5px);
+  --ring-outer:#99b77e;
+  --ring-middle:#c5df7e;
+  --ring-inner:#cef3ad;
+  border:0;
+  border-radius:49% 51% 50% 50% / 51% 49% 51% 49%;
+  background:#f8efd8;
+  box-shadow:
+    inset 0 0 0 var(--ring-band) var(--ring-outer),
+    inset 0 0 0 calc(var(--ring-band) * 2) var(--ring-middle),
+    inset 0 0 0 calc(var(--ring-band) * 3) var(--ring-inner)
+}
+html[data-theme="dark"] .stop.is-reached .post::before{
+  --ring-outer:#7d9a6a;
+  --ring-middle:#a9cc71;
+  --ring-inner:#c6eda0;
+  background:#1e2e3a
+}
+.stop .box{opacity:var(--step-reveal,1);translate:0 calc((1 - var(--step-reveal,1)) * 16px)}
 .post b{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(180deg,var(--honey-hi),var(--honey-deep));color:#3d2f14;font:900 .92rem 'Nunito';border:1px solid #c99a4e;box-shadow:0 2px 0 rgba(160,120,60,.4)}
 .stop .box{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center;background:rgba(255,250,236,.92);border:1px solid rgba(120,140,105,.28);border-radius:20px;padding:clamp(14px,1.8vw,20px) clamp(16px,2vw,24px);box-shadow:0 2px 0 rgba(170,150,110,.35), 0 14px 24px -20px rgba(25,50,30,.6);transition:transform .35s var(--ease),box-shadow .35s}
 .stop .txt{min-width:0}
@@ -544,7 +586,7 @@ html[data-theme="dark"] .pipeline b{color:#2c2410;background:var(--honey)}
 /* ---- scene 4: picnic ---- */
 .sec-picnic{background:linear-gradient(180deg,#eef2d8,#e0ebca 55%,#e8f0d3)}
 html[data-theme="dark"] .sec-picnic{background:linear-gradient(180deg,#0a2224,#103230 60%,#0d282a)}
-.picnic{position:relative;padding:clamp(18px,3vw,32px)}
+.picnic{position:relative;padding:clamp(47px,6vw,84px) clamp(18px,3vw,32px) clamp(47px,6vw,76px)}
 .picnic-blanket{position:absolute;inset:0;border-radius:34px;z-index:0;opacity:.9;
   background:
     repeating-linear-gradient(45deg,rgba(255,248,231,.55) 0 22px,rgba(238,222,186,.45) 22px 44px),
@@ -569,13 +611,40 @@ html[data-theme="dark"] .role-card.user>.kicker{color:#4a5a2a}
 .role-card:hover{box-shadow:0 2px 0 rgba(160,140,95,.4), 0 26px 40px -26px rgba(25,50,30,.6)}
 .role-card li::after{content:"↗";opacity:.6;transition:transform .3s}
 .role-card li:hover::after{transform:translate(3px,-3px)}
-.pet{position:absolute;z-index:3;pointer-events:none;filter:drop-shadow(0 8px 10px rgba(25,50,30,.25))}
-.pet.sheep{left:-18px;bottom:-26px;width:clamp(78px,9vw,124px);transform-origin:50% 100%;animation:sheep-hop 6.4s ease-in-out infinite}
-.pet.rabbit{right:-14px;top:-30px;width:clamp(76px,8.4vw,116px);transform-origin:50% 100%;animation:rabbit-hop 3.8s ease-in-out infinite}
-.pet.turtle{right:8%;bottom:-34px;width:clamp(70px,8vw,108px);transform-origin:50% 100%;animation:turtle-step 5.2s ease-in-out infinite}
-@keyframes rabbit-hop{0%,78%,100%{transform:translateY(0) rotate(0)}84%{transform:translateY(-11px) rotate(-4deg)}90%{transform:translateY(0) rotate(3deg)}95%{transform:translateY(-2px) rotate(-1deg)}}
-@keyframes sheep-hop{0%,82%,100%{transform:translateY(0) rotate(0)}88%{transform:translateY(-7px) rotate(-2deg)}94%{transform:translateY(0) rotate(2deg)}}
-@keyframes turtle-step{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(2px,-2px) rotate(-1deg)}50%{transform:translate(5px,0) rotate(1deg)}75%{transform:translate(2px,-1px) rotate(0)}}
+.picnic-mascot{
+  position:absolute;z-index:3;display:block;padding:0;border:0;border-radius:24px;background:none;
+  cursor:pointer;filter:drop-shadow(0 5px 7px rgba(25,50,30,.2))
+}
+.picnic-peach{top:0;left:clamp(6px,1vw,14px);width:clamp(68px,8vw,102px);translate:0 -42%}
+.picnic-turtle{right:clamp(6px,1vw,14px);bottom:-18px;width:clamp(83px,10vw,132px)}
+.picnic-mascot-art{width:100%;height:auto}
+.picnic-effect{
+  position:absolute;width:clamp(23px,3vw,37px);height:auto;opacity:0;pointer-events:none
+}
+.picnic-idea{
+  left:48%;bottom:92%;translate:-50% 5px;scale:.7;
+  transition:opacity .2s var(--ease),scale .28s var(--ease),translate .28s var(--ease)
+}
+@media(hover:hover){
+  .picnic-peach:hover .picnic-idea{opacity:1;scale:1;translate:-50% 0}
+}
+.picnic-peach:is(:focus-visible,.is-reacting) .picnic-idea{opacity:1;scale:1;translate:-50% 0}
+.picnic-confusion{left:28%;top:14%;translate:-50% -100%}
+.picnic-turtle:is(.is-reacting,:focus-visible) .picnic-confusion{
+  opacity:1;animation:picnic-dizzy 1.3s ease-out both
+}
+@media(hover:hover){
+  .picnic-turtle:hover .picnic-confusion{opacity:1;animation:picnic-dizzy 1.3s ease-out both}
+}
+@keyframes picnic-dizzy{
+  0%{transform:rotate(-36deg) scale(.55)}
+  18%{transform:rotate(72deg) scale(1.1)}
+  82%{opacity:1;transform:rotate(410deg) scale(1)}
+  100%{opacity:0;transform:rotate(470deg) scale(.78)}
+}
+@media(prefers-reduced-motion:reduce){
+  .picnic-turtle .picnic-confusion{animation:none!important}
+}
 
 /* ---- scene 5: quiz board ---- */
 .sec-board{background:linear-gradient(180deg,#e8f0d3 0%,#f3e2b8 48%,#d7e8c9 100%)}
@@ -652,25 +721,48 @@ html[data-theme="dark"] .sec-evening{background:linear-gradient(180deg,#0f2b2c,#
 .fireflies img:nth-child(5){animation-delay:-1s}
 .fireflies img:nth-child(6){animation-delay:-7s}
 @keyframes fly{0%,100%{transform:translate(0,0)}33%{transform:translate(14px,-18px)}66%{transform:translate(-10px,-8px)}}
-/* small lantern on the ground, beside a bush */
-.grove{position:absolute;right:max(20px,calc(50vw - 690px));bottom:clamp(12px,2vh,22px);width:clamp(150px,12vw,220px);height:clamp(100px,9vw,150px);z-index:1;pointer-events:none}
-.grove .bush{position:absolute;right:0;bottom:0;width:100%;height:100%;object-fit:contain;object-position:right bottom;filter:drop-shadow(0 6px 8px rgba(40,60,40,.18))}
-.grove .bush.n{opacity:0}
-html[data-theme="dark"] .grove .bush.d{display:none}
-html[data-theme="dark"] .grove .bush.n{display:block;opacity:.95}
-.lantern{position:absolute;left:4%;bottom:5%;width:clamp(54px,5vw,72px);z-index:2;pointer-events:none;animation:lanternbob 6s ease-in-out infinite}
-.grove .ground{position:absolute;left:2%;right:12%;bottom:2%;height:16%;border-radius:50%;background:radial-gradient(ellipse,rgba(40,60,42,.34),rgba(40,60,42,0) 72%);filter:blur(2px)}
-@media(max-width:1199px){.grove{display:none}}
-/* the two painted lanterns: unlit by day, lit at night */
-.lantern img{display:block;width:100%;height:auto;filter:drop-shadow(0 5px 6px rgba(20,30,20,.35))}
-.lantern .on{display:none}
-html[data-theme="dark"] .lantern .off{display:none}
-html[data-theme="dark"] .lantern .on{display:block;filter:drop-shadow(0 0 16px rgba(255,196,110,.55)) drop-shadow(0 5px 6px rgba(0,0,0,.5))}
-.lantern .halo{position:absolute;inset:-110% -130%;border-radius:50%;background:radial-gradient(circle,rgba(255,206,120,.45),rgba(255,206,120,.12) 45%,transparent 72%);animation:halo 6s ease-in-out infinite;opacity:0}
-@keyframes halo{0%,100%{opacity:.9;transform:scale(1)}50%{opacity:.7;transform:scale(1.06)}}
-@keyframes lanternbob{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-3px) rotate(1deg)}}
-html[data-theme="dark"] .grove .lantern .halo{opacity:1;background:radial-gradient(circle,rgba(255,206,120,.5),rgba(255,206,120,.14) 45%,transparent 72%)}
-.faq-panel{position:relative;z-index:3;max-width:860px;margin-inline:auto;background:rgba(255,250,236,.94);border:1.5px solid #cbb98f;border-radius:26px;padding:clamp(18px,3vw,32px) clamp(18px,3vw,38px);box-shadow:0 24px 40px -28px rgba(20,40,25,.65)}
+.faq-layout{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.48fr);
+  align-items:end;gap:clamp(20px,3vw,46px);max-width:1110px;margin-inline:auto
+}
+.grove{
+  --lamp-x:60%;--lamp-y:29%;
+  position:relative;width:100%;max-width:360px;margin-bottom:10px;
+  z-index:1;isolation:isolate;pointer-events:none
+}
+.grove img{
+  display:block;width:100%;height:auto;
+  filter:drop-shadow(0 5px 7px rgba(23,43,36,.25))
+}
+.grove .lantern-night{display:none}
+html[data-theme="dark"] .grove .lantern-day{display:none}
+html[data-theme="dark"] .grove .lantern-night{display:block}
+html[data-theme="dark"] .grove::before,
+html[data-theme="dark"] .grove::after{
+  content:"";position:absolute;left:var(--lamp-x);top:var(--lamp-y);
+  aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none
+}
+html[data-theme="dark"] .grove::before{
+  z-index:-1;width:147%;
+  background:radial-gradient(circle,rgba(255,208,120,.58),rgba(255,185,83,.24) 38%,transparent 70%);
+  animation:lantern-halo 5s ease-in-out infinite alternate
+}
+html[data-theme="dark"] .grove::after{
+  width:34%;
+  background:radial-gradient(circle,rgba(255,240,168,.4),rgba(255,192,94,.13) 45%,transparent 72%);
+  mix-blend-mode:screen;
+  animation:lantern-halo 5s ease-in-out infinite alternate
+}
+@keyframes lantern-halo{from{opacity:.75}to{opacity:1}}
+@media(max-width:740px){
+  .faq-layout{grid-template-columns:minmax(0,1fr);gap:12px}
+  .grove{width:clamp(170px,42vw,244px);justify-self:end}
+}
+@media(prefers-reduced-motion:reduce){
+  html[data-theme="dark"] .grove::before,
+  html[data-theme="dark"] .grove::after{animation:none}
+}
+.faq-panel{position:relative;z-index:3;min-width:0;background:rgba(255,250,236,.94);border:1.5px solid #cbb98f;border-radius:26px;padding:clamp(18px,3vw,32px) clamp(18px,3vw,38px);box-shadow:0 24px 40px -28px rgba(20,40,25,.65)}
 .sec-evening .faq-panel.rv.out-up,.sec-evening .faq-panel.rv.out-down{transform:none}
 html[data-theme="dark"] .faq-panel{background:#152b2c;border-color:rgba(255,215,128,.22)}
 .faq-panel details{border-top:1px solid rgba(120,140,105,.3)}
@@ -695,12 +787,16 @@ html[data-theme="dark"] .sec-cta::before{height:clamp(70px,9vw,120px);background
 .cta-in h2 em{color:var(--honey)}
 .cta-in p{color:#d3dcc0;max-width:480px;margin:18px auto 30px;font:500 1rem/1.6 'Lora',Georgia,serif}
 .cta-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
-.cta-pet{position:absolute;z-index:1;right:6%;bottom:0;width:clamp(80px,10vw,140px);opacity:.95;filter:drop-shadow(0 10px 14px rgba(0,0,0,.4))}
-/* soft ground under the rabbit */
-.cta-ground{position:absolute;z-index:0;right:5.2%;bottom:-14px;width:clamp(150px,14vw,220px);height:54px;border-radius:50% 50% 0 0/100% 100% 0 0;background:radial-gradient(ellipse at 50% 0%,rgba(190,218,132,.96),rgba(123,169,84,.94) 26%,transparent 68%),linear-gradient(180deg,#65904d,#315f3c);box-shadow:0 -2px rgba(231,239,182,.42),inset 0 5px 8px rgba(22,55,27,.28);filter:none}
-.cta-ground::before{content:"";position:absolute;left:12%;right:12%;top:3px;height:11px;border-radius:50%;background:repeating-linear-gradient(112deg,transparent 0 11px,rgba(223,239,163,.85) 12px 13px,transparent 14px 20px);opacity:.7}
-html[data-theme="dark"] .cta-ground{background:radial-gradient(ellipse at 50% 0%,rgba(113,151,76,.72),rgba(66,111,61,.75) 28%,transparent 68%),linear-gradient(180deg,#426b40,#1e4933);box-shadow:0 -2px rgba(191,214,136,.3),inset 0 5px 8px rgba(0,0,0,.35)}
-html[data-theme="dark"] .cta-ground::before{opacity:.36}
+.cta-perch{
+  position:absolute;right:5.5%;bottom:0;width:clamp(126px,13vw,205px);
+  z-index:1;pointer-events:none;filter:drop-shadow(0 8px 12px rgba(0,0,0,.24))
+}
+.cta-log{display:block;width:100%;height:auto}
+.cta-pet{
+  position:absolute;left:52%;bottom:73%;width:38%;height:auto;
+  transform:translateX(-50%);filter:drop-shadow(0 3px 4px rgba(0,0,0,.25))
+}
+html[data-theme="dark"] .cta-log{filter:brightness(.82) saturate(.86)}
 .sec-cta .btn-soft{background:rgba(255,248,231,.14);color:#fdf7e4;border-color:rgba(255,240,205,.5);box-shadow:0 2px 0 rgba(0,0,0,.35)}
 .sec-cta .btn-soft:hover{background:rgba(255,248,231,.24)}
 footer{position:relative;z-index:2;background:#2e593f;color:#f6efd8;padding:clamp(22px,3vw,34px) 0 clamp(26px,3vw,38px);font:700 .86rem 'Nunito',sans-serif}
@@ -737,20 +833,18 @@ html[data-theme="dark"] .nav .acct-pill .av{background:var(--honey);color:#2c3a2
   .burger{display:grid}
   .nav{gap:10px}
   .badge{display:none}
-  .hero-mascot{right:3%;bottom:clamp(64px,14vw,92px);width:clamp(88px,23vw,116px);height:auto;aspect-ratio:560/635}
-  .mascot-tip{font-size:.86rem;padding:7px 12px;left:20%}
+  .hero-mascot-stage{display:flex;justify-content:flex-end;padding:42px 13% 14px 0}
+  .hero-mascot{position:relative;right:auto;bottom:auto;width:clamp(78px,11vw,105px)}
+  .mascot-tip{font-size:.86rem;padding:7px 12px}
   .tree-right{width:clamp(180px,42vw,260px);bottom:20px}
   .try-grid{grid-template-columns:1fr;gap:34px}
   .role-grid{grid-template-columns:1fr}
   .qgrid{grid-template-columns:1fr}
-  .stop{grid-template-columns:84px 1fr;gap:12px}
-  .stops::before{left:42px}
-  .post{width:70px;height:86px}
+  .stops{--marker-column:84px}
+  .stop{gap:12px}
+  .post{width:68px}
   .stop.wide .box{grid-template-columns:1fr;gap:14px}
   .pt{display:none}
-  .grove{display:none}
-  .pet.rabbit{top:-22px}
-  .mascot-tip{display:none}
   .tree-far,.tree-mid{display:none}
   .tree-left{width:clamp(150px,34vw,240px);opacity:.8}
   .tree-right{width:clamp(220px,52vw,340px)}
@@ -776,9 +870,9 @@ html[data-theme="dark"] .burger{background:rgba(255,240,205,.08);color:var(--hon
   h1{font-size:clamp(2.5rem,13vw,3.6rem);line-height:.96}
   .hero-actions{gap:10px;margin-top:20px}
   .btn{padding:12px 20px;font-size:.9rem}
-  .stop{grid-template-columns:62px 1fr;gap:10px}
-  .stops::before{left:31px}
-  .post{width:52px;height:52px}
+  .stops{--marker-column:62px}
+  .stop{gap:10px}
+  .post{width:50px}
   .post b{width:28px;height:28px;font-size:.78rem}
   .stop .box{padding:12px 14px}
   .stop h3{font-size:1.02rem}
@@ -789,10 +883,9 @@ html[data-theme="dark"] .burger{background:rgba(255,240,205,.08);color:var(--hon
   .role-card{padding:16px}
   .role-card h3{font-size:1.3rem}
   .board-ropes{left:8%;right:8%}
-  .pet.sheep{width:62px;left:-6px;bottom:-18px}
-  .pet.turtle{width:58px;right:4%;bottom:-22px}
-  .pet.rabbit{width:58px;right:-6px}
-  .cta-pet{display:none}
+  .picnic-peach{left:9px}
+  .picnic-turtle{right:9px;bottom:-12px}
+  .cta-perch{display:none}
 
   .faq-panel summary{font-size:.95rem;padding:15px 0}
   .statement{font-size:clamp(1.1rem,4.6vw,1.4rem)}
@@ -825,15 +918,16 @@ html[data-theme="dark"] .burger{background:rgba(255,240,205,.08);color:var(--hon
 <a class="skip" href="#hero">Skip to content</a>
 <div class="site-loader" id="siteLoader" role="status" aria-label="Loading Signrest">
   <div class="site-loader__sky" aria-hidden="true"><span class="site-loader__orb"><i class="site-loader__sun"></i><i class="site-loader__moon"></i></span><span class="site-loader__star">✦</span><span class="site-loader__star">✦</span><span class="site-loader__star">✦</span><img class="site-loader__leaf" src="/assets/images/green_element_23.png" alt=""><img class="site-loader__leaf" src="/assets/images/green_element_23.png" alt=""><img class="site-loader__leaf" src="/assets/images/green_element_23.png" alt=""></div>
-  <div class="site-loader__center"><div class="site-loader__brand"><img src="/assets/images/signrest-favicon.png" alt=""><span>Signrest</span></div><p class="site-loader__caption">A little friendly growing</p><div class="site-loader__track" role="progressbar" aria-label="Loading page" aria-valuetext="Loading"><span class="site-loader__fill"></span><span class="site-loader__runner"><img class="site-loader__turtle" src="/assets/gif/turtle-running.gif" alt=""><img class="site-loader__rabbit" src="/assets/gif/rabbit-running.gif" alt=""></span></div></div>
+  <div class="site-loader__center"><div class="site-loader__brand"><img src="/assets/images/signrest-favicon.png" alt=""><span>Signrest</span></div><p class="site-loader__caption">A little friendly growing</p><div class="site-loader__path" aria-hidden="true"><span class="site-loader__runners"><picture class="race-turtle"><source media="(prefers-reduced-motion: reduce)" srcset="/assets/images/turtle-running-rest.png"><img src="/assets/gif/turtle-running.gif" alt=""></picture><picture class="race-rabbit"><source media="(prefers-reduced-motion: reduce)" srcset="/assets/images/rabbit-running-rest.png"><img src="/assets/gif/rabbit-running.gif" alt=""></picture><picture class="race-peach"><source media="(prefers-reduced-motion: reduce)" srcset="/assets/images/mr-peach-still.png"><img src="/assets/gif/mr-peach-running.gif" alt=""></picture></span><span class="race-goal"></span></div></div>
 </div>
 
 <header class="shell" id="shell">
   <div class="trail" aria-hidden="true">
-    <span class="rail"></span>
-    <span class="fill" id="trFill"></span>
-    <img class="tr-turtle" id="trTurtle" src="/assets/images/signrest-turtle.png" alt="">
-    <img class="tr-rabbit" id="trRabbit" src="/assets/images/signrest-rabbit.png" alt="">
+    <span class="rail" id="trRail">
+      <span class="fill"></span>
+      <span class="trail-runners"><picture class="race-turtle"><source media="(prefers-reduced-motion: reduce)" srcset="/assets/images/turtle-running-rest.png"><img src="/assets/gif/turtle-running.gif" alt=""></picture><picture class="race-rabbit"><source media="(prefers-reduced-motion: reduce)" srcset="/assets/images/rabbit-running-rest.png"><img src="/assets/gif/rabbit-running.gif" alt=""></picture><picture class="race-peach"><source media="(prefers-reduced-motion: reduce)" srcset="/assets/images/mr-peach-still.png"><img src="/assets/gif/mr-peach-running.gif" alt=""></picture></span>
+      <span class="race-goal"></span>
+    </span>
   </div>
   <div class="nav">
     <a class="brand" href="#hero"><img src="/assets/images/signrest-favicon.png" alt="Signrest logo"><span class="brand-name">S<span class="brand-leaf-letter">ı</span>gnrest</span></a>
@@ -919,9 +1013,11 @@ html[data-theme="dark"] .burger{background:rgba(255,240,205,.08);color:var(--hon
     </div>
   </div>
 
-  <div class="hero-mascot" id="mascot">
-    <span class="mascot-tip" id="mascotTip">Hello!</span>
-    <img src="/assets/images/landing/sprout.png" alt="" width="228" height="259">
+  <div class="hero-mascot-stage">
+    <button class="hero-mascot" id="mascot" type="button" aria-label="Say hello to Mr. Rabbit">
+      <span class="mascot-tip" aria-hidden="true">Hello!</span>
+      <img class="mascot-idle" src="/assets/images/landing-mr-rabbit.webp" alt="" width="470" height="687" decoding="async">
+    </button>
   </div>
 
   <div class="strip" aria-hidden="true"><div class="track" id="t1"></div></div>
@@ -980,7 +1076,7 @@ html[data-theme="dark"] .burger{background:rgba(255,240,205,.08);color:var(--hon
       <p>Built from real user journeys: translate, learn, practise, review and give feedback.</p>
     </div>
     <div class="stops">
-      <article class="stop wide rv">
+      <article class="stop wide">
         <span class="post" aria-hidden="true"><b>1</b></span>
         <div class="box">
           <div class="txt">
@@ -991,42 +1087,42 @@ html[data-theme="dark"] .burger{background:rgba(255,240,205,.08);color:var(--hon
           <div class="mini-live" aria-hidden="true"><span class="tag">LIVE · HELLO</span><video src="/text_to_sign_demo/word/hello.mp4" autoplay loop muted playsinline></video></div>
         </div>
       </article>
-      <article class="stop rv">
+      <article class="stop">
         <span class="post" aria-hidden="true"><b>2</b></span>
         <div class="box">
           <div class="txt"><h3>Text → Sign</h3><p>Type a letter or word and see the matching sign right away.</p></div>
           <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 15l2.2-6 2.2 6M7.8 13h2.8M14.5 15V9"/></svg></span>
         </div>
       </article>
-      <article class="stop rv">
+      <article class="stop">
         <span class="post" aria-hidden="true"><b>3</b></span>
         <div class="box">
           <div class="txt"><h3>Learning chart</h3><p>Sign materials sorted by category, each with an image and explanation.</p></div>
           <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg></span>
         </div>
       </article>
-      <article class="stop rv">
+      <article class="stop">
         <span class="post" aria-hidden="true"><b>4</b></span>
         <div class="box">
           <div class="txt"><h3>Quizzes</h3><p>Score instantly. Retake until it sticks.</p></div>
           <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.6 2.6L16 9.6"/></svg></span>
         </div>
       </article>
-      <article class="stop rv">
+      <article class="stop">
         <span class="post" aria-hidden="true"><b>5</b></span>
         <div class="box">
           <div class="txt"><h3>History</h3><p>Review or delete past translations anytime.</p></div>
           <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3.2 2"/></svg></span>
         </div>
       </article>
-      <article class="stop rv">
+      <article class="stop">
         <span class="post" aria-hidden="true"><b>6</b></span>
         <div class="box">
           <div class="txt"><h3>Feedback</h3><p>Rate it and read the team's replies.</p></div>
           <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16v10H9l-5 4z"/></svg></span>
         </div>
       </article>
-      <article class="stop rv">
+      <article class="stop">
         <span class="post" aria-hidden="true"><b>7</b></span>
         <div class="box">
           <div class="txt"><h3>Make it yours</h3><p>Profile photo, cursor effects and light or dark forest themes.</p></div>
@@ -1059,9 +1155,14 @@ html[data-theme="dark"] .burger{background:rgba(255,240,205,.08);color:var(--hon
           <ul><li>Dashboard &amp; AI accuracy logs</li><li>User management</li><li>Feedback review &amp; replies</li><li>Quizzes &amp; sign materials</li><li>Cursor effects &amp; settings</li></ul>
         </div>
       </div>
-      <img class="pet sheep" src="/assets/images/learning-sheep-idle.png" alt="">
-      <img class="pet rabbit" src="/assets/images/signrest-rabbit.png" alt="">
-      <img class="pet turtle" src="/assets/images/signrest-turtle.png" alt="">
+      <button class="picnic-mascot picnic-peach" type="button" aria-label="See Mr. Peach’s idea">
+        <img class="picnic-mascot-art" src="/assets/images/picnic-mr-peach.webp" width="210" height="288" alt="" loading="lazy" decoding="async">
+        <img class="picnic-effect picnic-idea" src="/assets/images/picnic-idea.webp" width="112" height="109" alt="" loading="lazy" decoding="async">
+      </button>
+      <button class="picnic-mascot picnic-turtle" type="button" aria-label="See Mr. Turtle’s confused reaction">
+        <img class="picnic-mascot-art" src="/assets/images/picnic-mr-turtle.webp" width="288" height="243" alt="" loading="lazy" decoding="async">
+        <img class="picnic-effect picnic-confusion" src="/assets/images/picnic-confusion.webp" width="112" height="103" alt="" loading="lazy" decoding="async">
+      </button>
     </div>
   </div>
 </section>
@@ -1103,29 +1204,31 @@ html[data-theme="dark"] .burger{background:rgba(255,240,205,.08);color:var(--hon
     <img src="/assets/images/lesson-firefly.png" alt="" style="left:56%;top:14%">
     <img src="/assets/images/lesson-firefly.png" alt="" style="left:40%;top:72%">
   </div>
-  <div class="grove" aria-hidden="true">
-    <img class="bush d" src="/assets/images/bush_1_bgremove.png" alt="">
-    <img class="bush n" src="/assets/images/bush_1_night.png" alt="">
-    <span class="ground"></span>
-    <div class="lantern"><span class="halo"></span><img class="off" src="/assets/images/lantern-off.png" alt=""><img class="on" src="/assets/images/lantern-lit.png" alt=""></div>
-  </div>
   <div class="wrap">
     <div class="head center rv">
       <div><p class="kicker" style="justify-content:center">05 Questions</p><h2><em>FAQ</em></h2></div>
     </div>
-    <div class="faq-panel rv">
-      <details><summary>How does Sign → Text work?<i>+</i></summary><div class="ans"><div><p>Use your webcam or upload an image or video. Signrest validates the input, extracts hand features, predicts the sign with the AI model and shows the word with a confidence score.</p></div></div></details>
-      <details><summary>Why do I need an OTP?<i>+</i></summary><div class="ans"><div><p>A one-time code is emailed to you when you sign up, log in or reset your password. It confirms the account really belongs to you.</p></div></div></details>
-      <details><summary>Can I review my past translations?<i>+</i></summary><div class="ans"><div><p>Yes. Every translation is saved to your history, where you can review it or delete it whenever you want.</p></div></div></details>
-      <details><summary>Is there an admin side?<i>+</i></summary><div class="ans"><div><p>Yes. Admins have a dashboard for users, feedback, quizzes, sign materials and AI model accuracy logs.</p></div></div></details>
+    <div class="faq-layout">
+      <div class="faq-panel rv">
+        <details><summary>How does Sign → Text work?<i>+</i></summary><div class="ans"><div><p>Use your webcam or upload an image or video. Signrest validates the input, extracts hand features, predicts the sign with the AI model and shows the word with a confidence score.</p></div></div></details>
+        <details><summary>Why do I need an OTP?<i>+</i></summary><div class="ans"><div><p>A one-time code is emailed to you when you sign up, log in or reset your password. It confirms the account really belongs to you.</p></div></div></details>
+        <details><summary>Can I review my past translations?<i>+</i></summary><div class="ans"><div><p>Yes. Every translation is saved to your history, where you can review it or delete it whenever you want.</p></div></div></details>
+        <details><summary>Is there an admin side?<i>+</i></summary><div class="ans"><div><p>Yes. Admins have a dashboard for users, feedback, quizzes, sign materials and AI model accuracy logs.</p></div></div></details>
+      </div>
+      <div class="grove" aria-hidden="true">
+        <img class="lantern-day" src="/assets/images/faq-stone-lantern-day.webp" width="620" height="387" alt="" loading="lazy" decoding="async">
+        <img class="lantern-night" src="/assets/images/faq-stone-lantern-night.webp" width="620" height="387" alt="" loading="lazy" decoding="async">
+      </div>
     </div>
   </div>
 </section>
 
 <section class="sec-cta" id="cta">
   <div class="stars" id="ctaStars" data-count="70" data-top="80" aria-hidden="true"></div>
-  <span class="cta-ground" aria-hidden="true"></span>
-  <img class="cta-pet" src="/assets/images/signrest-rabbit.png" alt="" aria-hidden="true">
+  <div class="cta-perch" aria-hidden="true">
+    <img class="cta-log" src="/assets/images/landing-rabbit-log.webp" width="620" height="291" alt="" loading="lazy" decoding="async">
+    <img class="cta-pet" src="/assets/images/landing-mr-rabbit.webp" alt="" width="470" height="687" loading="lazy" decoding="async">
+  </div>
   <div class="wrap cta-in">
     <h2>Say <em>hello</em><br>with your hands.</h2>
     <p>Create a free account in under a minute and make your first translation today.</p>
@@ -1276,29 +1379,29 @@ html[data-theme="dark"] .burger{background:rgba(255,240,205,.08);color:var(--hon
 
   /* ---------- sticky bar ---------- */
   var shell = document.getElementById('shell');
-  var trFill = document.getElementById('trFill');
-  var trRabbit = document.getElementById('trRabbit');
-  var trTurtle = document.getElementById('trTurtle');
-  var trRail = document.querySelector('.trail .rail');
+  var trRail = document.getElementById('trRail');
   var lastBarY = scrollY;
+  var trailTarget = 0, trailPosition = 0, trailFrame = 0, trailTime = 0;
+
+  function paintTrail(now){
+    var delta = trailTime ? Math.min(now - trailTime, 64) : 16;
+    trailTime = now;
+    trailPosition = reduce ? trailTarget : trailPosition + (trailTarget - trailPosition) * (1 - Math.exp(-delta / 63));
+    if(Math.abs(trailTarget - trailPosition) < .0008) trailPosition = trailTarget;
+    trRail.style.setProperty('--trail-progress', trailPosition.toFixed(4));
+    if(trailPosition !== trailTarget) trailFrame = requestAnimationFrame(paintTrail);
+    else { trailFrame = 0; trailTime = 0; }
+  }
+
   function updateBar(){
     shell.classList.toggle('stuck', scrollY > 50);
     if(Math.abs(scrollY - lastBarY) > 1){
       document.documentElement.setAttribute('data-dir', scrollY > lastBarY ? 'down' : 'up');
       lastBarY = scrollY;
     }
-    if(trFill && trRail){
-      var max = document.documentElement.scrollHeight - innerHeight;
-      var p = max > 0 ? Math.min(1, Math.max(0, scrollY / max)) : 0;
-      var railStart = trRail.offsetLeft, railWidth = trRail.clientWidth;
-      var runnerHalf = Math.max(trRabbit.offsetWidth, trTurtle.offsetWidth) / 2 + 3;
-      var runnerSpan = Math.max(0, railWidth - runnerHalf * 2);
-      var rabbitX = railStart + runnerHalf + p * runnerSpan;
-      var turtleX = railStart + runnerHalf + Math.max(0, p - .07) * runnerSpan;
-      trFill.style.width = (runnerHalf + p * runnerSpan).toFixed(1) + 'px';
-      trRabbit.style.left = rabbitX.toFixed(1) + 'px';
-      trTurtle.style.left = turtleX.toFixed(1) + 'px';
-    }
+    var max = document.documentElement.scrollHeight - innerHeight;
+    trailTarget = max > 0 ? Math.min(1, Math.max(0, scrollY / max)) : 0;
+    if(!trailFrame) trailFrame = requestAnimationFrame(paintTrail);
   }
   updateBar();
   addEventListener('scroll', updateBar, {passive:true});
@@ -1336,32 +1439,53 @@ html[data-theme="dark"] .burger{background:rgba(255,240,205,.08);color:var(--hon
     }, {passive:true});
   }
 
-  /* ---------- mascot greets you and talks ---------- */
   var mascot = document.getElementById('mascot');
-  var tip = document.getElementById('mascotTip');
-  var talkedOnce = false, talkTimer = null, hideTimer = null;
+  var motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+  var bowFile = '/assets/gif/landing-mr-rabbit-bow.gif';
+  var bowDuration = 1000;
+  var bowPlaying = false;
+  var greetingTimer;
 
-  function speak(ms){
-    clearTimeout(hideTimer);
-    clearTimeout(talkTimer);
-    tip.classList.add('show');
-    mascot.classList.add('talking');
-    hideTimer = setTimeout(function(){
-      tip.classList.remove('show');
-      mascot.classList.remove('talking');
-      mascot.classList.add('wave');
-      talkTimer = setTimeout(function(){ mascot.classList.remove('wave'); }, 1400);
-    }, ms || 2200);
+  async function greetRabbit(){
+    clearTimeout(greetingTimer);
+    mascot.classList.add('greeting');
+    greetingTimer = setTimeout(function(){ mascot.classList.remove('greeting'); }, 1800);
+    if(bowPlaying || motionPreference.matches) return;
+
+    bowPlaying = true;
+    var bow = new Image();
+    bow.className = 'mascot-bow';
+    bow.alt = '';
+    var bowUrl;
+    try {
+      // A fresh object URL starts the one-shot GIF at its first frame.
+      var response = await fetch(bowFile);
+      if(!response.ok) return;
+      bowUrl = URL.createObjectURL(await response.blob());
+      var loaded = new Promise(function(resolve, reject){
+        bow.onload = resolve;
+        bow.onerror = reject;
+      });
+      bow.src = bowUrl;
+      await loaded;
+      if(motionPreference.matches) return;
+      mascot.appendChild(bow);
+      mascot.classList.add('bowing');
+      await new Promise(function(resolve){ setTimeout(resolve, bowDuration); });
+    } catch {
+      // Keep the standing mascot and greeting available if the GIF fails to load.
+    } finally {
+      mascot.classList.remove('bowing');
+      bow.remove();
+      if(bowUrl) URL.revokeObjectURL(bowUrl);
+      bowPlaying = false;
+    }
   }
 
-  mascot.addEventListener('mouseenter', function(){ speak(2400); });
-  mascot.addEventListener('click', function(){ speak(2400); });
-  mascot.addEventListener('touchstart', function(){ speak(2600); }, {passive:true});
-  addEventListener('scroll', function(){
-    if(talkedOnce || scrollY < 40) return;
-    talkedOnce = true;
-    speak(2200);
-  }, {passive:true});
+  mascot.addEventListener('pointerenter', function(event){
+    if(event.pointerType === 'mouse') greetRabbit();
+  });
+  mascot.addEventListener('click', greetRabbit);
 
   /* ---------- year ---------- */
   var yr = document.getElementById('yr');
@@ -1416,6 +1540,54 @@ html[data-theme="dark"] .burger{background:rgba(255,240,205,.08);color:var(--hon
     });
   }, {threshold:.12});
   [].forEach.call(document.querySelectorAll('.rv'), function(el){ io.observe(el); });
+
+  var featurePath = document.querySelector('.stops');
+  var featureSteps = Array.from(featurePath.querySelectorAll('.stop')).map(function(row){
+    return {row:row, post:row.querySelector('.post')};
+  });
+  var featureFrame = 0;
+
+  function paintFeaturePath(){
+    featureFrame = 0;
+    var seen = innerHeight * .93 - featurePath.getBoundingClientRect().top;
+    var previousCenter = 8;
+    var previousEnd = 0;
+    var pathTip = 8;
+    var steps = featureSteps.map(function(step){
+      var top = step.row.offsetTop;
+      var end = top + Math.min(step.row.offsetHeight, innerHeight * .36);
+      var center = top + step.post.offsetTop + step.post.offsetHeight / 2;
+      return {row:step.row, top:top, end:end, center:center};
+    });
+    steps.forEach(function(step){
+      var reveal = reduce ? 1 : Math.max(0, Math.min(1, (seen - step.top) / (step.end - step.top)));
+      var growth = reduce ? 1 : Math.max(0, Math.min(1, (seen - previousEnd) / (step.end - previousEnd)));
+      pathTip += (step.center - previousCenter) * growth;
+      step.row.style.setProperty('--step-reveal', reveal.toFixed(3));
+      step.row.classList.toggle('is-reached', reveal === 1);
+      previousCenter = step.center;
+      previousEnd = step.end;
+    });
+    featurePath.style.setProperty('--path-filled', (pathTip - 8) + 'px');
+    featurePath.style.setProperty('--path-length', (previousCenter - 8) + 'px');
+  }
+
+  function queueFeaturePath(){
+    if(!featureFrame) featureFrame = requestAnimationFrame(paintFeaturePath);
+  }
+
+  paintFeaturePath();
+  addEventListener('scroll', queueFeaturePath, {passive:true});
+  addEventListener('resize', queueFeaturePath);
+  if('ResizeObserver' in window) new ResizeObserver(queueFeaturePath).observe(featurePath);
+
+  document.querySelectorAll('.picnic-mascot').forEach(function(button){
+    button.addEventListener('click', function(){
+      if(button.classList.contains('is-reacting')) return;
+      button.classList.add('is-reacting');
+      setTimeout(function(){ button.classList.remove('is-reacting'); }, 1300);
+    });
+  });
 
   /* ---------- try it: modes ---------- */
   var tsw = document.getElementById('tsw');

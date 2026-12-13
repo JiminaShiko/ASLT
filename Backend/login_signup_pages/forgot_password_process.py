@@ -39,7 +39,7 @@ def initiate_forgot_password():
         cursor = conn.cursor(dictionary=True)
 
         cursor.execute(
-            "SELECT user_id, status FROM users WHERE email = %s LIMIT 1",
+            "SELECT user_id, status, username FROM users WHERE email = %s LIMIT 1",
             (email,),
         )
         user = cursor.fetchone()
@@ -75,7 +75,8 @@ def initiate_forgot_password():
         cursor.close()
 
         mail_ok, mail_msg = send_otp_email(
-            to_email=email, otp_code=otp_code, purpose="forgot_password"
+            to_email=email, otp_code=otp_code, purpose="forgot_password",
+            recipient_name=user.get("username"),
         )
         if not mail_ok:
             return jsonify(
@@ -190,7 +191,7 @@ def resend_forgot_password_otp():
         cursor = conn.cursor(dictionary=True)
 
         cursor.execute(
-            "SELECT user_id, status FROM users WHERE email = %s LIMIT 1",
+            "SELECT user_id, status, username FROM users WHERE email = %s LIMIT 1",
             (email,),
         )
         user = cursor.fetchone()
@@ -215,7 +216,10 @@ def resend_forgot_password_otp():
         conn.commit()
         cursor.close()
 
-        mail_ok, mail_msg = send_otp_email(to_email=email, otp_code=new_otp, purpose="resend")
+        mail_ok, mail_msg = send_otp_email(
+            to_email=email, otp_code=new_otp, purpose="forgot_password",
+            recipient_name=user.get("username"),
+        )
         if not mail_ok:
             return jsonify({"success": False, "message": f"Failed to resend email: {mail_msg}"}), 500
 

@@ -2,7 +2,7 @@ import os
 import re
 import time
 import secrets
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from flask import Blueprint, request, jsonify, session, send_from_directory
 from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.utils import secure_filename
@@ -10,6 +10,7 @@ from werkzeug.utils import secure_filename
 from config.cloudinary import upload_to_cloudinary
 from config.database import get_db_connection
 from config.mailer import send_otp_email
+from login_signup_pages.login_process import LOCKOUT_HOURS, MAX_LOGIN_ATTEMPTS
 
 user_profile_bp = Blueprint("user_profile_bp", __name__)
 
@@ -80,6 +81,65 @@ def get_profile():
         conn.close()
 
 
+def _verify_current_password(cur, user_id, password):
+    cur.execute(
+        """SELECT password_hash, failed_login_attempts, locked_until FROM users
+           WHERE user_id = %s FOR UPDATE""",
+        (user_id,),
+    )
+    user = cur.fetchone()
+    if not user:
+        return "User profile not found.", 404
+
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    locked_until = user["locked_until"]
+    if locked_until and now < locked_until:
+        return "Too many attempts. Use Forgot password to reset it or try again later.", 423
+
+    attempts = 0 if locked_until else user["failed_login_attempts"] or 0
+    if not check_password_hash(str(user["password_hash"] or ""), password):
+        attempts += 1
+        lock_until = now + timedelta(hours=LOCKOUT_HOURS) if attempts >= MAX_LOGIN_ATTEMPTS else None
+        cur.execute(
+            "UPDATE users SET failed_login_attempts = %s, locked_until = %s WHERE user_id = %s",
+            (attempts, lock_until, user_id),
+        )
+        if lock_until:
+            return "Current password is incorrect. Use Forgot password to reset it or try again later.", 423
+        return "Current password is incorrect.", 401
+
+    if attempts or locked_until:
+        cur.execute(
+            "UPDATE users SET failed_login_attempts = 0, locked_until = NULL WHERE user_id = %s",
+            (user_id,),
+        )
+    return None
+
+
+@user_profile_bp.route("/api/profile/check-current-password", methods=["POST"])
+def check_current_password():
+    user_id = _current_user_id()
+    if not user_id:
+        return jsonify({"success": False, "message": "Authentication required."}), 401
+
+    data = request.get_json(silent=True)
+    password = data.get("current_password") if isinstance(data, dict) else None
+    if not isinstance(password, str) or not password:
+        return jsonify({"success": False, "message": "Enter your current password."}), 400
+
+    conn = get_db_connection()
+    try:
+        with conn.cursor(dictionary=True) as cur:
+            error = _verify_current_password(cur, user_id, password)
+            conn.commit()
+        if error:
+            message, status = error
+            return jsonify({"success": False, "message": message}), status
+        return jsonify({"success": True}), 200
+    finally:
+        conn.close()
+
+
 @user_profile_bp.route("/api/profile/change-password", methods=["POST"])
 def change_user_password():
     user_id = _current_user_id()
@@ -98,7 +158,7 @@ def change_user_password():
         return jsonify({"success": False, "message": "New password must contain at least 8 characters."}), 400
     if not re.search(r"[A-Z]", new_password):
         return jsonify({"success": False, "message": "New password must contain at least one uppercase letter."}), 400
-    if not re.search(r"\d", new_password):
+    if not re.search(r"[0-9]", new_password):
         return jsonify({"success": False, "message": "New password must contain at least one number."}), 400
     if not re.search(r"[^A-Za-z0-9]", new_password):
         return jsonify({"success": False, "message": "New password must contain at least one special character."}), 400
@@ -111,12 +171,11 @@ def change_user_password():
     try:
         conn = get_db_connection()
         with conn.cursor(dictionary=True) as cur:
-            cur.execute("SELECT user_id, password_hash FROM users WHERE user_id = %s LIMIT 1", (user_id,))
-            user = cur.fetchone()
-            if not user:
-                return jsonify({"success": False, "message": "User profile not found."}), 404
-            if not check_password_hash(str(user.get("password_hash") or ""), current_password):
-                return jsonify({"success": False, "message": "Current password is incorrect."}), 401
+            error = _verify_current_password(cur, user_id, current_password)
+            if error:
+                conn.commit()
+                message, status = error
+                return jsonify({"success": False, "message": message, "field": "current_password"}), status
             cur.execute(
                 "UPDATE users SET password_hash = %s, updated_at = %s WHERE user_id = %s",
                 (generate_password_hash(new_password), datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S"), user_id),

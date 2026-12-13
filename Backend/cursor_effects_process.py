@@ -43,13 +43,25 @@ def ensure_cursor_pointer_schema():
         conn.commit()
 
 
-def _read_pointer_alignment(value):
+def read_element_transform(value):
+    flip, flip_y = value.get("flip", False), value.get("flip_y", False)
+    rotation = value.get("rotation", 0)
+    if not isinstance(flip, bool) or not isinstance(flip_y, bool):
+        return None
+    if type(rotation) not in (int, float) or not -180 <= rotation <= 180:
+        return None
+    return {"flip": flip, "flip_y": flip_y, "rotation": rotation}
+
+
+def read_pointer_alignment(value):
     if isinstance(value, (str, bytes)):
         try:
             value = json.loads(value)
         except (ValueError, UnicodeError):
             return None
-    if not isinstance(value, dict) or set(value) != {"x", "y", "scale"}:
+    if not isinstance(value, dict) or set(value) - {"flip", "flip_y", "rotation"} != {"x", "y", "scale"}:
+        return None
+    if read_element_transform(value) is None:
         return None
     bounds = {"x": (0, 1), "y": (0, 1), "scale": (.5, 4)}
     if any(type(value[key]) not in (int, float) or not lower <= value[key] <= upper
@@ -63,6 +75,35 @@ def _ensure_seen_table(cur):
         user_id INT NOT NULL, effect_id INT NOT NULL,
         PRIMARY KEY (user_id, effect_id)
     )""")
+
+
+@cursor_bp.get("/api/cursor-pointer")
+def current_cursor_pointer():
+    if not session.get("user_email") and not session.get("user_id"):
+        return jsonify(error="Authentication required."), 401
+
+    with closing(get_db_connection()) as conn, conn.cursor() as cur:
+        user_id = resolve_user_id(cur)
+        if not user_id:
+            return jsonify(error="User record not found."), 404
+        cur.execute("""
+            SELECT u.pointer_effect_size, u.pointer_effect_enabled, e.effect_id,
+                   e.effect_path, e.pointer_alignment
+            FROM users u
+            LEFT JOIN cursor_effects e ON e.effect_id = u.pointer_effect_id
+                AND e.status = 'active' AND e.effect_type = 'pointer'
+                AND (e.created_by_user_id IS NULL OR e.created_by_user_id = u.user_id)
+            WHERE u.user_id = %s
+        """, (user_id,))
+        row = cur.fetchone()
+        if not row:
+            return jsonify(error="User record not found."), 404
+        size, enabled, effect_id, path, alignment = row
+        effect = {"effect_id": effect_id, "effect_path": path,
+                  "pointer_alignment": read_pointer_alignment(alignment)} if effect_id else None
+    response = jsonify(pointer_effect=effect, pointer_effect_enabled=bool(enabled), pointer_effect_size=size or 26)
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
 
 
 @cursor_bp.route("/api/cursor-effects", methods=["GET"])
@@ -101,7 +142,7 @@ def list_cursor_effects():
             "effect_type": r[3] or "both",
             "is_custom": r[4] is not None,
             "is_new": r[4] is None and not bool(r[5]),
-            "pointer_alignment": _read_pointer_alignment(r[6]) if r[3] == "pointer" else None,
+            "pointer_alignment": read_pointer_alignment(r[6]) if r[3] == "pointer" else None,
         }
         for r in rows
     ]
@@ -238,7 +279,7 @@ def upload_user_custom_sticker():
         return jsonify({"error": "Choose a particle sticker or cursor arrow."}), 400
     alignment = None
     if effect_type == "pointer" and "pointer_alignment" in request.form:
-        alignment = _read_pointer_alignment(request.form["pointer_alignment"])
+        alignment = read_pointer_alignment(request.form["pointer_alignment"])
         if alignment is None:
             return jsonify({"error": "Invalid cursor alignment. Adjust the click point and try again."}), 400
 

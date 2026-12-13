@@ -9,6 +9,7 @@
   window.__signrestFrogCursorInstalled = true;
 
   var STORAGE_KEY = "signrestFrogPointer";
+  const PREFERENCE_KEY = "signrest.cursor-pointer";
   var SPRITE_SRC = "/assets/images/cute-frog-and-mushroom-pack.png";
   var ACTION_SELECTOR = "a,button,[role='button'],input,select,textarea,summary,label";
 
@@ -43,17 +44,19 @@
     var lastY = null;
     var root = document.documentElement;
     const defaultPreference = {effect: null, enabled: true, size: 22};
-    let preference = defaultPreference;
+    let preference = readPreference();
+    let preferenceReady = Boolean(preference);
+    let preferenceRevision = 0;
     let preview = null;
     let active = defaultPreference;
 
     function selectPreference(x, y) {
       const target = x === null ? null : document.elementFromPoint(x, y);
-      active = preview?.area.isConnected && target && preview.area.contains(target) ? preview : preference;
+      active = preview?.area.isConnected && target && preview.area.contains(target) ? preview : (preference || defaultPreference);
       const path = active.enabled && active.effect?.effect_path;
       if (path && customPointer.getAttribute("src") !== path) customPointer.src = path;
       pointer.style.width = active.size + "px";
-      const {x: hotspotX = 0, y: hotspotY = 0, scale = 1} = active.effect?.pointer_alignment || {};
+      const {x: hotspotX = 0, y: hotspotY = 0, scale = 1, flip = false, flip_y: flipY = false, rotation = 0} = active.effect?.pointer_alignment || {};
       const width = customPointer.naturalWidth;
       const height = customPointer.naturalHeight;
       const longestSide = Math.max(1, width, height);
@@ -61,7 +64,11 @@
       customPointer.style.height = active.size * scale * height / longestSide + "px";
       customPointer.style.setProperty("--hotspot-x", hotspotX * 100 + "%");
       customPointer.style.setProperty("--hotspot-y", hotspotY * 100 + "%");
-      root.classList.toggle("frog-pointer-system", !active.enabled);
+      customPointer.style.rotate = rotation + "deg";
+      customPointer.style.setProperty("--flip-x", flip ? "-1" : "1");
+      customPointer.style.setProperty("--flip-y", flipY ? "-1" : "1");
+      customPointer.style.setProperty("--flip-offset-x", (flip ? 100 - 200 * hotspotX : 0) + "%");
+      customPointer.style.setProperty("--flip-offset-y", (flipY ? 100 - 200 * hotspotY : 0) + "%");
     }
 
     function refreshPreference() {
@@ -73,10 +80,56 @@
       return {effect, enabled: enabled !== false, size: Math.max(16, Math.min(56, Number(size) || 26))};
     }
 
+    function readPreference() {
+      try {
+        const cached = JSON.parse(localStorage.getItem(PREFERENCE_KEY));
+        if (!cached || typeof cached.enabled !== "boolean") return null;
+        return pointerPreference(cached.effect, cached.enabled, cached.size);
+      } catch {
+        return null;
+      }
+    }
+
+    function clearPreference() {
+      preference = defaultPreference;
+      preferenceReady = true;
+      preferenceRevision++;
+      try { localStorage.removeItem(PREFERENCE_KEY); } catch { /* storage unavailable */ }
+      refreshPreference();
+    }
+
     window.setSignrestPointerEffect = (effect, enabled, size) => {
       preference = pointerPreference(effect, enabled, size);
+      preferenceReady = true;
+      preferenceRevision++;
+      try { localStorage.setItem(PREFERENCE_KEY, JSON.stringify(preference)); } catch { /* storage unavailable */ }
       refreshPreference();
     };
+    window.clearSignrestPointerEffect = clearPreference;
+
+    async function syncSavedPreference() {
+      const revision = preferenceRevision;
+      try {
+        const response = await fetch("/api/cursor-pointer", {cache: "no-store"});
+        if (response.status === 401 || response.status === 404) {
+          if (revision === preferenceRevision) clearPreference();
+          return;
+        }
+        if (!response.ok) return;
+        const data = await response.json();
+        if (revision === preferenceRevision) {
+          window.setSignrestPointerEffect(data.pointer_effect, data.pointer_effect_enabled, data.pointer_effect_size);
+        }
+      } catch {
+        // A temporary connection failure can use the most recent local selection.
+      } finally {
+        if (!preferenceReady) {
+          preferenceReady = true;
+          refreshPreference();
+        }
+      }
+    }
+
     window.setSignrestPointerPreview = (area, effect, enabled, size) => {
       preview = area ? {...pointerPreference(effect, enabled, size), area} : null;
       refreshPreference();
@@ -143,9 +196,10 @@
     function showAt(x, y) {
       if (paused) return;
       selectPreference(x, y);
-      const customReady = Boolean(active.effect?.effect_path && customPointer.complete && customPointer.naturalWidth);
+      const customPath = active.effect?.effect_path;
+      const customReady = Boolean(customPath && customPointer.complete && customPointer.naturalWidth);
       const showCustom = active.enabled && customReady;
-      const showFrog = active.enabled && !customReady && spriteReady;
+      const showFrog = active.enabled && !customPath && spriteReady && (preferenceReady || active === preview);
       for (const art of [pointer, customPointer]) {
         art.style.left = x + "px";
         art.style.top = y + "px";
@@ -196,7 +250,17 @@
     sprite.src = SPRITE_SRC;
 
     addEventListener("focus", restorePointer);
-    addEventListener("pageshow", restorePointer);
+    addEventListener("pageshow", event => {
+      restorePointer();
+      if (event.persisted) syncSavedPreference();
+    });
+    addEventListener("storage", event => {
+      if (event.key !== PREFERENCE_KEY) return;
+      preference = readPreference() || defaultPreference;
+      preferenceReady = true;
+      preferenceRevision++;
+      refreshPreference();
+    });
 
     addEventListener("pointermove", function (event) {
       if (event.pointerType && event.pointerType !== "mouse") return;
@@ -241,7 +305,7 @@
     });
 
     document.addEventListener("mouseleave", function () { hideFrog(true); });
-    addEventListener("blur", function () { hideFrog(true); });
+    addEventListener("blur", function () { hideFrog(false); });
     addEventListener("resize", syncPause);
 
     /* Native <dialog> elements live in the browser's top layer, above any
@@ -255,6 +319,9 @@
       });
     }
     syncPause();
+    refreshPreference();
+    restorePointer();
+    syncSavedPreference();
   }
 
   if (document.body) install();

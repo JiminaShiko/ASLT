@@ -68,24 +68,11 @@
     }
 
     .cs-noti-card {
-      position: relative;
       width: min(390px, calc(100vw - 68px));
       box-sizing: border-box;
-      background: #cddbc7;
-      color: #162217;
       padding: 24px 44px 18px 58px;
-      box-shadow: 0 14px 32px rgba(12, 24, 14, 0.24);
-      text-align: center;
-      font-family: 'Lora', Georgia, serif;
-      font-size: 0.98rem;
-      font-weight: 500;
-      line-height: 1.45;
     }
 
-    body.dark-mode .cs-noti-card {
-      background: #2b3f30;
-      color: #eef4ec;
-    }
 
     .cs-noti-star-badge {
       position: absolute;
@@ -99,35 +86,8 @@
       transform: rotate(-8deg);
     }
 
-    .cs-noti-close-btn {
-      position: absolute;
-      top: 10px;
-      right: 12px;
-      width: 26px;
-      height: 26px;
-      border-radius: 50%;
-      border: none;
-      background: #555941;
-      color: #ffffff;
-      font-family: 'Inter', sans-serif;
-      font-size: 0.8rem;
-      font-weight: 700;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: transform 0.15s ease, background-color 0.15s ease;
-    }
 
-    .cs-noti-close-btn:hover {
-      background: #3e422e;
-      transform: scale(1.08);
-    }
 
-    .cs-noti-bars { position: absolute; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
-    .cs-noti-bar { height: 3px; background: #1f2b20; transition: opacity .3s ease; }
-    body.dark-mode .cs-noti-bar { background: #b8ceb8; }
-    .cs-noti-bar.elapsed { opacity: .25; }
 
     /* =========================================================
        MAIN STAGE LAYOUT
@@ -619,12 +579,15 @@
     #trialPadBox {border:0;border-radius:16px;overflow:hidden;box-shadow:inset 0 2px 6px #213a292c, inset 0 -1px 2px #fffc, 0 1px 1px #fff6}
     #trailPanel,#burstPanel {border-radius:14px;box-shadow:inset 0 1px 2px #fff7, inset 0 -2px 4px #1b342224, 0 5px 14px #192e231c}
   </style>
+  <link rel="stylesheet" href="/css/inform-woodland.css">
 </head>
 <body>
 
 <div id="cursorSettingRoot" class="cs-page-root">
   <link rel="stylesheet" href="/css/action_button.css">
   <link rel="stylesheet" href="/css/cursor-woodland.css">
+  <link rel="stylesheet" href="/css/cursor-alignment.css">
+  <link rel="stylesheet" href="/css/element-transform.css">
   <!-- Hidden File Input for Custom User Sticker Upload -->
   <input type="file" id="customStickerFileInput" accept="image/png,image/webp,image/gif" style="display:none;" />
 
@@ -632,7 +595,7 @@
   <div id="csNotiOverlay" class="cs-noti-overlay" role="status" aria-live="polite">
     <div class="cs-noti-card">
       <img src="../assets/images/green_element_7.png" alt="" class="cs-noti-star-badge" draggable="false" />
-      <button type="button" id="csNotiCloseBtn" class="cs-noti-close-btn" aria-label="Close notification">X</button>
+      <button type="button" id="csNotiCloseBtn" class="cs-noti-close-btn" aria-label="Close notification">×</button>
       <div id="csNotiText">your cursor effects are saved!<br>enjoy your new look across Signrest</div>
       <div class="cs-noti-bars" aria-hidden="true"><span class="cs-noti-bar"></span><span class="cs-noti-bar"></span><span class="cs-noti-bar"></span><span class="cs-noti-bar"></span><span class="cs-noti-bar"></span></div>
     </div>
@@ -692,8 +655,14 @@
       </div>
     </div>
 
-    <p id="cursorPreviewNote" class="cursor-preview-note">The cursor arrow follows your pointer, the trail leaves stickers as you move, and the burst pops when you click. Turn off any effect in the editor and choose <strong>Save</strong>.</p>
+    <ul id="cursorPreviewNote" class="cursor-preview-note" aria-label="How cursor effects work">
+      <li><strong>Cursor arrow</strong> changes how your pointer looks.</li>
+      <li><strong>Trail</strong> leaves stickers behind as you move.</li>
+      <li><strong>Burst</strong> pops when you click.</li>
+      <li>Turn off any effect in the editor, then choose <strong>Save</strong>.</li>
+    </ul>
     <div id="cursorEffectControls" class="effect-controls-area" inert>
+      <span id="cursorCatalogueStatus" class="cursor-catalogue-status" role="status"></span>
       <div class="effect-panels" role="group" aria-label="Cursor effects">
         <div id="pointerPanel" class="effect-panel pointer-panel-bg">
           <div class="panel-top-bar">
@@ -707,7 +676,13 @@
             <button type="button" class="sticker-filter" data-filter="new" data-target="pointer" aria-pressed="false">New</button>
             <button type="button" class="sticker-filter" data-filter="mine" data-target="pointer" aria-pressed="false">Mine</button>
           </div>
-          <div id="pointerStickerTray" class="sticker-scroll-tray" role="region" aria-label="Cursor arrow stickers" tabindex="0"></div>
+          <div class="cursor-sticker-area">
+            <div id="pointerStickerTray" class="sticker-scroll-tray" role="region" aria-label="Cursor arrow stickers" tabindex="0"></div>
+            <div class="cursor-sticker-loading" aria-hidden="true" hidden>
+              <img alt="" width="252" height="154" data-effect-loader="/assets/gif/cursor-loading-peach-window.gif" hidden>
+              <span>Loading effects&hellip;</span>
+            </div>
+          </div>
           <output class="effect-size-value" for="pointerSizeSlider">26 px</output>
           <div class="size-slider-row">
             <button type="button" class="size-sign" id="pointerSizeMinus" aria-label="Reduce arrow size">−</button>
@@ -726,7 +701,13 @@
           </div>
 
           <div class="sticker-filters" aria-label="Trail effect filters"><button type="button" class="sticker-filter active" data-filter="all" data-target="trail" aria-pressed="true">All</button><button type="button" class="sticker-filter" data-filter="new" data-target="trail" aria-pressed="false">New</button><button type="button" class="sticker-filter" data-filter="mine" data-target="trail" aria-pressed="false">Mine</button></div>
-          <div id="trailStickerTray" class="sticker-scroll-tray" role="region" aria-label="Trail stickers" tabindex="0"></div>
+          <div class="cursor-sticker-area">
+            <div id="trailStickerTray" class="sticker-scroll-tray" role="region" aria-label="Trail stickers" tabindex="0"></div>
+            <div class="cursor-sticker-loading" aria-hidden="true" hidden>
+              <img alt="" width="252" height="154" data-effect-loader="/assets/gif/cursor-loading-rabbit-window.gif" hidden>
+              <span>Loading effects&hellip;</span>
+            </div>
+          </div>
 
           <output class="effect-size-value" for="trailSizeSlider">24 px</output>
           <div class="size-slider-row">
@@ -746,7 +727,13 @@
           </div>
 
           <div class="sticker-filters" aria-label="Burst effect filters"><button type="button" class="sticker-filter active" data-filter="all" data-target="click" aria-pressed="true">All</button><button type="button" class="sticker-filter" data-filter="new" data-target="click" aria-pressed="false">New</button><button type="button" class="sticker-filter" data-filter="mine" data-target="click" aria-pressed="false">Mine</button></div>
-          <div id="burstStickerTray" class="sticker-scroll-tray" role="region" aria-label="Burst stickers" tabindex="0"></div>
+          <div class="cursor-sticker-area">
+            <div id="burstStickerTray" class="sticker-scroll-tray" role="region" aria-label="Burst stickers" tabindex="0"></div>
+            <div class="cursor-sticker-loading" aria-hidden="true" hidden>
+              <img alt="" width="252" height="154" data-effect-loader="/assets/gif/cursor-loading-turtle-window.gif" hidden>
+              <span>Loading effects&hellip;</span>
+            </div>
+          </div>
 
           <output class="effect-size-value" for="burstSizeSlider">26 px</output>
           <div class="size-slider-row">
@@ -765,17 +752,24 @@
   </div>
   <dialog id="csAlignDialog" class="cs-delete-dialog cs-align-dialog" aria-labelledby="csAlignTitle" aria-describedby="csAlignHint">
     <h3 id="csAlignTitle">Align your cursor</h3>
-    <p id="csAlignHint">Drag your image until its tip meets the crosshair, or click a point on the image. Arrow keys move the artwork.</p>
+    <p id="csAlignHint">Drag your image until its tip meets the crosshair, or click a point on the image. Use the corner dots to resize or the round handle to rotate.</p>
     <div class="cs-align-stage" tabindex="0" role="group" aria-label="Cursor alignment preview" aria-describedby="csAlignHint">
-      <img class="cs-align-reference" src="/assets/images/frog_cursor.png" alt="" draggable="false">
-      <img class="cs-align-art" alt="" draggable="false">
+      <span class="cs-align-reference" aria-hidden="true"></span>
+      <div class="cs-align-frame"><img class="cs-align-art" alt="" draggable="false"></div>
       <span class="cs-align-crosshair" aria-hidden="true"></span>
     </div>
     <label class="cs-align-zoom"><span>Artwork scale</span>
-      <input id="csAlignScale" type="range" min="50" max="400" step="5" value="100">
+      <input id="csAlignScale" type="range" min="50" max="400" step="1" value="100">
       <output for="csAlignScale">100%</output>
     </label>
     <div class="cs-align-actions">
+      <details class="element-flips">
+        <summary>Flip</summary>
+        <div class="element-flip-options">
+          <button type="button" data-flip-axis="x" aria-label="Flip horizontally" aria-pressed="false" title="Flip horizontally">&#8596;</button>
+          <button type="button" data-flip-axis="y" aria-label="Flip vertically" aria-pressed="false" title="Flip vertically">&#8597;</button>
+        </div>
+      </details>
       <button type="button" data-align-reset>Reset</button>
       <button type="button" data-align-cancel>Cancel</button>
       <button type="button" data-align-confirm>Add cursor</button>
@@ -788,6 +782,7 @@
   </dialog>
 </div>
 
+<script src="/js/element-transform.js"></script>
 <script src="/js/cursor_alignment.js"></script>
 <script>
 (function initSignrestCursorSettings() {
@@ -797,6 +792,9 @@
   const tagActionText = document.getElementById("tagActionText");
 
   const controls = document.getElementById("cursorEffectControls");
+  const catalogueStatus = document.getElementById("cursorCatalogueStatus");
+  const loadingWindows = [...controls.querySelectorAll(".cursor-sticker-loading")];
+  let catalogueLoading = true;
   const previewNote = document.getElementById("cursorPreviewNote");
   const pointerPanel = document.getElementById("pointerPanel");
   const pointerSwitchBtn = document.getElementById("pointerSwitchBtn");
@@ -950,7 +948,33 @@
     });
   });
 
+  function syncCatalogueLoading() {
+    const visible = catalogueLoading && masterOn;
+    const announcement = visible ? "Loading cursor effects." : "";
+    if (catalogueStatus.textContent !== announcement) catalogueStatus.textContent = announcement;
+    for (const loader of loadingWindows) {
+      const tray = loader.previousElementSibling;
+      const image = loader.querySelector("[data-effect-loader]");
+      loader.hidden = !visible;
+      tray.toggleAttribute("inert", visible);
+      tray.setAttribute("aria-busy", String(visible));
+      if (visible && !reducedMotion.matches) {
+        if (!image.hasAttribute("src")) image.src = image.dataset.effectLoader;
+      } else {
+        image.hidden = true;
+        image.removeAttribute("src");
+      }
+    }
+  }
+
+  for (const loader of loadingWindows) {
+    const image = loader.querySelector("[data-effect-loader]");
+    image.addEventListener("load", () => { image.hidden = loader.hidden; });
+    image.addEventListener("error", () => { image.hidden = true; });
+  }
+
   function syncMasterUI() {
+    syncCatalogueLoading();
     stageWrapper.classList.toggle("is-on", masterOn);
     tagDraggable.setAttribute("aria-expanded", String(masterOn));
     tagDraggable.setAttribute("aria-label", masterOn ? "Show cursor preview video" : "Edit cursor effects");
@@ -1541,6 +1565,9 @@
       renderStickerTrays();
     } catch (err) {
       showFiveSecondNoti(err.message);
+    } finally {
+      catalogueLoading = false;
+      syncCatalogueLoading();
     }
   }
 

@@ -43,7 +43,11 @@
   border-color: var(--wood-edge);
   border-radius: 12px 16px 13px 16px;
 }
-#translatePageRoot :is(.sign-word, .drop-zone) {
+#translatePageRoot .sign-word {
+  border: 2px dotted var(--wood-edge);
+  border-radius: 14px 19px 15px 17px;
+}
+#translatePageRoot .drop-zone {
   border: 2px solid transparent;
   border-image: var(--wood-clover-trim) 13 / 11px / 0 round;
   border-radius: 14px 19px 15px 17px;

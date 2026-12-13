@@ -8,11 +8,11 @@
   <title>Signrest — OTP Verification</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="auth_style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="auth_style.css?v=woodland-notice-2" />
   <link rel="stylesheet" href="tailwind.css" />
 </head>
-<body>
+<body class="auth-entry">
 
   <div id="bgPhotoLayer" class="bg-photo-layer"></div>
   <div class="bg-veil"></div>
@@ -35,9 +35,7 @@
   <div id="leafToastWrapper" class="leaf-toast-wrapper" role="status" aria-live="polite">
     <div class="leaf-toast-card">
       <img id="leafToastPlaneImg" class="leaf-toast-plane" alt="" />
-      <button type="button" id="leafToastCloseBtn" class="leaf-toast-close" aria-label="Close notification">
-        X
-      </button>
+      <button type="button" id="leafToastCloseBtn" class="leaf-toast-close" aria-label="Close notification">×</button>
       <p id="leafToastMessage" class="leaf-toast-text">
         your otp is already sent to your mail!<br />
         pls check your inbox
@@ -73,30 +71,40 @@
       <div id="statusBanner" class="status-banner text-left" role="alert"></div>
 
       <h1
-        class="text-[2rem] sm:text-[2.3rem] font-normal tracking-wide mb-10"
-        style="color: var(--text-primary); font-family: 'Lora', Georgia, serif;"
+        class="auth-entry-heading text-center text-[2rem] sm:text-[2.3rem]"
       >
         OTP Verification
       </h1>
 
-      <form id="otpForm" novalidate>
-        <div class="otp-dash-row mb-9" id="otpInputsRow">
-          <input type="text" inputmode="numeric" maxlength="1" class="otp-dash-input" aria-label="Digit 1" required />
-          <input type="text" inputmode="numeric" maxlength="1" class="otp-dash-input" aria-label="Digit 2" required />
-          <input type="text" inputmode="numeric" maxlength="1" class="otp-dash-input" aria-label="Digit 3" required />
-          <input type="text" inputmode="numeric" maxlength="1" class="otp-dash-input" aria-label="Digit 4" required />
-          <input type="text" inputmode="numeric" maxlength="1" class="otp-dash-input" aria-label="Digit 5" required />
-          <input type="text" inputmode="numeric" maxlength="1" class="otp-dash-input" aria-label="Digit 6" required />
+      <form id="otpForm" class="auth-entry-form auth-otp-form" novalidate>
+        <div class="otp-dash-row" id="otpInputsRow">
+          <span class="otp-digit">
+            <input type="text" inputmode="numeric" maxlength="1" class="otp-dash-input" aria-label="Digit 1" required />
+          </span>
+          <span class="otp-digit">
+            <input type="text" inputmode="numeric" maxlength="1" class="otp-dash-input" aria-label="Digit 2" required />
+          </span>
+          <span class="otp-digit">
+            <input type="text" inputmode="numeric" maxlength="1" class="otp-dash-input" aria-label="Digit 3" required />
+          </span>
+          <span class="otp-digit">
+            <input type="text" inputmode="numeric" maxlength="1" class="otp-dash-input" aria-label="Digit 4" required />
+          </span>
+          <span class="otp-digit">
+            <input type="text" inputmode="numeric" maxlength="1" class="otp-dash-input" aria-label="Digit 5" required />
+          </span>
+          <span class="otp-digit">
+            <input type="text" inputmode="numeric" maxlength="1" class="otp-dash-input" aria-label="Digit 6" required />
+          </span>
         </div>
 
-        <div class="flex items-center justify-between max-w-[295px] mx-auto text-[0.95rem] px-1">
+        <div class="otp-resend-row flex items-center justify-between max-w-[295px] mx-auto text-[0.95rem] px-1">
           <span style="color: var(--text-primary);">
             can be
             <button
               type="button"
               id="resendOtpBtn"
               class="bg-transparent border-none p-0 font-semibold transition-opacity"
-              style="color: var(--link-color); cursor: not-allowed; opacity: 0.75;"
               disabled
             >
               resent
@@ -259,9 +267,6 @@
 
       let remaining = seconds;
       resendOtpBtn.disabled = true;
-      resendOtpBtn.style.cursor = "not-allowed";
-      resendOtpBtn.style.opacity = "0.75";
-      resendOtpBtn.style.textDecoration = "none";
 
       const updateLabel = () => {
         const formatted = String(remaining).padStart(2, "0");
@@ -277,9 +282,6 @@
           clearInterval(resendCountdownInterval);
           resendTimerText.textContent = "00:00s";
           resendOtpBtn.disabled = false;
-          resendOtpBtn.style.cursor = "pointer";
-          resendOtpBtn.style.opacity = "1";
-          resendOtpBtn.style.textDecoration = "underline";
         }
       }, 1000);
     }

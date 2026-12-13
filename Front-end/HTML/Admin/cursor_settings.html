@@ -10,11 +10,15 @@
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/portal-theme.css">
   <link rel="stylesheet" href="css/cursor_settings.css">
+  <link rel="stylesheet" href="/css/cursor-alignment.css">
+  <link rel="stylesheet" href="/css/element-transform.css">
   <link rel="stylesheet" href="/css/pagination.css">
   <link rel="stylesheet" href="/css/profile-borders.css">
+  <script src="/js/element-transform.js" defer></script>
   <script src="/js/profile-borders.js" defer></script>
   <script src="js/profile_borders_admin.js?v=2" defer></script>
-  <script src="js/cursor_settings.js?v=20261209-2" defer></script>
+  <script src="/js/cursor_alignment.js" defer></script>
+  <script src="js/cursor_settings.js?v=20261212-1" defer></script>
 </head>
 <body data-page="effects">
   <main class="cursor-settings" aria-labelledby="cursor-settings-heading">
@@ -104,10 +108,17 @@
             </div>
             <p id="profile-sticker-status" role="status"></p>
           </fieldset>
-          <p>Pick a sticker to place it. Drag it or use the arrow keys to move it, then adjust its size.</p>
+          <p>Pick a sticker to place it. Drag it to move it. Use a corner dot or the slider to resize, or drag the round handle to rotate.</p>
           <div id="profile-sticker-controls" hidden>
             <label for="profile-sticker-size">Sticker size</label>
             <input id="profile-sticker-size" type="range" min="8" max="42">
+            <details class="element-flips" id="profile-sticker-flip">
+              <summary>Flip</summary>
+              <div class="element-flip-options">
+                <button type="button" data-flip-axis="x" aria-label="Flip horizontally" aria-pressed="false" title="Flip horizontally">&#8596;</button>
+                <button type="button" data-flip-axis="y" aria-label="Flip vertically" aria-pressed="false" title="Flip vertically">&#8597;</button>
+              </div>
+            </details>
             <button id="remove-profile-sticker" type="button" class="settings-button">Remove sticker</button>
           </div>
         </div>
@@ -158,12 +169,39 @@
       <input id="effect-file" name="sticker" type="file" accept=".png,.webp,.gif" aria-describedby="effect-file-help">
       <small id="effect-file-help">PNG, WebP, or GIF · Up to 5 MB</small>
       <img id="effect-preview" class="effect-preview" alt="Sticker preview" hidden>
+      <button id="adjust-effect-pointer" class="settings-button" type="button" hidden>Adjust cursor</button>
       <p class="settings-message" role="alert"></p>
       <div class="dialog-actions">
         <button class="settings-button cancel" type="button">Cancel</button>
         <button class="settings-button primary" type="submit">Save effect</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog id="csAlignDialog" class="settings-dialog cs-align-dialog" aria-labelledby="csAlignTitle" aria-describedby="csAlignHint">
+    <h3 id="csAlignTitle">Align cursor</h3>
+    <p id="csAlignHint">Drag your image until its tip meets the crosshair, or click a point on the image. Use the corner dots to resize or the round handle to rotate.</p>
+    <div class="cs-align-stage" tabindex="0" role="group" aria-label="Cursor alignment preview" aria-describedby="csAlignHint">
+      <span class="cs-align-reference" aria-hidden="true"></span>
+      <div class="cs-align-frame"><img class="cs-align-art" alt="" draggable="false"></div>
+      <span class="cs-align-crosshair" aria-hidden="true"></span>
+    </div>
+    <label class="cs-align-zoom"><span>Artwork scale</span>
+      <input id="csAlignScale" type="range" min="50" max="400" step="1" value="100">
+      <output for="csAlignScale">100%</output>
+    </label>
+    <div class="cs-align-actions">
+      <details class="element-flips">
+        <summary>Flip</summary>
+        <div class="element-flip-options">
+          <button type="button" data-flip-axis="x" aria-label="Flip horizontally" aria-pressed="false" title="Flip horizontally">&#8596;</button>
+          <button type="button" data-flip-axis="y" aria-label="Flip vertically" aria-pressed="false" title="Flip vertically">&#8597;</button>
+        </div>
+      </details>
+      <button type="button" data-align-reset>Reset</button>
+      <button type="button" data-align-cancel>Cancel</button>
+      <button type="button" data-align-confirm>Apply alignment</button>
+    </div>
   </dialog>
 
   <dialog id="effect-status-dialog" class="settings-dialog" aria-labelledby="effect-status-title" aria-describedby="effect-status-description">

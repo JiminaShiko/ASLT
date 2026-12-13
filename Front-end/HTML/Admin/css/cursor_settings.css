@@ -453,11 +453,15 @@ dialog.profile-border-editor {
 .profile-border-editor [hidden] { display:none!important; }
 #profile-border-editor-stage { aspect-ratio:1; display:grid; place-items:center; width:86%; margin:22px auto; border:1px dashed var(--line,#9caa91); border-radius:12px; }
 .profile-editor-avatar { width:72%; height:72%; border:3px solid #fff6df; border-radius:50%; box-sizing:border-box; object-fit:cover; background:#dce7bd; }
-.profile-editor-sticker {
-  position:absolute; z-index:1; aspect-ratio:1; border:1px dashed transparent; padding:0;
-  border-radius:8px; background:none; translate:-50% -50%; touch-action:none; cursor:grab;
+.profile-editor-sticker-frame {
+  position:absolute; z-index:1; aspect-ratio:1; translate:-50% -50%;
 }
-.profile-editor-sticker[aria-pressed=true] { border-color:#ae8151; z-index:2; }
+.profile-editor-sticker-frame.is-selected { z-index:2; }
+.profile-editor-sticker {
+  width:100%; height:100%; border:0; padding:0;
+  border-radius:8px; background:none; touch-action:none; cursor:grab;
+}
+#profile-sticker-flip { display:inline-block; margin:4px 4px 4px 0; }
 .profile-editor-sticker:active { cursor:grabbing; }
 .profile-editor-sticker img { width:100%; height:100%; object-fit:contain; pointer-events:none; }
 @media(max-width:550px) { .profile-border-editor-grid { grid-template-columns:1fr; } #profile-border-editor-stage { width:min(72%,190px); } }

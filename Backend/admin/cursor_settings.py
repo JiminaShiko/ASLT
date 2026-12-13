@@ -10,6 +10,7 @@ from werkzeug.utils import secure_filename
 from admin.user_management import _db, _err, admin_required
 from config import realtime
 from config.cloudinary import upload_to_cloudinary
+from cursor_effects_process import read_pointer_alignment
 
 
 admin_cursor_settings_bp = Blueprint("admin_cursor_settings", __name__)
@@ -120,13 +121,17 @@ def list_effects():
             cursor.execute("""
                 SELECT effect_id, effect_name, effect_path,
                        COALESCE(effect_type, 'both') AS effect_type,
-                       COALESCE(status, 'inactive') AS status
+                       COALESCE(status, 'inactive') AS status,
+                       pointer_alignment
                 FROM cursor_effects
                 WHERE created_by_user_id IS NULL
                   AND (status IS NULL OR status <> 'deleted')
                 ORDER BY effect_id DESC
             """)
-            return jsonify({"items": cursor.fetchall()})
+            items = cursor.fetchall()
+            for item in items:
+                item["pointer_alignment"] = read_pointer_alignment(item["pointer_alignment"])
+            return jsonify({"items": items})
     except Exception:
         current_app.logger.exception("Could not load the cursor effect catalog")
         return _err("Could not load cursor effects.", 500)
@@ -150,11 +155,17 @@ def save_effect(effect_id=None):
     if effect_id is None and asset is None:
         return _err("Choose a sticker image.", 400)
 
+    alignment = None
+    if effect_type == "pointer" and "pointer_alignment" in request.form:
+        alignment = read_pointer_alignment(request.form["pointer_alignment"])
+        if alignment is None:
+            return _err("Cursor alignment is invalid.", 400)
+
     try:
         with _db() as (conn, cursor):
             if effect_id is not None:
                 cursor.execute("""
-                    SELECT effect_type, status FROM cursor_effects
+                    SELECT effect_type, status, pointer_alignment FROM cursor_effects
                     WHERE effect_id = %s AND created_by_user_id IS NULL
                       AND (status IS NULL OR status <> 'deleted')
                     FOR UPDATE
@@ -163,21 +174,25 @@ def save_effect(effect_id=None):
                 if existing is None:
                     return _err("Cursor effect not found.", 404)
 
+            if effect_type == "pointer" and effect_id is not None and asset is None and alignment is None:
+                alignment = read_pointer_alignment(existing["pointer_alignment"])
+            alignment_json = json.dumps(alignment) if alignment is not None else None
             path = upload_to_cloudinary(asset[0], "cursor_effects", asset[1], "image") if asset else None
             if effect_id is None:
                 cursor.execute("""
-                    INSERT INTO cursor_effects (effect_name, effect_path, effect_type,
+                    INSERT INTO cursor_effects (effect_name, effect_path, effect_type, pointer_alignment,
                                                 created_by_user_id, status, created_at)
-                    VALUES (%s, %s, %s, NULL, 'active', UTC_TIMESTAMP())
-                """, (name, path, effect_type))
+                    VALUES (%s, %s, %s, %s, NULL, 'active', UTC_TIMESTAMP())
+                """, (name, path, effect_type, alignment_json))
                 effect_id = cursor.lastrowid
                 response_status = 201
             else:
                 cursor.execute("""
                     UPDATE cursor_effects
-                    SET effect_name = %s, effect_type = %s, effect_path = COALESCE(%s, effect_path)
+                    SET effect_name = %s, effect_type = %s, effect_path = COALESCE(%s, effect_path),
+                        pointer_alignment = %s
                     WHERE effect_id = %s AND created_by_user_id IS NULL
-                """, (name, effect_type, path, effect_id))
+                """, (name, effect_type, path, alignment_json, effect_id))
                 if effect_type != (existing["effect_type"] or "both"):
                     _clear_effect_selections(cursor, effect_id, effect_type in {"trail", "both"},
                                              effect_type in {"click", "both"}, effect_type == "pointer")

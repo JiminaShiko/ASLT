@@ -327,8 +327,10 @@ def learning_rank():
     cur = conn.cursor()
     try:
         user_id = resolve_user_id(cur)
-        cur.execute("SELECT user_id,username,profile_photo,special_tag FROM users "
-                    "WHERE role='user' AND status<>'banned'")
+        cur.execute("""
+            SELECT user_id, username, profile_photo, special_tag FROM users
+            WHERE role='user' AND status<>'banned'
+        """)
         profiles = {uid: {"username": name or "Learner", "photo": photo, "tag": tag or ""}
                     for uid, name, photo, tag in cur.fetchall()}
         user_ids = profiles.keys()
@@ -369,12 +371,29 @@ def learning_rank():
         donors = sorted((uid for uid in user_ids if totals.get(uid, 0) > 0),
                         key=lambda uid: (-totals[uid], uid))
 
+        borders = {}
+        if public:
+            visible = set(learners[:20]) | set(donors[:20])
+            if user_id in profiles:
+                visible.add(user_id)
+            if visible:
+                placeholders = ",".join(["%s"] * len(visible))
+                cur.execute(f"""
+                    SELECT u.user_id, effect.stickers FROM users u
+                    JOIN profile_border_effects effect ON effect.effect_id = u.profile_border_effect_id
+                    WHERE u.user_id IN ({placeholders})
+                """, tuple(sorted(visible)))
+                for uid, stickers in cur.fetchall():
+                    if isinstance(stickers, (str, bytes)):
+                        stickers = json.loads(stickers)
+                    borders[uid] = {"stickers": stickers}
+
         def board(order, show_score):
             rows = []
             for position, uid in enumerate(order[:20], 1):
                 row = {"rank": position, "username": profiles[uid]["username"],
                        "photo": profiles[uid]["photo"], "special_tag": profiles[uid]["tag"],
-                       "trees": gifts.get(uid, 0) // 10}
+                       "trees": gifts.get(uid, 0) // 10, "profile_border": borders.get(uid)}
                 if show_score:
                     row["score"] = round(parts[uid][2], 2)
                 rows.append(row)
@@ -385,7 +404,7 @@ def learning_rank():
                       "username": profiles[user_id]["username"],
                       "photo": profiles[user_id]["photo"],
                       "special_tag": profiles[user_id]["tag"],
-                      "trees": gifts.get(user_id, 0) // 10}
+                      "trees": gifts.get(user_id, 0) // 10, "profile_border": borders.get(user_id)}
             return rows, me
 
         if public:

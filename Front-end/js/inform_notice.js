@@ -8,16 +8,17 @@
   const CSS = `
 .signrest-inform {position:fixed;top:78px;right:26px;z-index:12000;transform:translateX(132%);opacity:0;pointer-events:none;transition:transform .32s cubic-bezier(.22,1,.36,1),opacity .22s ease-out}
 .signrest-inform.show {transform:translateX(0);opacity:1;pointer-events:auto}
-.inform-card {position:relative;width:400px;max-width:calc(100vw - 40px);padding:24px 46px 20px 118px;background:#cddbc7;color:#162217;box-shadow:0 16px 36px rgba(12,24,14,.26);text-align:center;font:500 .95rem/1.45 'Lora',Georgia,serif}
+.inform-card {width:400px;max-width:calc(100vw - 40px);padding:24px 46px 20px 118px}
 .inform-mascot {position:absolute;top:-26px;left:-28px;width:118px;height:118px;object-fit:contain;pointer-events:none;filter:drop-shadow(0 8px 14px rgba(15,28,16,.24))}
-.inform-close {position:absolute;top:10px;right:10px;width:26px;height:26px;border:0;border-radius:50%;background:#555941;color:#fff;font:700 .78rem/1 'Inter',sans-serif;cursor:pointer}
-.inform-close:hover {background:#3e422e}
 .inform-text {margin:0;white-space:pre-line}
-.inform-bars {position:absolute;left:0;right:0;bottom:-5px;display:grid;grid-template-columns:repeat(5,1fr);gap:10px;padding:0 4px}
-.inform-bars i {height:3px;background:#1f2b20;border-radius:2px;transition:opacity .28s ease,transform .28s ease}
-.inform-bars i.spent {opacity:.16;transform:scaleX(.85)}
-body.dark-mode .inform-card {background:#2b3f30;color:#eef4ec}
-body.dark-mode .inform-bars i {background:#b8ceb8}
+.signrest-inform.inline-art .inform-card {display:grid;grid-template-columns:76px minmax(0,1fr);align-items:center;gap:10px;padding:10px 42px 17px 12px}
+.inform-art {display:contents}
+.signrest-inform.inline-art .inform-art {display:grid;grid-template: minmax(0,1fr) / minmax(0,1fr);width:76px;height:76px;place-items:center}
+.signrest-inform.inline-art .inform-art img {grid-area:1/1;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.signrest-inform.inline-art .inform-mascot {position:static;transform:none;filter:none}
+.inform-art-fallback {display:none}
+.signrest-inform.inline-art .inform-art-fallback:not([hidden]) {display:block}
+.signrest-inform.inline-art .inform-mascot[hidden] {display:none}
 @media (prefers-reduced-motion:reduce) {.signrest-inform{transition:none}}
 @media (max-width:520px) {.signrest-inform{right:14px;top:68px}.inform-card{padding:22px 34px 18px 98px}.inform-mascot{left:-12px;top:-20px;width:100px;height:100px}}
 .signrest-inform.compact-art .inform-card {box-sizing:border-box;min-height:74px;padding:22px 40px 22px 82px}
@@ -49,6 +50,15 @@ body.dark-mode .inform-bars i {background:#b8ceb8}
     card.setAttribute("role", "status");
     card.setAttribute("aria-live", "polite");
 
+    const art = document.createElement("div");
+    art.className = "inform-art";
+    art.setAttribute("aria-hidden", "true");
+
+    const fallback = document.createElement("img");
+    fallback.className = "inform-art-fallback";
+    fallback.alt = "";
+    fallback.hidden = true;
+
     const mascot = document.createElement("img");
     mascot.className = "inform-mascot";
     mascot.alt = "";
@@ -74,7 +84,8 @@ body.dark-mode .inform-bars i {background:#b8ceb8}
       segments.push(segment);
     }
 
-    card.append(mascot, closeBtn, textNode, bars);
+    art.append(fallback, mascot);
+    card.append(art, closeBtn, textNode, bars);
     host.append(card);
     document.body.append(host);
   }
@@ -92,9 +103,28 @@ body.dark-mode .inform-bars i {background:#b8ceb8}
     const settings = options || {};
     const image = settings.image || DEFAULT_IMAGE;
     host.classList.toggle("compact-art", Boolean(settings.compactArt));
-    if (image !== textNode.dataset.image) {
-      host.querySelector(".inform-mascot").src = image;
-      textNode.dataset.image = image;
+    host.classList.toggle("inline-art", Boolean(settings.inlineArt));
+    const mascot = host.querySelector(".inform-mascot");
+    const fallback = host.querySelector(".inform-art-fallback");
+    const hasFallback = Boolean(settings.inlineArt && settings.fallbackImage && image !== settings.fallbackImage);
+    fallback.hidden = !hasFallback;
+    if (hasFallback && fallback.getAttribute("src") !== settings.fallbackImage) {
+      fallback.src = settings.fallbackImage;
+    }
+
+    mascot.hidden = hasFallback;
+    mascot.onload = hasFallback ? () => {
+      mascot.hidden = false;
+      fallback.hidden = true;
+    } : null;
+    mascot.onerror = !hasFallback && settings.fallbackImage && image !== settings.fallbackImage ? () => {
+      mascot.onerror = null;
+      mascot.src = settings.fallbackImage;
+    } : null;
+    if (image !== mascot.getAttribute("src")) {
+      mascot.src = image;
+    } else if (mascot.complete && mascot.naturalWidth > 0) {
+      mascot.onload?.();
     }
     textNode.textContent = String(message);
     if (settings.label) closeBtn.setAttribute("aria-label", settings.label);

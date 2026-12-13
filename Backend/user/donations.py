@@ -11,7 +11,6 @@ from contextlib import contextmanager
 from functools import partial
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal, ROUND_HALF_UP
-from html import escape
 from typing import Any
 from uuid import uuid4
 
@@ -24,6 +23,7 @@ from werkzeug.exceptions import (BadRequest, Conflict, Forbidden, HTTPException,
 from config import realtime
 from config.database.db_connection import get_db_connection
 from config.mailer.mail_service import send_email
+from config.mailer.woodland import mail_text, render_woodland_email
 from config.stripe_config import stripe_secret_key
 from user.donation_files import (VOUCHER_DEFAULT_MESSAGE, certificate_pdf, discard_proof, proof_download,
                                  read_proof, store_proof, totals_label, voucher_pdf)
@@ -204,7 +204,7 @@ def notify(cur, ident, kind, title, message, recipient=None, voucher=False):
 
 # One donation grows one stage; ten stages fill a tree that can be claimed as a tag.
 TREE_STAGES = 10
-TREE_TYPES = ("oak", "japanese-maple", "christmas-fir")
+TREE_TYPES = ("oak", "japanese-maple", "christmas-fir", "willow", "blue-hydrangea", "pink-hydrangea")
 TREE_LEVEL_TITLES = ("Seed", "Sprout", "Sapling", "Young Tree", "Leafing Tree",
                      "Blooming Tree", "Branching Tree", "Tall Canopy", "Old Oak",
                      "Elder Oak", "Grand Oak")
@@ -257,6 +257,12 @@ def tree_state(cur, user_id, account=None):
     level_title = TREE_LEVEL_TITLES[stage]
     if current_type == "japanese-maple" and stage >= 8:
         level_title = ("Old Maple", "Elder Maple", "Grand Maple")[stage - 8]
+    elif current_type == "willow" and stage >= 8:
+        level_title = ("Weeping Willow", "Mature Willow", "Grand Willow")[stage - 8]
+    elif current_type in ("blue-hydrangea", "pink-hydrangea") and stage:
+        level_title = ("Sprout", "Seedling", "Young Shrub", "Leafing Shrub", "First Buds",
+                       "Budding Hydrangea", "First Blooms", "Flowering Hydrangea",
+                       "Full Flower Clusters", "Full Bloom")[stage - 1]
     return {
         "stage": stage,
         "stages": TREE_STAGES,
@@ -697,10 +703,24 @@ def deliver_decision(row, certificate=None):
         if certificate:
             attachments.append((f"Signrest-tree-{certificate['index']}-certificate.pdf",
                                 certificate_pdf(donor_name(row), certificate), "application/pdf"))
-        ok, _ = send_email(row["email"], "Signrest · " + title,
-                           f"<h2>{escape(title)}</h2><p>{escape(message)}</p>"
-                           f'<p><a href="{escape(link, quote=True)}">{action}</a></p>',
-                           f"{message}\n{action}: {link}", pdf_attachment=voucher, attachments=attachments)
+        attachment_note = ""
+        tone = "honey" if row["status"] == "awaiting_evidence" else "peach"
+        if voucher:
+            tone = "sage"
+            attachment_note = "Your donation voucher and tree certificate are attached." if certificate else (
+                "Your donation voucher is attached."
+            )
+        html_body = render_woodland_email(
+            title, "Donation update", f'<p style="margin:0">{mail_text(message or "")}</p>',
+            footer=attachment_note, action=(action, link), tone=tone,
+        )
+        plain_body = f"{message}\n{action}: {link}"
+        if attachment_note:
+            plain_body += f"\n\n{attachment_note}"
+        ok, _ = send_email(
+            row["email"], "Signrest · " + title, html_body, plain_body,
+            pdf_attachment=voucher, attachments=attachments,
+        )
         return ok
     except Exception:
         current_app.logger.exception("Donation email could not be delivered")

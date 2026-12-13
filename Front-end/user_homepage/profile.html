@@ -275,48 +275,18 @@
       color: #245c2c;
     }
 
-    .profile-security-panel {
-      margin-top: 18px;
-      padding: 16px 18px 15px;
-      border: 1px solid rgba(83, 116, 75, 0.32);
-      border-radius: 17px;
-      background: linear-gradient(135deg, rgba(215, 228, 202, 0.5), rgba(239, 242, 226, 0.52));
-      box-shadow: inset 0 1px rgba(255,255,255,.45);
-    }
-    .profile-security-heading-row { display: flex; align-items: center; gap: 10px; margin-bottom: 3px; }
-    .profile-security-mark { display: grid; place-items: center; flex: 0 0 31px; width: 31px; height: 31px; border: 1px solid rgba(79, 111, 64, .28); border-radius: 50%; color: var(--forest-deep); background: rgba(255,255,255,.42); }
-    .profile-security-mark svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-    .profile-security-heading { margin: 0; font-size: .98rem; }
-    .profile-security-intro { margin: 0 0 13px 41px; font: 400 .76rem/1.5 'Inter', sans-serif; color: var(--ink-muted); }
-    .profile-password-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-    .profile-password-field { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-    .profile-password-field label { font: 600 .72rem 'Inter', sans-serif; }
-    .profile-password-control { box-sizing: border-box; display: flex; flex: 0 0 auto; align-items: center; gap: 8px; width: 100%; min-width: 0; height: 40px; padding: 0 10px; border: 1px solid rgba(72, 101, 61, .28); border-radius: 10px; background: rgba(255,255,255,.52); transition: border-color .16s ease, box-shadow .16s ease, background .16s ease; }
-    .profile-password-control:focus-within { border-color: var(--forest-btn); box-shadow: 0 0 0 3px rgba(111,138,78,.14); }
-    .profile-password-control input { display: block; flex: 1 1 auto; width: 0; min-width: 0; height: 100%; box-sizing: border-box; padding: 0; border: 0; outline: 0; background: transparent; color: var(--ink-dark); font: 400 .8rem 'Lora', Georgia, serif; }
-    .profile-password-reveal { flex: 0 0 auto; padding: 4px 0 4px 5px; border: 0; background: transparent; color: var(--ink-muted); font: 600 .65rem 'Inter', sans-serif; cursor: pointer; }
-    .profile-password-reveal:hover { color: var(--forest-btn); }
-    .profile-password-rules { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; color: var(--ink-muted); font: 400 .65rem 'Inter', sans-serif; }
-    .profile-password-rules span { padding: 5px 8px; border: 1px solid rgba(72, 101, 61, .18); border-radius: 999px; background: rgba(255,255,255,.28); white-space: nowrap; }
-    .profile-password-rules span::before { content: '○'; margin-right: 5px; color: #8d8d70; }
-    .profile-password-rules span.is-met { color: var(--forest-deep); border-color: rgba(76, 118, 59, .34); background: rgba(133, 166, 105, .18); }
-    .profile-password-rules span.is-met::before { content: '✓'; color: #4d7b3d; }
-    .profile-password-actions { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(72, 101, 61, .16); }
-    .profile-password-actions .btn-sage-solid { min-height: 36px; padding: 7px 18px; background: var(--forest-btn); box-shadow: 0 4px 10px rgba(32,62,33,.14); }
-    .profile-password-actions .btn-sage-solid:hover:enabled { background: var(--forest-btn-hover); }
-    .profile-password-status { margin: 0; min-height: 18px; font: 500 .72rem 'Inter', sans-serif; }
-    .profile-password-status.error { color: #b53030; }
-    .profile-password-status.success { color: #245c2c; }
-    body.dark-mode .profile-password-status.success { color: #9be0a5; }
-    body.dark-mode .profile-security-panel { border-color: rgba(161,194,147,.2); background: linear-gradient(135deg, rgba(48,70,50,.72), rgba(30,49,35,.82)); box-shadow: inset 0 1px rgba(255,255,255,.035); }
-    body.dark-mode .profile-modal-backdrop { background: rgba(5, 13, 9, 0.72); }
-    body.dark-mode .profile-security-mark { color: #b7d19e; border-color: rgba(169,198,146,.24); background: rgba(12,29,18,.3); }
-    body.dark-mode .profile-password-control { border-color: rgba(169,198,146,.24); background: rgba(8,23,15,.24); }
-    body.dark-mode .profile-password-control:focus-within { border-color: #91b878; box-shadow: 0 0 0 3px rgba(145,184,120,.13); }
-    body.dark-mode .profile-password-rules span { border-color: rgba(169,198,146,.17); background: rgba(8,23,15,.2); }
-    body.dark-mode .profile-password-rules span.is-met { color: #d6e9c9; border-color: rgba(148,189,122,.35); background: rgba(103,144,79,.2); }
-    body.dark-mode .profile-password-actions { border-top-color: rgba(169,198,146,.15); }
-    @media (max-width: 620px) { .profile-password-grid { grid-template-columns: 1fr; } .profile-security-panel { padding: 14px; } .profile-security-intro { margin-left: 0; } .profile-password-actions { align-items: flex-start; flex-direction: column; } .profile-password-actions .btn-sage-solid { align-self: flex-end; } }
+    .profile-security-heading-row { display:flex; align-items:center; gap:10px; }
+    .profile-security-mark svg { fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+    .profile-security-heading { margin:0; }
+    .profile-password-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+    .profile-password-field { min-width:0; display:flex; flex-direction:column; gap:6px; }
+    .profile-password-control { box-sizing:border-box; display:flex; align-items:center; gap:8px; width:100%; min-width:0; height:40px; padding:0 10px; }
+    .profile-password-control input { flex:1 1 auto; width:0; min-width:0; height:100%; padding:0; border:0; outline:0; background:transparent; }
+    .profile-password-reveal { flex:none; cursor:pointer; }
+    .profile-password-actions { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:12px; padding-top:10px; border-top:1px solid var(--edge); }
+    .profile-password-status { margin:0; font-size:.8rem; }
+    body.dark-mode .profile-modal-backdrop { background:rgba(5,13,9,.72); }
+    @media (max-width: 620px) { .profile-password-grid { grid-template-columns: 1fr; } .profile-password-actions { align-items: flex-start; flex-direction: column; } .profile-password-actions .btn-sage-solid { align-self: flex-end; } }
 
     body.dark-mode .profile-status-msg.success {
       color: #9be0a5;
@@ -352,9 +322,36 @@
       </div>
     </div>
     <section class="profile-stat-grid" aria-label="Your achievements">
-      <article class="profile-stat-card"><h2>Ranking</h2><div id="statRankingValue">Loading…</div></article>
-      <article class="profile-stat-card"><h2>Donation</h2><div id="statDonationValue">Loading…</div></article>
-      <article class="profile-stat-card"><h2>Special tag</h2><div id="statSpecialTagValue">Loading…</div></article>
+      <article class="profile-stat-card">
+        <h2>
+          <picture class="profile-stat-icon">
+            <source media="(prefers-reduced-motion: no-preference)" srcset="/assets/gif/profile-ranking.gif">
+            <img src="/assets/gif/profile-ranking.webp" width="28" height="28" alt="">
+          </picture>
+          <span>Ranking</span>
+        </h2>
+        <div id="statRankingValue" class="profile-stat-body">Loading…</div>
+      </article>
+      <article class="profile-stat-card">
+        <h2>
+          <picture class="profile-stat-icon">
+            <source media="(prefers-reduced-motion: no-preference)" srcset="/assets/gif/profile-donation.gif">
+            <img src="/assets/gif/profile-donation.webp" width="28" height="28" alt="">
+          </picture>
+          <span>Donation</span>
+        </h2>
+        <div id="statDonationValue" class="profile-stat-body">Loading…</div>
+      </article>
+      <article class="profile-stat-card">
+        <h2>
+          <picture class="profile-stat-icon">
+            <source media="(prefers-reduced-motion: no-preference)" srcset="/assets/gif/profile-tag.gif">
+            <img src="/assets/gif/profile-tag.webp" width="28" height="28" alt="">
+          </picture>
+          <span>Special tag</span>
+        </h2>
+        <div id="statSpecialTagValue" class="profile-stat-body">Loading…</div>
+      </article>
     </section>
   </div>
 
@@ -368,10 +365,17 @@
         <img class="profile-photo" alt="" src="/assets/images/mr-peach-still.png">
         <span class="profile-default-doodles" aria-hidden="true"><i>✦</i><i>♡</i><i>●</i><i>✿</i></span>
       </div>
-      <div id="profileBorderOptions" class="profile-border-options" role="group" aria-label="Available borders"></div>
+      <div class="profile-border-catalog">
+        <div id="profileBorderOptions" class="profile-border-options" role="group" aria-label="Available borders"></div>
+        <nav class="profile-border-pagination" aria-label="Profile border pages" hidden>
+          <button type="button" class="profile-dialog-action" id="profileBordersPrevious" aria-controls="profileBorderOptions" aria-label="Previous page">‹</button>
+          <span id="profileBordersPage" role="status"></span>
+          <button type="button" class="profile-dialog-action" id="profileBordersNext" aria-controls="profileBorderOptions" aria-label="Next page">›</button>
+        </nav>
+      </div>
+      <button type="button" id="saveProfileBorder" class="profile-dialog-action is-primary" disabled>Save border</button>
+      <p id="profileBordersStatus" role="status"></p>
     </div>
-    <p id="profileBordersStatus" role="status"></p>
-    <button type="button" id="saveProfileBorder" disabled>Save border</button>
   </dialog>
 
   <div id="profileEditBackdrop" class="profile-modal-backdrop" hidden>
@@ -385,7 +389,7 @@
         <div class="edit-grid">
           <div class="photo-picker-col">
             <img id="editAvatarPreview" src="/assets/images/mr-peach-still.png" alt="Avatar preview" class="edit-avatar-thumb" />
-            <button type="button" id="chooseAvatarBtn" class="btn-sage-outline" style="padding:4px 12px; font-size:0.75rem;">Change Photo</button>
+            <button type="button" id="chooseAvatarBtn" class="btn-sage-outline profile-dialog-action">Change Photo</button>
             <input type="file" id="avatarFileInput" accept="image/*" hidden />
           </div>
 
@@ -404,53 +408,67 @@
 
         <!-- Same-Page OTP Verification Box (Shown when email is changed) -->
         <div id="emailOtpBox" class="otp-verify-box" hidden>
-          <div class="otp-message" style="font-size:0.84rem;">
-            <strong>Verify new email:</strong> We sent a 6-digit OTP to <span id="otpTargetEmail"></span>.
+          <div class="otp-message">
+            <span class="otp-envelope" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="m4 8 8 6 8-6"/></svg></span>
+            <div>
+              <h4>Verify your new email</h4>
+              <p>Enter the 6-digit code for <strong id="otpTargetEmail"></strong>.</p>
+            </div>
           </div>
           <div class="otp-input-row">
-            <input type="text" id="emailOtpInput" class="otp-code-input" inputmode="numeric" maxlength="6" placeholder="000000" />
+            <input type="text" id="emailOtpInput" class="otp-code-input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" aria-label="6-digit email verification code" />
             <div class="otp-button-row">
-              <button type="button" id="verifyEmailOtpBtn" class="btn-sage-solid">Verify</button>
-              <button type="button" id="resendEmailOtpBtn" class="btn-sage-outline">Resend</button>
+              <button type="button" id="verifyEmailOtpBtn" class="btn-sage-solid profile-dialog-action is-primary">Verify</button>
+              <button type="button" id="resendEmailOtpBtn" class="btn-sage-outline profile-dialog-action">Resend</button>
             </div>
           </div>
         </div>
 
         <section class="profile-security-panel" hidden aria-labelledby="profileSecurityTitle">
           <div class="profile-security-heading-row">
-            <span class="profile-security-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21s7-3.8 7-10V5l-7-3-7 3v6c0 6.2 7 10 7 10Z"/><path d="m9 12 2 2 4-4"/></svg></span>
+            <span class="profile-security-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="security-lock-leaf" d="M12 7c0-3 2-4 5-4 0 3-2 4-5 4Z"/><path d="M8 11V9a4 4 0 0 1 8 0v2"/><rect x="5" y="10" width="14" height="11" rx="4" class="security-lock-body"/><path d="M12 14v3"/></svg></span>
             <h3 id="profileSecurityTitle" class="profile-security-heading">Password &amp; security</h3>
           </div>
-          <p class="profile-security-intro">Confirm your current password, then choose a new one that meets each requirement.</p>
+          <p id="passwordStepIntro" class="profile-security-intro"></p>
+          <div id="passwordResetCodeStep" class="profile-password-field" hidden>
+            <label for="passwordResetCode">Email verification code</label>
+            <input id="passwordResetCode" class="otp-code-input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" aria-describedby="passwordResetCodeError">
+            <p id="passwordResetCodeError" class="profile-password-error" aria-live="polite"></p>
+          </div>
           <div class="profile-password-grid">
             <div class="profile-password-field">
               <label for="currentPasswordInput">Current password</label>
-              <div class="profile-password-control"><input id="currentPasswordInput" type="password" autocomplete="current-password"><button class="profile-password-reveal" type="button" data-reveal-password="currentPasswordInput">Show</button></div>
+              <div class="profile-password-control"><input id="currentPasswordInput" aria-describedby="currentPasswordError" type="password" autocomplete="current-password"><button class="profile-password-reveal profile-dialog-action" type="button" data-reveal-password="currentPasswordInput" aria-controls="currentPasswordInput" aria-label="Show current password" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="eye-closed" d="M4 9c4 7 12 7 16 0M7 13l-2 3m7-1v4m5-6 2 3"/><path class="eye-open" d="M3 12s3-5 9-5 9 5 9 5-3 5-9 5-9-5-9-5Z"/><circle class="eye-open" cx="12" cy="12" r="2"/></svg></button></div>
+              <p id="currentPasswordError" class="profile-password-error" aria-live="polite"></p>
             </div>
             <div class="profile-password-field">
               <label for="newPasswordInput">New password</label>
-              <div class="profile-password-control"><input id="newPasswordInput" type="password" autocomplete="new-password"><button class="profile-password-reveal" type="button" data-reveal-password="newPasswordInput">Show</button></div>
+              <div class="profile-password-control"><input id="newPasswordInput" aria-describedby="newPasswordError" aria-description="Use 8 or more characters, with an uppercase letter, number, and special character." type="password" autocomplete="new-password"><button class="profile-password-reveal profile-dialog-action" type="button" data-reveal-password="newPasswordInput" aria-controls="newPasswordInput" aria-label="Show new password" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="eye-closed" d="M4 9c4 7 12 7 16 0M7 13l-2 3m7-1v4m5-6 2 3"/><path class="eye-open" d="M3 12s3-5 9-5 9 5 9 5-3 5-9 5-9-5-9-5Z"/><circle class="eye-open" cx="12" cy="12" r="2"/></svg></button></div>
+              <p id="newPasswordHint" class="profile-password-hint">8+ characters, an uppercase letter, a number, and a symbol.</p>
+              <p id="newPasswordError" class="profile-password-error" aria-live="polite"></p>
             </div>
             <div class="profile-password-field">
               <label for="confirmPasswordInput">Confirm new password</label>
-              <div class="profile-password-control"><input id="confirmPasswordInput" type="password" autocomplete="new-password"><button class="profile-password-reveal" type="button" data-reveal-password="confirmPasswordInput">Show</button></div>
+              <div class="profile-password-control"><input id="confirmPasswordInput" aria-describedby="confirmPasswordError" type="password" autocomplete="new-password"><button class="profile-password-reveal profile-dialog-action" type="button" data-reveal-password="confirmPasswordInput" aria-controls="confirmPasswordInput" aria-label="Show password confirmation" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="eye-closed" d="M4 9c4 7 12 7 16 0M7 13l-2 3m7-1v4m5-6 2 3"/><path class="eye-open" d="M3 12s3-5 9-5 9 5 9 5-3 5-9 5-9-5-9-5Z"/><circle class="eye-open" cx="12" cy="12" r="2"/></svg></button></div>
+              <p id="confirmPasswordError" class="profile-password-error" aria-live="polite"></p>
             </div>
           </div>
-          <div id="passwordRequirements" class="profile-password-rules" aria-live="polite">
-            <span data-rule="length">At least 8 characters</span><span data-rule="upper">One uppercase letter</span>
-            <span data-rule="number">One number</span><span data-rule="special">One special character</span>
-          </div>
+          <p id="passwordChangeStatus" class="profile-password-status" role="status" aria-live="polite"></p>
           <div class="profile-password-actions">
-            <p id="passwordChangeStatus" class="profile-password-status" role="status" aria-live="polite"></p>
-            <button type="button" id="changePasswordBtn" class="btn-sage-solid">Update password</button>
+            <div class="profile-password-links">
+              <button type="button" id="forgotProfilePasswordBtn" class="profile-password-link">Forgot password?</button>
+              <button type="button" id="backToPasswordChange" class="profile-password-link" hidden>Back</button>
+              <button type="button" id="resendProfilePasswordCode" class="profile-password-link" hidden>Resend code</button>
+            </div>
+            <button type="button" id="changePasswordBtn" class="btn-sage-solid profile-dialog-action is-primary" disabled>Update password</button>
           </div>
         </section>
 
         <div class="edit-actions-row">
           <p id="profileEditStatus" class="profile-status-msg" role="status" aria-live="polite"></p>
           <div class="edit-buttons-right">
-            <button type="button" id="cancelProfileEditBtn" class="btn-sage-outline">Cancel</button>
-            <button type="submit" id="saveProfileBtn" class="btn-sage-solid" aria-label="Save changes" aria-busy="false">
+            <button type="button" id="cancelProfileEditBtn" class="btn-sage-outline profile-dialog-action">Cancel</button>
+            <button type="submit" id="saveProfileBtn" class="btn-sage-solid profile-dialog-action is-primary" aria-label="Save changes" aria-busy="false">
               <span id="saveProfileBtnLabel">Save Changes</span>
               <span id="saveProfileBtnSpinner" class="save-loading-spinner" aria-hidden="true" hidden></span>
             </button>
@@ -463,7 +481,9 @@
 
 <link rel="stylesheet" href="/css/profile-woodland.css">
 <link rel="stylesheet" href="/css/profile-borders.css">
+<link rel="stylesheet" href="/css/inform-woodland.css">
 <script src="/js/profile-borders.js"></script>
+<script src="/js/inform_notice.js"></script>
 <script>
 (function initSignrestProfile() {
   const STATIC_PREVIEW_PORTS = { "5500": true, "8000": true, "3000": true };
@@ -498,6 +518,22 @@
   const confirmPasswordInput = document.getElementById("confirmPasswordInput");
   const passwordStatus = document.getElementById("passwordChangeStatus");
   const changePasswordBtn = document.getElementById("changePasswordBtn");
+  const passwordGrid = newPasswordInput.closest(".profile-password-grid");
+  const passwordInputs = [currentPasswordInput, newPasswordInput, confirmPasswordInput];
+  const passwordIntro = document.getElementById("passwordStepIntro");
+  const forgotPasswordBtn = document.getElementById("forgotProfilePasswordBtn");
+  const backToPasswordChange = document.getElementById("backToPasswordChange");
+  const resendPasswordCode = document.getElementById("resendProfilePasswordCode");
+  const passwordCode = document.getElementById("passwordResetCode");
+  const closeEditBtn = document.getElementById("closeProfileEditBtn");
+  let passwordStep = "change";
+  let passwordBusy = false;
+  let currentPasswordVerified = false;
+  let currentPasswordRejected = false;
+  let currentPasswordPending = false;
+  let currentPasswordCheck = 0;
+  let resendAvailableAt = 0;
+  let resendTimer;
 
   const otpBox = document.getElementById("emailOtpBox");
   const otpTargetEmail = document.getElementById("otpTargetEmail");
@@ -600,7 +636,18 @@
     statusMsg.className = "profile-status-msg" + (kind ? " " + kind : "");
   }
 
+  function showProfileNotice(message, success = false) {
+    window.SignrestInform.show(message, {
+      image: "/assets/images/profile-notice-vase.webp",
+      fallbackImage: "/assets/images/green_element_3.png",
+      compactArt: success,
+      inlineArt: !success
+    });
+  }
+
   function setSaveLoading(loading) {
+    verifyOtpBtn.disabled = loading;
+    resendOtpBtn.disabled = loading;
     saveProfileBtn.disabled = loading;
     saveProfileBtn.setAttribute("aria-busy", String(loading));
     saveProfileBtnLabel.hidden = loading;
@@ -647,12 +694,13 @@
     otpInput.value = "";
     clearFieldErrors();
     setStatus("", "");
-    clearPasswordForm();
+    setPasswordStep("change");
     editBackdrop.hidden = false;
     (passwordOnly ? currentPasswordInput : usernameInput).focus();
   }
 
   function closeEditModal() {
+    if (passwordBusy) return;
     if (pendingAvatarPreviewUrl) {
       URL.revokeObjectURL(pendingAvatarPreviewUrl);
       pendingAvatarPreviewUrl = null;
@@ -662,7 +710,7 @@
     otpBox.hidden = true;
     clearFieldErrors();
     setStatus("", "");
-    clearPasswordForm();
+    clearPasswordFields();
     editBackdrop.hidden = true;
     modalOpener?.focus();
   }
@@ -672,19 +720,63 @@
     passwordStatus.className = "profile-password-status" + (kind ? " " + kind : "");
   }
 
-  function clearPasswordForm() {
-    [currentPasswordInput, newPasswordInput, confirmPasswordInput].forEach(input => {
+  function setPasswordError(input, message = "") {
+    document.getElementById(input.getAttribute("aria-describedby")).textContent = message;
+    input.setAttribute("aria-invalid", String(Boolean(message)));
+  }
+
+  function clearPasswordFields() {
+    currentPasswordCheck++;
+    currentPasswordVerified = false;
+    currentPasswordRejected = false;
+    currentPasswordPending = false;
+    document.getElementById("newPasswordHint").hidden = false;
+    for (const input of [...passwordInputs, passwordCode]) {
       input.value = "";
-      input.type = "password";
-    });
-    editBackdrop.querySelectorAll("[data-reveal-password]").forEach(button => { button.textContent = "Show"; });
-    editBackdrop.querySelectorAll("#passwordRequirements [data-rule]").forEach(rule => rule.classList.remove("is-met"));
+      setPasswordError(input);
+    }
+    for (const input of passwordInputs) input.type = "password";
+    editBackdrop.querySelectorAll("[data-reveal-password]").forEach(button => button.setAttribute("aria-pressed", "false"));
+    window.clearTimeout(resendTimer);
     setPasswordStatus("", "");
+  }
+
+  function setPasswordStep(step) {
+    if (step === "change" || step === "request") {
+      clearPasswordFields();
+      resendAvailableAt = 0;
+    }
+    passwordStep = step;
+    const changing = step === "change";
+    const verifying = step === "code";
+    if (editBackdrop.dataset.mode === "password") {
+      document.getElementById("editModalTitle").textContent = {
+        change: "Change password", request: "Forgot password", code: "Verify your email", reset: "Reset password"
+      }[step];
+    }
+    passwordGrid.hidden = !changing && step !== "reset";
+    passwordGrid.dataset.step = step;
+    currentPasswordInput.closest(".profile-password-field").hidden = !changing;
+    passwordCode.closest(".profile-password-field").hidden = !verifying;
+    forgotPasswordBtn.hidden = !changing;
+    backToPasswordChange.hidden = changing;
+    resendPasswordCode.hidden = !verifying;
+    passwordIntro.textContent = {
+      change: "Confirm your current password and choose a new one.",
+      request: "Send a 6-digit reset code to " + currentUser.email + ".",
+      code: "Enter the 6-digit code sent to " + currentUser.email + ".",
+      reset: "Email verified. Choose a new password."
+    }[step];
+    changePasswordBtn.textContent = {
+      change: "Update password", request: "Send code", code: "Verify code", reset: "Reset password"
+    }[step];
+    setPasswordStatus("", "");
+    updatePasswordButton();
   }
 
   openEditBtn.addEventListener("click", () => openEditModal());
   document.getElementById("openProfilePasswordBtn").addEventListener("click", () => openEditModal(true));
-  document.getElementById("closeProfileEditBtn").addEventListener("click", closeEditModal);
+  closeEditBtn.addEventListener("click", closeEditModal);
   cancelEditBtn.addEventListener("click", closeEditModal);
   editBackdrop.addEventListener("click", (e) => {
     if (e.target === editBackdrop) closeEditModal();
@@ -695,6 +787,10 @@
 
   emailInput.addEventListener("input", () => {
     emailInlineError.textContent = "";
+    if (emailInput.value.trim().toLowerCase() !== awaitingOtpForEmail) {
+      otpBox.hidden = true;
+      awaitingOtpForEmail = "";
+    }
   });
   usernameInput.addEventListener("input", () => {
     usernameInlineError.textContent = "";
@@ -705,80 +801,207 @@
       const input = document.getElementById(button.dataset.revealPassword);
       if (!input) return;
       input.type = input.type === "password" ? "text" : "password";
-      button.textContent = input.type === "password" ? "Show" : "Hide";
+      button.setAttribute("aria-pressed", String(input.type === "text"));
     });
   });
 
-  function passwordRules(value) {
-    return {
-      length: value.length >= 8,
-      upper: /[A-Z]/.test(value),
-      number: /[0-9]/.test(value),
-      special: /[^A-Za-z0-9\s]/.test(value)
-    };
+  function missingPasswordRules(value) {
+    const rules = [
+      [Array.from(value).length >= 8, "8 characters"],
+      [/[A-Z]/.test(value), "an uppercase letter"],
+      [/[0-9]/.test(value), "a number"],
+      [/[^A-Za-z0-9]/.test(value), "a special character"]
+    ];
+    return rules.filter(([met]) => !met).map(([, label]) => label);
   }
 
-  newPasswordInput.addEventListener("input", () => {
-    const rules = passwordRules(newPasswordInput.value);
-    editBackdrop.querySelectorAll("#passwordRequirements [data-rule]").forEach(rule => {
-      rule.classList.toggle("is-met", Boolean(rules[rule.dataset.rule]));
+  function updatePasswordButton() {
+    let ready;
+    if (passwordStep === "request") {
+      ready = Boolean(currentUser.email);
+    } else if (passwordStep === "code") {
+      ready = /^[0-9]{6}$/.test(passwordCode.value);
+    } else {
+      const next = newPasswordInput.value;
+      ready = missingPasswordRules(next).length === 0 && next === confirmPasswordInput.value &&
+        (passwordStep === "reset" || (currentPasswordVerified && next !== currentPasswordInput.value));
+    }
+    changePasswordBtn.disabled = passwordBusy || !ready;
+    closeEditBtn.disabled = passwordBusy;
+    forgotPasswordBtn.disabled = passwordBusy;
+    backToPasswordChange.disabled = passwordBusy;
+    resendPasswordCode.disabled = passwordBusy || Date.now() < resendAvailableAt;
+  }
+
+  function validateNewPassword() {
+    const next = newPasswordInput.value;
+    const missing = missingPasswordRules(next);
+    document.getElementById("newPasswordHint").hidden = Boolean(next);
+    const sameAsCurrent = passwordStep === "change" && next && next === currentPasswordInput.value;
+    const requirementText = missing.length ? "Needs " + missing.join(", ") + "." : "";
+    setPasswordError(newPasswordInput, next ? (requirementText || (sameAsCurrent ? "Choose a different password." : "")) : "");
+    setPasswordError(confirmPasswordInput,
+      confirmPasswordInput.value && confirmPasswordInput.value !== next ? "Passwords don’t match." : "");
+    updatePasswordButton();
+  }
+
+  async function passwordRequest(path, body) {
+    const response = await fetch(API_BASE + path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: API_CREDENTIALS,
+      body: JSON.stringify(body)
     });
-  });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.success) {
+      const error = new Error(data.message || "Could not complete the request. Try again.");
+      error.field = data.field;
+      error.status = response.status;
+      throw error;
+    }
+  }
 
-  async function submitPasswordChange() {
-    const currentPassword = currentPasswordInput.value;
-    const newPassword = newPasswordInput.value;
-    const confirmPassword = confirmPasswordInput.value;
-    setPasswordStatus("", "");
-    if (!currentPassword || !newPassword || !confirmPassword) {
-      setPasswordStatus("Please fill in all password fields.", "error");
-      return;
-    }
-    const rules = passwordRules(newPassword);
-    if (!Object.values(rules).every(Boolean)) {
-      setPasswordStatus("New password must meet all four security requirements.", "error");
-      newPasswordInput.focus();
-      return;
-    }
-    if (currentPassword === newPassword) {
-      setPasswordStatus("New password must be different from your current password.", "error");
-      newPasswordInput.focus();
-      return;
-    }
-    if (newPassword !== confirmPassword) {
-      setPasswordStatus("New password and confirmation do not match.", "error");
-      confirmPasswordInput.focus();
-      return;
-    }
-
-    changePasswordBtn.disabled = true;
+  async function checkCurrentPassword() {
+    if (editBackdrop.hidden || passwordStep !== "change" || passwordBusy || currentPasswordVerified ||
+        currentPasswordRejected || currentPasswordPending || !currentPasswordInput.value) return;
+    const check = ++currentPasswordCheck;
+    currentPasswordPending = true;
+    const value = currentPasswordInput.value;
     try {
-      const res = await fetch(API_BASE + "/api/profile/change-password", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: API_CREDENTIALS,
-        body: JSON.stringify({ current_password: currentPassword, new_password: newPassword, confirm_password: confirmPassword })
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Unable to update password. Please try again.");
-      clearPasswordForm();
-      setPasswordStatus("Your password has been updated.", "success");
-    } catch (err) {
-      setPasswordStatus(err.message || "Unable to update password. Please try again.", "error");
+      await passwordRequest("/api/profile/check-current-password", { current_password: value });
+      if (check !== currentPasswordCheck) return;
+      currentPasswordVerified = true;
+      setPasswordError(currentPasswordInput);
+    } catch (error) {
+      if (check !== currentPasswordCheck) return;
+      currentPasswordRejected = error.status === 401 || error.status === 423;
+      setPasswordError(currentPasswordInput, error.message);
     } finally {
-      changePasswordBtn.disabled = false;
+      if (check === currentPasswordCheck) {
+        currentPasswordPending = false;
+        updatePasswordButton();
+      }
     }
   }
 
-  changePasswordBtn.addEventListener("click", submitPasswordChange);
-  [currentPasswordInput, newPasswordInput, confirmPasswordInput].forEach(input => {
+  currentPasswordInput.addEventListener("input", () => {
+    currentPasswordCheck++;
+    currentPasswordVerified = false;
+    currentPasswordRejected = false;
+    currentPasswordPending = false;
+    setPasswordError(currentPasswordInput);
+    validateNewPassword();
+  });
+  currentPasswordInput.closest(".profile-password-control").addEventListener("focusout", event => {
+    if (event.relatedTarget === forgotPasswordBtn || event.relatedTarget === closeEditBtn ||
+        event.currentTarget.contains(event.relatedTarget)) return;
+    checkCurrentPassword();
+  });
+  newPasswordInput.addEventListener("input", validateNewPassword);
+  confirmPasswordInput.addEventListener("input", validateNewPassword);
+  passwordCode.addEventListener("input", () => {
+    passwordCode.value = passwordCode.value.replace(/[^0-9]/g, "");
+    setPasswordError(passwordCode);
+    updatePasswordButton();
+  });
+
+  async function runPasswordAction() {
+    if (changePasswordBtn.disabled) return;
+    passwordBusy = true;
+    for (const input of [...passwordInputs, passwordCode]) input.readOnly = true;
+    updatePasswordButton();
+    setPasswordStatus("", "");
+    let focusAfter;
+    try {
+      if (passwordStep === "request") {
+        await passwordRequest("/api/forgot-password", { email: currentUser.email });
+        setPasswordStep("code");
+        startPasswordResendCooldown();
+        focusAfter = passwordCode;
+      } else if (passwordStep === "code") {
+        await passwordRequest("/api/forgot-password/verify-otp", { email: currentUser.email, otp: passwordCode.value });
+        passwordCode.value = "";
+        window.clearTimeout(resendTimer);
+        setPasswordStep("reset");
+        focusAfter = newPasswordInput;
+      } else {
+        const resetting = passwordStep === "reset";
+        const values = {
+          new_password: newPasswordInput.value,
+          confirm_password: confirmPasswordInput.value
+        };
+        await (resetting
+          ? passwordRequest("/api/reset-password", { password: values.new_password, confirm_password: values.confirm_password })
+          : passwordRequest("/api/profile/change-password", { ...values, current_password: currentPasswordInput.value }));
+        passwordBusy = false;
+        closeEditModal();
+        showProfileNotice(resetting ? "Password reset." : "Password updated.", true);
+      }
+    } catch (error) {
+      if (error.field === "current_password") {
+        currentPasswordVerified = false;
+        currentPasswordRejected = true;
+        setPasswordError(currentPasswordInput, error.message);
+        focusAfter = currentPasswordInput;
+      } else if (passwordStep === "code") {
+        setPasswordError(passwordCode, error.message);
+      } else {
+        setPasswordStatus(error.message, "error");
+      }
+    } finally {
+      passwordBusy = false;
+      for (const input of [...passwordInputs, passwordCode]) input.readOnly = false;
+      updatePasswordButton();
+      focusAfter?.focus();
+    }
+  }
+
+  function startPasswordResendCooldown() {
+    resendAvailableAt = Date.now() + 60000;
+    window.clearTimeout(resendTimer);
+    resendTimer = window.setTimeout(updatePasswordButton, 60000);
+    updatePasswordButton();
+  }
+
+  resendPasswordCode.addEventListener("click", async () => {
+    if (resendPasswordCode.disabled) return;
+    passwordBusy = true;
+    updatePasswordButton();
+    setPasswordStatus("", "");
+    setPasswordError(passwordCode);
+    try {
+      await passwordRequest("/api/forgot-password/resend-otp", { email: currentUser.email });
+      passwordCode.value = "";
+      startPasswordResendCooldown();
+      setPasswordStatus("A new code was sent.", "success");
+      passwordCode.focus();
+    } catch (error) {
+      setPasswordStatus(error.message, "error");
+    } finally {
+      passwordBusy = false;
+      updatePasswordButton();
+    }
+  });
+  forgotPasswordBtn.addEventListener("click", () => {
+    setPasswordStep("request");
+    changePasswordBtn.focus();
+  });
+  backToPasswordChange.addEventListener("click", () => {
+    setPasswordStep("change");
+    currentPasswordInput.focus();
+  });
+  changePasswordBtn.addEventListener("click", runPasswordAction);
+  for (const input of [...passwordInputs, passwordCode]) {
     input.addEventListener("keydown", event => {
-      if (event.key === "Enter") {
-        event.preventDefault();
-        submitPasswordChange();
+      if (event.key !== "Enter") return;
+      event.preventDefault();
+      if (input === currentPasswordInput && !currentPasswordVerified) {
+        checkCurrentPassword();
+      } else {
+        runPasswordAction();
       }
     });
-  });
+  }
 
   chooseAvatarBtn.addEventListener("click", () => avatarFileInput.click());
   avatarFileInput.addEventListener("change", () => {
@@ -801,6 +1024,7 @@
   }
 
   async function submitProfileSave() {
+    if (saveProfileBtn.disabled) return;
     const newName = usernameInput.value.trim();
     const newEmail = emailInput.value.trim().toLowerCase();
 
@@ -858,11 +1082,11 @@
         otpInput.value = "";
         otpInput.focus();
         if (data.user) applyUserToView(data.user, true);
-        setStatus(data.message || "Enter the OTP sent to your new email to finish updating.", "success");
+        showProfileNotice(data.message || "Verification code sent to " + newEmail + ".");
       } else {
         applyUserToView(data.user, true);
-        setStatus("Profile updated!", "success");
-        setTimeout(closeEditModal, 750);
+        closeEditModal();
+        showProfileNotice("Profile updated.", true);
       }
     } catch (err) {
       setStatus(err.message, "error");
@@ -877,16 +1101,19 @@
     submitProfileSave();
   });
 
-  verifyOtpBtn.addEventListener("click", async () => {
+  async function verifyEmailCode() {
+    if (verifyOtpBtn.disabled || !awaitingOtpForEmail) return;
     const code = otpInput.value.trim();
     emailInlineError.textContent = "";
     if (!/^\d{6}$/.test(code)) {
-      setStatus("Please enter the 6-digit OTP code.", "error");
+      showProfileNotice("Enter the 6-digit verification code.");
       otpInput.focus();
       return;
     }
     verifyOtpBtn.disabled = true;
-    setStatus("Verifying OTP...", "");
+    resendOtpBtn.disabled = true;
+    saveProfileBtn.disabled = true;
+    verifyOtpBtn.setAttribute("aria-busy", "true");
     try {
       const res = await fetch(API_BASE + "/api/profile/verify-email-otp", {
         method: "POST",
@@ -898,26 +1125,25 @@
         })
       });
       const data = await res.json();
-      if (!res.ok) {
-        const errMsg = data.error || "Invalid or expired OTP.";
-        if (errMsg.toLowerCase().includes("email")) {
-          emailInlineError.textContent = errMsg;
-          setStatus("", "");
-        } else {
-          setStatus(errMsg, "error");
-        }
-        return;
-      }
+      if (!res.ok) throw new Error(data.error || "Invalid or expired verification code.");
       applyUserToView(data.user, true);
-      otpBox.hidden = true;
-      awaitingOtpForEmail = "";
-      setStatus("Email verified and profile updated!", "success");
-      setTimeout(closeEditModal, 800);
+      closeEditModal();
+      showProfileNotice("Email verified. Profile updated.", true);
     } catch (err) {
-      setStatus(err.message, "error");
+      showProfileNotice(err.message || "Could not verify your email. Try again.");
     } finally {
       verifyOtpBtn.disabled = false;
+      resendOtpBtn.disabled = false;
+      saveProfileBtn.disabled = false;
+      verifyOtpBtn.removeAttribute("aria-busy");
     }
+  }
+
+  verifyOtpBtn.addEventListener("click", verifyEmailCode);
+  otpInput.addEventListener("keydown", event => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    verifyEmailCode();
   });
 
   resendOtpBtn.addEventListener("click", () => {
@@ -949,10 +1175,20 @@
       ];
       rankValue.replaceChildren(...stats.map(([label, rank, total]) => {
         const row = document.createElement("p");
+        row.className = "profile-rank-row";
+        const name = document.createElement("span");
+        name.textContent = label;
+        const value = document.createElement("span");
+        value.className = "profile-rank-place";
         const place = document.createElement("strong");
         place.textContent = ordinal(rank);
-        row.append(label + " ", place);
-        if (rank && total) row.append(" of " + total);
+        value.append(place);
+        if (rank && total) {
+          const count = document.createElement("small");
+          count.textContent = " of " + total;
+          value.append(count);
+        }
+        row.append(name, value);
         return row;
       }));
     } catch {
@@ -963,6 +1199,7 @@
   function paintDonation(tree) {
     donationValue.replaceChildren();
     const stage = document.createElement("strong");
+    stage.className = "profile-stat-badge";
     stage.textContent = "Stage " + tree.stage;
     const summary = document.createElement("p");
     summary.textContent = tree.trees_collected + (tree.trees_collected === 1 ? " tree collected" : " trees collected");
@@ -973,7 +1210,11 @@
       link.textContent = "Choose a seed";
       donationValue.append(link);
     }
-    tagValue.textContent = tree.special_tag || "No tag yet";
+    tagValue.replaceChildren();
+    const tag = document.createElement(tree.special_tag ? "strong" : "span");
+    if (tree.special_tag) tag.className = "profile-collectible-tag";
+    tag.textContent = tree.special_tag || "No tag yet";
+    tagValue.append(tag);
     if (!tree.claimable) return;
     const claim = document.createElement("button");
     claim.type = "button";
@@ -1002,7 +1243,8 @@
   else fetchCurrentProfile();
   window.SignrestBorders.mountPicker({
     root: document.getElementById("profilePageRoot"),
-    api: API_BASE, credentials: API_CREDENTIALS, photo: () => avatarImg.src
+    api: API_BASE, credentials: API_CREDENTIALS, photo: () => avatarImg.src,
+    onSave: () => showProfileNotice("Profile border saved.", true)
   });
   loadRanking();
   profileData("/api/donations/tree").then(data => paintDonation(data.tree)).catch(() => {

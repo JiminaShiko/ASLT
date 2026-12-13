@@ -274,7 +274,8 @@
 }
 .giving[data-giving="donor"] .giving-tree-guide {
   display: grid;
-  grid-template-columns: repeat(var(--seed-columns, 3), minmax(0, 117px));
+  grid-template-columns: repeat(3, minmax(0, 117px));
+  grid-auto-rows: 125px;
   justify-content: center;
   gap: clamp(8px, 1.6vw, 13px);
   margin: 0;
@@ -287,9 +288,10 @@
 .giving[data-giving="donor"] .giving-seed-tile {
   --seed-edge: var(--donor-leaf-edge);
   display: grid;
-  align-content: start;
+  grid-template-rows: minmax(0, 1fr) 2.45em;
+  align-items: center;
   justify-items: center;
-  gap: 5px;
+  gap: 4px;
   padding: 8px 4px;
   border: 1px solid var(--seed-edge);
   border-radius: 12px 15px 11px 14px;
@@ -300,9 +302,13 @@
   cursor: pointer;
   transition: scale .2s ease, background-color .2s ease;
 }
-.giving[data-giving="donor"] .giving-seed-tile:has([data-tree-type="japanese-maple"]) {
+.giving[data-giving="donor"] .giving-seed-tile:has([data-tree-type="blue-hydrangea"]) {
+  --seed-edge: #758eaa;
+}
+.giving[data-giving="donor"] .giving-seed-tile:has(:is([data-tree-type="pink-hydrangea"], [data-tree-type="japanese-maple"])) {
   --seed-edge: #ad786c;
 }
+.giving[data-giving="donor"] .giving-seed-caption { line-height: 1.2; overflow-wrap: anywhere; }
 .giving[data-giving="donor"] .giving-seed-tile:is(:hover, :focus-visible) {
   position: relative;
   z-index: 1;
@@ -312,7 +318,7 @@
   outline: 2px solid var(--donor-focus);
   outline-offset: 3px;
 }
-.giving[data-giving="donor"] .giving-seed-tile .giving-seed-preview { width: min(100%, 100px); }
+.giving[data-giving="donor"] .giving-seed-tile .giving-seed-preview { width: min(100%, 95px); }
 .giving[data-giving="donor"] .giving-seed-description {
   position: absolute;
   width: 1px;

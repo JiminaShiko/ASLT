@@ -62,18 +62,9 @@
     }
 
     .learn-noti-card {
-      position: relative;
       width: 420px;
       max-width: calc(100vw - 44px);
-      background: #cddbc7;
-      color: #162217;
       padding: 26px 46px 20px 112px;
-      box-shadow: 0 14px 32px rgba(12, 24, 14, 0.24);
-      text-align: center;
-      font-family: 'Lora', Georgia, serif;
-      font-size: 0.94rem;
-      font-weight: 500;
-      line-height: 1.42;
     }
 
     .learn-noti-mascot {
@@ -88,61 +79,13 @@
       transform: rotate(-4deg);
     }
 
-    body.dark-mode .learn-noti-card {
-      background: #2b3f30;
-      color: #eef4ec;
-    }
 
-    .learn-noti-close-btn {
-      position: absolute;
-      top: 9px;
-      right: 10px;
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      border: none;
-      background: #555941;
-      color: #ffffff;
-      font-family: 'Inter', sans-serif;
-      font-size: 0.76rem;
-      font-weight: 700;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-    }
 
-    .learn-noti-close-btn:hover {
-      background: #3e422e;
-    }
 
     /* 5-Segment Countdown Bar at Bottom of Notification Card */
-    .learn-noti-bars {
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: -5px;
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 10px;
-      padding: 0 4px;
-    }
 
-    .learn-noti-seg {
-      height: 3px;
-      background: #1f2b20;
-      border-radius: 2px;
-      transition: opacity 0.28s ease, transform 0.28s ease;
-    }
 
-    body.dark-mode .learn-noti-seg {
-      background: #b8ceb8;
-    }
 
-    .learn-noti-seg.spent {
-      opacity: 0.16;
-      transform: scaleX(0.85);
-    }
 
     /* =========================================================
        HUB LAYOUT: TEXTBOOKS ON THE LEFT, QUIZZES ON THE RIGHT
@@ -1023,6 +966,7 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="/css/inform-woodland.css">
 </head>
 <body>
 
@@ -1034,7 +978,7 @@
   <div id="learnNotiOverlay" class="learn-noti-overlay" role="status" aria-live="polite">
     <div class="learn-noti-card">
       <img id="learnNotiMascot" alt="" class="learn-noti-mascot" draggable="false" hidden>
-      <button type="button" id="learnNotiCloseBtn" class="learn-noti-close-btn" aria-label="Close notification">X</button>
+      <button type="button" id="learnNotiCloseBtn" class="learn-noti-close-btn" aria-label="Close notification">×</button>
       <div id="learnNotiText"></div>
       <div class="learn-noti-bars" id="learnNotiBars">
         <span class="learn-noti-seg"></span>

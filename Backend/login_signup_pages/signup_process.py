@@ -61,7 +61,7 @@ def initiate_signup():
         cursor = conn.cursor(dictionary=True)
 
         cursor.execute(
-            "SELECT user_id, status FROM users WHERE email = %s LIMIT 1",
+            "SELECT user_id, status, username FROM users WHERE email = %s LIMIT 1",
             (email,),
         )
         existing_user = cursor.fetchone()
@@ -112,7 +112,10 @@ def initiate_signup():
         conn.commit()
         cursor.close()
 
-        mail_ok, mail_msg = send_otp_email(to_email=email, otp_code=otp_code, purpose="signup")
+        mail_ok, mail_msg = send_otp_email(
+            to_email=email, otp_code=otp_code, purpose="signup",
+            recipient_name=existing_user.get("username") if existing_user else None,
+        )
         if not mail_ok:
             return jsonify(
                 {"success": False, "message": f"Could not send verification email: {mail_msg}"}
@@ -238,7 +241,7 @@ def resend_signup_otp():
         cursor = conn.cursor(dictionary=True)
 
         cursor.execute(
-            "SELECT user_id, status FROM users WHERE email = %s LIMIT 1",
+            "SELECT user_id, status, username FROM users WHERE email = %s LIMIT 1",
             (email,),
         )
         user = cursor.fetchone()
@@ -262,7 +265,10 @@ def resend_signup_otp():
         conn.commit()
         cursor.close()
 
-        mail_ok, mail_msg = send_otp_email(to_email=email, otp_code=new_otp, purpose="resend")
+        mail_ok, mail_msg = send_otp_email(
+            to_email=email, otp_code=new_otp, purpose="signup",
+            recipient_name=user.get("username"),
+        )
         if not mail_ok:
             return jsonify({"success": False, "message": f"Failed to resend email: {mail_msg}"}), 500
 

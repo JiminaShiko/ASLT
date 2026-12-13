@@ -13,6 +13,7 @@ from werkzeug.utils import secure_filename
 
 from admin.user_management import _db, _err, admin_required
 from config.cloudinary import upload_to_cloudinary
+from cursor_effects_process import read_element_transform
 
 profile_borders_bp = Blueprint("profile_borders", __name__)
 _ASSET_URL = re.compile(
@@ -117,7 +118,11 @@ def _effect(payload):
     for sticker in stickers:
         if not isinstance(sticker, dict):
             raise ValueError("Invalid sticker.")
+        transform = read_element_transform(sticker)
+        if transform is None:
+            raise ValueError("Invalid sticker flip or rotation.")
         normalized.append({
+            **transform,
             "url": _asset(sticker.get("url")),
             "x": _number(sticker.get("x"), 0, 100),
             "y": _number(sticker.get("y"), 0, 100),

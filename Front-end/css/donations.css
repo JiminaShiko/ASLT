@@ -6,16 +6,14 @@
 .giving-seed-picker h2 {font-size:clamp(1.45rem,2.7vw,2rem)}
 .giving-seed-picker p {color:inherit;font-size:.85rem}
 .giving-seed-options {
-  display:grid;grid-auto-flow:column;grid-auto-columns:minmax(104px,calc((100% - 28px)/3));
-  gap:14px;overflow-x:auto;scroll-snap-type:x proximity;padding:5px 4px 12px;
-  scrollbar-width:thin!important;
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(6px,2vw,14px);padding:5px 4px 12px;
 }
-.giving-seed-options::-webkit-scrollbar {display:block!important;height:4px!important}
-.giving-seed-options::-webkit-scrollbar-thumb {display:block!important;background:currentColor;border-radius:4px}
 .giving-seed-options button {
+  display:grid;grid-template-rows:auto 2.45em;align-items:center;justify-items:center;
   min-width:0;padding:3px 0 6px;border:0;background:none;color:inherit;
-  scroll-snap-align:start;cursor:pointer;font:700 .96rem Lora,Georgia,serif;
+  cursor:pointer;font:700 .96rem/1.2 Lora,Georgia,serif;overflow-wrap:anywhere;
 }
+.giving-seed-options .giving-seed-preview {width:min(100%,130px)}
 .giving-seed-options button:focus-visible {outline:2px solid currentColor;outline-offset:-2px;border-radius:10px}
 .giving-seed-preview {
   display:grid;place-items:center;aspect-ratio:4/3;overflow:hidden;
@@ -155,7 +153,7 @@ body.dark-mode .giving, html[data-theme="dark"] .giving {
 .giving-guide-voucher {
   display:grid;align-content:center;justify-items:center;gap:5px;width:47px;height:70px;
   border:1px solid #8c9d85;border-radius:5px;box-shadow:0 3px 10px #18341e24;
-  background:#e7eedf url("/assets/images/voucher_8.jpg") center / cover;
+  background:#e7eedf url("/assets/images/donation-voucher-woodland.jpg") center / cover;
 }
 .giving-guide-rewards .giving-guide-voucher img {width:48%;height:auto}
 .giving-guide-voucher i {width:54%;height:1px;background:#78866d}
@@ -177,7 +175,7 @@ body.dark-mode .giving, html[data-theme="dark"] .giving {
 .giving-btn.primary {background:var(--accent);color:var(--button-ink)}
 .giving-pagination {margin-top:14px}
 .giving button:disabled {opacity:.6;cursor:default}
-.giving button[aria-busy="true"]::before {content:'';display:inline-block;width:.85em;height:.85em;margin-right:.45em;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:giving-spin .65s linear infinite}
+.giving button[aria-busy="true"]:not(.giving-claim)::before {content:'';display:inline-block;width:.85em;height:.85em;margin-right:.45em;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:giving-spin .65s linear infinite}
 @keyframes giving-spin {to{transform:rotate(1turn)}}
 .giving form {display:grid;gap:12px}
 .giving label {display:grid;gap:4px;font:600 .85rem/1.35 'Inter',sans-serif}
@@ -473,9 +471,45 @@ html[data-theme="dark"] .notification-card {
 .giving-tree-count {margin:0;font-size:.85rem;color:#4a5d3f}
 .giving-tree-count strong {font-weight:600;color:#2c3d22}
 .giving-tree-level {margin:0;font:400 1rem 'Cormorant Garamond',Georgia,serif;letter-spacing:.06em;text-transform:uppercase;color:#5c753f}
-.giving-claim {margin-top:6px;padding:8px 22px;border:0;border-radius:999px;background:#43653a;color:#f6faf0;font:600 .84rem 'Lora',Georgia,serif;cursor:pointer;box-shadow:0 6px 14px rgba(40,60,30,.24);transition:background-color .18s ease,transform .18s ease}
-.giving-claim:hover:not(:disabled) {background:#365229;transform:translateY(-1px)}
-.giving-claim:focus-visible {outline:2px solid #33512f;outline-offset:3px}
+/* Claim badge sits beside the lower trunk, below the canopy. */
+.giving-claim {
+  position:absolute; z-index:4; inset-inline-end:0; top:64%;
+  display:grid; justify-items:center; align-content:center; gap:3px;
+  width:clamp(76px,8.4vw,112px); min-height:clamp(76px,8.4vw,112px);
+  box-sizing:border-box; padding:10px 8px;
+  border:1px solid #a37d44; border-radius:48% 52% 47% 53% / 51% 46% 54% 49%;
+  background:radial-gradient(ellipse at 37% 25%,#fff3cc 14%,#f7d991 72%,#e9c17a);
+  color:#553b24; box-shadow:0 4px #a37d44,0 9px 17px #182c2660,inset 0 1px 1px #fff4dc;
+  font:800 clamp(.68rem,1.1vw,.88rem)/1.1 Nunito, sans-serif;
+  text-shadow:none; cursor:pointer; transition:filter .2s ease;
+}
+.giving-claim::before {
+  content:""; position:absolute; inset:4px; border:1px dashed #a37d44; border-radius:inherit; pointer-events:none;
+}
+.giving-claim-icon { position:relative; display:block; width:1.45em; height:1.45em; }
+.giving-claim[aria-busy="true"] .giving-claim-tree { visibility:hidden; }
+.giving-claim[aria-busy="true"] .giving-claim-icon::after {
+  content:""; position:absolute; inset:1px; box-sizing:border-box;
+  border:2px solid #607044; border-inline-end-color:transparent; border-radius:50%;
+  animation:giving-spin .8s linear infinite;
+}
+@media(prefers-reduced-motion:reduce) {
+  .giving-claim[aria-busy="true"] .giving-claim-icon::after { animation:none; }
+}
+.giving-claim strong { font-size:.87em; font-weight:800; overflow-wrap:anywhere; }
+.giving-claim:is(:hover,:focus-visible):enabled { filter:brightness(1.08); animation-play-state:paused; }
+.giving-claim:focus-visible { outline:2px solid #fff3cc; outline-offset:3px; }
+.giving-claim:disabled { cursor:wait; opacity:.82; }
+@media (prefers-reduced-motion: no-preference) {
+  .giving-claim:enabled { animation:giving-claim-bounce 3.9s ease-in-out infinite; }
+  @keyframes giving-claim-bounce {
+    0%, 24%, 100% { transform:translateY(0); }
+    56% { transform:translateY(-7px); }
+  }
+}
+@media(max-width:560px) {
+  .giving-claim { top:60%; inset-inline-end:-6px; padding:8px 6px; }
+}
 
 /* Certificates, log and collections: slim tabs that slide out of the right edge of the screen */
 .giving-rail {
@@ -566,19 +600,39 @@ html[data-theme="dark"] .rail-pill:hover, body.dark-mode .rail-pill:hover {
 .log-open:focus-visible {outline:2px solid #33512f;outline-offset:2px}
 
 .giving-certificates {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));justify-content:start;gap:clamp(14px,2.4vw,26px)}
-.giving-certificate {position:relative;display:block;aspect-ratio:533/600;color:#2b3a20;text-decoration:none;transition:transform .18s ease}
+.giving-certificate {
+  position:relative;display:block;aspect-ratio:700/692;container-type:inline-size;
+  color:#323f2c;text-decoration:none;transition:transform .18s ease
+}
 .giving-certificate:hover {transform:translateY(-3px)}
 .giving-certificate:focus-visible {outline:2px solid #33512f;outline-offset:3px}
-.giving-certificate::before {
-  content:"";position:absolute;inset:13% 16%;background:#f4ebd4 url("/assets/images/certi_bg.jpg") center / cover no-repeat;
+.giving-certificate-frame {
+  position:absolute;inset:0;width:100%;height:100%;object-fit:contain;
+  filter:drop-shadow(0 6px 10px rgba(35,52,30,.18))
 }
-.giving-certificate-frame {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 8px 14px rgba(35,52,30,.16))}
-.giving-certificate-paper {position:absolute;inset:18.4% 22.4%;display:grid;align-content:center;justify-items:center;gap:4px;text-align:center}
-.giving-certificate-brand {font:600 .54rem 'Lora',Georgia,serif;letter-spacing:.26em;color:#3f5233}
-.giving-certificate-kind {font:400 .62rem/1.25 'Cormorant Garamond',Georgia,serif;letter-spacing:.05em;text-transform:uppercase;color:#2c3b22}
-.giving-certificate-name {font:italic 400 clamp(.92rem,1.3vw,1.06rem) 'Cormorant Garamond',Georgia,serif;color:#243019}
-.giving-certificate-amount {font:600 .8rem 'Lora',Georgia,serif;color:#8a6f3a}
-.giving-certificate-date {margin-top:2px;font:400 .56rem 'Lora',Georgia,serif;color:#4b5a3d}
+.giving-certificate-paper {
+  position:absolute;inset:26% 18% 23%;display:grid;align-content:center;
+  justify-items:center;gap:clamp(2px,1.7cqw,5px);text-align:center;overflow-wrap:anywhere
+}
+.giving-certificate-paper span {max-width:100%}
+.giving-certificate-brand {
+  font:900 clamp(.53rem,4.4cqw,.69rem)/1.05 Nunito,"Trebuchet MS",sans-serif;
+  letter-spacing:.17em;color:#536140
+}
+.giving-certificate-kind {
+  font:800 clamp(.56rem,5.5cqw,.83rem)/1.1 Nunito,"Trebuchet MS",sans-serif;
+  text-transform:uppercase;letter-spacing:.035em;color:#2f4933
+}
+.giving-certificate-name {
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
+  font:italic 700 clamp(.83rem,8.5cqw,1.28rem)/1.12 Lora,Georgia,serif;color:#914e43
+}
+.giving-certificate-amount {
+  font:800 clamp(.63rem,6.2cqw,.94rem)/1.15 Nunito,"Trebuchet MS",sans-serif;color:#775a30
+}
+.giving-certificate-date {
+  font:700 clamp(.54rem,4.9cqw,.74rem)/1.16 Nunito,"Trebuchet MS",sans-serif;color:#526344
+}
 
 .giving-collection {display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,144px));gap:clamp(14px,2.6vw,26px);justify-content:start}
 .giving-collected {display:grid;justify-items:center;gap:4px;text-align:center}

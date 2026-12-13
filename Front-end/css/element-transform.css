@@ -1,0 +1,34 @@
+.element-handles {
+  position:absolute; inset:0; z-index:2; border:1px dashed #537b66;
+  outline:1px solid #fff9; pointer-events:none;
+}
+.element-handles[hidden] { display:none; }
+.element-handles .element-handle {
+  position:absolute; display:grid; place-items:center; box-sizing:border-box;
+  border:1px solid #537b66; border-radius:50%; background:#fff8de; color:#294130;
+  padding:0; min-height:0; min-width:0; pointer-events:auto; touch-action:none;
+  translate:-50% -50%; line-height:1;
+}
+.element-handle:focus-visible { outline:2px solid #537b66; outline-offset:2px; }
+.element-handle-resize {
+  top:var(--handle-y); left:var(--handle-x); width:11px; height:11px;
+}
+.element-handle-rotate {
+  top:calc(100% + 15px); left:50%; width:22px; height:22px;
+  font-size:15px; cursor:grab;
+}
+.element-flips { position:relative; z-index:3; }
+.element-flips summary {
+  list-style:none; padding:5px 9px; border:1px solid #a29d80; border-radius:8px;
+  cursor:pointer; font-weight:700;
+}
+.element-flips summary::-webkit-details-marker { display:none; }
+.element-flip-options {
+  position:absolute; bottom:100%; left:0; display:flex; gap:3px; padding:3px;
+  border:1px solid #a29d80; border-radius:8px; background:var(--cursor-tray,#f8f1db);
+}
+.element-flip-options button {
+  border:1px solid transparent; border-radius:5px; background:transparent;
+  color:var(--cursor-ink,#294130); padding:2px 7px; font-size:1.2rem;
+}
+.element-flip-options button[aria-pressed="true"] { border-color:#66825a; background:#dce7b5; color:#294130; }

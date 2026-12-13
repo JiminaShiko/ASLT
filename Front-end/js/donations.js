@@ -177,10 +177,10 @@
     const card = link("", `/api/donations/certificate/${tree.index}`, true);
     card.className = "giving-certificate";
     card.setAttribute("aria-label", `Open the certificate for tree ${tree.index}, ${tree.total_label}`);
-    card.innerHTML = '<img class="giving-certificate-frame" src="/assets/images/border_6.png" alt="">'
+    card.innerHTML = '<img class="giving-certificate-frame" src="/assets/images/donation-certificate-frame.webp" width="700" height="692" alt="" loading="lazy" decoding="async">'
       + '<span class="giving-certificate-paper">'
       + '<span class="giving-certificate-brand">SIGNREST</span>'
-      + '<span class="giving-certificate-kind">Tree certificate</span>'
+      + '<span class="giving-certificate-kind">Grove Milestone Certificate</span>'
       + '<span class="giving-certificate-name"></span>'
       + '<span class="giving-certificate-amount"></span>'
       + '<span class="giving-certificate-date"></span></span>';
@@ -193,7 +193,9 @@
   function certificates() {
     const box = root.querySelector("[data-certificates]");
     if (!box) return;
-    const trees = account.certificates || [];
+    const trees = [...(account.certificates || [])].sort((a, b) =>
+      donationDate(b.completed_at) - donationDate(a.completed_at) || b.index - a.index
+    );
     if (!trees.length) {
       const empty = el("section", null, "giving-certificate-empty");
       empty.setAttribute("aria-label", "Certificate progress");
@@ -337,14 +339,25 @@
   let tree = null;
   let previewStage = 0;
   let savingSeed = false;
-  // Add each offered tree here with its name and a fact for the seed catalog.
   const treeTypes = {
     oak: {name: "Oak", fact: "Oak acorns are snacks for squirrels, jays, and many other forest animals."},
     "japanese-maple": {name: "Japanese maple", fact: "Its seeds grow in winged pairs called samaras."},
     "christmas-fir": {name: "Christmas fir", fact: "Fir branches keep their needles through winter, giving the tree its evergreen color."},
+    willow: {name: "Willow", fact: "Long, drooping branches give this willow a curtain of soft green leaves.", artExtension: "webp"},
+    "blue-hydrangea": {name: "Blue Hydrangea", fact: "Rounded clusters of powder-blue and periwinkle blossoms grow above broad green leaves.", artExtension: "webp"},
+    "pink-hydrangea": {name: "Pink Hydrangea", fact: "Soft pink and rose-colored blossoms gather into rounded clusters.", artExtension: "webp"},
   };
   const seedPicker = root.querySelector("[data-seed-picker]");
-  const seedOptions = Array.from(root.querySelectorAll("[data-seed-option]"));
+  const offeredTypes = Object.keys(treeTypes);
+  const seedOptions = seedPicker ? offeredTypes.map(type => {
+    const choice = el("button");
+    choice.type = "button";
+    choice.dataset.seedOption = type;
+    choice.append(collectionArtwork("giving-seed-preview", 0, type, "span"),
+                  el("span", treeTypes[type].name));
+    return choice;
+  }) : [];
+  seedPicker?.querySelector(".giving-seed-options").append(...seedOptions);
   seedOptions.forEach(choice => choice.addEventListener("click", async () => {
     if (!tree || savingSeed) return;
     savingSeed = true;
@@ -396,6 +409,8 @@
   }));
   const previousStage = root.querySelector("[data-stage-prev]");
   const nextStage = root.querySelector("[data-stage-next]");
+  const claimButton = root.querySelector("[data-tree-claim]");
+  const claimName = claimButton?.querySelector("[data-tree-claim-name]");
   previousStage?.addEventListener("click", () => showStage(previewStage - 1));
   nextStage?.addEventListener("click", () => showStage(previewStage + 1));
 
@@ -409,6 +424,11 @@
     const selectSeed = tree.seed_required;
     seedPicker.hidden = !selectSeed;
     holder.hidden = selectSeed;
+    claimButton.hidden = selectSeed || !tree.claimable || previewStage !== earned;
+    if (!claimButton.hidden) {
+      claimName.textContent = tree.next_tag;
+      claimButton.setAttribute("aria-label", `Claim the ${tree.next_tag} tag`);
+    }
     root.querySelector(".giving-tree-progress").hidden = selectSeed;
     const name = treeTypes[tree.tree_type]?.name || treeTypes.oak.name;
     if (selectSeed) {
@@ -418,14 +438,12 @@
       seedPicker.querySelector("[data-seed-progress]").textContent = saved
         ? `${saved} confirmed donation${saved === 1 ? " is" : "s are"} ready to grow this tree.`
         : "One confirmed donation grows one stage.";
-      seedOptions.forEach(option => {
-        window.SignrestTree?.render(option.querySelector("[data-tree]"), 0, option.dataset.seedOption);
-      });
       return;
     }
     holder.classList.toggle("locked-preview", locked);
     root.querySelector("[data-tree-name]").textContent = name;
-    holder.setAttribute("aria-label", `${name}, stage ${previewStage} of ${total}${locked ? ", locked" : ""}`);
+    const stageLabel = previewStage === 0 ? "Planted seed" : `Stage ${previewStage} of ${total}`;
+    holder.setAttribute("aria-label", `${name}, ${stageLabel}${locked ? ", locked" : ""}`);
     window.SignrestTree?.render(holder, previewStage, tree.tree_type || "oak");
     previousStage.disabled = previewStage === 0;
     nextStage.disabled = previewStage === total;
@@ -438,17 +456,15 @@
     });
     const complete = earned === total;
     const level = root.querySelector("[data-tree-level]");
-    level.classList.toggle("is-complete", complete);
-    level.textContent = locked
+    level.classList.toggle("is-complete", complete && previewStage === total);
+    const growthMessage = locked
       ? "This stage unlocks with more confirmed donations."
       : complete
-        ? `Congratulations! Your ${name} is fully grown.`
+        ? `Your ${name} is fully grown.`
         : earned === 0
-          ? "Seed planted. Your next confirmed donation will help it grow."
-          : `${tree.donations_to_next} more to grow a full tree, Fighting!`;
-    const claim = root.querySelector("[data-tree-claim]");
-    claim.hidden = !tree.claimable || previewStage !== earned;
-    claim.textContent = `claim the ${tree.next_tag} tag`;
+          ? `Your first of ${total} growth stages unlocks with a confirmed donation.`
+          : `${tree.donations_to_next} more confirmed donations to reach full growth.`;
+    level.textContent = `${stageLabel}. ${growthMessage}`;
   }
 
   function renderTree(state) {
@@ -461,7 +477,6 @@
       ? `${state.trees_collected} tree${state.trees_collected === 1 ? "" : "s"} collected · ${state.confirmed} confirmed donation${state.confirmed === 1 ? "" : "s"}`
       : ""; }
   }
-  const claimButton = root.querySelector("[data-tree-claim]");
   if (claimButton) claimButton.addEventListener("click", () => action(claimButton, async () => {
     donationRequest++;
     const data = await api("/api/donations/tree/claim", {method:"POST"});
@@ -483,7 +498,8 @@
       window.SignrestTree.render(art, stage, type);
     } else {
       const folder = type !== "oak" && Object.hasOwn(treeTypes, type) ? `${type}/` : "";
-      frame.src = `/assets/images/tree/${folder}tree_stage_${stage}.png`;
+      const extension = treeTypes[type]?.artExtension || "png";
+      frame.src = `/assets/images/tree/${folder}tree_stage_${stage}.${extension}`;
       frame.hidden = false;
     }
     return art;
@@ -516,7 +532,7 @@
       rabbit.append(image);
     }
     companion.append(bubble, meadow, rabbit, insects);
-    const entries = Object.entries(treeTypes);
+    const entries = offeredTypes.map(type => [type, treeTypes[type]]);
     const pageSize = 6;
     const pageCount = Math.ceil(entries.length / pageSize);
     let page = 0;
@@ -547,7 +563,6 @@
       page = Math.max(0, Math.min(index, pageCount - 1));
       const visible = entries.slice(page * pageSize, (page + 1) * pageSize);
       gallery.replaceChildren();
-      gallery.style.setProperty("--seed-columns", Math.min(3, visible.length));
       selectedSeed = visible[0][0];
       hoveredSeed = focusedSeed = null;
       for (const [type, {name, fact}] of visible) {

@@ -132,7 +132,7 @@ body.dark-mode #mainDashboard .brand-leaf-letter::before { background: #c7dc93; 
   font: 800 1.2rem/1.18 var(--woodland-title);
 }
 #mainDashboard .drawer-plant-stage { opacity: .88; }
-#mainDashboard .drawer-hanging-plant { width: 91px; right: 3px; }
+#mainDashboard .drawer-hanging-plant { width:104px; top:9px; right:-3px; transform-origin:50% 2px; }
 #mainDashboard .drawer-arrow-nav {
   position: relative;
   z-index: 4;
@@ -491,7 +491,10 @@ body.dark-mode #mainDashboard .logout-confirm-card .logout-confirm-error { color
 #mainDashboard .rank-row[data-place="1"] .rank-pos { background: #f4d282; color: #533c24; }
 #mainDashboard .rank-row[data-place="2"] .rank-pos { background: #dfe8ea; color: #35454b; }
 #mainDashboard .rank-row[data-place="3"] .rank-pos { background: #efc4a5; color: #563b2d; }
-#mainDashboard .rank-photo { width: 35px; height: 35px; }
+#mainDashboard .rank-photo { width: 35px; height: 35px; overflow:visible; }
+#mainDashboard .rank-photo > img { border-radius:50%; }
+#mainDashboard .rank-photo > .avatar-border-layer { inset:-19%; }
+#mainDashboard .rank-photo .avatar-doodles { scale:.8; }
 #mainDashboard .rank-name { font-weight: 850; }
 #mainDashboard .rank-name-row { flex-wrap: wrap; gap: 3px 6px; }
 #mainDashboard .rank-tag {
@@ -636,4 +639,17 @@ body.dark-mode #mainDashboard .logout-confirm-card .logout-confirm-error { color
 }
 @media (prefers-reduced-motion: reduce) {
   #mainDashboard .rank-peach-sticker:hover img { animation: none; }
+}
+
+
+#mainDashboard .page-switch-loader {
+  position:fixed; inset:0; z-index:60; display:grid; place-content:center; justify-items:center;
+  gap:5px; background:#f6efcd36; color:#254031; backdrop-filter:blur(9px);
+  font:900 1rem/1.35 Nunito,"Trebuchet MS",sans-serif;
+}
+#mainDashboard .page-switch-loader[hidden] { display:none; }
+#mainDashboard .page-switch-loader img { width:min(78vw,352px); height:auto; }
+body.dark-mode #mainDashboard .page-switch-loader { background:#172c26a6; color:#fff2c9; }
+@media (prefers-reduced-motion:reduce) {
+  #mainDashboard .page-switch-loader picture { display:none; }
 }

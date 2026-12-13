@@ -9,42 +9,24 @@ from werkzeug.utils import secure_filename
 from config import realtime
 from config.database import get_db_connection
 from config.mailer.mail_service import send_email
+from config.mailer.woodland import render_woodland_email
 from user.donation_files import read_proof
 from user.feedback import admin_ids, announce, deliver
 
 contact_bp = Blueprint("contact", __name__)
 
-CONTACT_EMAIL = """
-<!doctype html>
-<html lang="en">
-<body style="margin:0;background:#e7ecdf;color:#263d2a;font-family:Arial,sans-serif">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#e7ecdf">
-    <tr><td align="center" style="padding:28px 12px">
-      <table role="presentation" width="100%" cellspacing="0" cellpadding="0"
-             style="max-width:580px;background:#fffdf4;border:1px solid #bfcbb5;border-radius:12px;overflow:hidden">
-        <tr><td style="background:#2f5039;color:#fffdf4;padding:22px 24px">
-          <p style="margin:0 0 5px;font-size:12px;font-weight:bold;letter-spacing:2px">SIGNREST</p>
-          <h1 style="margin:0;font:normal 27px Georgia,serif">New contact message</h1>
-        </td></tr>
-        <tr><td style="padding:24px;word-wrap:break-word;word-break:break-word">
-          <p style="margin:0 0 7px;color:#54644f;font-size:13px"><strong>From</strong> {{ sender }}</p>
-          <h2 style="margin:0 0 17px;font:normal 23px Georgia,serif">{{ subject }}</h2>
-          <p style="margin:0;padding:16px;background:#f1f3e7;border-left:3px solid #6f8a65;font-size:15px;line-height:1.55">{% for line in message_lines %}{{ line }}{% if not loop.last %}<br>{% endif %}{% endfor %}</p>
-          {% if filenames %}
-          <p style="margin:20px 0 6px;font-size:13px"><strong>Attachments</strong></p>
-          <ul style="margin:0;padding-left:20px;font-size:14px;line-height:1.6">
-            {% for filename in filenames %}<li>{{ filename }}</li>{% endfor %}
-          </ul>
-          {% endif %}
-        </td></tr>
-        <tr><td style="padding:14px 24px;border-top:1px solid #dce3d5;color:#54644f;font-size:13px">
-          Reply to this email to respond to the sender.
-        </td></tr>
-      </table>
-    </td></tr>
-  </table>
-</body>
-</html>
+CONTACT_EMAIL_CONTENT = """
+<p style="margin:0 0 5px"><strong>From</strong> {{ sender }}</p>
+<p style="margin:0 0 13px"><strong>Subject</strong> {{ subject }}</p>
+<p style="margin:0;padding:13px;background:#f6eed6;border-left:3px solid #a48758;border-radius:6px">
+  {% for line in message_lines %}{{ line }}{% if not loop.last %}<br>{% endif %}{% endfor %}
+</p>
+{% if filenames %}
+  <p style="margin:15px 0 4px"><strong>Attachments</strong></p>
+  <ul style="margin:0;padding-left:20px">
+    {% for filename in filenames %}<li>{{ filename }}</li>{% endfor %}
+  </ul>
+{% endif %}
 """
 
 
@@ -98,9 +80,13 @@ def contact():
             if row["status"] == "sending":
                 email = sender["email"]
                 plain = f"From {email}\nSubject: {subject}\n\n{message}"
-                html_body = render_template_string(
-                    CONTACT_EMAIL, sender=email, subject=subject, message_lines=message.splitlines(),
+                body = render_template_string(
+                    CONTACT_EMAIL_CONTENT, sender=email, subject=subject, message_lines=message.splitlines(),
                     filenames=[filename for filename, _, _ in attachments],
+                )
+                html_body = render_woodland_email(
+                    "New contact message", "Contact inbox", body,
+                    footer="Reply to this email to respond to the sender.", tone="honey",
                 )
                 ok, _ = send_email("signrest.official@gmail.com", "Signrest contact · " + subject,
                                    html_body, plain, attachments=attachments, reply_to=email)
