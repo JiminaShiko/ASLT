@@ -271,7 +271,7 @@ class WordPredictor:
         self.state = "REST"
         self.log.info("loaded %s (%s, %d classes, feature v%s, %d features, "
                       "%d frames, stride %d, buffer %.1f s, gate p1 >= %.2f / "
-                      "margin >= %.2f, commit = top %d of the segment's "
+                      "margin >= %.2f, commit = top %d of the last %d "
                       "readings, mirror tta %s)", self.weights.name,
                       self.source, len(self.labels), self.fver,
                       self.net.arch.in_dim,
@@ -628,7 +628,9 @@ class WordPredictor:
         self._recent.clear()
         self._last_ms, self._commit_ts = -1e9, -1e9
         if self.tracker is not None:
-            self.tracker.restart()
+            # Clearing a live sentence keeps the same camera stream, so reset
+            # the clock without reallocating the Holistic graph.
+            self.tracker.restart(rebuild=False)
         self._last_ts, self._n_in = -1, 0
 
     def close(self) -> None:
