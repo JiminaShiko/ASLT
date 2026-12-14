@@ -674,10 +674,10 @@
     .quiz-workspace-header h2 { font: 700 clamp(1.3rem, 2.4vw, 2rem) 'Cormorant Garamond', Georgia, serif; margin: 0; overflow-wrap: anywhere; }
     .quiz-workspace-header button { flex-shrink: 0; font: 600 .8rem 'Inter', sans-serif; }
     .quiz-header-actions, .quiz-brand { display: flex; align-items: center; gap: .65rem; }
-    .quiz-brand { margin-bottom: .55rem; font: 700 1.15rem 'Cormorant Garamond', Georgia, serif; }
+    .quiz-brand { margin-bottom: .55rem; --signrest-wordmark-size: 1.15rem; }
     .quiz-brand img { object-fit: contain; }
-    .quiz-brand span, .quiz-clock { font: 600 .76rem 'Inter', sans-serif; }
-    .quiz-brand span { border-left: 1px solid #91a58b; padding-left: .65rem; }
+    .quiz-session-label, .quiz-clock { font: 600 .76rem 'Inter', sans-serif; }
+    .quiz-session-label { border-left: 1px solid #91a58b; padding-left: .65rem; }
     #quizWorkspace:not(.taking) .quiz-brand, .quiz-clock[hidden] { display: none; }
     .quiz-clock { display: inline-flex; gap: .5em; align-items: baseline; }
     .quiz-clock strong { font-variant-numeric: tabular-nums; font-size: 1.05rem; }
@@ -689,6 +689,19 @@
     #quizWorkspace:not(.taking) #workspaceContent { padding: 18px 24px 24px; }
     #quizWorkspace.reviewing {width:min(67rem,94vw);max-height:85dvh}
     #quizWorkspace.reviewing #workspaceContent {padding:18px clamp(14px,3vw,26px)}
+    .quiz-review-skeleton { display:grid; gap:16px; }
+    .quiz-review-skeleton-question { padding:13px; border:1px solid #8e9c7655; border-radius:16px; }
+    .quiz-review-skeleton-switch,.quiz-review-skeleton-line,.quiz-review-skeleton-choice {
+      background:#82936548; border-radius:13px; animation:review-skeleton-pulse 1.3s ease-in-out infinite alternate;
+    }
+    .quiz-review-skeleton-switch { width:min(290px,100%); height:38px; }
+    .quiz-review-skeleton-line { width:58%; height:17px; margin-bottom:11px; }
+    .quiz-review-skeleton-choices { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+    .quiz-review-skeleton-choice { height:60px; }
+    @keyframes review-skeleton-pulse { from { opacity:.55; } to { opacity:1; } }
+    @media(prefers-reduced-motion:reduce) {
+      .quiz-review-skeleton > div,.quiz-review-skeleton-question div { animation:none; }
+    }
     .quiz-review-switch {
       position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:5px;margin-bottom:18px;
     }
@@ -973,6 +986,7 @@
 <div id="learningPageRoot" class="learn-page-root">
   <link rel="stylesheet" href="/css/action_button.css">
   <link rel="stylesheet" href="/css/learning-woodland.css">
+  <link rel="stylesheet" href="/css/signrest-wordmark.css">
 
   <!-- Milestone notification with a five-second countdown. -->
   <div id="learnNotiOverlay" class="learn-noti-overlay" role="status" aria-live="polite">
@@ -1155,7 +1169,7 @@
     <div class="quiz-workspace-inner">
       <header class="quiz-workspace-header">
         <div class="quiz-heading-block">
-          <div class="quiz-brand"><img src="/assets/images/signrest-favicon.png" width="30" height="30" alt=""> Signrest <span>Quiz session</span></div>
+          <div class="quiz-brand"><img src="/assets/images/signrest-favicon.png" width="30" height="30" alt=""> <span class="signrest-wordmark" role="img" aria-label="Signrest">S<span class="signrest-wordmark-leaf">ı</span>gnrest</span> <span class="quiz-session-label">Quiz session</span></div>
           <h2 id="workspaceTitle"></h2>
         </div>
         <div class="quiz-header-actions">
@@ -2871,7 +2885,19 @@
 
   async function showQuizReview(quiz) {
     openWorkspace(quiz, "reviewing");
-    const panel = quizElement("div", "", "Loading review…");
+    const panel = quizElement("div");
+    panel.setAttribute("aria-busy", "true");
+    panel.setAttribute("aria-label", "Loading quiz review");
+    const skeleton = quizElement("div", "quiz-review-skeleton");
+    skeleton.setAttribute("aria-hidden", "true");
+    skeleton.append(quizElement("div", "quiz-review-skeleton-switch"));
+    const question = quizElement("div", "quiz-review-skeleton-question");
+    question.append(quizElement("div", "quiz-review-skeleton-line"));
+    const choices = quizElement("div", "quiz-review-skeleton-choices");
+    choices.append(...Array.from({length: 4}, () => quizElement("div", "quiz-review-skeleton-choice")));
+    question.append(choices);
+    skeleton.append(question);
+    panel.append(skeleton);
     workspaceContent.append(panel);
     try {
       const response = await fetch(`/api/quizzes/${quiz.quiz_id}/review`, {cache:"no-store"});
@@ -2964,6 +2990,9 @@
       showSection(false);
     } catch (error) {
       panel.textContent = error.message;
+    } finally {
+      panel.removeAttribute("aria-busy");
+      panel.removeAttribute("aria-label");
     }
   }
 

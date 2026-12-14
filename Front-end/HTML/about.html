@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>About Us and Privacy &amp; Terms · Signrest</title>
+  <link rel="icon" href="/assets/images/signrest-favicon.png">
+  <link rel="stylesheet" href="/css/public-woodland.css">
+  <link rel="stylesheet" href="/css/signrest-wordmark.css">
+  <script src="/js/public-theme.js"></script>
+  <script>
+    function showAboutSection() {
+      const section = new URLSearchParams(location.search).get("section") || location.hash.slice(1);
+      const privacy = section === "privacy-terms";
+      document.documentElement.dataset.aboutSection = privacy ? "privacy-terms" : "about-us";
+      document.title = (privacy ? "Privacy & Terms" : "About Us") + " · Signrest";
+      document.querySelectorAll(".about-nav [data-section]").forEach(link => {
+        if (link.dataset.section === document.documentElement.dataset.aboutSection) {
+          link.setAttribute("aria-current", "page");
+        } else {
+          link.removeAttribute("aria-current");
+        }
+      });
+    }
+
+    showAboutSection();
+    document.addEventListener("DOMContentLoaded", showAboutSection);
+    window.addEventListener("hashchange", showAboutSection);
+  </script>
+</head>
+<body class="public-page">
+  <header class="public-nav public-wrap">
+    <a class="public-brand" href="/"><img src="/assets/images/signrest-favicon.png" alt=""><span class="signrest-wordmark" role="img" aria-label="Signrest">S<span class="signrest-wordmark-leaf">ı</span>gnrest</span></a>
+    <div class="public-nav-actions">
+      <a class="woodland-button" href="/">← Back to Home</a>
+      <button type="button" class="woodland-button public-theme" data-theme-toggle aria-label="Dark mode" aria-pressed="false">
+        <img class="theme-sun" src="/assets/images/sun_bgremove.png" alt="">
+        <img class="theme-moon" src="/assets/images/moon_bgremove.png" alt="">
+      </button>
+    </div>
+  </header>
+  <main class="about-page public-wrap">
+    <nav class="about-nav" aria-label="On this page">
+      <a class="woodland-button" href="?section=about-us" data-section="about-us">About Us</a>
+      <a class="woodland-button" href="?section=privacy-terms" data-section="privacy-terms">Privacy &amp; Terms</a>
+    </nav>
+    <section class="woodland-panel about-story" id="about-us-panel" aria-labelledby="about-title">
+      <div class="about-intro">
+        <p class="about-batch">15th Batch · Group G</p>
+        <h1 id="about-title">The team behind Signrest</h1>
+        <p>We’re students at <strong>Metro IT and Japanese Language Center</strong>. We built Signrest as our final AI project to help learners explore and practice American Sign Language through translation tools, visual lessons, and quizzes.</p>
+        <a class="woodland-button project-link" href="https://github.com/JiminaShiko/ASLT">Explore the project on GitHub ↗</a>
+      </div>
+      <div class="about-meadow" aria-hidden="true">
+        <img class="about-meadow-ground" src="/assets/images/seed-catalog-meadow.png" alt="">
+        <img class="about-mascot about-peach" src="/assets/images/mr-peach-still.png" alt="">
+        <img class="about-mascot about-rabbit" src="/assets/images/landing-mr-rabbit.webp" alt="">
+        <img class="about-mascot about-turtle" src="/assets/images/signrest-turtle.png" alt="">
+      </div>
+      <div class="about-crew">
+        <h2>Our team</h2>
+        <ul class="about-team">
+          <li>Zin Lin Htet <small>Team leader</small></li>
+          <li>Zin Moe Hein</li>
+          <li>Kyi Sin Lat</li>
+          <li>Shoon Lae Nay Chi</li>
+          <li>Wai Yan Oo</li>
+          <li>Wai Lin Htun</li>
+        </ul>
+      </div>
+    </section>
+    <section class="woodland-panel about-policy" id="privacy-terms-panel" aria-labelledby="privacy-title">
+      <h1 id="privacy-title">Privacy &amp; Terms</h1>
+      <div class="about-policy-grid">
+        <article>
+          <h3>Account and activity</h3>
+          <ul>
+            <li>We use your name and email to manage your account and send verification or recovery messages.</li>
+            <li>We save learning progress and translation history, which may include uploaded files.</li>
+            <li>The public leaderboard may show your display name, photo, tag, and ranking.</li>
+            <li>A session cookie keeps you signed in. Browser storage remembers settings such as your theme.</li>
+          </ul>
+        </article>
+        <article>
+          <h3>Messages and donations</h3>
+          <p>We use feedback, support messages, and attachments to respond to you. We keep donation details and any payment evidence you share to review donations and issue vouchers or certificates. Stripe processes card payments made through Stripe Checkout.</p>
+        </article>
+        <article>
+          <h3>Using Signrest</h3>
+          <p>Use Signrest respectfully and upload only material you have permission to share. AI translations can make mistakes. Verify important translations with a fluent signer or qualified interpreter.</p>
+        </article>
+        <article>
+          <h3>Questions or requests</h3>
+          <p>Email <a class="about-contact" href="mailto:signrest.official@gmail.com">signrest.official@gmail.com</a> for privacy questions or to ask about correcting or deleting your information.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

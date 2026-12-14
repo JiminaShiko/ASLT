@@ -304,56 +304,79 @@
 <div id="profilePageRoot" class="profile-root">
   <div class="profile-stage">
 
-    <div class="profile-top-header"><button type="button" id="profileBackBtn">← Profile settings</button></div>
+    <div class="profile-top-header">
+      <button type="button" id="profileBackBtn"><span aria-hidden="true">←</span><span>Profile settings</span></button>
+    </div>
     <div class="cover-sky-shell" aria-hidden="true">
       <video id="profileCoverVideo" class="cover-sky-video" autoplay loop muted playsinline preload="metadata"></video>
     </div>
-    <div class="profile-identity-card">
-      <div class="profile-avatar-stage avatar-border-host" id="profileAvatarStage" tabindex="0" aria-label="Profile avatar">
-        <img id="profilePageAvatarImg" src="/assets/images/mr-peach-still.png" alt="" fetchpriority="high" class="profile-photo" />
-        <span class="profile-default-doodles" aria-hidden="true"><i>✦</i><i>♡</i><i>●</i><i>✿</i></span>
+    <div class="profile-overview">
+      <div class="profile-identity-card">
+        <div class="profile-avatar-stage avatar-border-host" id="profileAvatarStage" tabindex="0" aria-label="Profile avatar">
+          <img id="profilePageAvatarImg" src="/assets/images/mr-peach-still.png" alt="" fetchpriority="high" class="profile-photo" />
+          <span class="profile-default-doodles" aria-hidden="true"><i>✦</i><i>♡</i><i>●</i><i>✿</i></span>
+        </div>
+        <div class="profile-identity-details">
+          <h1 id="profileUsernameText">Loading profile…</h1>
+          <p class="profile-email"><strong>Email</strong> <span id="profileEmailText"></span></p>
+        </div>
+        <div class="profile-account">
+          <button type="button" id="openProfileEditBtn">Edit profile <span aria-hidden="true">›</span></button>
+          <button type="button" id="openProfilePasswordBtn">Change password <span aria-hidden="true">›</span></button>
+          <button type="button" id="openProfileBordersBtn">Profile border <span aria-hidden="true">›</span></button>
+        </div>
       </div>
-      <h1 id="profileUsernameText">Loading profile…</h1>
-      <div class="profile-account">
-        <p class="profile-email"><strong>Email</strong> <span id="profileEmailText"></span></p>
-        <button type="button" id="openProfileEditBtn">Edit profile <span aria-hidden="true">›</span></button>
-        <button type="button" id="openProfilePasswordBtn">Change password <span aria-hidden="true">›</span></button>
-        <button type="button" id="openProfileBordersBtn">Profile border <span aria-hidden="true">›</span></button>
-      </div>
+      <section class="profile-stat-grid" aria-label="Your achievements">
+        <article class="profile-stat-card">
+          <h2>
+            <picture class="profile-stat-icon">
+              <source media="(prefers-reduced-motion: no-preference)" srcset="/assets/gif/profile-ranking.gif">
+              <img src="/assets/gif/profile-ranking.webp" width="28" height="28" alt="">
+            </picture>
+            <span>Ranking</span>
+          </h2>
+          <div id="statRankingValue" class="profile-stat-body">Loading…</div>
+        </article>
+        <article class="profile-stat-card">
+          <h2>
+            <picture class="profile-stat-icon">
+              <source media="(prefers-reduced-motion: no-preference)" srcset="/assets/gif/profile-donation.gif">
+              <img src="/assets/gif/profile-donation.webp" width="28" height="28" alt="">
+            </picture>
+            <span>Donation</span>
+          </h2>
+          <div id="statDonationValue" class="profile-stat-body">Loading…</div>
+        </article>
+        <article class="profile-stat-card">
+          <h2>
+            <picture class="profile-stat-icon">
+              <source media="(prefers-reduced-motion: no-preference)" srcset="/assets/gif/profile-tag.gif">
+              <img src="/assets/gif/profile-tag.webp" width="28" height="28" alt="">
+            </picture>
+            <span>Special tag</span>
+            <button type="button" id="openSpecialTags" class="profile-tag-info" aria-label="Special tag details" aria-haspopup="dialog" disabled>ⓘ</button>
+          </h2>
+          <div id="statSpecialTagValue" class="profile-stat-body">
+            <div class="profile-tag-current">
+              <span id="activeSpecialTag">Loading…</span>
+              <button type="button" id="toggleClaimedTags" class="profile-tag-toggle" aria-label="Show claimed tags" aria-expanded="false" aria-controls="profileClaimedTags" hidden>
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg>
+              </button>
+            </div>
+            <ul id="profileClaimedTags" class="profile-claimed-tags" aria-label="Claimed tags" hidden></ul>
+          </div>
+        </article>
+      </section>
     </div>
-    <section class="profile-stat-grid" aria-label="Your achievements">
-      <article class="profile-stat-card">
-        <h2>
-          <picture class="profile-stat-icon">
-            <source media="(prefers-reduced-motion: no-preference)" srcset="/assets/gif/profile-ranking.gif">
-            <img src="/assets/gif/profile-ranking.webp" width="28" height="28" alt="">
-          </picture>
-          <span>Ranking</span>
-        </h2>
-        <div id="statRankingValue" class="profile-stat-body">Loading…</div>
-      </article>
-      <article class="profile-stat-card">
-        <h2>
-          <picture class="profile-stat-icon">
-            <source media="(prefers-reduced-motion: no-preference)" srcset="/assets/gif/profile-donation.gif">
-            <img src="/assets/gif/profile-donation.webp" width="28" height="28" alt="">
-          </picture>
-          <span>Donation</span>
-        </h2>
-        <div id="statDonationValue" class="profile-stat-body">Loading…</div>
-      </article>
-      <article class="profile-stat-card">
-        <h2>
-          <picture class="profile-stat-icon">
-            <source media="(prefers-reduced-motion: no-preference)" srcset="/assets/gif/profile-tag.gif">
-            <img src="/assets/gif/profile-tag.webp" width="28" height="28" alt="">
-          </picture>
-          <span>Special tag</span>
-        </h2>
-        <div id="statSpecialTagValue" class="profile-stat-body">Loading…</div>
-      </article>
-    </section>
   </div>
+
+  <dialog id="profileTagsDialog" class="profile-border-dialog profile-tags-dialog" aria-labelledby="profileTagsTitle">
+    <form method="dialog" class="profile-border-header">
+      <h2 id="profileTagsTitle">Special tags</h2>
+      <button class="profile-border-close" aria-label="Close">×</button>
+    </form>
+    <ul id="profileTagsList" class="profile-tags-list"></ul>
+  </dialog>
 
   <dialog id="profileBordersDialog" class="profile-border-dialog" aria-labelledby="profileBordersTitle">
     <form method="dialog" class="profile-border-header">
@@ -481,8 +504,10 @@
 
 <link rel="stylesheet" href="/css/profile-woodland.css">
 <link rel="stylesheet" href="/css/profile-borders.css">
+<link rel="stylesheet" href="/css/special-tags.css">
 <link rel="stylesheet" href="/css/inform-woodland.css">
 <script src="/js/profile-borders.js"></script>
+<script src="/js/special-tags.js"></script>
 <script src="/js/inform_notice.js"></script>
 <script>
 (function initSignrestProfile() {
@@ -1153,6 +1178,63 @@
   const rankValue = document.getElementById("statRankingValue");
   const donationValue = document.getElementById("statDonationValue");
   const tagValue = document.getElementById("statSpecialTagValue");
+  const tagsButton = document.getElementById("openSpecialTags");
+  const tagsDialog = document.getElementById("profileTagsDialog");
+  const tagsList = document.getElementById("profileTagsList");
+  const activeTag = document.getElementById("activeSpecialTag");
+  const claimedToggle = document.getElementById("toggleClaimedTags");
+  const claimedList = document.getElementById("profileClaimedTags");
+  tagsButton.addEventListener("click", () => tagsDialog.showModal());
+
+  function setClaimedTagsExpanded(expanded) {
+    claimedList.hidden = !expanded;
+    claimedToggle.setAttribute("aria-expanded", String(expanded));
+    claimedToggle.setAttribute("aria-label", expanded ? "Hide claimed tags" : "Show claimed tags");
+  }
+  claimedToggle.addEventListener("click", () => setClaimedTagsExpanded(claimedList.hidden));
+
+  function paintTagMilestones(tree) {
+    if (!Array.isArray(tree.tag_milestones)) return;
+    const catalog = new Map();
+    const claimed = [];
+    for (const milestone of tree.tag_milestones) {
+      if (!catalog.has(milestone.name)) catalog.set(milestone.name, []);
+      if (milestone.level) catalog.get(milestone.name).push(milestone.level);
+      if (tree.trees_collected >= milestone.trees) claimed.push(milestone);
+    }
+
+    tagsList.replaceChildren();
+    for (const [name, levels] of catalog) {
+      const row = document.createElement("li");
+      const title = document.createElement("strong");
+      title.textContent = name;
+      row.append(title);
+      if (levels.length) {
+        const levelList = document.createElement("span");
+        levelList.className = "profile-tag-levels";
+        for (const level of levels) {
+          const label = document.createElement("span");
+          label.textContent = "Level " + level;
+          levelList.append(label);
+        }
+        row.append(levelList);
+      }
+      tagsList.append(row);
+    }
+
+    claimedList.replaceChildren(...claimed.reverse().map(milestone => {
+      const row = document.createElement("li");
+      const badge = document.createElement("strong");
+      badge.className = "profile-collectible-tag";
+      badge.tabIndex = 0;
+      window.SignrestTags.render(badge, milestone);
+      row.append(badge);
+      return row;
+    }));
+    claimedToggle.hidden = claimed.length === 0;
+    if (claimedToggle.hidden) setClaimedTagsExpanded(false);
+    tagsButton.disabled = false;
+  }
 
   function ordinal(rank) {
     if (!rank) return "Unranked";
@@ -1210,15 +1292,17 @@
       link.textContent = "Choose a seed";
       donationValue.append(link);
     }
-    tagValue.replaceChildren();
-    const tag = document.createElement(tree.special_tag ? "strong" : "span");
-    if (tree.special_tag) tag.className = "profile-collectible-tag";
-    tag.textContent = tree.special_tag || "No tag yet";
-    tagValue.append(tag);
+    tagValue.querySelector(".profile-tag-claim")?.remove();
+    const hasTag = Boolean(tree.tag_details || tree.special_tag);
+    activeTag.classList.toggle("profile-collectible-tag", hasTag);
+    window.SignrestTags.render(activeTag, tree.tag_details || {name: tree.special_tag || "No tag yet"});
+    paintTagMilestones(tree);
     if (!tree.claimable) return;
     const claim = document.createElement("button");
     claim.type = "button";
-    claim.textContent = "Claim " + tree.next_tag;
+    const next = tree.next_tag_details;
+    claim.textContent = next?.level ? "Claim " + next.name + " · Level " + next.level
+      : tree.next_tag ? "Claim " + tree.next_tag : "Collect tree";
     const message = document.createElement("p");
     message.setAttribute("role", "status");
     claim.onclick = async () => {
@@ -1235,7 +1319,10 @@
         claim.disabled = false;
       }
     };
-    tagValue.append(claim, message);
+    const claimArea = document.createElement("div");
+    claimArea.className = "profile-tag-claim";
+    claimArea.append(claim, message);
+    tagValue.append(claimArea);
   }
 
   const cachedUser = window.signrestProfileIdentity;
@@ -1249,7 +1336,7 @@
   loadRanking();
   profileData("/api/donations/tree").then(data => paintDonation(data.tree)).catch(() => {
     donationValue.textContent = "Donation progress unavailable";
-    tagValue.textContent = "Tag unavailable";
+    activeTag.textContent = "Tag unavailable";
   });
   if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) startCoverVideo();
 })();

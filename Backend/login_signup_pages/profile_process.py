@@ -110,15 +110,3 @@ def save_user_profile():
     finally:
         if conn and conn.is_connected():
             conn.close()
-
-
-@profile_bp.route("/api/profile/skip", methods=["POST"])
-def skip_profile_setup():
-    """Skip profile setup but keep the session; photo + username still gate completion."""
-    if not session.get("user_id"):
-        return jsonify({"success": False, "redirect_url": "/login"}), 401
-
-    session["profile_completed"] = bool(
-        session.get("username") and session.get("profile_photo")
-    )
-    return jsonify({"success": True, "redirect_url": "/home"}), 200

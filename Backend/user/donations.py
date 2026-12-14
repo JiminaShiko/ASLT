@@ -25,6 +25,7 @@ from config.database.db_connection import get_db_connection
 from config.mailer.mail_service import send_email
 from config.mailer.woodland import mail_text, render_woodland_email
 from config.stripe_config import stripe_secret_key
+from user.special_tags import earned_tag, tag_milestones
 from user.donation_files import (VOUCHER_DEFAULT_MESSAGE, certificate_pdf, discard_proof, proof_download,
                                  read_proof, store_proof, totals_label, voucher_pdf)
 
@@ -208,8 +209,6 @@ TREE_TYPES = ("oak", "japanese-maple", "christmas-fir", "willow", "blue-hydrange
 TREE_LEVEL_TITLES = ("Seed", "Sprout", "Sapling", "Young Tree", "Leafing Tree",
                      "Blooming Tree", "Branching Tree", "Tall Canopy", "Old Oak",
                      "Elder Oak", "Grand Oak")
-TAG_TITLES = ("Seedling Patron", "Grove Guardian", "Forest Keeper",
-              "Elder of the Grove", "Ancient Grove Keeper")
 
 
 def tree_account(cur, user_id, lock=False):
@@ -263,6 +262,9 @@ def tree_state(cur, user_id, account=None):
         level_title = ("Sprout", "Seedling", "Young Shrub", "Leafing Shrub", "First Buds",
                        "Budding Hydrangea", "First Blooms", "Flowering Hydrangea",
                        "Full Flower Clusters", "Full Bloom")[stage - 1]
+    milestones = tag_milestones()
+    tag = earned_tag(claimed, account.get("special_tag") or "")
+    next_tag = milestones[claimed] if claimed < len(milestones) else None
     return {
         "stage": stage,
         "stages": TREE_STAGES,
@@ -275,8 +277,11 @@ def tree_state(cur, user_id, account=None):
         "donations_to_next": TREE_STAGES - stage,
         "trees_collected": claimed,
         "claimable": stage >= TREE_STAGES,
-        "special_tag": account.get("special_tag") or "",
-        "next_tag": TAG_TITLES[min(claimed, len(TAG_TITLES) - 1)],
+        "special_tag": tag["name"] if tag else "",
+        "tag_details": tag,
+        "tag_milestones": milestones,
+        "next_tag": next_tag["name"] if next_tag else "",
+        "next_tag_details": next_tag,
     }
 
 
@@ -386,7 +391,7 @@ def claim_tree():
         tree_types[str(cycle + 1)] = None
         save_tree_types(cur, user_id, tree_types)
         cur.execute("UPDATE users SET trees_claimed=trees_claimed+1, special_tag=%s WHERE user_id=%s",
-                    (state["next_tag"], user_id))
+                    (state["next_tag"] or state["special_tag"], user_id))
         return jsonify(tree=tree_state(cur, user_id), claimed_tag=state["next_tag"])
 
 

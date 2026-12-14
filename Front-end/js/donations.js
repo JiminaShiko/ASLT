@@ -27,7 +27,7 @@
   let account = {};
   let rows = [];
   let donationPage = 0;
-  const donationsPerPage = 8;
+  const donationsPerPage = 5;
   let expiryTimer;
   let inboxRequest = 0;
   let donationRequest = 0;
@@ -197,19 +197,7 @@
       donationDate(b.completed_at) - donationDate(a.completed_at) || b.index - a.index
     );
     if (!trees.length) {
-      const empty = el("section", null, "giving-certificate-empty");
-      empty.setAttribute("aria-label", "Certificate progress");
-      empty.innerHTML = '<div class="certificate-empty-art" aria-hidden="true">'
-        + '<span class="certificate-sun"></span><span class="certificate-hill certificate-hill-back"></span>'
-        + '<span class="certificate-hill certificate-hill-front"></span>'
-        + '<span class="certificate-sapling"><i></i><i></i><b></b></span></div>'
-        + '<div class="certificate-empty-copy"><span class="certificate-empty-kicker">A little forest is growing</span>'
-        + '<h3>Your first tree certificate is on its way</h3>'
-        + '<p>A certificate appears here once ten confirmed donations have grown a full tree.</p>'
-        + '<div class="certificate-growth" role="img" aria-label="Certificate progress: 0 of 10 confirmed donations">'
-        + Array.from({length:10}, () => '<i></i>').join('') + '</div>'
-        + '<span class="certificate-growth-label">10 confirmed donations · 1 full tree</span></div>';
-      box.replaceChildren(empty);
+      box.replaceChildren(el("p", "No certificates yet.", "giving-log giving-empty-card giving-empty-message"));
       return;
     }
     box.replaceChildren(...trees.map(certificate));
@@ -426,8 +414,12 @@
     holder.hidden = selectSeed;
     claimButton.hidden = selectSeed || !tree.claimable || previewStage !== earned;
     if (!claimButton.hidden) {
-      claimName.textContent = tree.next_tag;
-      claimButton.setAttribute("aria-label", `Claim the ${tree.next_tag} tag`);
+      const next = tree.next_tag_details;
+      const label = next?.level ? next.name + " · Level " + next.level : tree.next_tag;
+      claimButton.querySelector("[data-tree-claim-label]").textContent = label ? "Claim tag" : "Collect tree";
+      claimName.textContent = label;
+      claimName.hidden = !label;
+      claimButton.setAttribute("aria-label", label ? "Claim " + label : "Collect tree");
     }
     root.querySelector(".giving-tree-progress").hidden = selectSeed;
     const name = treeTypes[tree.tree_type]?.name || treeTypes.oak.name;
@@ -481,7 +473,9 @@
     donationRequest++;
     const data = await api("/api/donations/tree/claim", {method:"POST"});
     renderTree(data.tree);
-    say(`Special tag claimed: ${data.claimed_tag}. Choose a seed for your next tree.`);
+    const tag = data.tree.tag_details;
+    const name = tag?.level ? tag.name + " · Level " + tag.level : data.claimed_tag;
+    say(data.claimed_tag ? name + " claimed. Choose your next seed." : "Tree collected. Choose your next seed.");
     seedPicker.querySelector("[data-seed-option]")?.focus({preventScroll: true});
   }));
   function collectionArtwork(className, stage, type, tag = "div") {
@@ -627,7 +621,7 @@
       return;
     }
     const cards = [];
-    for (let index = 0; index < collected; index += 1) {
+    for (let index = collected - 1; index >= 0; index -= 1) {
       const card = el("div", null, "giving-collected");
       const type = tree.collected_tree_types?.[index] || "oak";
       const art = collectionArtwork("giving-collected-tree", 10, type);
@@ -905,6 +899,7 @@
 
   function donations(changedDate) {
     list.replaceChildren();
+    if (logFilters) logFilters.hidden = !rows.length;
     const today = syncDonationDates(changedDate);
     const from = donationFrom?.value ? donationFrom.valueAsNumber : -Infinity;
     const to = donationTo?.value ? donationTo.valueAsNumber : Infinity;
@@ -912,7 +907,7 @@
     if (clearDonationDates) clearDonationDates.hidden = !hasDateFilter;
     const payment = logPayment?.value || "";
     const hasFutureDate = (Number.isFinite(from) && from > today) || (Number.isFinite(to) && to > today);
-    if (hasFutureDate || from > to) {
+    if (rows.length && (hasFutureDate || from > to)) {
       if (logPager) logPager.hidden = true;
       const error = el("p", hasFutureDate ? "Choose dates on or before today."
         : "Choose a From date on or before the To date.");
@@ -929,7 +924,7 @@
       }
       if (payment && row.payment_method !== payment) return false;
       if (!hasDateFilter) return true;
-      const date = submittedDate(row.created_at);
+      const date = donationDate(row.created_at);
       const day = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
       return day >= from && day <= to;
     });
@@ -965,9 +960,11 @@
       list.append(line);
     }
     if (!list.children.length) {
-      list.textContent = hasDateFilter || payment || status !== "all"
+      const hasFilters = hasDateFilter || payment || (filter && filter.value !== "all");
+      const message = (admin || rows.length) && hasFilters
         ? "No donations match these filters."
-        : admin ? "No donations yet." : "Your first donation will appear here.";
+        : "No donations yet.";
+      list.append(el("p", message, "giving-empty-message"));
     }
   }
   function announceInboxChange() {
@@ -1230,17 +1227,6 @@
     donationFrom.value = donationTo.value = "";
     resetDonationPage();
     donationFrom.focus();
-  });
-  logFilters?.addEventListener("submit", event => event.preventDefault());
-  logFilters?.addEventListener("reset", () => setTimeout(resetDonationPage, 0));
-  logPayment?.addEventListener("change", () => resetDonationPage());
-  logPrevious?.addEventListener("click", () => {
-    donationPage--;
-    donations();
-  });
-  logNext?.addEventListener("click", () => {
-    donationPage++;
-    donations();
   });
   // account_realtime.js announces a submitted or reviewed donation; reload the list
   // (never under an open dialog, which may hold a form the reader is filling in).

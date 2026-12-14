@@ -427,6 +427,26 @@ class DonationWorkflowTests(unittest.TestCase):
         collected = response_json(self.client.post("/api/donations/tree/claim"))["tree"]
         self.assertEqual(collected["collected_tree_types"], ["christmas-fir", "japanese-maple"])
 
+    def test_leveled_tags_match_collected_trees_on_profile_and_leaderboard(self):
+        self.conn.db.execute(
+            "UPDATE users SET trees_claimed=3, special_tag='Forest Keeper' WHERE user_id=1"
+        )
+        self.conn.db.executemany(
+            "INSERT INTO donations (user_id, status, amount_usd_equiv) VALUES (1, 'confirmed', 1)",
+            [() for _ in range(40)],
+        )
+        self.login(1)
+        tree = response_json(self.client.get("/api/donations/tree"))["tree"]
+        self.assertEqual(len(tree["tag_milestones"]), 11)
+        self.assertEqual(tree["tag_details"], {"name": "Forest Keeper", "level": 1, "trees": 3})
+        self.assertEqual(tree["next_tag_details"]["level"], 2)
+        self.assertEqual(tree["tag_milestones"][-1],
+                         {"name": "Ancient Grove Keeper", "level": 3, "trees": 11})
+        leaderboard = response_json(self.client.get("/api/leaderboard"))
+        self.assertEqual(leaderboard["donation"]["top"][0]["tag_details"], tree["tag_details"])
+        after = response_json(self.client.post("/api/donations/tree/claim"))["tree"]
+        self.assertEqual(after["tag_details"], {"name": "Forest Keeper", "level": 2, "trees": 4})
+
     def test_alert_is_sent_only_after_commit(self):
         events = []
         commit = self.conn.commit

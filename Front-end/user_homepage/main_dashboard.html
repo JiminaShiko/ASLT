@@ -111,12 +111,7 @@
       object-fit: contain;
     }
 
-    .brand-name {
-      font-family: 'Cormorant Garamond', Georgia, serif;
-      font-size: 1.85rem;
-      font-weight: 600;
-      letter-spacing: 0.01em;
-    }
+    .brand-link { --signrest-wordmark-size: clamp(1.5rem, 2.6vw, 2.38rem); }
 
     .profile-trigger-btn {
       position: relative;
@@ -935,13 +930,15 @@
   <link rel="stylesheet" href="/css/user_dark_palette.css">
   <link rel="stylesheet" href="/css/dashboard-woodland.css">
   <link rel="stylesheet" href="/css/profile-borders.css">
+  <link rel="stylesheet" href="/css/special-tags.css">
 <script>try{var st=localStorage.getItem('signrest_theme');document.documentElement.dataset.theme=st==='dark'?'dark':'light'}catch(e){}</script>
 <link rel="stylesheet" href="/css/site-loader.css">
 <script src="/js/site_loader.js" defer></script>
   <link rel="stylesheet" href="/css/inform-woodland.css">
+<link rel="stylesheet" href="/css/signrest-wordmark.css">
 </head>
 <body data-user-palette="field-guide">
-<div class="site-loader" id="siteLoader" data-wait-for-page role="status" aria-label="Loading Signrest"><div class="site-loader__sky" aria-hidden="true"><span class="site-loader__orb"><i class="site-loader__sun"></i><i class="site-loader__moon"></i></span><span class="site-loader__star">✦</span><span class="site-loader__star">✦</span><span class="site-loader__star">✦</span><img class="site-loader__leaf" src="/assets/images/green_element_23.png" alt=""><img class="site-loader__leaf" src="/assets/images/green_element_23.png" alt=""><img class="site-loader__leaf" src="/assets/images/green_element_23.png" alt=""></div><div class="site-loader__center"><div class="site-loader__brand"><img src="/assets/images/signrest-favicon.png" alt=""><span>Signrest</span></div><p class="site-loader__caption">A little friendly growing</p><div class="site-loader__path" aria-hidden="true"><span class="site-loader__runners"><picture class="race-turtle"><source media="(prefers-reduced-motion: reduce)" srcset="/assets/images/turtle-running-rest.png"><img src="/assets/gif/turtle-running.gif" alt=""></picture><picture class="race-rabbit"><source media="(prefers-reduced-motion: reduce)" srcset="/assets/images/rabbit-running-rest.png"><img src="/assets/gif/rabbit-running.gif" alt=""></picture><picture class="race-peach"><source media="(prefers-reduced-motion: reduce)" srcset="/assets/images/mr-peach-still.png"><img src="/assets/gif/mr-peach-running.gif" alt=""></picture></span><span class="race-goal"></span></div></div></div>
+<div class="site-loader" id="siteLoader" data-wait-for-page role="status" aria-label="Loading Signrest"><div class="site-loader__sky" aria-hidden="true"><span class="site-loader__orb"><i class="site-loader__sun"></i><i class="site-loader__moon"></i></span><span class="site-loader__star">✦</span><span class="site-loader__star">✦</span><span class="site-loader__star">✦</span><img class="site-loader__leaf" src="/assets/images/green_element_23.png" alt=""><img class="site-loader__leaf" src="/assets/images/green_element_23.png" alt=""><img class="site-loader__leaf" src="/assets/images/green_element_23.png" alt=""></div><div class="site-loader__center"><div class="site-loader__brand"><img src="/assets/images/signrest-favicon.png" alt=""><span class="signrest-wordmark" role="img" aria-label="Signrest">S<span class="signrest-wordmark-leaf">ı</span>gnrest</span></div><p class="site-loader__caption">A little friendly growing</p><div class="site-loader__path" aria-hidden="true"><span class="site-loader__runners"><picture class="race-turtle"><source media="(prefers-reduced-motion: reduce)" srcset="/assets/images/turtle-running-rest.png"><img src="/assets/gif/turtle-running.gif" alt=""></picture><picture class="race-rabbit"><source media="(prefers-reduced-motion: reduce)" srcset="/assets/images/rabbit-running-rest.png"><img src="/assets/gif/rabbit-running.gif" alt=""></picture><picture class="race-peach"><source media="(prefers-reduced-motion: reduce)" srcset="/assets/images/mr-peach-still.png"><img src="/assets/gif/mr-peach-running.gif" alt=""></picture></span><span class="race-goal"></span></div></div></div>
 
   <div id="bgPhotoLayer" class="bg-photo-layer"></div>
   <div class="bg-veil"></div>
@@ -953,7 +950,7 @@
     <header class="dashboard-topbar">
       <a href="/" class="brand-link" aria-label="Signrest Home">
         <img id="brandLogoImg" class="brand-logo-img" alt="Signrest Logo" />
-        <span class="brand-name" aria-hidden="true">S<span class="brand-leaf-letter">ı</span>gnrest</span>
+        <span class="signrest-wordmark" aria-hidden="true">S<span class="signrest-wordmark-leaf">ı</span>gnrest</span>
       </a>
 
       <button
@@ -1115,15 +1112,14 @@
               <img src="/assets/gif/mr-peach-wave.gif" width="208" height="208" alt="">
             </picture>
           </div>
+          <div class="logout-crest-brand"><span class="signrest-wordmark" aria-hidden="true">S<span class="signrest-wordmark-leaf">ı</span>gnrest</span></div>
           <svg class="logout-peach-crest" viewBox="0 0 240 185" focusable="false">
             <defs>
-              <path id="logoutSignrestArc" d="M37 80 Q120 -7 203 80"/>
               <g id="logoutFern">
                 <path class="logout-fern-stem" d="M103 174C73 174 42 162 26 137"/>
                 <path d="M82 171c-8-16-20-22-28-20 5 11 15 17 28 20ZM66 166c-7 8-19 9-27 5 8-6 16-7 27-5ZM56 160c-5-13-15-20-24-20 4 10 12 17 24 20ZM42 151c-10 2-20-1-26-8 11-2 20 2 26 8ZM32 144c-7-4-12-12-11-20 7 5 12 12 11 20Z"/>
               </g>
             </defs>
-            <text text-anchor="middle"><textPath href="#logoutSignrestArc" startOffset="50%">Signrest</textPath></text>
             <use class="logout-fern" href="#logoutFern"/>
             <use class="logout-fern" href="#logoutFern" transform="translate(240 0) scale(-1 1)"/>
           </svg>
@@ -1153,9 +1149,10 @@
   </div>
 
   <script src="/js/profile-borders.js"></script>
+  <script src="/js/special-tags.js"></script>
   <script>
     const DASHBOARD_ASSETS = {
-      logo:     "../assets/images/logo.png",
+      logo:     "/assets/images/signrest-favicon.png",
       bgLight:  "../assets/images/login_bg_11.jpg",
       bgDark:   "../assets/images/login_bg_night_1.jpg"
     };
@@ -1534,7 +1531,7 @@
       if (person.special_tag) {
         const tag = document.createElement("span");
         tag.className = "rank-tag";
-        tag.textContent = person.special_tag;
+        window.SignrestTags.render(tag, person.tag_details || {name: person.special_tag});
         nameRow.append(tag);
       }
       identity.append(nameRow);
@@ -2055,7 +2052,7 @@
       });
     });
 
-    const sharedPageScripts = new Set(["/js/session_presence.js", "/js/account_realtime.js", "/js/frog_cursor.js", "/js/profile-borders.js"]
+    const sharedPageScripts = new Set(["/js/session_presence.js", "/js/account_realtime.js", "/js/frog_cursor.js", "/js/profile-borders.js", "/js/special-tags.js"]
       .map(path => new URL(path, location.origin).href));
 
     const pageSwitchLoader = document.getElementById("pageSwitchLoader");
