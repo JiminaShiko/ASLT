@@ -81,27 +81,55 @@
     #admin-header #admin-inbox-link { width: 42px; height: 42px; }
   }
   #logout-dialog {
-    width: min(390px, calc(100vw - 24px)); aspect-ratio: 375 / 264;
-    padding: 32px clamp(28px, 9vw, 48px); margin: auto; text-align: center;
-    border: 0; border-radius: 0; box-shadow: none; color: #141b0a;
-    /* Fit the painted portion of the transparent 675 × 1200 source. */
-    background: transparent url("/assets/images/logout_card_bg_remove.png") 46% 49.47% / 180% 454.55% no-repeat;
-    filter: drop-shadow(0 10px 16px #101b0c55);
+    --logout-surface: #fbf3dd;
+    --logout-text: #39442e;
+    --logout-border: #c9bb93;
+    --logout-divider: #d8cba8;
+    --logout-inset: #e6dcc0;
+    --logout-control: #f3ead2;
+    --logout-primary: #7d9c6c;
+    width: min(350px, calc(100vw - 24px));
+    max-height: calc(100dvh - 24px);
+    box-sizing: border-box;
+    margin: auto;
+    padding: 0;
+    border: 1px solid var(--logout-border);
+    border-radius: 16px;
+    background: var(--logout-surface);
+    color: var(--logout-text);
+    box-shadow: 0 10px 26px #26341e48, inset 0 2px var(--logout-inset);
   }
-  #logout-dialog[open] { display: flex; flex-direction: column; justify-content: safe center; align-items: center; }
-  #logout-dialog img { display: block; width: 48px; height: 48px; margin: 0 auto 8px; object-fit: contain; }
+  :root[data-theme="dark"] #logout-dialog {
+    --logout-surface: #27342a;
+    --logout-text: #e6edda;
+    --logout-border: #4a6049;
+    --logout-divider: #3d5240;
+    --logout-inset: #35462f;
+    --logout-control: #2f3f31;
+    --logout-primary: #93b077;
+  }
+  #logout-dialog::backdrop { background: #14211799; backdrop-filter: blur(2px); }
+  .logout-card { padding: 19px 20px 16px; text-align: center; }
+  .logout-card .logout-illustration {
+    display: block; width: 124px; max-width: 100%; height: auto;
+    /* Account for the transparent space below the artwork. */
+    margin: 0 auto -18px;
+  }
   #logout-title {
     margin: 0;
-    font: 600 clamp(20px, 5vw, 25px)/1.2 'Playfair Display', Georgia, serif;
+    font: 700 clamp(18px, 5vw, 21px)/1.3 Inter, system-ui, sans-serif;
     text-wrap: balance;
   }
-  #logout-dialog .form-actions { justify-content: center; flex-wrap: wrap; margin-top: 17px; }
-  #logout-dialog .btn {
-    padding: 8px 16px; border: 1px solid #26371d; border-radius: 6px;
-    background: #26371d; color: #fff9e9; font: 600 .86rem/1.25 Georgia, serif;
+  #logout-dialog .form-actions {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
+    margin: 16px 0 0; padding-top: 12px; border-top: 1px dashed var(--logout-divider);
   }
-  #logout-dialog .btn.outline { background: #eee9ce; color: #26371d; }
-  #logout-dialog .btn:focus-visible { outline: 2px solid #fff9e9; outline-offset: 2px; }
+  #logout-dialog .btn {
+    min-height: 38px; padding: 7px 10px; border: 1px solid #63805180; border-radius: 999px;
+    background: var(--logout-primary); color: #172518; font: 700 .8125rem/1.25 Inter, system-ui, sans-serif;
+  }
+  #logout-dialog .btn.outline { background: var(--logout-control); border-color: var(--logout-border); color: var(--logout-text); }
+  #logout-dialog .btn:focus-visible { outline: 2px solid #ac7e28; outline-offset: 2px; }
   #logout-error { background: #fff0dd; color: #672d21; border-radius: 4px; padding: 4px 8px; margin: 8px 0 0; overflow-wrap: anywhere; }
   #logout-error:empty { display: none; }
   .app > .main { height: 100%; overflow: hidden; }
@@ -177,13 +205,15 @@
 </main>
 </div>
 <dialog id="logout-dialog" aria-labelledby="logout-title">
-  <img src="/assets/images/logo_bgremove.png" alt="Signrest" width="56" height="56">
-  <h2 id="logout-title">Are you sure you want to log out?</h2>
-  <p id="logout-error" role="alert"></p>
-  <form id="logout-form" method="dialog" class="form-actions">
-    <button class="btn outline" type="submit" value="cancel" autofocus>Cancel</button>
-    <button class="btn" type="submit" value="logout">Log out</button>
-  </form>
+  <div class="logout-card">
+    <img class="logout-illustration" src="/assets/images/admin-logout-bunny.png" alt="" width="160" height="168">
+    <h2 id="logout-title">Are you sure you want to log out?</h2>
+    <p id="logout-error" role="alert"></p>
+    <form id="logout-form" method="dialog" class="form-actions">
+      <button class="btn outline" type="submit" value="cancel" autofocus>Cancel</button>
+      <button class="btn" type="submit" value="logout">Log out</button>
+    </form>
+  </div>
 </dialog>
 <script src="/admin-dashboard/js/page-skeleton.js"></script>
 <script>
