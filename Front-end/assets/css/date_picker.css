@@ -1,0 +1,251 @@
+/* Signrest date picker: a small woodland calendar drawn inside the page, so
+   the frog cursor can move over it. The browser's own popup is hidden. */
+input[type="date"]::-webkit-calendar-picker-indicator {
+  opacity: 0;
+  width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+/* The field keeps a small calendar button, because the browser's own one is
+   hidden. The frog cursor walks over it like any other button. */
+.dp-field {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+
+.dp-field > input[type="date"] {
+  width: 100%;
+  padding-right: 34px !important;
+}
+
+.dp-open {
+  position: absolute;
+  top: 50%;
+  right: 5px;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid #cabd97;
+  border-radius: 8px;
+  background: #f5eedc;
+  color: #4f6039;
+  cursor: pointer;
+}
+
+.dp-open svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dp-open:is(:hover, :focus-visible) { background: #e9e4c6; border-color: #a9b98a; }
+.dp-open:active { transform: translateY(-50%) scale(.94); }
+.dp-open[aria-expanded="true"] { background: #7d9c6c; border-color: #63805150; color: #fdfaf0; }
+
+.dp-popup {
+  position: fixed;
+  z-index: 2147483000;
+  width: 264px;
+  padding: 10px 10px 8px;
+  border-radius: 14px;
+  border: 1px solid #c9bb93;
+  background: #fbf3dd;
+  color: #39442e;
+  font: 600 13px/1.2 Nunito, "Segoe UI", system-ui, sans-serif;
+  box-shadow: 0 10px 26px rgba(38, 52, 30, .28), 0 2px 0 #e6dcc0 inset;
+  box-sizing: border-box;
+}
+
+.dp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 8px;
+  padding: 2px 2px 6px;
+  border-bottom: 1px dashed #d8cba8;
+}
+
+.dp-month {
+  font: 800 13.5px/1 Nunito, "Segoe UI", system-ui, sans-serif;
+  color: #3d4a30;
+  text-align: center;
+  flex: 1;
+  white-space: nowrap;
+}
+
+.dp-nav {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid #cabd97;
+  border-radius: 9px;
+  background: #f3ead2;
+  color: #55663f;
+  font: 700 14px/1 Nunito, sans-serif;
+  cursor: pointer;
+}
+
+.dp-nav:is(:hover, :focus-visible) { background: #e9e4c6; border-color: #a9b98a; }
+.dp-nav:active { transform: translateY(1px); }
+
+.dp-week,
+.dp-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.dp-week span {
+  text-align: center;
+  font: 700 10.5px/1 Nunito, sans-serif;
+  letter-spacing: .02em;
+  color: #8b9179;
+  padding: 4px 0;
+}
+
+.dp-day {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 30px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: #3f4a34;
+  font: 600 12.5px/1 Nunito, "Segoe UI", system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.dp-day:not(:disabled):is(:hover, :focus-visible) {
+  background: #e6ecd3;
+  border-color: #c2cf9f;
+  outline: none;
+}
+
+/* Days outside the start and end range stay closed. */
+.dp-day:disabled {
+  color: #b8b8a7;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.dp-day.is-today { box-shadow: 0 0 0 1.5px #d8a94c inset; }
+.dp-day.is-selected {
+  background: #7d9c6c;
+  border-color: #63805150;
+  color: #fdfaf0;
+  font-weight: 800;
+  box-shadow: 0 1px 0 #97b184 inset;
+}
+.dp-day.is-selected:is(:hover, :focus-visible) { background: #719160; }
+
+.dp-empty { height: 30px; }
+
+.dp-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px dashed #d8cba8;
+}
+
+.dp-action {
+  padding: 5px 11px;
+  border: 1px solid #cabd97;
+  border-radius: 999px;
+  background: #f5eddc;
+  color: #4c5b3a;
+  font: 700 11.5px/1 Nunito, sans-serif;
+  cursor: pointer;
+}
+
+.dp-action:is(:hover, :focus-visible) { background: #e9e4c6; border-color: #a9b98a; }
+.dp-action[data-dp-today] { background: #7d9c6c; border-color: #63805150; color: #fdfaf0; }
+.dp-action[data-dp-today]:is(:hover, :focus-visible) { background: #719160; }
+
+/* Night */
+:is(html[data-theme="dark"], body.dark-mode) .dp-open {
+  background: #2f3f31;
+  border-color: #4a6049;
+  color: #dbe6cd;
+}
+
+:is(html[data-theme="dark"], body.dark-mode) .dp-open:is(:hover, :focus-visible) {
+  background: #3a4c3a;
+  border-color: #60795a;
+}
+
+:is(html[data-theme="dark"], body.dark-mode) .dp-open[aria-expanded="true"] {
+  background: #93b077;
+  border-color: #acc78f;
+  color: #1d2a1c;
+}
+
+:is(html[data-theme="dark"], body.dark-mode) .dp-popup {
+  background: #27342a;
+  color: #e6edda;
+  border-color: #4a6049;
+  box-shadow: 0 12px 30px rgba(6, 14, 9, .55), 0 1px 0 #35462f inset;
+}
+
+:is(html[data-theme="dark"], body.dark-mode) .dp-head,
+:is(html[data-theme="dark"], body.dark-mode) .dp-foot { border-color: #3d5240; }
+
+:is(html[data-theme="dark"], body.dark-mode) .dp-month { color: #dfe9d0; }
+:is(html[data-theme="dark"], body.dark-mode) .dp-week span { color: #93a089; }
+:is(html[data-theme="dark"], body.dark-mode) .dp-day { color: #dde7d1; }
+:is(html[data-theme="dark"], body.dark-mode) .dp-day:disabled { color: #5d6b57; }
+
+:is(html[data-theme="dark"], body.dark-mode) .dp-day:not(:disabled):is(:hover, :focus-visible) {
+  background: #35462f;
+  border-color: #55704d;
+}
+
+:is(html[data-theme="dark"], body.dark-mode) .dp-day.is-today { box-shadow: 0 0 0 1.5px #d8b45e inset; }
+
+:is(html[data-theme="dark"], body.dark-mode) .dp-day.is-selected {
+  background: #93b077;
+  color: #1d2a1c;
+  box-shadow: 0 1px 0 #b6cf9e inset;
+}
+:is(html[data-theme="dark"], body.dark-mode) .dp-day.is-selected:is(:hover, :focus-visible) { background: #a3bf88; }
+
+:is(html[data-theme="dark"], body.dark-mode) .dp-nav,
+:is(html[data-theme="dark"], body.dark-mode) .dp-action {
+  background: #2f3f31;
+  border-color: #4a6049;
+  color: #dbe6cd;
+}
+
+:is(html[data-theme="dark"], body.dark-mode) .dp-nav:is(:hover, :focus-visible),
+:is(html[data-theme="dark"], body.dark-mode) .dp-action:is(:hover, :focus-visible) {
+  background: #3a4c3a;
+  border-color: #60795a;
+}
+
+:is(html[data-theme="dark"], body.dark-mode) .dp-action[data-dp-today] {
+  background: #93b077;
+  border-color: #acc78f;
+  color: #1d2a1c;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dp-nav:active { transform: none; }
+  .dp-open:active { transform: translateY(-50%); }
+}
