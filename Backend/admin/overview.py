@@ -6,7 +6,6 @@ from config.database import get_db_connection
 
 admin_overview_bp = Blueprint("admin_overview", __name__)
 
-PENDING_FEEDBACK = ("pending", "new")
 SIGN_HISTORY_TYPES = {"webcam_letters", "webcam_words", "webcam_numbers", "upload"}
 
 
@@ -49,11 +48,10 @@ def admin_overview():
                 (SELECT COUNT(*) FROM user_sessions
                   WHERE revoked_at IS NULL AND expires_at > UTC_TIMESTAMP()) AS active_sessions,
                 (SELECT COUNT(*) FROM feedbacks
-                  WHERE kind = 'feedback' AND status IN (%s, %s)) AS pending_feedback
+                  WHERE kind = 'feedback') AS total_feedback
             """,
-            PENDING_FEEDBACK,
         )
-        users, translations, active_sessions, pending_feedback = cursor.fetchone()
+        users, translations, active_sessions, total_feedback = cursor.fetchone()
 
         # The translation page saves completed sessions and uploads to search_history.
         cursor.execute(
@@ -153,7 +151,7 @@ def admin_overview():
                 "users": users,
                 "translations": translations,
                 "active_sessions": active_sessions,
-                "pending_feedback": pending_feedback,
+                "total_feedback": total_feedback,
             },
             "activity": activity,
             "donation_income": list(income_by_date.values()),

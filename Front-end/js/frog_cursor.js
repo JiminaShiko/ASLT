@@ -12,10 +12,19 @@
   const PREFERENCE_KEY = "signrest.cursor-pointer";
   var SPRITE_SRC = "/assets/images/cute-frog-and-mushroom-pack.png";
   var ACTION_SELECTOR = "a,button,[role='button'],input,select,textarea,summary,label";
+  /* The frog runs over the whole page, modals included. Only a page that
+     marks a part with data-native-cursor gets the normal pointer back. */
+  var NATIVE_SELECTOR = "[data-native-cursor]";
 
   function install() {
     if (!window.matchMedia || !matchMedia("(hover:hover) and (pointer:fine)").matches) return;
     if (document.getElementById("signrestFrogPointer")) return;
+
+    const adminFrame = document.getElementById("adminPageFrame");
+    const insideAdminFrame = window.frameElement?.id === "adminPageFrame";
+    // The shell and its iframe share session storage but use different viewport coordinates.
+    const rememberPosition = !adminFrame && !insideAdminFrame;
+    const hideAdminCursorEvent = "signrest-admin-cursor-hide";
 
     var pointer = document.createElement("canvas");
     pointer.id = "signrestFrogPointer";
@@ -39,7 +48,6 @@
     var clickTimer = null;
     var overAction = false;
     var clicking = false;
-    var paused = false;
     var lastX = null;
     var lastY = null;
     var root = document.documentElement;
@@ -50,8 +58,7 @@
     let preview = null;
     let active = defaultPreference;
 
-    function selectPreference(x, y) {
-      const target = x === null ? null : document.elementFromPoint(x, y);
+    function selectPreference(target) {
       active = preview?.area.isConnected && target && preview.area.contains(target) ? preview : (preference || defaultPreference);
       const path = active.enabled && active.effect?.effect_path;
       if (path && customPointer.getAttribute("src") !== path) customPointer.src = path;
@@ -72,8 +79,8 @@
     }
 
     function refreshPreference() {
-      selectPreference(lastX, lastY);
-      if (lastX !== null) showAt(lastX, lastY);
+      if (lastX === null) selectPreference(null);
+      else showAt(lastX, lastY);
     }
 
     function pointerPreference(effect, enabled, size) {
@@ -175,31 +182,53 @@
       customPointer.classList.toggle("frog-cursor-pressed", clicking);
     }
 
-    function dialogIsOpen() {
-      return !!document.querySelector("dialog[open]");
+    /* A real <dialog> is drawn in the browser's top layer, above every page
+       element, so the frog would hide behind it. Move the frog inside the open
+       dialog instead, where it paints above the dialog's own content. */
+    function topDialogAt(target) {
+      var dialog = target?.closest("dialog[open]");
+      if (dialog) return dialog;
+      var open = document.querySelectorAll("dialog[open]");
+      return open.length ? open[open.length - 1] : null;
     }
 
-    function syncPause() {
-      var wasPaused = paused;
-      paused = dialogIsOpen();
-      root.classList.toggle("frog-cursor-paused", paused);
-      if (paused) {
-        pointer.classList.remove("is-visible");
-        customPointer.classList.remove("is-visible");
-      } else if (wasPaused && lastX !== null && lastY !== null) {
-        /* Put the frog back as soon as a dialog closes, without making the
-           person move the mouse to find their cursor again. */
-        showAt(lastX, lastY);
-      }
+    /* Hide the artwork and give the normal cursor back, without losing the
+       last known position, so the frog comes back on the next move. */
+    function showNativeCursor() {
+      pointer.classList.remove("is-visible");
+      customPointer.classList.remove("is-visible");
+      root.classList.remove("frog-cursor-ready");
+      root.classList.add("frog-cursor-native");
+    }
+
+    function clearNativeCursor() {
+      root.classList.remove("frog-cursor-native");
+    }
+
+    /* After a dialog opens or closes, move the frog to the right layer and put
+       it back under the pointer, so the person does not have to move the mouse
+       to see the cursor again. */
+    function syncDialogLayer() {
+      if (lastX === null || lastY === null) return;
+      showAt(lastX, lastY);
     }
 
     function showAt(x, y) {
-      if (paused) return;
-      selectPreference(x, y);
+      const target = document.elementFromPoint(x, y);
+      if (!target || target.closest(NATIVE_SELECTOR)) {
+        showNativeCursor();
+        return;
+      }
+      selectPreference(target);
       const customPath = active.effect?.effect_path;
       const customReady = Boolean(customPath && customPointer.complete && customPointer.naturalWidth);
       const showCustom = active.enabled && customReady;
       const showFrog = active.enabled && !customPath && spriteReady && (preferenceReady || active === preview);
+      // An open notification popover paints above everything in the page body.
+      const popover = target?.closest(".notification-card[popover]");
+      const openPopover = popover?.showPopover && popover.matches(":popover-open") ? popover : null;
+      const layer = topDialogAt(target) || openPopover || document.body;
+      if (pointer.parentElement !== layer) layer.append(pointer, customPointer);
       for (const art of [pointer, customPointer]) {
         art.style.left = x + "px";
         art.style.top = y + "px";
@@ -207,6 +236,7 @@
       pointer.classList.toggle("is-visible", showFrog);
       customPointer.classList.toggle("is-visible", showCustom);
       root.classList.toggle("frog-cursor-ready", showFrog || showCustom);
+      if (showFrog || showCustom) clearNativeCursor();
     }
 
     function savePosition(x, y) {
@@ -214,6 +244,7 @@
     }
 
     function restorePointer() {
+      if (!rememberPosition) return;
       try {
         var saved = sessionStorage.getItem(STORAGE_KEY);
         if (!saved) return;
@@ -235,7 +266,7 @@
       overAction = false;
       clicking = false;
       root.classList.remove("frog-cursor-ready");
-      if (clearSaved) {
+      if (clearSaved && rememberPosition) {
         try { sessionStorage.removeItem(STORAGE_KEY); } catch (err) { /* ignore */ }
       }
     }
@@ -262,12 +293,23 @@
       refreshPreference();
     });
 
+    if (!rememberPosition) {
+      addEventListener(hideAdminCursorEvent, () => hideFrog(false));
+    }
+
     addEventListener("pointermove", function (event) {
       if (event.pointerType && event.pointerType !== "mouse") return;
+      if (adminFrame && event.target === adminFrame) {
+        hideFrog(false);
+        return;
+      }
+      if (!rememberPosition && lastX === null) {
+        const otherWindow = insideAdminFrame ? window.parent : adminFrame.contentDocument?.defaultView;
+        otherWindow?.dispatchEvent(new Event(hideAdminCursorEvent));
+      }
       lastX = event.clientX;
       lastY = event.clientY;
-      savePosition(lastX, lastY);
-      if (paused) return;
+      if (rememberPosition) savePosition(lastX, lastY);
       showAt(lastX, lastY);
     }, { passive: true });
 
@@ -275,6 +317,9 @@
       if (event.target.closest && event.target.closest(ACTION_SELECTOR)) {
         overAction = true;
         updateFrog();
+      }
+      if (event.target.closest && event.target.closest(NATIVE_SELECTOR) && lastX !== null && lastY !== null) {
+        showNativeCursor();
       }
     });
 
@@ -294,7 +339,6 @@
 
     document.addEventListener("pointerdown", function (event) {
       if (event.pointerType && event.pointerType !== "mouse") return;
-      if (paused) return;
       clicking = true;
       updateFrog();
       clearTimeout(clickTimer);
@@ -305,20 +349,20 @@
     });
 
     document.addEventListener("mouseleave", function () { hideFrog(true); });
+    document.addEventListener("toggle", event => {
+      if (event.target.matches?.(".notification-card[popover]") && lastX !== null) showAt(lastX, lastY);
+    }, true);
     addEventListener("blur", function () { hideFrog(false); });
-    addEventListener("resize", syncPause);
+    addEventListener("resize", syncDialogLayer);
 
-    /* Native <dialog> elements live in the browser's top layer, above any
-       z-index. Pause the custom cursor while one is open so the normal cursor
-       (and text/not-allowed cursors) stays usable over the dialog. */
     if (window.MutationObserver) {
-      new MutationObserver(syncPause).observe(root, {
+      new MutationObserver(syncDialogLayer).observe(document.body, {
         subtree: true,
         attributes: true,
         attributeFilter: ["open"]
       });
     }
-    syncPause();
+    syncDialogLayer();
     refreshPreference();
     restorePointer();
     syncSavedPreference();

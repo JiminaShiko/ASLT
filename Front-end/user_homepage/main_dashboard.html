@@ -2,6 +2,8 @@
 <html lang="en">
 <head><style id="signrest-no-scrollbar">*{scrollbar-width:none!important;-ms-overflow-style:none!important}*::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}*::-webkit-scrollbar-thumb,*::-webkit-scrollbar-track{display:none!important;background:transparent!important}</style><link rel="stylesheet" href="/assets/css/cursor.css">
 <script src="/js/frog_cursor.js" defer></script>
+<link rel="stylesheet" href="/assets/css/date_picker.css">
+<script src="/js/date_picker.js" defer></script>
   <link rel="icon" type="image/png" href="/assets/images/signrest-favicon.png" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -357,7 +359,7 @@
     }
     .noti-selection-actions button[hidden] {display:none}
     .noti-selection-actions button:disabled {opacity:.55;cursor:default}
-    #notiMarkRead {background:#35553b;color:#fff;border-color:#35553b}
+    #notiMarkAllRead, #notiMarkRead {background:#35553b;color:#fff;border-color:#35553b}
     #notiSelectionError {margin:0 0 8px;font-size:.8rem}
     .noti-delete-dialog {
       width:min(360px,90vw);box-sizing:border-box;margin:auto;padding:20px;
@@ -1085,6 +1087,8 @@
         <div class="noti-toolbar">
           <label class="noti-select-label"><input type="checkbox" id="notiSelectAll" disabled> Select all</label>
           <div class="noti-selection-actions">
+            <button type="button" id="notiMarkAllRead">Mark all read</button>
+            <button type="button" id="notiClearAll">Clear all</button>
             <button type="button" id="notiMarkRead" hidden>Mark as read</button>
             <button type="button" id="notiDeleteSelected" hidden>Delete selected</button>
           </div>
@@ -1644,8 +1648,11 @@
     const notiSelectAll = document.getElementById("notiSelectAll");
     const notiDeleteSelected = document.getElementById("notiDeleteSelected");
     const notiMarkRead = document.getElementById("notiMarkRead");
+    const notiMarkAllRead = document.getElementById("notiMarkAllRead");
+    const notiClearAll = document.getElementById("notiClearAll");
     const notiSelectionError = document.getElementById("notiSelectionError");
     let markingNotifications = false;
+    let clearingAllNotifications = false;
     const notiDeleteDialog = document.getElementById("notiDeleteDialog");
     const notiDeleteConfirm = document.getElementById("notiDeleteConfirm");
     const notiDeleteCancel = document.getElementById("notiDeleteCancel");
@@ -1675,6 +1682,8 @@
       notiDeleteSelected.textContent = `Delete selected (${count})`;
       notiMarkRead.disabled = markingNotifications || !notificationItems.some(
         item => !item.is_read && selectedNotifications.has(item.notification_id));
+      notiMarkAllRead.disabled = markingNotifications || !notificationItems.some(item => !item.is_read);
+      notiClearAll.disabled = markingNotifications || !notificationItems.length;
     }
 
     function renderNotifications() {
@@ -1691,6 +1700,7 @@
 
     function confirmNotificationDeletion(ids) {
       if (!ids.length || notiDeleteDialog.open) return;
+      clearingAllNotifications = false;
       notificationsToDelete = ids;
       document.getElementById("notiDeleteTitle").textContent = ids.length === 1
         ? "Delete notification?" : `Delete ${ids.length} notifications?`;
@@ -1741,6 +1751,40 @@
         }
       }
     });
+    notiMarkAllRead.addEventListener("click", async () => {
+      if (markingNotifications || !notificationItems.some(item => !item.is_read)) return;
+      markingNotifications = true;
+      const currentRequest = notificationRequest;
+      notiSelectionError.hidden = true;
+      notiMarkAllRead.setAttribute("aria-busy", "true");
+      updateNotificationSelection();
+      try {
+        const response = await fetch("/api/notifications/read-all", { method:"POST" });
+        if (!response.ok) throw new Error();
+        for (const item of notificationItems) item.is_read = 1;
+        for (const line of notificationList.querySelectorAll(".noti-item")) line.classList.remove("is-unread");
+        window.dispatchEvent(new Event("signrest-inbox-updated"));
+      } catch {
+        if (currentRequest === notificationRequest) {
+          notiSelectionError.textContent = "Could not mark all notifications as read. Please try again.";
+          notiSelectionError.hidden = false;
+        }
+      } finally {
+        markingNotifications = false;
+        notiMarkAllRead.removeAttribute("aria-busy");
+        if (!notificationModal.hidden) updateNotificationSelection();
+      }
+    });
+    notiClearAll.addEventListener("click", () => {
+      if (markingNotifications || !notificationItems.length || notiDeleteDialog.open) return;
+      clearingAllNotifications = true;
+      notificationsToDelete = [];
+      document.getElementById("notiDeleteTitle").textContent = notificationItems.length === 1
+        ? "Delete this notification?" : `Delete all ${notificationItems.length} notifications?`;
+      notiDeleteError.hidden = true;
+      notiDeleteDialog.showModal();
+    });
+    notiDeleteDialog.addEventListener("close", () => { clearingAllNotifications = false; });
     notiDeleteCancel.addEventListener("click", () => notiDeleteDialog.close());
     notiDeleteDialog.addEventListener("cancel", event => {
       if (notiDeleteConfirm.disabled) event.preventDefault();
@@ -1750,13 +1794,22 @@
       notiDeleteConfirm.setAttribute("aria-busy", "true");
       notiDeleteError.hidden = true;
       try {
-        const ids = new Set(notificationsToDelete);
-        const response = await fetch("/api/notifications/delete", {
-          method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ids:[...ids]})
-        });
-        if (!response.ok) throw new Error();
-        notificationItems = notificationItems.filter(item => !ids.has(item.notification_id));
-        ids.forEach(id => selectedNotifications.delete(id));
+        if (clearingAllNotifications) {
+          // The server removes every notification this account owns, read or unread.
+          const response = await fetch("/api/notifications/clear-all", { method:"POST" });
+          if (!response.ok) throw new Error();
+          notificationItems = [];
+          selectedNotifications.clear();
+          notiSelectAll.checked = notiSelectAll.indeterminate = false;
+        } else {
+          const ids = new Set(notificationsToDelete);
+          const response = await fetch("/api/notifications/delete", {
+            method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ids:[...ids]})
+          });
+          if (!response.ok) throw new Error();
+          notificationItems = notificationItems.filter(item => !ids.has(item.notification_id));
+          ids.forEach(id => selectedNotifications.delete(id));
+        }
         notiDeleteDialog.close();
         renderNotifications();
         (notiSelectAll.disabled ? document.getElementById("notificationCloseBtn") : notiSelectAll).focus();
@@ -1853,6 +1906,14 @@
       });
       const top = document.createElement("div");
       top.className = "noti-row-top";
+      // Every row keeps its own delete button, as the admin inbox does.
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "noti-delete-icon";
+      remove.title = "Delete notification";
+      remove.setAttribute("aria-label", `Delete ${title.textContent}`);
+      remove.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5m4-5v5"/></svg>';
+      remove.addEventListener("click", () => confirmNotificationDeletion([item.notification_id]));
       if (notificationSelection) {
         const check = document.createElement("input");
         check.type = "checkbox";
@@ -1866,15 +1927,8 @@
           line.classList.toggle("is-selected", check.checked);
           updateNotificationSelection();
         });
-        const remove = document.createElement("button");
-        remove.type = "button";
-        remove.className = "noti-delete-icon";
-        remove.title = "Delete notification";
-        remove.setAttribute("aria-label", `Delete ${title.textContent}`);
-        remove.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5m4-5v5"/></svg>';
-        remove.addEventListener("click", () => confirmNotificationDeletion([item.notification_id]));
         top.append(check, head, remove);
-      } else top.append(head);
+      } else top.append(head, remove);
       line.append(top, body);
       return line;
     }
@@ -1906,6 +1960,7 @@
       notiSelectAll.checked = notiSelectAll.indeterminate = false;
       notiSelectAll.disabled = true;
       notiDeleteSelected.hidden = notiMarkRead.hidden = notiSelectionError.hidden = true;
+      notiMarkAllRead.disabled = notiClearAll.disabled = true;
       notificationList.setAttribute("aria-busy", "true");
       notificationList.replaceChildren(notificationSkeleton());
       try {
@@ -2109,9 +2164,38 @@
       if (pageRequests.has(pageKey)) return pageRequests.get(pageKey);
 
       const pending = (async () => {
-        const response = await fetch(PAGE_ROUTES[pageKey], {priority: background ? "low" : "high"});
-        if (!response.ok || response.redirected) throw new Error("Could not load the page.");
-        const parsed = new DOMParser().parseFromString(await response.text(), "text/html");
+        // These templates include a large inline script. A truncated response
+        // can otherwise be cached as a template and later injected as broken JS
+        // (often reported as an appendChild SyntaxError). Do not cache page
+        // fragments in the browser, and retry once if the response body fails.
+        let pageText;
+        let lastError;
+        for (let attempt = 0; attempt < 2; attempt++) {
+          try {
+            const response = await fetch(PAGE_ROUTES[pageKey], {
+              priority: background ? "low" : "high",
+              cache: "no-store",
+              headers: { Accept: "text/html" }
+            });
+            if (!response.ok || response.redirected) {
+              throw new Error("Could not load the page (HTTP " + response.status + ").");
+            }
+            const contentType = response.headers.get("content-type") || "";
+            if (!contentType.includes("text/html")) {
+              throw new Error("The page request did not return HTML.");
+            }
+            pageText = await response.text();
+            if (!pageText || !pageText.includes("</html>")) {
+              throw new Error("The page response was incomplete.");
+            }
+            break;
+          } catch (error) {
+            lastError = error;
+            if (attempt === 0) await new Promise(resolve => setTimeout(resolve, 120));
+          }
+        }
+        if (!pageText) throw lastError || new Error("Could not load the page.");
+        const parsed = new DOMParser().parseFromString(pageText, "text/html");
         const scripts = Array.from(parsed.querySelectorAll("script"));
         scripts.forEach(script => script.remove());
 
@@ -2175,6 +2259,10 @@
 
         const content = template.content.cloneNode(true);
         const pageNodes = Array.from(content.childNodes);
+        // The current page script keeps running after its DOM is replaced (the
+        // dashboard never unloads the document), so give it a chance to stop
+        // cameras, timers and trackers before the new page takes over.
+        window.dispatchEvent(new Event("signrest:page-teardown"));
         pagesContainer.replaceChildren(content);
         setPageLoading(false);
 
@@ -2206,6 +2294,9 @@
 
     window.addEventListener("popstate", () => {
       loadPage(getCurrentPageKey());
+    });
+    window.addEventListener("pagehide", () => {
+      window.dispatchEvent(new Event("signrest:page-teardown"));
     });
 
     (async function initDashboard() {

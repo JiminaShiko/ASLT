@@ -69,7 +69,10 @@ DEFAULT_SETTINGS = {
     "cooldown": 1.2,
     "hold": 0.5,
     "motion": True,
-    "landmarks": True,
+    # Body/face trace is opt-in. The browser hand tracker already supplies the
+    # hand skeleton, so enabling the server-side Holistic graph by default only
+    # spent CPU and GPU/TFLite memory on every camera page.
+    "landmarks": False,
     "motion_debug": False,
     "mirror": False,
     "recover": 2,
@@ -126,6 +129,41 @@ NUMBER_SESSIONS_LOCK = threading.Lock()
 STATIC_DETECTOR_LOCK = threading.Lock()
 STATIC_DETECTOR = None
 STATIC_RECOVERY = None
+
+
+def _close_owned_sessions(store, lock, owner):
+    """Close a user's previous sessions before opening a new one.
+
+    Navigating away from a camera page without pressing Stop (or reloading it)
+    used to leave its session running in the server: its frame loop kept the
+    Torch model and, for words, a whole Holistic graph alive. Starting a new
+    session for the same account now retires the old one first, so switching
+    models cannot accumulate MediaPipe graphs until AllocateTensors fails.
+    Anonymous sessions (owner is None) are left alone so they cannot collide.
+    """
+    if owner is None:
+        return
+    with lock:
+        stale = [key for key, value in store.items()
+                 if getattr(value, "owner", None) == owner]
+        sessions = [store.pop(key) for key in stale]
+    for session in sessions:
+        try:
+            session.close()
+        except Exception:
+            pass
+
+
+def _retire_owned_sessions(owner):
+    """Close this account's sessions in every live store.
+
+    A page can leave a letters session behind and then open a word session; the
+    stale letters session is in a different dict, so each start has to sweep all
+    three stores or a crashed/reloaded page keeps its old pipeline alive.
+    """
+    _close_owned_sessions(SESSIONS, SESSIONS_LOCK, owner)
+    _close_owned_sessions(WORD_SESSIONS, WORD_SESSIONS_LOCK, owner)
+    _close_owned_sessions(NUMBER_SESSIONS, NUMBER_SESSIONS_LOCK, owner)
 
 
 @lru_cache(maxsize=8)
@@ -342,6 +380,11 @@ class LiveSession:
         self.started_at = time.monotonic()
         self.last_activity = self.started_at
         self.last_frame_ms = 0.0
+        # Two landmark frames can be in flight at once. Reading an older one
+        # after a newer one would put the J/Z window and the hold timer out of
+        # time order, so the frame sequence is checked and stale frames are
+        # answered with the current reading instead of being processed.
+        self.last_seq = None
         # EMA of arrival intervals, so the readout follows the live rate instead
         # of averaging in a slow start for the rest of the session.
         self._last_frame_mono = 0.0
@@ -367,8 +410,15 @@ class LiveSession:
                         "body": []}
         self.last_recovery = ""
 
-    def process_frame(self, image=None, landmarks=None, browser=False):
+    def process_frame(self, image=None, landmarks=None, browser=False,
+                      seq=None):
         with self.lock:
+            if seq is not None and self.last_seq is not None \
+                    and seq <= self.last_seq:
+                self.last_activity = time.monotonic()
+                return self.response()
+            if seq is not None:
+                self.last_seq = seq
             started = time.perf_counter()
             now_mono = time.monotonic()
             self.last_activity = now_mono
@@ -563,6 +613,9 @@ class LiveSession:
             "hands": self.hands,
             "backend": getattr(self.backend, "name", self.settings["backend"]),
             "model_profile": self.settings["profile"],
+            # True only when this session built the server-side Holistic graph.
+            # The page uses it to stop shipping pose images that nothing reads.
+            "pose": self.pose is not None,
             "motion_hint": self.motion.hint() if self.settings["motion"] else "",
             "motion_debug": dict(self.motion.debug),
             "last_motion": self.motion.last,
@@ -672,9 +725,17 @@ class NumberLiveSession:
         self.force_next = False
         self.overlay = {"hands": []}
         self.prediction_notes = []
+        self.last_seq = None
 
-    def process_frame(self, image=None, landmarks=None, browser=False):
+    def process_frame(self, image=None, landmarks=None, browser=False,
+                      seq=None):
         with self.lock:
+            if seq is not None and self.last_seq is not None \
+                    and seq <= self.last_seq:
+                self.last_activity = time.monotonic()
+                return self.response()
+            if seq is not None:
+                self.last_seq = seq
             started = time.perf_counter()
             now_mono = time.monotonic()
             self.last_activity = now_mono
@@ -1331,8 +1392,12 @@ def predict_word_video_route():
 def live_start():
     try:
         data = request.get_json(silent=True) or {}
+        owner = flask_session.get("user_id")
+        # Retire an earlier camera session from this account before loading a
+        # new model, so a reload/model switch cannot leave two pipelines alive.
+        _retire_owned_sessions(owner)
         session = LiveSession(data.get("settings"))
-        session.owner = flask_session.get("user_id")
+        session.owner = owner
         session_id = uuid.uuid4().hex
         with SESSIONS_LOCK:
             now = time.monotonic()
@@ -1360,6 +1425,11 @@ def live_frame():
         return jsonify({"error": "Session expired. Start live translation again."}), 404
     if session.owner != flask_session.get("user_id"):
         return jsonify({"error": "This live session belongs to another user."}), 403
+    seq = request.args.get("seq", data.get("seq"))
+    try:
+        seq = int(seq) if seq is not None else None
+    except (TypeError, ValueError):
+        seq = None
     if "landmarks" in data:
         landmarks = data.get("landmarks")
         if landmarks is None:
@@ -1375,13 +1445,14 @@ def live_frame():
         image = decode_image(data["image"]) if "image" in data else None
         try:
             return jsonify(session.process_frame(
-                image=image, landmarks=landmarks, browser=True))
+                image=image, landmarks=landmarks, browser=True, seq=seq))
         except Exception as error:
             return jsonify({"error": str(error)}), 500
     if "image" not in data:
         return jsonify({"error": "image or landmarks required"}), 400
     try:
-        return jsonify(session.process_frame(decode_image(data["image"])))
+        return jsonify(session.process_frame(decode_image(data["image"]),
+                                             seq=seq))
     except Exception as error:
         return jsonify({"error": str(error)}), 500
 
@@ -1435,8 +1506,12 @@ def live_stop():
 def words_live_start():
     try:
         data = request.get_json(silent=True) or {}
+        owner = flask_session.get("user_id")
+        # See live_start: one camera pipeline per account, so a reload or a
+        # switch from letters to words cannot leave a second Holistic graph up.
+        _retire_owned_sessions(owner)
         session = WordLiveSession(data.get("settings"))
-        session.owner = flask_session.get("user_id")
+        session.owner = owner
         session_id = uuid.uuid4().hex
         with WORD_SESSIONS_LOCK:
             now = time.monotonic()
@@ -1524,8 +1599,10 @@ def words_live_stop():
 def numbers_live_start():
     try:
         data = request.get_json(silent=True) or {}
+        owner = flask_session.get("user_id")
+        _retire_owned_sessions(owner)
         session = NumberLiveSession(data.get("settings"))
-        session.owner = flask_session.get("user_id")
+        session.owner = owner
         session_id = uuid.uuid4().hex
         with NUMBER_SESSIONS_LOCK:
             now = time.monotonic()
@@ -1555,6 +1632,11 @@ def numbers_live_frame():
         ), 404
     if session.owner != flask_session.get("user_id"):
         return jsonify({"error": "This live session belongs to another user."}), 403
+    seq = request.args.get("seq", data.get("seq"))
+    try:
+        seq = int(seq) if seq is not None else None
+    except (TypeError, ValueError):
+        seq = None
     if "landmarks" in data:
         landmarks = data.get("landmarks")
         if landmarks is not None:
@@ -1568,13 +1650,14 @@ def numbers_live_frame():
         image = decode_image(data["image"]) if "image" in data else None
         try:
             return jsonify(session.process_frame(
-                image=image, landmarks=landmarks, browser=True))
+                image=image, landmarks=landmarks, browser=True, seq=seq))
         except Exception as error:
             return jsonify({"error": str(error)}), 500
     if "image" not in data:
         return jsonify({"error": "image or landmarks required"}), 400
     try:
-        return jsonify(session.process_frame(decode_image(data["image"])))
+        return jsonify(session.process_frame(decode_image(data["image"]),
+                                             seq=seq))
     except Exception as error:
         return jsonify({"error": str(error)}), 500
 

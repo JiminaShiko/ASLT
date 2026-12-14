@@ -40,7 +40,32 @@ def ensure_cursor_pointer_schema():
         if column and column[1].lower().startswith("enum(") and "'pointer'" not in column[1]:
             cur.execute("""ALTER TABLE cursor_effects MODIFY COLUMN effect_type
                            ENUM('trail', 'click', 'both', 'pointer') NULL DEFAULT 'both'""")
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS cursor_default_settings (
+                settings_id TINYINT UNSIGNED NOT NULL PRIMARY KEY,
+                effect_id INT NOT NULL
+            )
+        """)
         conn.commit()
+
+
+def new_account_cursor_selections(cursor):
+    """Return the initial trail, click, and pointer IDs for a newly created account."""
+    cursor.execute("""
+        SELECT e.effect_id, COALESCE(e.effect_type, 'both') AS effect_type
+        FROM cursor_default_settings s
+        JOIN cursor_effects e ON e.effect_id = s.effect_id
+        WHERE s.settings_id = 1 AND e.status = 'active' AND e.created_by_user_id IS NULL
+    """)
+    effect = cursor.fetchone()
+    if not effect:
+        return None, None, None
+    effect_id, kind = effect["effect_id"], effect["effect_type"]
+    return (
+        effect_id if kind in {"trail", "both"} else None,
+        effect_id if kind in {"click", "both"} else None,
+        effect_id if kind == "pointer" else None,
+    )
 
 
 def read_element_transform(value):

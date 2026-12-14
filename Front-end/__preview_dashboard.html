@@ -1056,6 +1056,7 @@
     .dock-more-circle svg { width: 17px; height: 17px; opacity: 0.92; }
   </style>
 <link rel="stylesheet" href="/assets/css/cursor.css">
+<link rel="stylesheet" href="/assets/css/date_picker.css">
 <script src="/js/frog_cursor.js" defer></script>
 <link rel="stylesheet" href="/css/signrest-wordmark.css">
 </head>
@@ -1953,7 +1954,7 @@
 
     let pageTransition;
     let fallbackReveal;
-    const sharedPageScripts = new Set(["/js/session_presence.js", "/js/account_realtime.js", "/js/frog_cursor.js"]
+    const sharedPageScripts = new Set(["/js/session_presence.js", "/js/account_realtime.js", "/js/frog_cursor.js", "/js/date_picker.js"]
       .map(path => new URL(path, location.origin).href));
 
     async function loadPage(pageKey, revealOrigin) {

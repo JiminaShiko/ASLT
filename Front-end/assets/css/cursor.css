@@ -6,7 +6,11 @@ html :is(:disabled,[aria-disabled="true"]){cursor:not-allowed!important}
 .frog-cursor{position:fixed;left:-200px;top:-200px;width:22px;height:auto;z-index:2147483600;pointer-events:none;visibility:hidden;will-change:left,top;filter:drop-shadow(0 2px 2px rgba(20,45,25,.22))}
 .frog-cursor.is-visible{visibility:visible}
 html.frog-cursor-ready:not(.frog-cursor-paused),html.frog-cursor-ready:not(.frog-cursor-paused) *{cursor:none!important}
-html.frog-cursor-paused .frog-cursor{visibility:hidden!important}
+/* The frog covers page modals, page dialogs, date fields and scrollbars.
+   Only parts a page marks with data-native-cursor keep the normal cursor. */
+html.frog-cursor-ready:not(.frog-cursor-paused) :is(
+  [data-native-cursor],[data-native-cursor] *){cursor:revert!important}
+html.frog-cursor-paused .frog-cursor,html.frog-cursor-native .frog-cursor{visibility:hidden!important}
 .frog-cursor.frog-cursor-custom{
   translate:calc(-1 * var(--hotspot-x, 0%)) calc(-1 * var(--hotspot-y, 0%));
   object-fit:contain;

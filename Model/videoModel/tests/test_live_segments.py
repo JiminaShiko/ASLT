@@ -309,7 +309,7 @@ class LiveSegmentsTest(unittest.TestCase):
         for call in tracker.detect.call_args_list:
             np.testing.assert_array_equal(call.args[0], rgb)
         p.reset()
-        tracker.restart.assert_called_once()
+        tracker.restart.assert_called_once_with(rebuild=False)
         p.update(rgb, ts_ms=0)
         self.assertEqual(tracker.detect.call_args.args[1], 0)
         p.close()

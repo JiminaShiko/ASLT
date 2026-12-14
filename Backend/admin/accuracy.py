@@ -365,7 +365,9 @@ def prediction_detail(translation_id: int):
             "model_key": row.get("model_key") or _display_for_row(row)[0],
             "model": row.get("display_name") or _display_for_row(row)[1],
             "source": _source_for_row(row),
-            "model_input_type": row.get("model_input_type"),
+            "model_input_type": row.get("model_input_type") or (
+                "dictionary" if (row.get("mode") or "").lower() == "text_to_sign" else None
+            ),
             "predicted_text": row["predicted_text"],
             "input_text": row["input_text"],
             "confidence_score": _number(row["confidence_score"]),

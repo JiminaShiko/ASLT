@@ -600,9 +600,56 @@
     .learn-board-card {display:flex;flex-direction:column;justify-content:center}
     .learn-board-card :is(.board-main-title,.progress-label-row,.progress-track) {width:100%}
     .learn-board-card .board-main-title {box-sizing:border-box}
-    .learn-table-pane {overflow:auto;min-height:0;overscroll-behavior:contain;scrollbar-width:thin!important}
-    .learn-table-pane::-webkit-scrollbar {display:block!important;width:6px!important;height:6px!important}
-    .learn-table-pane::-webkit-scrollbar-thumb {display:block!important;background:#778e6f!important;border-radius:6px}
+    /* Woodland scrollbar for the quiz panes: a moss thumb on a sunken track.
+       scrollbar-width stays "auto" so Chrome keeps these ::-webkit rules;
+       "thin" would hand the bar back to the plain system drawing. */
+    .learn-table-pane {
+      overflow:auto;min-height:0;overscroll-behavior:contain;
+      scrollbar-width:auto!important;scrollbar-color:auto;
+    }
+    .learn-table-pane::-webkit-scrollbar {
+      display:block!important;width:8px!important;height:8px!important;background:transparent!important;
+    }
+    .learn-table-pane::-webkit-scrollbar-track {
+      margin-block:4px;margin-inline:2px;
+      background:#e4ead6!important;border-radius:99px!important;
+    }
+    .learn-table-pane::-webkit-scrollbar-thumb {
+      display:block!important;min-height:30px;
+      background:linear-gradient(180deg,#a8c090,#7d9c6c)!important;
+      border-radius:99px!important;
+      box-shadow:inset 0 1px 0 #d7e6c1,inset 0 -1px 0 #5c7a4f;
+    }
+    .learn-table-pane::-webkit-scrollbar-thumb:hover {
+      background:linear-gradient(180deg,#b4cb9c,#6f8f60)!important;
+    }
+    .learn-table-pane::-webkit-scrollbar-thumb:active {
+      background:linear-gradient(180deg,#93b17d,#5f8053)!important;
+    }
+    .learn-table-pane::-webkit-scrollbar-button,
+    .learn-table-pane::-webkit-scrollbar-button:single-button,
+    .learn-table-pane::-webkit-scrollbar-button:double-button {
+      display:none!important;width:0!important;height:0!important;
+    }
+    .learn-table-pane::-webkit-scrollbar-corner {background:transparent!important}
+    body.dark-mode .learn-table-pane::-webkit-scrollbar-track {
+      background:#22322a!important;
+    }
+    body.dark-mode .learn-table-pane::-webkit-scrollbar-thumb {
+      background:linear-gradient(180deg,#c6daa2,#93b077)!important;
+      box-shadow:inset 0 1px 0 #e2efcb,inset 0 -1px 0 #6b8759;
+    }
+    body.dark-mode .learn-table-pane::-webkit-scrollbar-thumb:hover {
+      background:linear-gradient(180deg,#d3e4b2,#a2bd85)!important;
+    }
+    body.dark-mode .learn-table-pane::-webkit-scrollbar-thumb:active {
+      background:linear-gradient(180deg,#b0c992,#7c9764)!important;
+    }
+    /* Firefox cannot use the ::-webkit rules, so it gets matching colours. */
+    @supports not selector(::-webkit-scrollbar) {
+      .learn-table-pane {scrollbar-width:thin!important;scrollbar-color:#7d9c6c #e4ead6}
+      body.dark-mode .learn-table-pane {scrollbar-color:#93b077 #22322a}
+    }
     .quiz-review-item p {margin:6px 0}
     .quiz-review-media {display:block;max-width:100%;max-height:168px;margin:6px 0;object-fit:contain}
     .quiz-media-sequence {display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:100%}
@@ -750,9 +797,36 @@
       overflow-wrap:anywhere;
     }
     .quiz-review-choice .quiz-review-media {width:100%;max-height:110px;margin:0}
-    #quizWorkspace.reviewing {scrollbar-width:thin!important}
-    #quizWorkspace.reviewing::-webkit-scrollbar {display:block!important;width:6px!important}
-    #quizWorkspace.reviewing::-webkit-scrollbar-thumb {display:block!important;background:#778e6f!important;border-radius:6px}
+    #quizWorkspace.reviewing {scrollbar-width:auto!important;scrollbar-color:auto;scrollbar-gutter:stable}
+    #quizWorkspace.reviewing::-webkit-scrollbar {display:block!important;width:10px!important;background:transparent!important}
+    #quizWorkspace.reviewing::-webkit-scrollbar-track {
+      margin-block:10px;background:#dfe6cd!important;border-radius:99px!important;
+      box-shadow:inset 0 1px 2px #6f8a6240,inset 0 0 0 1px #b5c19c;
+    }
+    #quizWorkspace.reviewing::-webkit-scrollbar-thumb {
+      display:block!important;min-height:34px;
+      background:linear-gradient(180deg,#a3bd8b,#6f8f60 62%,#5f8053)!important;
+      border-radius:99px!important;
+      box-shadow:inset 0 1px 0 #d9e8c4,inset 0 0 0 1px #55744a,0 1px 2px #33452c40;
+    }
+    #quizWorkspace.reviewing::-webkit-scrollbar-thumb:hover {
+      background:linear-gradient(180deg,#b0c996,#7c9c6b 62%,#688a59)!important;
+    }
+    #quizWorkspace.reviewing::-webkit-scrollbar-button {
+      display:none!important;width:0!important;height:0!important;
+    }
+    body.dark-mode #quizWorkspace.reviewing::-webkit-scrollbar-track {
+      background:#1d2c22!important;
+      box-shadow:inset 0 1px 2px #0a1410,inset 0 0 0 1px #4a5d45;
+    }
+    body.dark-mode #quizWorkspace.reviewing::-webkit-scrollbar-thumb {
+      background:linear-gradient(180deg,#c6daa2,#93b077 62%,#7c9764)!important;
+      box-shadow:inset 0 1px 0 #e8f3d2,inset 0 0 0 1px #5f7c50,0 1px 2px #0a141080;
+    }
+    @supports not selector(::-webkit-scrollbar) {
+      #quizWorkspace.reviewing {scrollbar-width:thin!important;scrollbar-color:#6f8f60 transparent}
+      body.dark-mode #quizWorkspace.reviewing {scrollbar-color:#93b077 #1d2c22}
+    }
     @media (max-width:560px) {.quiz-review-options {grid-template-columns:repeat(2,minmax(0,1fr))}}
 
     .quiz-description { overflow-wrap: anywhere; margin: 0 0 16px; }
@@ -870,7 +944,8 @@
     .lt-cam-frame video {
       width: 100%;
       height: 100%;
-      object-fit: cover;
+      /* Show the whole camera frame so the full body stays in view. */
+      object-fit: contain;
       transform: scaleX(-1);
       background: #0f1a10;
     }
@@ -2091,6 +2166,7 @@
   let testItem = null;
   let testTracker = null;
   let testTrackerLoading = false;
+  let testPoseEnabled = false;
   let testLastPoseAt = 0;
   let testInFlight = 0;
   let testNextAt = 0;
@@ -2130,6 +2206,7 @@
   function stopSignTest() {
     testRunId += 1;
     testLastPoseAt = 0;
+    testPoseEnabled = false;
     testInFlight = 0;
     testNextAt = 0;
     if (testVerifyTimer) {
@@ -2209,6 +2286,16 @@
       testTrackerLoading = false;
     }
     return testTracker;
+  }
+
+  function closeTestTracker() {
+    const old = testTracker;
+    testTracker = null;
+    testTrackerLoading = false;
+    if (!old) return;
+    try {
+      old.close();
+    } catch (err) {}
   }
 
   /* =========================================================
@@ -2326,15 +2413,15 @@
     ltSkeletonCtx.lineCap = "round";
     ltSkeletonCtx.lineJoin = "round";
 
-    // The video is object-fit: cover, so map the frame the same way.
+    // The video is object-fit: contain, so map the frame the same way.
     const srcW = ltVideo.videoWidth || 4;
     const srcH = ltVideo.videoHeight || 3;
-    const cover = Math.max(boxW / srcW, boxH / srcH);
-    const offsetX = (boxW - srcW * cover) / 2;
-    const offsetY = (boxH - srcH * cover) / 2;
+    const fit = Math.min(boxW / srcW, boxH / srcH);
+    const offsetX = (boxW - srcW * fit) / 2;
+    const offsetY = (boxH - srcH * fit) / 2;
     const toPixel = (point) => [
-      offsetX + point[0] * srcW * cover,
-      offsetY + point[1] * srcH * cover
+      offsetX + point[0] * srcW * fit,
+      offsetY + point[1] * srcH * fit
     ];
     const ctx = ltSkeletonCtx;
 
@@ -2516,8 +2603,8 @@
         // Send the detector's own points, not a locally smoothed copy.
         const payload = { session_id: sessionId, landmarks: hands.length ? hands : null };
         // The body/face trace still runs server-side, so an image goes out a few
-        // times a second while that overlay is in use.
-        if (performance.now() - testLastPoseAt >= TEST_POSE_MS) {
+        // times a second only when the session actually built that overlay.
+        if (testPoseEnabled && performance.now() - testLastPoseAt >= TEST_POSE_MS) {
           testLastPoseAt = performance.now();
           payload.image = testCanvas.toDataURL("image/jpeg", 0.72);
         }
@@ -2659,6 +2746,7 @@
       }
       testSessionId = started.session_id;
       testSessionCategory = testCategory;
+      testPoseEnabled = Boolean(started.state && started.state.pose);
       ltSceneLoading.hidden = true;
       ltPlaceholder.hidden = true;
       ltStopBtn.hidden = false;
@@ -3478,16 +3566,39 @@
     }
   }
 
-  window.addEventListener("signrest-materials-changed", reloadCurriculum);
+  function onMaterialsChanged() {
+    reloadCurriculum();
+  }
+  window.addEventListener("signrest-materials-changed", onMaterialsChanged);
 
   // An administrator published, edited or removed a quiz: reload the learner list in
   // place, so nobody has to refresh to see the new quiz set.
-  window.addEventListener("signrest-quizzes-changed", () => {
+  function onQuizzesChanged() {
     if (!document.hidden) refreshQuizList();
-  });
-  document.addEventListener("visibilitychange", () => {
+  }
+  function onLearningVisibility() {
     if (!document.hidden) refreshQuizList();
-  });
+  }
+  window.addEventListener("signrest-quizzes-changed", onQuizzesChanged);
+  document.addEventListener("visibilitychange", onLearningVisibility);
+
+  // The dashboard replaces this page without unloading the document; stop the
+  // camera, timers and MediaPipe tracker so the next visit starts clean, and
+  // drop this instance's window/document listeners so old copies cannot keep
+  // refreshing data for a page that is no longer on screen.
+  function teardownLearningPage() {
+    if (typeof window.removeEventListener === "function") {
+      window.removeEventListener("signrest:page-teardown", teardownLearningPage);
+      window.removeEventListener("pagehide", teardownLearningPage);
+      window.removeEventListener("signrest-materials-changed", onMaterialsChanged);
+      window.removeEventListener("signrest-quizzes-changed", onQuizzesChanged);
+      document.removeEventListener("visibilitychange", onLearningVisibility);
+    }
+    stopSignTest();
+    closeTestTracker();
+  }
+  window.addEventListener("signrest:page-teardown", teardownLearningPage);
+  window.addEventListener("pagehide", teardownLearningPage);
 
   initCurriculum();
 })();

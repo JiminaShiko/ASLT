@@ -18,7 +18,7 @@
   <script src="/js/profile-borders.js" defer></script>
   <script src="js/profile_borders_admin.js?v=2" defer></script>
   <script src="/js/cursor_alignment.js" defer></script>
-  <script src="js/cursor_settings.js?v=20261212-1" defer></script>
+  <script src="js/cursor_settings.js?v=20261214-2" defer></script>
 </head>
 <body data-page="effects">
   <main class="cursor-settings" aria-labelledby="cursor-settings-heading">
@@ -90,15 +90,21 @@
 
   <dialog id="profile-border-editor" class="settings-dialog profile-border-editor" aria-labelledby="profile-border-editor-title">
     <form id="profile-border-form">
-      <h2 id="profile-border-editor-title">Add profile border</h2>
+      <h2 id="profile-border-editor-title" class="profile-border-editor-heading">Add profile border</h2>
       <div class="profile-border-editor-grid">
-        <div>
-          <label for="profile-border-name">Border name</label>
-          <input id="profile-border-name" required maxlength="100">
-          <label for="profile-border-preview-file">Catalog preview image</label>
-          <input id="profile-border-preview-file" type="file" accept=".png,.jpg,.jpeg,.webp,.gif" aria-describedby="profile-border-upload-help">
-          <img id="profile-border-card-preview" class="profile-border-card-preview" alt="Catalog preview" hidden>
-          <p id="profile-border-upload-help">PNG, JPG, WebP or GIF, up to 25 MB each.</p>
+        <div class="profile-border-fields">
+          <div class="profile-border-field">
+            <label for="profile-border-name">Border name</label>
+            <input id="profile-border-name" required maxlength="100">
+          </div>
+          <div class="profile-border-field">
+            <label for="profile-border-preview-file">Catalog preview image</label>
+            <div class="profile-border-upload">
+              <input id="profile-border-preview-file" type="file" accept=".png,.jpg,.jpeg,.webp,.gif" aria-describedby="profile-border-upload-help">
+              <img id="profile-border-card-preview" class="profile-border-card-preview" alt="Catalog preview" hidden>
+            </div>
+            <p id="profile-border-upload-help">PNG, JPG, WebP or GIF, up to 25 MB each.</p>
+          </div>
           <fieldset class="profile-sticker-library">
             <legend>Sticker library</legend>
             <input id="profile-border-sticker-files" type="file" accept=".png,.jpg,.jpeg,.webp,.gif" multiple hidden>
@@ -108,10 +114,17 @@
             </div>
             <p id="profile-sticker-status" role="status"></p>
           </fieldset>
-          <p>Pick a sticker to place it. Drag it to move it. Use a corner dot or the slider to resize, or drag the round handle to rotate.</p>
+        </div>
+        <section class="profile-border-placement" aria-labelledby="profile-border-placement-title">
+          <h3 id="profile-border-placement-title">Sticker placement</h3>
+          <div id="profile-border-editor-stage" class="avatar-border-host">
+            <img class="profile-editor-avatar" src="/assets/images/mr-peach-still.png" alt="Sample avatar">
+          </div>
           <div id="profile-sticker-controls" hidden>
-            <label for="profile-sticker-size">Sticker size</label>
-            <input id="profile-sticker-size" type="range" min="8" max="42">
+            <div class="profile-border-field">
+              <label for="profile-sticker-size">Sticker size</label>
+              <input id="profile-sticker-size" type="range" min="8" max="42">
+            </div>
             <details class="element-flips" id="profile-sticker-flip">
               <summary>Flip</summary>
               <div class="element-flip-options">
@@ -121,15 +134,15 @@
             </details>
             <button id="remove-profile-sticker" type="button" class="settings-button">Remove sticker</button>
           </div>
-        </div>
-        <div id="profile-border-editor-stage" class="avatar-border-host" aria-label="Sticker placement">
-          <img class="profile-editor-avatar" src="/assets/images/mr-peach-still.png" alt="Sample avatar">
-        </div>
+          <p>Pick a sticker to place it. Drag to move it, use the corner handles or slider to resize, and drag the round handle to rotate.</p>
+        </section>
       </div>
-      <p id="profile-border-editor-message" class="settings-message" role="status"></p>
-      <div class="dialog-actions">
-        <button id="cancel-profile-border" type="button" class="settings-button">Cancel</button>
-        <button id="publish-profile-border" type="submit" class="settings-button primary">Save border</button>
+      <div class="profile-border-editor-footer">
+        <p id="profile-border-editor-message" class="settings-message" role="status"></p>
+        <div class="dialog-actions">
+          <button id="cancel-profile-border" type="button" class="settings-button">Cancel</button>
+          <button id="publish-profile-border" type="submit" class="settings-button primary">Save border</button>
+        </div>
       </div>
     </form>
   </dialog>
@@ -149,6 +162,7 @@
         <button type="button" class="settings-button edit-effect">Edit</button>
         <button type="button" class="settings-button effect-status-action"></button>
         <button type="button" class="settings-button delete-effect">Delete</button>
+        <button type="button" class="settings-button effect-default-action" hidden>Set as default</button>
       </div>
     </li>
   </template>

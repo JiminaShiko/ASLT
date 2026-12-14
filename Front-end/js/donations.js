@@ -906,6 +906,7 @@
     const hasDateFilter = Number.isFinite(from) || Number.isFinite(to);
     if (clearDonationDates) clearDonationDates.hidden = !hasDateFilter;
     const payment = logPayment?.value || "";
+    const status = filter?.value || "all";
     const hasFutureDate = (Number.isFinite(from) && from > today) || (Number.isFinite(to) && to > today);
     if (rows.length && (hasFutureDate || from > to)) {
       if (logPager) logPager.hidden = true;
@@ -916,10 +917,10 @@
       return;
     }
     const matching = rows.filter(row => {
-      if (filter && filter.value !== "all") {
-        const matchesStatus = filter.value === "review"
+      if (status !== "all") {
+        const matchesStatus = status === "review"
           ? ["pending", "evidence_received"].includes(row.status)
-          : row.status === filter.value;
+          : row.status === status;
         if (!matchesStatus) return false;
       }
       if (payment && row.payment_method !== payment) return false;

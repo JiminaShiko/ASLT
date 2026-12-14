@@ -86,7 +86,7 @@ window.SignrestAPI = (() => {
       }
       return {
         admin_name: typeof d.admin_name === 'string' ? d.admin_name : '',
-        totals: { users: count(d.totals.users), translations: count(d.totals.translations), active_sessions: count(d.totals.active_sessions), pending_feedback: count(d.totals.pending_feedback) },
+        totals: { users: count(d.totals.users), translations: count(d.totals.translations), active_sessions: count(d.totals.active_sessions), total_feedback: count(d.totals.total_feedback) },
         activity: d.activity.map(a => ({ date: a.date, sign_to_text: count(a.sign_to_text), text_to_sign: count(a.text_to_sign) })),
         donation_income: d.donation_income.map(day => ({
           date: day.date, stripe_usd_minor: count(day.stripe_usd_minor),

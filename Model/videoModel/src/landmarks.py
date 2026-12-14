@@ -4,6 +4,8 @@ Packed row: pose, face subset, left hand, right hand; NaN when a group was missi
 """
 from __future__ import annotations
 
+import gc
+import threading
 import time
 import urllib.request
 from dataclasses import dataclass, field
@@ -13,6 +15,13 @@ import cv2
 import numpy as np
 
 from . import config
+
+# Every graph opens with a large TFLite allocation. Opening two at once (a
+# word session while the previous one is still closing) is what produced
+# `interpreter->AllocateTensors() == kTfLiteOk (1 vs. 0)`, so graph create and
+# close are serialized and creation is retried after freeing memory.
+_GRAPH_LOCK = threading.Lock()
+_CREATE_ATTEMPTS = 3
 
 Missing = type("Missing", (), {})()  # sentinel: this group was absent
 
@@ -169,32 +178,61 @@ class Tracker:
         from mediapipe.tasks.python import vision as mp_vision
         from mediapipe.tasks.python.core.base_options import BaseOptions
 
-        opts = mp_vision.HolisticLandmarkerOptions(
-            base_options=BaseOptions(
-                model_asset_path=str(ensure_model(quiet=True))),
-            running_mode=mp_vision.RunningMode.VIDEO,
-            min_face_detection_confidence=self.min_face_conf,
-            min_face_landmarks_confidence=self.min_landmarks_conf,
-            min_pose_detection_confidence=self.min_pose_conf,
-            min_pose_landmarks_confidence=self.min_landmarks_conf,
-            min_hand_landmarks_confidence=self.min_landmarks_conf,
-            output_face_blendshapes=False,
-            output_segmentation_mask=False,
-        )
-        self._det = mp_vision.HolisticLandmarker.create_from_options(opts)
+        model_path = str(ensure_model(quiet=True))
+        last_error: Exception | None = None
+        self._det = None
+        for attempt in range(_CREATE_ATTEMPTS):
+            opts = mp_vision.HolisticLandmarkerOptions(
+                base_options=BaseOptions(model_asset_path=model_path),
+                running_mode=mp_vision.RunningMode.VIDEO,
+                min_face_detection_confidence=self.min_face_conf,
+                min_face_landmarks_confidence=self.min_landmarks_conf,
+                min_pose_detection_confidence=self.min_pose_conf,
+                min_pose_landmarks_confidence=self.min_landmarks_conf,
+                min_hand_landmarks_confidence=self.min_landmarks_conf,
+                output_face_blendshapes=False,
+                output_segmentation_mask=False,
+            )
+            try:
+                with _GRAPH_LOCK:
+                    self._det = mp_vision.HolisticLandmarker.create_from_options(opts)
+                return
+            except Exception as error:          # noqa: BLE001
+                last_error = error
+                self._det = None
+                # Free whatever the failed allocation left behind before the
+                # next attempt; a short pause also lets another closing graph
+                # finish releasing its tensors.
+                gc.collect()
+                time.sleep(0.25 * (attempt + 1))
+        raise RuntimeError(
+            "HolisticLandmarker could not open its graph "
+            f"after {_CREATE_ATTEMPTS} attempts: {last_error}") from last_error
 
-    def restart(self) -> None:
-        """Rebuild the detector - the only way to reset a VIDEO-mode clock."""
-        self.close()
-        self.__post_init__()
+    def restart(self, rebuild: bool = True) -> None:
+        """Reset the stream clock; optionally rebuild the native VIDEO graph.
+
+        A video stream needs a fresh MediaPipe clock when it starts over, but
+        `detect()` already clamps timestamps forward. Keeping the open graph
+        for an in-place reset (the live Clear button) avoids repeatedly
+        allocating the 13 MB model, which was one source of AllocateTensors
+        failures. Extraction still rebuilds between clips.
+        """
+        if rebuild:
+            self.close()
+            self.__post_init__()
         self._last_ts = -1
         self.n_resets += 1
 
     reset = restart
 
     def close(self) -> None:
+        det, self._det = self._det, None
+        if det is None:
+            return
         try:
-            self._det.close()
+            with _GRAPH_LOCK:
+                det.close()
         except Exception:                          # noqa: BLE001
             pass
 

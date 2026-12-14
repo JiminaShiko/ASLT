@@ -278,6 +278,7 @@ class QuizWorkflowTests(unittest.TestCase):
         self.assertEqual(drafted.status_code, 200, drafted.get_json())
         details = response_json(self.client.get(f"/api/admin/quiz/managed-quizzes/{quiz_id}"))["item"]
         self.assertEqual(details["status"], "draft")
+        self.assertIsNone(details["edit_error"])
         republished = self.client.put(f"/api/admin/quiz/managed-quizzes/{quiz_id}", headers=headers, json=data)
         self.assertEqual(republished.status_code, 200, republished.get_json())
         self.sign_in(1, "user")
@@ -298,6 +299,12 @@ class QuizWorkflowTests(unittest.TestCase):
         answers_before = self.connection.db.execute(
             "SELECT answer_state FROM quiz_attempts WHERE attempt_id=?", (attempt_id,)
         ).fetchone()[0]
+        self.sign_in(99, "admin")
+        details = response_json(self.client.get(f"/api/admin/quiz/managed-quizzes/{quiz_id}"))["item"]
+        self.assertEqual(details["edit_error"], "This quiz already has attempts and cannot be changed")
+        blocked = self.client.put(f"/api/admin/quiz/managed-quizzes/{quiz_id}", headers=headers, json=data)
+        self.assertEqual(blocked.status_code, 409)
+        self.assertEqual(response_json(blocked)["detail"], details["edit_error"])
         self.connection.db.execute(
             "INSERT INTO quiz_results (quiz_id, user_id, score, total_questions, completed_at) "
             "VALUES (?, ?, ?, ?, ?)",
@@ -323,10 +330,11 @@ class QuizWorkflowTests(unittest.TestCase):
         self.live_events.assert_called_once_with(
             "quizzes-changed", {"action": "updated", "at": ANY, "quiz_id": quiz_id, "status": "draft"}, "pusher-quiz"
         )
-        status = response_json(
+        draft_details = response_json(
             self.client.get(f"/api/admin/quiz/managed-quizzes/{quiz_id}")
-        )["item"]["status"]
-        self.assertEqual(status, "draft")
+        )["item"]
+        self.assertEqual(draft_details["status"], "draft")
+        self.assertEqual(draft_details["edit_error"], "This quiz already has results and cannot be changed")
         self.assertEqual(
             self.connection.db.execute("SELECT COUNT(*) FROM quiz_questions WHERE quiz_id=?", (quiz_id,)).fetchone()[0],
             question_count,

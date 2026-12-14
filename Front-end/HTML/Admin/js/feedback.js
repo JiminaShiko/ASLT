@@ -22,7 +22,7 @@
   const dialogTitle = dialog.querySelector("[data-dialog-title]");
   const close = dialog.querySelector("[data-close]");
   let rows = [];
-  let filter = "pending";
+  let filter = "all";
   let kind = "feedback";
   let request = 0;
   let busy = false;
@@ -366,10 +366,6 @@
   const requestedKind = params.get("kind");
   const hasRequestedKind = requestedKind === "feedback" || requestedKind === "contact";
   if (hasRequestedKind) kind = requestedKind;
-  if (wanted) {
-    filter = "all";
-    tabs.forEach(tab => tab.setAttribute("aria-pressed", String(tab.dataset.tab === "all")));
-  }
   window.adminPageReady = load({
     reset: true,
     linkedId: wanted,
