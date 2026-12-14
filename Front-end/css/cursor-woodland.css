@@ -16,7 +16,8 @@ body.dark-mode #cursorSettingRoot {
   --cursor-sage: #3a4e36;
   --cursor-rose: #493d36;
 }
-#cursorSettingRoot :is(.trial-pad-quote,.trial-pad-label,.cs-back-arrow,.panel-title,.cs-delete-dialog h3) {
+#cursorSettingRoot .cs-top-heading { color:var(--cursor-ink); }
+#cursorSettingRoot :is(.trial-pad-quote,.trial-pad-label,.panel-title,.cs-delete-dialog h3) {
   color: var(--cursor-ink);
   font-family: "Bricolage Grotesque", Nunito, sans-serif;
   font-weight: 800;

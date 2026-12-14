@@ -1,0 +1,30 @@
+@import url("https://fonts.googleapis.com/css2?family=Nunito:wght@900&display=swap");
+
+.signrest-wordmark {
+  color: var(--signrest-wordmark-ink, #25412c);
+  font: 900 var(--signrest-wordmark-size, 1.65rem)/1.04 Nunito, "Trebuchet MS", sans-serif;
+  letter-spacing: -.036em;
+  white-space: nowrap;
+  -webkit-text-stroke: .022em currentColor;
+  paint-order: stroke fill;
+  text-shadow: 0 2px #edf3d2, 0 3px 4px #213a2a36;
+}
+.signrest-wordmark-leaf { position: relative; }
+.signrest-wordmark-leaf::before {
+  content: "";
+  position: absolute;
+  inset: .12em auto auto 48%;
+  width: .27em;
+  height: .16em;
+  border-radius: 85% 10% 85% 10%;
+  background: #557c36;
+  transform: translateX(-50%) rotate(-28deg);
+  box-shadow: inset 0 1px #dfeab680;
+}
+:is(html[data-theme="dark"], body.dark-mode, .signrest-wordmark-on-dark) .signrest-wordmark {
+  color: #fbefd1;
+  text-shadow: 0 2px #101f19, 0 3px 5px #101f197a;
+}
+:is(html[data-theme="dark"], body.dark-mode, .signrest-wordmark-on-dark) .signrest-wordmark-leaf::before {
+  background: #c7dc93;
+}

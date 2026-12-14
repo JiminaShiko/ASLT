@@ -12,6 +12,7 @@ from flask import Blueprint, jsonify, request, session
 from config import realtime
 from config.database.db_connection import get_db_connection
 from auth_utils import resolve_user_id
+from user.special_tags import earned_tag
 from .api import (
     NUMBER_SESSIONS,
     NUMBER_SESSIONS_LOCK,
@@ -328,11 +329,12 @@ def learning_rank():
     try:
         user_id = resolve_user_id(cur)
         cur.execute("""
-            SELECT user_id, username, profile_photo, special_tag FROM users
+            SELECT user_id, username, profile_photo, special_tag, trees_claimed FROM users
             WHERE role='user' AND status<>'banned'
         """)
-        profiles = {uid: {"username": name or "Learner", "photo": photo, "tag": tag or ""}
-                    for uid, name, photo, tag in cur.fetchall()}
+        profiles = {uid: {"username": name or "Learner", "photo": photo,
+                          "tag": earned_tag(int(claimed or 0), tag or "")}
+                    for uid, name, photo, tag, claimed in cur.fetchall()}
         user_ids = profiles.keys()
         if not public and user_id not in user_ids:
             return jsonify({"error": "Ranking is available for active learners."}), 403
@@ -391,20 +393,26 @@ def learning_rank():
         def board(order, show_score):
             rows = []
             for position, uid in enumerate(order[:20], 1):
+                tag = profiles[uid]["tag"]
                 row = {"rank": position, "username": profiles[uid]["username"],
-                       "photo": profiles[uid]["photo"], "special_tag": profiles[uid]["tag"],
+                       "photo": profiles[uid]["photo"], "special_tag": tag["name"] if tag else "",
                        "trees": gifts.get(uid, 0) // 10, "profile_border": borders.get(uid)}
+                if tag:
+                    row["tag_details"] = tag
                 if show_score:
                     row["score"] = round(parts[uid][2], 2)
                 rows.append(row)
             me = None
             if user_id in order:
                 place = order.index(user_id) + 1
+                tag = profiles[user_id]["tag"]
                 me = {"rank": place, "in_top": place <= 20,
                       "username": profiles[user_id]["username"],
                       "photo": profiles[user_id]["photo"],
-                      "special_tag": profiles[user_id]["tag"],
+                      "special_tag": tag["name"] if tag else "",
                       "trees": gifts.get(user_id, 0) // 10, "profile_border": borders.get(user_id)}
+                if tag:
+                    me["tag_details"] = tag
             return rows, me
 
         if public:

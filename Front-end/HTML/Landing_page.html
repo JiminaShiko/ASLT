@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Signrest — The Sign Language Field Guide</title>
-<meta name="description" content="Translate sign to text and text to sign, learn with a visual chart and quizzes, and sign in with email OTP. Signrest, the sign language field guide.">
+<meta name="description" content="Translate sign to text and text to sign, learn with a visual chart and quizzes, and sign in with email OTP.">
 <link id="ico" rel="icon" href="/assets/images/signrest-favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -111,15 +111,7 @@ html[data-theme="dark"] .trail .fill{background:linear-gradient(90deg,var(--hone
 header.shell.stuck .trail{opacity:1;transform:none}
 .brand{display:flex;align-items:center;gap:9px;font:700 1.26rem/1 'Lora',Georgia,serif;letter-spacing:-.01em;flex:none}
 .brand img{width:32px;height:32px;object-fit:contain}
-/* Same wordmark as the signed-in dashboard: bold Nunito, warm stroke/shadow and
-   a leaf-shaped dot on the i, so the brand looks identical before and after login. */
-.nav .brand{gap:clamp(5px,.8vw,10px);font:900 clamp(1.5rem,2.6vw,2.38rem)/1.04 'Nunito','Trebuchet MS',sans-serif;letter-spacing:-.036em;color:#25412c}
-.nav .brand-name{color:#25412c;-webkit-text-stroke:.022em currentColor;paint-order:stroke fill;text-shadow:0 2px #edf3d2,0 3px 4px #213a2a36}
-.nav .brand-leaf-letter{position:relative}
-.nav .brand-leaf-letter::before{content:"";position:absolute;inset:.12em auto auto 48%;width:.27em;height:.16em;border-radius:85% 10% 85% 10%;background:#557c36;transform:translateX(-50%) rotate(-28deg);box-shadow:inset 0 1px #dfeab680}
-html[data-theme="dark"] .nav .brand{color:#fbefd1}
-html[data-theme="dark"] .nav .brand-name{color:#fbefd1;text-shadow:0 2px #101f19,0 3px 5px #101f197a}
-html[data-theme="dark"] .nav .brand-leaf-letter::before{background:#c7dc93}
+.nav .brand{gap:clamp(5px,.8vw,10px);--signrest-wordmark-size:clamp(1.5rem,2.6vw,2.38rem)}
 .menu{display:flex;align-items:center;gap:4px;margin-inline:auto;font:700 .96rem 'Lora',Georgia,serif}
 .menu a{position:relative;padding:8px 13px;border-radius:999px;transition:background .3s,color .3s}
 .menu a::after{
@@ -307,35 +299,27 @@ html[data-theme="dark"] .hero-glow{opacity:.9}
 
 .hero-inner{position:relative;z-index:2;margin-block:auto}
 .hero-copy{position:relative;max-width:660px}
-.kicker{display:inline-flex;align-items:center;gap:8px;font:900 .72rem 'Nunito',sans-serif;letter-spacing:.19em;text-transform:uppercase;color:var(--forest);background:rgba(255,248,231,.7);border:1px solid rgba(120,140,105,.3);padding:7px 15px;border-radius:999px}
-html[data-theme="dark"] .kicker{color:var(--honey-hi);background:rgba(255,240,205,.08);border-color:rgba(255,240,205,.2)}
-.kicker img{width:15px;height:15px;opacity:.8}
-html[data-theme="dark"] .kicker img{filter:brightness(1.8)}
 h1{
-  margin:18px 0 0;
+  margin:0;
   font-family:'Lora',Georgia,serif;
   font-weight:600;font-size:clamp(2.9rem,7.2vw,5.8rem);
-  line-height:.98;letter-spacing:-.025em;
+  line-height:1.04;letter-spacing:-.025em;
   color:var(--forest-deep);
-  text-shadow:0 2px 0 rgba(255,248,231,.55), 0 12px 26px rgba(29,55,41,.16);
 }
-html[data-theme="dark"] h1{color:#f6efd6;text-shadow:0 2px 0 rgba(8,20,16,.5), 0 16px 30px rgba(0,0,0,.5)}
-h1 .ln{display:block;overflow:hidden;padding-bottom:.06em}
-h1 .ln>span{display:inline-block;transform:translateY(115%);transition:transform 1s var(--ease)}
-.ready h1 .ln>span{transform:none}
+html[data-theme="dark"] h1{color:#f6efd6}
+h1 .ln{display:block}
+h1 .ln>span{display:inline-block;opacity:0;transform:translateY(.12em);transition:opacity .65s var(--ease),transform .65s var(--ease)}
+.ready h1 .ln>span{opacity:1;transform:none}
 h1 .ln:nth-child(2)>span{transition-delay:.1s}
 h1 .ln:nth-child(3)>span{transition-delay:.2s}
 h1 em{font-family:'Lora',Georgia,serif;font-style:italic;font-weight:600;letter-spacing:-.02em;color:var(--moss)}
 html[data-theme="dark"] h1 em{color:var(--honey)}
-h1 .hl{position:relative;display:inline-block;padding:0 .1em;margin-inline:-.02em}
-h1 .hl::before{
-  content:"";position:absolute;left:-.06em;right:-.04em;bottom:.03em;height:.3em;
-  background:linear-gradient(180deg,var(--honey-hi),var(--honey) 62%,var(--honey-deep));
-  border-radius:56% 44% 42% 58%/120% 100% 90% 110%;
-  transform:rotate(-1.2deg) scaleX(0);transform-origin:left;transition:transform .8s var(--ease) .7s;z-index:-1;
-  box-shadow:0 1px 0 rgba(185,143,77,.4);
+h1 .read-accent{
+  text-decoration:underline #789268;
+  text-decoration-thickness:.027em;
+  text-underline-offset:.12em;
 }
-.ready h1 .hl::before{transform:rotate(-1.2deg) scaleX(1)}
+html[data-theme="dark"] h1 .read-accent{text-decoration-color:#a6c6a6}
 .hero-sub{max-width:470px;margin:20px 0 0;font:500 1.03rem/1.62 'Lora',Georgia,serif;color:var(--ink-soft)}
 html[data-theme="dark"] .hero-sub{color:#c7d8ca}
 .hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px;opacity:0;transform:translateY(14px);transition:opacity .8s var(--ease) .55s,transform .8s var(--ease) .55s}
@@ -344,7 +328,7 @@ html[data-theme="dark"] .hero-sub{color:#c7d8ca}
 .hero-mascot-stage{position:relative;z-index:5;margin-top:auto}
 .hero-mascot{
   position:absolute;right:clamp(40px,23vw,360px);bottom:clamp(12px,1.8vh,20px);
-  width:clamp(86px,8vw,124px);isolation:isolate;
+  width:clamp(96px,9vw,140px);isolation:isolate;
   display:block;padding:0;border:0;background:none;border-radius:24px;cursor:pointer
 }
 .hero-mascot::before{
@@ -722,12 +706,14 @@ html[data-theme="dark"] .sec-evening{background:linear-gradient(180deg,#0f2b2c,#
 .fireflies img:nth-child(6){animation-delay:-7s}
 @keyframes fly{0%,100%{transform:translate(0,0)}33%{transform:translate(14px,-18px)}66%{transform:translate(-10px,-8px)}}
 .faq-layout{
-  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.48fr);
-  align-items:end;gap:clamp(20px,3vw,46px);max-width:1110px;margin-inline:auto
+  --faq-gap:clamp(20px,3vw,46px);
+  display:grid;grid-template-columns:minmax(0,1fr);
+  align-items:end;max-width:1110px;margin-inline:auto
 }
 .grove{
   --lamp-x:60%;--lamp-y:29%;
-  position:relative;width:100%;max-width:360px;margin-bottom:10px;
+  grid-area:1/1;justify-self:end;
+  position:relative;width:calc((100% - var(--faq-gap)) * .48 / 1.48);max-width:360px;margin-bottom:10px;
   z-index:1;isolation:isolate;pointer-events:none
 }
 .grove img{
@@ -755,16 +741,16 @@ html[data-theme="dark"] .grove::after{
 }
 @keyframes lantern-halo{from{opacity:.75}to{opacity:1}}
 @media(max-width:740px){
-  .faq-layout{grid-template-columns:minmax(0,1fr);gap:12px}
-  .grove{width:clamp(170px,42vw,244px);justify-self:end}
+  .faq-layout .faq-panel{width:100%;margin-bottom:clamp(65px,15vw,106px)}
+  .grove{width:clamp(170px,42vw,244px)}
 }
 @media(prefers-reduced-motion:reduce){
   html[data-theme="dark"] .grove::before,
   html[data-theme="dark"] .grove::after{animation:none}
 }
-.faq-panel{position:relative;z-index:3;min-width:0;background:rgba(255,250,236,.94);border:1.5px solid #cbb98f;border-radius:26px;padding:clamp(18px,3vw,32px) clamp(18px,3vw,38px);box-shadow:0 24px 40px -28px rgba(20,40,25,.65)}
+.faq-panel{grid-area:1/1;justify-self:center;box-sizing:border-box;width:calc((100% - var(--faq-gap)) / 1.48);position:relative;z-index:3;min-width:0;background:rgba(255,250,236,.94);border:1.5px solid #cbb98f;border-radius:26px;padding:clamp(18px,3vw,32px) clamp(18px,3vw,38px);box-shadow:0 24px 40px -28px rgba(20,40,25,.65)}
 .sec-evening .faq-panel.rv.out-up,.sec-evening .faq-panel.rv.out-down{transform:none}
-html[data-theme="dark"] .faq-panel{background:#152b2c;border-color:rgba(255,215,128,.22)}
+html[data-theme="dark"] .faq-panel{background:rgba(21,43,44,.82);border-color:rgba(255,215,128,.22)}
 .faq-panel details{border-top:1px solid rgba(120,140,105,.3)}
 .faq-panel details:last-child{border-bottom:1px solid rgba(120,140,105,.3)}
 .faq-panel summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:18px 0;cursor:pointer;font:600 1.05rem/1.35 'Lora',Georgia,serif;letter-spacing:0;color:var(--forest-deep)}
@@ -804,7 +790,7 @@ html[data-theme="dark"] footer{background:#07120f}
 footer a{color:#fbf8e8}
 footer span{color:#e2e3cf}
 footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center;border-top:1px solid rgba(255,240,205,.18);padding-top:18px}
-footer .brand{color:#f4efd8;font-size:1.16rem}
+footer .brand{--signrest-wordmark-size:1.16rem}
 footer a:hover{color:var(--honey)}
 footer .fl{display:flex;gap:16px;flex-wrap:wrap}
 .acct-pill{display:inline-flex;align-items:center;gap:9px;padding:5px 16px 5px 5px;border-radius:999px;border:1.5px solid rgba(255,240,205,.35);background:rgba(255,248,231,.1);color:#f8f2dc;font:800 .9rem 'Nunito',sans-serif;max-width:230px;transition:border-color .3s}
@@ -834,7 +820,7 @@ html[data-theme="dark"] .nav .acct-pill .av{background:var(--honey);color:#2c3a2
   .nav{gap:10px}
   .badge{display:none}
   .hero-mascot-stage{display:flex;justify-content:flex-end;padding:42px 13% 14px 0}
-  .hero-mascot{position:relative;right:auto;bottom:auto;width:clamp(78px,11vw,105px)}
+  .hero-mascot{position:relative;right:auto;bottom:auto;width:clamp(88px,12vw,118px)}
   .mascot-tip{font-size:.86rem;padding:7px 12px}
   .tree-right{width:clamp(180px,42vw,260px);bottom:20px}
   .try-grid{grid-template-columns:1fr;gap:34px}
@@ -864,10 +850,10 @@ html[data-theme="dark"] .burger{background:rgba(255,240,205,.08);color:var(--hon
   .trail img{height:22px}
   .trail .tr-turtle{height:17px}
   .nav,header.shell.stuck .nav{height:62px;padding:0 12px}
-  .nav .brand{font-size:1.4rem}
+  .nav .brand{--signrest-wordmark-size:1.4rem}
   .nav .brand img{width:28px;height:28px}
   .arrival{padding-top:84px}
-  h1{font-size:clamp(2.5rem,13vw,3.6rem);line-height:.96}
+  h1{font-size:clamp(2.5rem,13vw,3.6rem)}
   .hero-actions{gap:10px;margin-top:20px}
   .btn{padding:12px 20px;font-size:.9rem}
   .stops{--marker-column:62px}
@@ -903,7 +889,7 @@ html[data-theme="dark"] .burger{background:rgba(255,240,205,.08);color:var(--hon
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.001s!important}
   .track{animation:none}
-  h1 .ln>span{transform:none}
+  h1 .ln>span{opacity:1;transform:none}
   .hero-actions{opacity:1;transform:none}
   .badge{opacity:.95}
 }
@@ -913,12 +899,13 @@ html[data-theme="dark"] .burger{background:rgba(255,240,205,.08);color:var(--hon
 <link rel="stylesheet" href="/css/site-loader.css">
 <script src="/js/frog_cursor.js" defer></script>
 <script src="/js/site_loader.js" defer></script>
+<link rel="stylesheet" href="/css/signrest-wordmark.css">
 </head>
 <body>
 <a class="skip" href="#hero">Skip to content</a>
 <div class="site-loader" id="siteLoader" role="status" aria-label="Loading Signrest">
   <div class="site-loader__sky" aria-hidden="true"><span class="site-loader__orb"><i class="site-loader__sun"></i><i class="site-loader__moon"></i></span><span class="site-loader__star">✦</span><span class="site-loader__star">✦</span><span class="site-loader__star">✦</span><img class="site-loader__leaf" src="/assets/images/green_element_23.png" alt=""><img class="site-loader__leaf" src="/assets/images/green_element_23.png" alt=""><img class="site-loader__leaf" src="/assets/images/green_element_23.png" alt=""></div>
-  <div class="site-loader__center"><div class="site-loader__brand"><img src="/assets/images/signrest-favicon.png" alt=""><span>Signrest</span></div><p class="site-loader__caption">A little friendly growing</p><div class="site-loader__path" aria-hidden="true"><span class="site-loader__runners"><picture class="race-turtle"><source media="(prefers-reduced-motion: reduce)" srcset="/assets/images/turtle-running-rest.png"><img src="/assets/gif/turtle-running.gif" alt=""></picture><picture class="race-rabbit"><source media="(prefers-reduced-motion: reduce)" srcset="/assets/images/rabbit-running-rest.png"><img src="/assets/gif/rabbit-running.gif" alt=""></picture><picture class="race-peach"><source media="(prefers-reduced-motion: reduce)" srcset="/assets/images/mr-peach-still.png"><img src="/assets/gif/mr-peach-running.gif" alt=""></picture></span><span class="race-goal"></span></div></div>
+  <div class="site-loader__center"><div class="site-loader__brand"><img src="/assets/images/signrest-favicon.png" alt=""><span class="signrest-wordmark" role="img" aria-label="Signrest">S<span class="signrest-wordmark-leaf">ı</span>gnrest</span></div><p class="site-loader__caption">A little friendly growing</p><div class="site-loader__path" aria-hidden="true"><span class="site-loader__runners"><picture class="race-turtle"><source media="(prefers-reduced-motion: reduce)" srcset="/assets/images/turtle-running-rest.png"><img src="/assets/gif/turtle-running.gif" alt=""></picture><picture class="race-rabbit"><source media="(prefers-reduced-motion: reduce)" srcset="/assets/images/rabbit-running-rest.png"><img src="/assets/gif/rabbit-running.gif" alt=""></picture><picture class="race-peach"><source media="(prefers-reduced-motion: reduce)" srcset="/assets/images/mr-peach-still.png"><img src="/assets/gif/mr-peach-running.gif" alt=""></picture></span><span class="race-goal"></span></div></div>
 </div>
 
 <header class="shell" id="shell">
@@ -930,10 +917,10 @@ html[data-theme="dark"] .burger{background:rgba(255,240,205,.08);color:var(--hon
     </span>
   </div>
   <div class="nav">
-    <a class="brand" href="#hero"><img src="/assets/images/signrest-favicon.png" alt="Signrest logo"><span class="brand-name">S<span class="brand-leaf-letter">ı</span>gnrest</span></a>
+    <a class="brand" href="#hero"><img src="/assets/images/signrest-favicon.png" alt=""><span class="signrest-wordmark" role="img" aria-label="Signrest">S<span class="signrest-wordmark-leaf">ı</span>gnrest</span></a>
     <nav class="menu" id="menu" aria-label="Main">
       <a href="#hero" data-nav="hero">Home</a>
-      <a href="#try" data-nav="try">Try it</a>
+      <a href="#try" data-nav="try">Demo</a>
       <a href="#features" data-nav="features">Features</a>
       <a href="#roles" data-nav="roles">Who it's for</a>
       <a href="#quiz" data-nav="quiz">Quiz</a>
@@ -999,16 +986,15 @@ html[data-theme="dark"] .burger{background:rgba(255,240,205,.08);color:var(--hon
 
   <div class="wrap hero-inner">
     <div class="hero-copy">
-      <p class="kicker"><img src="/assets/images/green_element_23.png" alt="">The sign language field guide</p>
       <h1>
         <span class="ln"><span>Sign it.</span></span>
-        <span class="ln"><span><span class="hl">Read</span> it.</span></span>
+        <span class="ln"><span><span class="read-accent">Read</span> it.</span></span>
         <span class="ln"><span><em>Learn</em> it.</span></span>
       </h1>
       <p class="hero-sub">Signrest translates sign to text and text to sign, then teaches you the rest with a visual chart and quizzes. Secure by email OTP.</p>
       <div class="hero-actions">
         <a class="btn btn-honey" href="/signup" id="heroCta">Start free <span class="ar">→</span></a>
-        <a class="btn btn-soft" href="#try">Try the demo</a>
+        <a class="btn btn-soft" href="#try">Demo</a>
       </div>
     </div>
   </div>
@@ -1212,7 +1198,7 @@ html[data-theme="dark"] .burger{background:rgba(255,240,205,.08);color:var(--hon
       <div class="faq-panel rv">
         <details><summary>How does Sign → Text work?<i>+</i></summary><div class="ans"><div><p>Use your webcam or upload an image or video. Signrest validates the input, extracts hand features, predicts the sign with the AI model and shows the word with a confidence score.</p></div></div></details>
         <details><summary>Why do I need an OTP?<i>+</i></summary><div class="ans"><div><p>A one-time code is emailed to you when you sign up, log in or reset your password. It confirms the account really belongs to you.</p></div></div></details>
-        <details><summary>Can I review my past translations?<i>+</i></summary><div class="ans"><div><p>Yes. Every translation is saved to your history, where you can review it or delete it whenever you want.</p></div></div></details>
+        <details><summary>Can I review my past translations?<i>+</i></summary><div class="ans"><div><p>Yes. Every translation is saved to your history, where you can review it later.</p></div></div></details>
         <details><summary>Is there an admin side?<i>+</i></summary><div class="ans"><div><p>Yes. Admins have a dashboard for users, feedback, quizzes, sign materials and AI model accuracy logs.</p></div></div></details>
       </div>
       <div class="grove" aria-hidden="true">
@@ -1241,9 +1227,9 @@ html[data-theme="dark"] .burger{background:rgba(255,240,205,.08);color:var(--hon
 
 <footer>
   <div class="wrap">
-    <a href="#hero" class="brand"><img src="/assets/images/signrest-favicon.png" alt="" style="width:26px;height:26px;display:inline-block;vertical-align:-7px;margin-right:6px">Signrest</a>
+    <a href="#hero" class="brand signrest-wordmark-on-dark"><img src="/assets/images/signrest-favicon.png" alt="" style="width:26px;height:26px;display:inline-block;vertical-align:-7px;margin-right:6px"><span class="signrest-wordmark" role="img" aria-label="Signrest">S<span class="signrest-wordmark-leaf">ı</span>gnrest</span></a>
     <span>© <span id="yr"></span> Signrest · Sign language, made accessible.</span>
-    <span class="fl"><a href="#try">Try it</a><a href="#features">Features</a><a href="#quiz">Quiz</a><a href="#faq">FAQ</a><a href="/ranking.html">Ranking</a></span>
+    <nav class="fl" aria-label="Footer"><a href="#features">Features</a><a href="#faq">FAQ</a><a href="/ranking.html">Ranking</a><a href="/about?section=about-us">About Us</a><a href="/about?section=privacy-terms">Privacy &amp; Terms</a></nav>
   </div>
 </footer>
 </main>

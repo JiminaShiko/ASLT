@@ -100,21 +100,7 @@ body.dark-mode .brand-logo-img {
   filter: drop-shadow(0 0 8px rgba(185, 235, 160, 0.35));
 }
 
-.brand-title {
-  font-family: 'Cormorant Garamond', Georgia, serif;
-  font-size: 1.75rem;
-  font-weight: 600;
-  font-style: italic;
-  letter-spacing: 0.03em;
-  color: var(--brand-color);
-  line-height: 1;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
-  transition: color 0.35s ease, text-shadow 0.35s ease;
-}
-
-body.dark-mode .brand-title {
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
-}
+.brand-title { --signrest-wordmark-size: 1.75rem; }
 
 .theme-toggle-btn {
   position: fixed;
@@ -617,9 +603,7 @@ body.dark-mode .status-banner.success {
     width: 30px;
     height: 30px;
   }
-  .brand-title {
-    font-size: 1.48rem;
-  }
+  .brand-title { --signrest-wordmark-size: 1.48rem; }
   .theme-toggle-btn {
     top: 14px;
     right: 16px;
@@ -702,13 +686,6 @@ body.dark-mode .status-banner.success {
   --entry-google-bottom: #2a4036;
   --entry-google-ink: #fff3d5;
   --entry-google-edge: #869774;
-}
-
-.auth-entry .brand-title {
-  font-family: var(--entry-font);
-  font-style: normal;
-  font-weight: 900;
-  letter-spacing: -.04em;
 }
 
 .auth-entry .auth-entry-heading {

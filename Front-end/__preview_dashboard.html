@@ -109,12 +109,7 @@
       object-fit: contain;
     }
 
-    .brand-name {
-      font-family: 'Cormorant Garamond', Georgia, serif;
-      font-size: 1.85rem;
-      font-weight: 600;
-      letter-spacing: 0.01em;
-    }
+    .brand-link { --signrest-wordmark-size: clamp(1.5rem, 2.6vw, 2.38rem); }
 
     .profile-trigger-btn {
       position: relative;
@@ -1063,7 +1058,7 @@
 <link rel="stylesheet" href="/assets/css/cursor.css">
 <link rel="stylesheet" href="/assets/css/date_picker.css">
 <script src="/js/frog_cursor.js" defer></script>
-<script src="/js/date_picker.js" defer></script>
+<link rel="stylesheet" href="/css/signrest-wordmark.css">
 </head>
 <body>
 <script src="/__mock.js"></script>
@@ -1078,7 +1073,7 @@
     <header class="dashboard-topbar">
       <a href="/" class="brand-link" aria-label="Signrest Home">
         <img id="brandLogoImg" class="brand-logo-img" alt="Signrest Logo" />
-        <span class="brand-name">Signrest</span>
+        <span class="signrest-wordmark" aria-hidden="true">S<span class="signrest-wordmark-leaf">ı</span>gnrest</span>
       </a>
 
       <button
@@ -1279,7 +1274,7 @@
 
   <script>
     const DASHBOARD_ASSETS = {
-      logo:     "../assets/images/logo.png",
+      logo:     "/assets/images/signrest-favicon.png",
       bgLight:  "../assets/images/login_bg_11.jpg",
       bgDark:   "../assets/images/login_bg_night_1.jpg",
       iconSun:  "../assets/images/sun_bgremove.png",

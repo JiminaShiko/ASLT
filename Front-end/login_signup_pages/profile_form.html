@@ -8,286 +8,152 @@
   <title>Signrest — Complete Your Profile</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&family=Great+Vibes&family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="auth_style.css" />
   <style>
-    :root {
-      --env-back: #345837;
-      --env-flap-left: #456e48;
-      --env-flap-right: #3f6642;
-      --env-flap-bottom: #385d3b;
-      --letter-text: #1c2e1e;
-      --letter-muted: #3d5440;
-      --twinkle-base: rgba(31, 51, 33, 0.45);
-      --twinkle-glow: rgba(114, 174, 92, 0.95);
-      --btn-confirm-bg: #1e3d35;
-      --btn-confirm-text: #ffffff;
-      --skip-letter-color: #365239;
+    body {
+      --letter-paper: #fff3da;
+      --letter-field: #fff9ea;
+      --letter-text: #29412e;
+      --letter-muted: #4c604a;
+      --letter-edge: #ad9567;
+      --letter-error: #903b32;
+      --photo-tint: #e2ebcb;
+      --confirm-idle: #d9e1c5;
+      --confirm-idle-text: #4e6048;
+      --focus: #5c754c;
     }
-
     body.dark-mode {
-      --env-back: #1d3324;
-      --env-flap-left: #284531;
-      --env-flap-right: #243f2d;
-      --env-flap-bottom: #1f3827;
-      --letter-text: #1c2e1e;
-      --letter-muted: #3d5440;
-      --twinkle-base: rgba(31, 51, 33, 0.45);
-      --twinkle-glow: rgba(114, 174, 92, 0.95);
-      --btn-confirm-bg: #23473e;
-      --btn-confirm-text: #ffffff;
-      --skip-letter-color: #365239;
+      --letter-paper: #263d2e;
+      --letter-field: #1c3026;
+      --letter-text: #fff2d7;
+      --letter-muted: #c6d4bc;
+      --letter-edge: #82966d;
+      --letter-error: #ffc0b4;
+      --photo-tint: #39573f;
+      --confirm-idle: #374c3e;
+      --confirm-idle-text: #bdd0b5;
+      --focus: #c7da98;
+      color-scheme: dark;
     }
-
     .bg-green-tint {
-      position: fixed;
-      inset: 0;
-      z-index: 1;
-      background: radial-gradient(circle at 50% 45%, rgba(212, 238, 202, 0.52), rgba(154, 198, 146, 0.38));
-      pointer-events: none;
-      transition: background 0.35s ease;
+      position: fixed; inset: 0; z-index: 1; pointer-events: none;
+      background: radial-gradient(ellipse at center, #dcebc74d, #4263454d);
     }
-
-    body.dark-mode .bg-green-tint {
-      background: radial-gradient(circle at 50% 45%, rgba(20, 44, 30, 0.65), rgba(10, 20, 15, 0.82));
+    body.dark-mode .bg-green-tint { background: radial-gradient(ellipse at center, #17352780, #091b14cc); }
+    .setup-stage {
+      position: relative; z-index: 2; min-height: 100svh;
+      display: grid; align-items: end;
+      padding-block-start: clamp(76px, 10svh, 106px);
+      font: 700 1rem/1.5 Nunito, "Trebuchet MS", sans-serif;
     }
-
     .envelope-stage {
-      position: relative;
-      width: min(780px, 95vw);
-      margin-top: 24px;
-      padding-top: 82px;
-      filter: drop-shadow(0 24px 38px rgba(14, 28, 16, 0.28));
+      --envelope-width: min(calc(100vw - 12px), 720px);
+      position: relative; isolation: isolate; width: 100%;
+      padding-block: 12px calc(var(--envelope-width) * .07);
     }
-
-    .envelope-top-flap {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 245px;
-      z-index: 2;
+    .envelope-art {
+      position: absolute; inset: auto auto 0 50%; translate: -50% 0;
+      display: block; width: var(--envelope-width); max-width: none; height: auto;
       pointer-events: none;
     }
-
-    .envelope-back-body {
-      position: absolute;
-      top: 243px;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background: linear-gradient(180deg, var(--env-back) 0%, color-mix(in srgb, var(--env-back) 88%, #000000) 100%);
-      border-bottom-left-radius: 18px;
-      border-bottom-right-radius: 18px;
-      z-index: 2;
+    .envelope-art--back { z-index: -1; }
+    .envelope-art--front { clip-path: url(#setupEnvelopePocket); }
+    .envelope-stamp-logo {
+      position: absolute; left: calc(50% - var(--envelope-width) * .003);
+      bottom: calc(var(--envelope-width) * .0703);
+      width: calc(var(--envelope-width) * .046); aspect-ratio: 1;
+      translate: -50% 50%; object-fit: contain; pointer-events: none;
     }
-
+    body.dark-mode .envelope-art { filter: brightness(.64) saturate(.84); }
     .letter-card {
-      position: relative;
-      z-index: 5;
-      width: 89%;
-      margin: 0 auto;
-      background-color: transparent;
-      background-size: 100% 100%;
-      background-repeat: no-repeat;
-      background-position: center;
-      padding: 46px 68px 132px 68px;
-      filter: drop-shadow(0 12px 24px rgba(14, 26, 15, 0.24));
+      position: relative; width: min(calc(100% - 32px), 590px); margin-inline: auto;
+      padding: clamp(20px, 4vw, 34px) clamp(18px, 5vw, 44px) clamp(52px, 5vw, 88px);
+      border: 1px solid var(--letter-edge); border-radius: clamp(25px, 4.5vw, 38px);
+      background: linear-gradient(155deg, color-mix(in srgb, var(--letter-paper) 94%, white), var(--letter-paper));
       color: var(--letter-text);
+      box-shadow: 0 5px 14px #122b1b26;
+      text-align: center;
     }
-
-    /* Front pocket must sit above stems and paper to hide their cut edges */
-    .envelope-front-pocket {
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      height: 195px;
-      z-index: 12;
-      pointer-events: none;
-      border-bottom-left-radius: 18px;
-      border-bottom-right-radius: 18px;
-      overflow: hidden;
+    .letter-card::before {
+      content: ""; inset: 8px; position: absolute; pointer-events: none;
+      border: 1px dashed color-mix(in srgb, var(--letter-edge) 68%, transparent);
+      border-radius: clamp(17px, calc(4.5vw - 8px), 30px);
     }
-
-    /* Tulip stems tuck into the envelope pocket so blooms stay above it */
-    .tulip-bouquet {
-      position: absolute;
-      right: -3.5%;
-      bottom: 42px;
-      width: clamp(190px, 31vw, 275px);
-      z-index: 9;
-      pointer-events: none;
-      transform: rotate(-12deg);
-      filter: drop-shadow(0 10px 16px rgba(15, 28, 16, 0.22));
-      animation: tulipSway 5.5s ease-in-out infinite;
+    .letter-card h1, .setup-crop-card h2 {
+      margin: 0; font-weight: 900; line-height: 1.15; letter-spacing: -.025em;
     }
-
-    @keyframes tulipSway {
-      0%, 100% { transform: rotate(-12deg) translateY(0); }
-      50%      { transform: rotate(-9.5deg) translateY(-3px); }
+    .letter-card h1 { font-size: clamp(1.65rem, 4vw, 2.2rem); }
+    .letter-intro { margin: 8px auto 20px; color: var(--letter-muted); max-width: 34ch; font-size: .93rem; }
+    .setup-fields {
+      display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center;
+      gap: clamp(10px, 3vw, 22px); text-align: left;
     }
-
-    /* Outer ring uses outline (not border) so it never clips the photo */
+    .setup-photo { display: grid; justify-items: center; gap: 5px; }
+    .setup-photo-label { font-size: .78rem; font-weight: 900; color: var(--letter-text); }
     .avatar-circle-btn {
-      position: relative;
-      width: 106px;
-      height: 106px;
-      border-radius: 9999px;
-      overflow: hidden;
-      border: 3px solid #faf7f0;
-      outline: 1.5px solid rgba(52, 88, 55, 0.25);
-      background: linear-gradient(180deg, #cbe9f8 0%, #e7f5fc 62%, #88b326 62%, #729c1c 100%);
-      cursor: pointer;
-      flex-shrink: 0;
-      box-shadow: 0 8px 20px rgba(22, 40, 24, 0.22);
-      transition: transform 0.22s ease, box-shadow 0.22s ease;
+      position: relative; display: grid; place-items: center;
+      width: clamp(64px, 14vw, 90px); aspect-ratio: 1; overflow: hidden;
+      border: 3px solid var(--letter-field); border-radius: 50%;
+      outline: 1px solid var(--letter-edge); background: var(--photo-tint); color: var(--letter-text);
+      box-shadow: 0 3px 8px #203e2826; cursor: pointer;
     }
-
-    .avatar-circle-btn:hover {
-      transform: scale(1.04);
-      box-shadow: 0 12px 24px rgba(22, 40, 24, 0.3);
-    }
-
     .avatar-camera-overlay {
-      position: absolute;
-      inset: 0;
-      background: rgba(18, 34, 20, 0.24);
-      color: #ffffff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      opacity: 0;
-      transition: opacity 0.22s ease, background-color 0.22s ease;
+      position: absolute; inset: 0; display: grid; place-items: center;
+      background: #193324aa; color: #fff5de; opacity: 0;
     }
-
-    .avatar-circle-btn.empty .avatar-camera-overlay,
-    .avatar-circle-btn:hover .avatar-camera-overlay {
-      opacity: 1;
+    .avatar-circle-btn.empty .avatar-camera-overlay { background: transparent; color: inherit; }
+    .avatar-circle-btn:is(.empty,:hover,:focus-visible) .avatar-camera-overlay { opacity: 1; }
+    .setup-name { display: grid; gap: 5px; font-weight: 900; min-width: 0; }
+    .setup-name input {
+      width: 100%; min-width: 0; padding: 10px 12px; border: 1px solid var(--letter-edge);
+      border-radius: 11px 14px 11px 13px; background: var(--letter-field);
+      color: var(--letter-text); font: 750 1rem/1.3 Nunito, sans-serif;
     }
-
-    .avatar-circle-btn:not(.empty):hover .avatar-camera-overlay {
-      background: rgba(18, 34, 20, 0.44);
+    .setup-name input::placeholder { color: var(--letter-muted); font-weight: 700; }
+    .setup-stage :is(button,input):focus-visible, .setup-crop-card :is(button,input):focus-visible {
+      outline: 2px solid var(--focus); outline-offset: 3px;
     }
-
-    /* Twinkling username animation */
-    .dear-script {
-      font-family: 'Great Vibes', 'Cormorant Garamond', cursive;
-      font-size: 2.65rem;
-      line-height: 1;
-      color: var(--letter-text);
-      user-select: none;
+    .setup-feedback { margin: 8px 0; min-height: 1.2em; color: var(--letter-error); font-size: .85rem; }
+    .setup-primary, .setup-secondary {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-height: 40px; padding: 6px 16px; border-radius: 12px 15px 11px 14px;
+      font: 900 .93rem Nunito, "Trebuchet MS", sans-serif; cursor: pointer;
     }
-
-    .twinkle-field-wrap {
-      position: relative;
-      flex: 1;
-      width: 100%;
+    .setup-primary {
+      border: 1px solid #355739; background: linear-gradient(#557950, #36563b);
+      color: #fff2d7; box-shadow: 0 3px #29432f;
     }
-
-    .username-line-input {
-      width: 100%;
-      background: transparent;
-      border: none;
-      padding: 4px 4px 6px 4px;
-      font-family: 'Lora', Georgia, serif;
-      font-size: 1.08rem;
-      color: var(--letter-text);
-      outline: none;
+    .setup-primary:hover:enabled { background: #496e46; }
+    .setup-primary:disabled {
+      color: var(--confirm-idle-text); background: var(--confirm-idle);
+      border-color: var(--letter-edge); box-shadow: none; cursor: not-allowed;
     }
-
-    .username-line-input::placeholder {
-      color: var(--letter-muted);
-      opacity: 0.65;
-      font-style: italic;
+    .setup-primary[aria-busy="true"] { cursor: progress; }
+    .setup-secondary {
+      color: var(--letter-text); background: var(--letter-field); border: 1px solid var(--letter-edge);
     }
-
-    .twinkle-underline {
-      position: relative;
-      height: 2px;
-      width: 100%;
-      background: var(--twinkle-base);
-      border-radius: 9999px;
-      overflow: hidden;
+    .setup-secondary:hover { background: var(--photo-tint); }
+    .setup-crop-card {
+      border: 1px solid var(--letter-edge); border-radius: 22px 27px 20px 25px;
+      padding: 18px; color: var(--letter-text); background: var(--letter-paper);
+      font: 700 .9rem/1.45 Nunito, "Trebuchet MS", sans-serif;
     }
-
-    .twinkle-underline::after {
-      content: "";
-      position: absolute;
-      top: 0;
-      left: -45%;
-      width: 45%;
-      height: 100%;
-      background: linear-gradient(90deg, transparent, var(--twinkle-glow), #ffffff, var(--twinkle-glow), transparent);
-      animation: lineTwinkle 3.8s ease-in-out infinite;
+    .setup-crop-card h2 { font-size: 1.25rem; }
+    .setup-crop-card p { color: var(--letter-muted); }
+    #cropZoomSlider { accent-color: var(--focus); min-width: 0; }
+    @media (max-width: 360px) {
+      .setup-crop-card { padding-inline: 12px; }
     }
-
-    @keyframes lineTwinkle {
-      0%   { left: -45%; opacity: 0.25; }
-      50%  { opacity: 1; }
-      100% { left: 105%; opacity: 0.25; }
+    @media (max-height: 510px) {
+      #cropModal { overflow-y: auto; align-items: start; padding-block: 14px; }
     }
-
-    .btn-confirm-pill {
-      min-width: 138px;
-      height: 35px;
-      padding: 0 22px;
-      border-radius: 9999px;
-      border: none;
-      background: var(--btn-confirm-bg);
-      color: var(--btn-confirm-text);
-      font-family: 'Lora', Georgia, serif;
-      font-size: 0.88rem;
-      font-weight: 600;
-      letter-spacing: 0.03em;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 5px 14px rgba(18, 42, 34, 0.22);
-      transition: transform 0.2s ease, opacity 0.2s ease, filter 0.2s ease;
-    }
-
-    .btn-confirm-pill:disabled {
-      opacity: 0.42;
-      cursor: not-allowed;
-      transform: none;
-      box-shadow: none;
-    }
-
-    .btn-confirm-pill:not(:disabled):hover {
-      transform: translateY(-1px);
-      filter: brightness(1.08);
-    }
-
-    .skip-inside-btn {
-      display: inline-block;
-      margin-top: 8px;
-      background: transparent;
-      border: none;
-      color: var(--skip-letter-color);
-      font-family: 'Lora', Georgia, serif;
-      font-size: 0.74rem;
-      text-decoration: underline;
-      text-underline-offset: 3px;
-      cursor: pointer;
-      opacity: 0.82;
-      transition: opacity 0.2s ease;
-    }
-
-    .skip-inside-btn:hover { opacity: 1; }
-
-    @media (max-width: 640px) {
-      .envelope-stage { padding-top: 58px; }
-      .envelope-top-flap { height: 180px; }
-      .envelope-back-body { top: 178px; }
-      .letter-card { width: 92%; padding: 34px 28px 116px 28px; }
-      .avatar-circle-btn { width: 88px; height: 88px; }
-      .dear-script { font-size: 2.15rem; }
-      .tulip-bouquet { width: 155px; bottom: 40px; right: -3%; }
+    @media (prefers-reduced-motion: reduce) {
+      .setup-primary .btn-spinner { animation: none; }
     }
   </style>
   <link rel="stylesheet" href="tailwind.css" />
+<link rel="stylesheet" href="/css/signrest-wordmark.css">
 </head>
 <body>
 
@@ -296,7 +162,7 @@
 
   <header class="brand-header">
     <img id="brandLogoImg" class="brand-logo-img" alt="Signrest Logo" />
-    <span class="brand-title">Signrest</span>
+    <span class="signrest-wordmark brand-title" role="img" aria-label="Signrest">S<span class="signrest-wordmark-leaf">ı</span>gnrest</span>
   </header>
 
   <button
@@ -309,119 +175,46 @@
     <img id="themeIconImg" alt="Theme Toggle Icon" />
   </button>
 
-  <main class="relative z-10 min-h-screen flex items-center justify-center px-4 py-10">
+  <main class="setup-stage">
     <div class="envelope-stage">
+      <img class="envelope-art envelope-art--back" src="/assets/images/profile-setup-envelope.png" width="2172" height="724" alt="">
+      <form id="profileSetupForm" class="letter-card" aria-labelledby="setupTitle">
+        <h1 id="setupTitle">Welcome to Signrest</h1>
+        <p class="letter-intro">Add your name and a profile photo to finish setting up your account.</p>
+        <input type="file" id="photoFileInput" accept="image/*" hidden />
 
-      <svg class="envelope-top-flap" viewBox="0 0 780 245" preserveAspectRatio="none" aria-hidden="true">
-        <defs>
-          <linearGradient id="topFlapGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="var(--env-flap-left)" />
-            <stop offset="100%" stop-color="var(--env-back)" />
-          </linearGradient>
-        </defs>
-        <path
-          d="M 0,245 L 384,8 Q 390,3 396,8 L 780,245 Z"
-          fill="url(#topFlapGrad)"
-        />
-      </svg>
-
-      <div class="envelope-back-body" aria-hidden="true"></div>
-
-      <img id="tulipBouquetImg" class="tulip-bouquet" alt="" />
-
-      <div id="letterCard" class="letter-card">
-        <input type="file" id="photoFileInput" accept="image/*" class="hidden" />
-
-        <div class="flex flex-col sm:flex-row items-center sm:items-end gap-4 sm:gap-6">
-          <button
-            type="button"
-            id="avatarCircleBtn"
-            class="avatar-circle-btn empty"
-            aria-label="Upload and crop profile photo"
-            title="Upload Profile Photo"
-          >
-            <svg id="defaultHillSvg" viewBox="0 0 120 120" class="w-full h-full" aria-hidden="true">
-              <defs>
-                <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#bfe3f7" />
-                  <stop offset="100%" stop-color="#eef8fd" />
-                </linearGradient>
-              </defs>
-              <rect width="120" height="120" fill="url(#skyGrad)" />
-              <path d="M44 36 C44 29, 51 24, 58 26 C61 20, 71 20, 75 26 C82 26, 87 31, 86 38 C86 43, 81 46, 75 46 L48 46 C43 46, 40 41, 44 36 Z" fill="#ffffff" />
-              <path d="M0 78 Q38 68 78 80 T120 76 L120 120 L0 120 Z" fill="#a7cb45" />
-              <path d="M0 88 Q55 76 120 92 L120 120 L0 120 Z" fill="#7aa61e" />
-            </svg>
-            <img id="croppedAvatarPreview" class="hidden w-full h-full object-cover" alt="Profile Avatar" />
-
-            <div class="avatar-camera-overlay">
+        <div class="setup-fields">
+          <div class="setup-photo">
+            <button type="button" id="avatarCircleBtn" class="avatar-circle-btn empty" aria-label="Choose a profile photo">
+              <img id="croppedAvatarPreview" class="hidden w-full h-full object-cover" alt="" />
+              <span class="avatar-camera-overlay">
               <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
                 <circle cx="12" cy="13" r="4" />
               </svg>
-            </div>
-          </button>
-
-          <div class="flex-1 w-full flex items-baseline gap-3 pb-2 pr-4 sm:pr-20">
-            <span class="dear-script">Dear,</span>
-            <div class="twinkle-field-wrap">
-              <input
-                type="text"
-                id="usernameInput"
-                class="username-line-input"
-                placeholder="your name"
-                maxlength="100"
-                autocomplete="off"
-              />
-              <div class="twinkle-underline" aria-hidden="true"></div>
-            </div>
+              </span>
+            </button>
+            <span class="setup-photo-label">Profile photo</span>
           </div>
+          <label class="setup-name" for="usernameInput">
+            Your name
+            <input type="text" id="usernameInput" name="username" placeholder="Enter your name" maxlength="100" autocomplete="name" required />
+          </label>
         </div>
 
-        <!-- Sign-Language Community Welcome Message (Padded away from tulip bouquet) -->
-        <div class="mt-6 mb-5 text-center px-2 sm:px-10">
-          <h2 class="text-[1.15rem] sm:text-[1.32rem] font-medium tracking-wide mb-2" style="color: var(--letter-text);">
-            Welcome to Our Signrest Community
-          </h2>
-          <p class="text-[0.82rem] sm:text-[0.88rem] leading-relaxed max-w-[400px] mx-auto" style="color: var(--letter-muted);">
-            Where every gesture speaks, every expression connects, and every hand tells a story. Share your face and name so our signing community can warmly greet you.
-          </p>
-          <p id="formFeedbackMsg" class="mt-1.5 text-[0.78rem] font-medium text-red-700 min-h-[1rem]"></p>
-        </div>
-
-        <div class="flex flex-col items-center">
-          <button type="button" id="confirmProfileBtn" class="btn-confirm-pill" disabled>
-            Confirm
-          </button>
-          <button type="button" id="skipForNowBtn" class="skip-inside-btn">
-            skip for now
-          </button>
-        </div>
-      </div>
-
-      <svg class="envelope-front-pocket" viewBox="0 0 780 195" preserveAspectRatio="none" aria-hidden="true">
+        <p id="formFeedbackMsg" class="setup-feedback" role="status"></p>
+        <button type="submit" id="confirmProfileBtn" class="setup-primary" disabled>Save profile</button>
+      </form>
+      <svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
         <defs>
-          <filter id="flapShadow" x="-10%" y="-15%" width="120%" height="130%">
-            <feDropShadow dx="0" dy="-3" stdDeviation="5" flood-color="#0b180c" flood-opacity="0.28" />
-          </filter>
+          <clipPath id="setupEnvelopePocket" clipPathUnits="objectBoundingBox">
+            <path d="M0 .53 Q.02 .51 .042 .532 C.18 .627 .31 .707 .467 .744 Q.5 .754 .533 .744 C.69 .707 .82 .627 .958 .532 Q.98 .51 1 .53 V1 H0 Z" />
+            <ellipse cx=".497" cy=".789" rx=".033" ry=".099" />
+          </clipPath>
         </defs>
-        <polygon
-          points="0,0 425,138 0,195"
-          style="fill: var(--env-flap-left);"
-          filter="url(#flapShadow)"
-        />
-        <polygon
-          points="780,0 355,138 780,195"
-          style="fill: var(--env-flap-right);"
-          filter="url(#flapShadow)"
-        />
-        <path
-          d="M 0,195 L 384,116 Q 390,113 396,116 L 780,195 Z"
-          style="fill: var(--env-flap-bottom);"
-          filter="url(#flapShadow)"
-        />
       </svg>
-
+      <img class="envelope-art envelope-art--front" src="/assets/images/profile-setup-envelope.png" width="2172" height="724" alt="">
+      <img class="envelope-stamp-logo" src="/assets/images/signrest-favicon.png" alt="">
     </div>
   </main>
 
@@ -432,15 +225,15 @@
     aria-modal="true"
     aria-labelledby="cropModalTitle"
   >
-    <div class="w-full max-w-[380px] rounded-2xl p-6 shadow-2xl bg-[#f2ede2] text-[#1c2e1e]">
+    <div class="w-full max-w-[380px] setup-crop-card shadow-2xl">
       <div class="flex items-center justify-between mb-4">
-        <h3 id="cropModalTitle" class="text-[1.15rem] font-semibold">Crop Profile Photo</h3>
-        <button type="button" id="closeCropModalBtn" class="text-sm font-bold px-2.5 py-1 rounded-full bg-black/10 hover:bg-black/20">
-          X
+        <h2 id="cropModalTitle">Crop profile photo</h2>
+        <button type="button" id="closeCropModalBtn" class="setup-secondary" aria-label="Close photo cropper">
+          ×
         </button>
       </div>
 
-      <p class="text-[0.8rem] mb-3 text-[#3d5440]">
+      <p class="mb-3">
         Drag the photo to center your face, then adjust zoom.
       </p>
 
@@ -453,24 +246,24 @@
       </div>
 
       <div class="mt-4 flex items-center gap-3">
-        <span class="text-xs font-medium">Zoom</span>
-        <input type="range" id="cropZoomSlider" min="1" max="3" step="0.02" value="1" class="flex-1 accent-[#2c4a2c]" />
+        <label for="cropZoomSlider">Zoom</label>
+        <input type="range" id="cropZoomSlider" min="1" max="3" step="0.02" value="1" class="flex-1" />
       </div>
 
       <div class="mt-5 flex items-center justify-end gap-3">
         <button
           type="button"
           id="cancelCropBtn"
-          class="px-4 py-2 rounded-full text-sm font-medium border border-black/20 hover:bg-black/5"
+          class="setup-secondary"
         >
           Cancel
         </button>
         <button
           type="button"
           id="applyCropBtn"
-          class="px-5 py-2 rounded-full text-sm font-semibold text-white bg-[#1e3d35]"
+          class="setup-primary"
         >
-          Apply Crop
+          Use photo
         </button>
       </div>
     </div>
@@ -478,11 +271,7 @@
 
   <script>
     const ASSETS = {
-      logo:      "../assets/images/logo.png",
-      paperPng:  "../assets/images/paper_tag_4.png",
-      paperJpg:  "../assets/images/paper_tag_4.jpg",
-      tulipsPng: "../assets/images/flower_b_1.png",
-      tulipsJpg: "../assets/images/flower_b_1.jpg",
+      logo:      "/assets/images/signrest-favicon.png",
       bgLight:   "../assets/images/login_bg_7.jpg",
       bgDark:    "../assets/images/login_bg_night_5.jpg",
       iconSun:   "../assets/images/sun_bgremove.png",
@@ -501,15 +290,11 @@
     const bgPhotoLayer = document.getElementById("bgPhotoLayer");
     const brandLogoImg = document.getElementById("brandLogoImg");
     const themeIconImg = document.getElementById("themeIconImg");
-    const letterCard = document.getElementById("letterCard");
-    const tulipBouquetImg = document.getElementById("tulipBouquetImg");
     const avatarCircleBtn = document.getElementById("avatarCircleBtn");
     const photoFileInput = document.getElementById("photoFileInput");
-    const defaultHillSvg = document.getElementById("defaultHillSvg");
     const croppedAvatarPreview = document.getElementById("croppedAvatarPreview");
     const usernameInput = document.getElementById("usernameInput");
     const confirmProfileBtn = document.getElementById("confirmProfileBtn");
-    const skipForNowBtn = document.getElementById("skipForNowBtn");
     const formFeedbackMsg = document.getElementById("formFeedbackMsg");
 
     const cropModal = document.getElementById("cropModal");
@@ -527,21 +312,6 @@
     let dragStartY = 0;
     let croppedBlob = null;
     let isSubmitting = false;
-
-    function loadPaperTexture() {
-      const testPng = new Image();
-      testPng.onload = () => {
-        letterCard.style.backgroundImage = `url('${ASSETS.paperPng}')`;
-      };
-      testPng.onerror = () => {
-        const testJpg = new Image();
-        testJpg.onload = () => {
-          letterCard.style.backgroundImage = `url('${ASSETS.paperJpg}')`;
-        };
-        testJpg.src = ASSETS.paperJpg;
-      };
-      testPng.src = ASSETS.paperPng;
-    }
 
     function renderTheme() {
       const isDark = theme === "dark";
@@ -562,14 +332,6 @@
       themeIconImg.src = ASSETS[iconKey];
 
       bgPhotoLayer.style.backgroundImage = `url('${isDark ? ASSETS.bgDark : ASSETS.bgLight}')`;
-
-      tulipBouquetImg.onerror = () => {
-        tulipBouquetImg.onerror = null;
-        tulipBouquetImg.src = ASSETS.tulipsJpg;
-      };
-      tulipBouquetImg.src = ASSETS.tulipsPng;
-
-      loadPaperTexture();
     }
 
     function updateConfirmButtonState() {
@@ -697,7 +459,7 @@
         croppedBlob = blob;
         croppedAvatarPreview.src = URL.createObjectURL(blob);
         croppedAvatarPreview.classList.remove("hidden");
-        defaultHillSvg.classList.add("hidden");
+        avatarCircleBtn.setAttribute("aria-label", "Change profile photo");
         avatarCircleBtn.classList.remove("empty");
         formFeedbackMsg.textContent = "";
         updateConfirmButtonState();
@@ -705,13 +467,15 @@
       }, "image/png", 0.92);
     });
 
-    confirmProfileBtn.addEventListener("click", async () => {
+    document.getElementById("profileSetupForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
       const username = usernameInput.value.trim();
-      if (!croppedBlob || username.length < 1) return;
+      if (isSubmitting || !croppedBlob || username.length < 1) return;
 
       isSubmitting = true;
       confirmProfileBtn.disabled = true;
-      confirmProfileBtn.innerHTML = `<span class="btn-spinner" aria-hidden="true"></span>`;
+      confirmProfileBtn.setAttribute("aria-busy", "true");
+      confirmProfileBtn.innerHTML = `<span class="btn-spinner" aria-hidden="true"></span> Saving…`;
       formFeedbackMsg.textContent = "";
 
       try {
@@ -725,30 +489,18 @@
         });
         const data = await res.json();
 
-        if (!res.ok || !data.success) {
-          formFeedbackMsg.textContent = data.message || "Could not save profile.";
-          isSubmitting = false;
-          confirmProfileBtn.textContent = "Confirm";
-          updateConfirmButtonState();
-        } else {
+        if (res.ok && data.success) {
           window.location.href = data.redirect_url || "/home";
+          return;
         }
-      } catch (err) {
+        formFeedbackMsg.textContent = data.message || "Could not save profile.";
+      } catch {
         formFeedbackMsg.textContent = "Connection error while uploading profile.";
-        isSubmitting = false;
-        confirmProfileBtn.textContent = "Confirm";
-        updateConfirmButtonState();
       }
-    });
-
-    skipForNowBtn.addEventListener("click", async () => {
-      try {
-        const res = await fetch("/api/profile/skip", { method: "POST" });
-        const data = await res.json();
-        window.location.href = data.redirect_url || "/home";
-      } catch (err) {
-        window.location.href = "/home";
-      }
+      isSubmitting = false;
+      confirmProfileBtn.removeAttribute("aria-busy");
+      confirmProfileBtn.textContent = "Save profile";
+      updateConfirmButtonState();
     });
 
     document.getElementById("themeToggleBtn").addEventListener("click", () => {

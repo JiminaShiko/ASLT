@@ -59,6 +59,8 @@
 #translatePageRoot :is(button, select, textarea, input, .status-line, .history-entry-head) {
   font-family: Nunito, "Trebuchet MS", sans-serif;
 }
+#translatePageRoot #panel-text .mode-switcher-wrap { margin-block-end: 14px; }
+#translatePageRoot #panel-upload .upload-model-wrap { margin-block-end: 18px; }
 #translatePageRoot :is(.mode-seg, .model-mode-seg) {
   background: var(--wood-tray);
   border: 1px solid var(--wood-edge);
@@ -124,6 +126,29 @@
   border: 0;
   background: transparent;
   padding: 0;
+}
+#translatePageRoot .history-list:has(> .history-empty) {
+  flex: 1;
+  min-height: 0;
+  padding: 8px 4px 12px;
+}
+#translatePageRoot .history-empty {
+  width: min(100%, 360px);
+  margin: auto;
+  padding: clamp(16px, 3vw, 24px);
+  border: 1px solid var(--wood-edge);
+  border-radius: 16px 21px 17px 20px;
+  background: var(--wood-field);
+  color: var(--wood-ink);
+  text-align: center;
+}
+#translatePageRoot .history-empty h3 {
+  margin: 0 0 5px;
+  font: 800 clamp(1.12rem, 2.8vw, 1.36rem)/1.25 "Bricolage Grotesque", Nunito, sans-serif;
+}
+#translatePageRoot .history-empty p {
+  margin: 0;
+  font: 700 .88rem/1.5 Nunito, sans-serif;
 }
 #translatePageRoot .history-mascot-loader {
   display: grid;
@@ -305,3 +330,9 @@
 @media (prefers-reduced-motion: reduce) {
   #translatePageRoot .prediction-close:active { transform: none; }
 }
+
+/* Keep webcam typography scoped to the existing camera and result boxes. */
+#translatePageRoot :is(.cam-placeholder,.typewriter-tag-wrap) { font-family: Nunito, "Trebuchet MS", sans-serif; }
+#translatePageRoot .camera-idle-heading { font-weight: 900; margin-bottom: 4px; }
+#translatePageRoot .camera-idle-tip { font-size: .84rem; font-weight: 700; }
+#translatePageRoot :is(.tag-box-heading,.tag-result-box .label,.tag-result-box .text,.tag-mini-metric b) { font-weight: 900; }

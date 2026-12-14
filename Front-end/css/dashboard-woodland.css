@@ -19,33 +19,7 @@ body.dark-mode #mainDashboard {
   --woodland-row-hover: #425b40;
 }
 
-/* A leaf-shaped i dot ties the wordmark to the existing Signrest emblem. */
 #mainDashboard .brand-link { gap: clamp(5px, .8vw, 10px); }
-#mainDashboard .brand-name {
-  color: #25412c;
-  font: 900 clamp(1.62rem, 3.25vw, 2.38rem)/1.04 var(--woodland-text);
-  letter-spacing: -.036em;
-  -webkit-text-stroke: .022em currentColor;
-  paint-order: stroke fill;
-  text-shadow: 0 2px #edf3d2, 0 3px 4px #213a2a36;
-}
-#mainDashboard .brand-leaf-letter { position: relative; }
-#mainDashboard .brand-leaf-letter::before {
-  content: "";
-  position: absolute;
-  inset: .12em auto auto 48%;
-  width: .27em;
-  height: .16em;
-  border-radius: 85% 10% 85% 10%;
-  background: #557c36;
-  transform: translateX(-50%) rotate(-28deg);
-  box-shadow: inset 0 1px #dfeab680;
-}
-body.dark-mode #mainDashboard .brand-name {
-  color: #fbefd1;
-  text-shadow: 0 2px #101f19, 0 3px 5px #101f197a;
-}
-body.dark-mode #mainDashboard .brand-leaf-letter::before { background: #c7dc93; }
 
 #mainDashboard .right-floating-dock {
   right: max(16px, env(safe-area-inset-right));
@@ -285,10 +259,9 @@ body.dark-mode #mainDashboard .doodle-heart { color: #ffabc2; }
 }
 #mainDashboard .logout-peach-frame img { display: block; width: 100%; height: 100%; object-fit: contain; }
 #mainDashboard .logout-peach-crest { position: absolute; inset: 0; width: 100%; height: 100%; }
-#mainDashboard .logout-peach-crest text {
-  fill: var(--woodland-ink);
-  font: 900 25px var(--woodland-text);
-  letter-spacing: 1px;
+#mainDashboard .logout-crest-brand {
+  position: absolute; inset: 0 0 auto; text-align: center;
+  --signrest-wordmark-size: 1.45rem;
 }
 #mainDashboard .logout-fern { fill: #86a65d; stroke: #496b43; stroke-width: .8; }
 #mainDashboard .logout-fern-stem { fill: none; stroke-width: 1.8; stroke-linecap: round; }
@@ -652,4 +625,29 @@ body.dark-mode #mainDashboard .logout-confirm-card .logout-confirm-error { color
 body.dark-mode #mainDashboard .page-switch-loader { background:#172c26a6; color:#fff2c9; }
 @media (prefers-reduced-motion:reduce) {
   #mainDashboard .page-switch-loader picture { display:none; }
+}
+
+#mainDashboard :is(.feedback-back, .contact-page-head a, .cs-back-arrow, .profile-top-header button) {
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  padding:4px 6px 4px 0;
+  font:800 1.02rem Nunito, sans-serif;
+}
+
+/* Give dashboard pages space below the header on tall and full-screen displays. */
+@media (min-width:769px) and (min-height:740px), (min-width:769px) and (display-mode:fullscreen) {
+  #mainDashboard .pages-stage { padding-block-start:clamp(16px,3.4dvh,36px); }
+  #mainDashboard .pages-stage:has(#cursorSettingRoot > .cs-stage-wrapper:not(.is-on)),
+  #mainDashboard #cursorSettingRoot:has(> .cs-stage-wrapper:not(.is-on)) {
+    display:flex;
+    flex-direction:column;
+  }
+  #mainDashboard #cursorSettingRoot:has(> .cs-stage-wrapper:not(.is-on)) { flex:1; }
+  #mainDashboard #cursorSettingRoot > .cs-stage-wrapper:not(.is-on) { margin-block:auto; }
+  #mainDashboard .feedback-compose {
+    display:grid;
+    grid-template-rows:auto 1fr;
+  }
+  #mainDashboard .feedback-compose > .feedback-card { align-self:center; }
 }

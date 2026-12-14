@@ -225,6 +225,11 @@ def public_ranking_page():
     return send_from_directory(HTML_DIR, "ranking.html")
 
 
+@app.get("/about")
+def public_about_page():
+    return send_from_directory(HTML_DIR, "about.html")
+
+
 @app.route("/home")
 def user_home_view():
     if not session.get("user_email"):
