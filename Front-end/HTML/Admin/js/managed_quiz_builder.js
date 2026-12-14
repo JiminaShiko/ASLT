@@ -47,7 +47,11 @@
       body: body ? JSON.stringify(body) : undefined
     });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.detail || data.error || `Request failed (${response.status}).`);
+    if (!response.ok) {
+      const error = new Error(data.detail || data.error || `Request failed (${response.status}).`);
+      error.status = response.status;
+      throw error;
+    }
     return data;
   }
 
@@ -199,13 +203,20 @@
     }
   });
 
+  function syncEditorLock() {
+    const locked = Boolean(quiz.edit_error);
+    editor.disabled = save.disabled = publish.disabled = locked;
+    dialog.querySelector(".builder-hint").hidden = locked;
+  }
+
   function openEditor(item) {
     quiz = item;
     byId("managedQuizName").value = item.title || "";
     byId("managedQuizDescription").value = item.description || "";
-    message.textContent = "";
+    message.textContent = quiz.edit_error || "";
     editor.hidden = false; save.hidden = false; publish.hidden = false;
     renderQuestions();
+    syncEditorLock();
   }
 
   byId("managedBuilderOpen").addEventListener("click", () => { openEditor({title:"", description:"", status:"draft", questions:[]}); dialog.showModal(); });
@@ -277,11 +288,12 @@
     } catch (error) { message.textContent = error.message; }
     finally {
       if (uploaded) renderQuestions();
-      save.disabled = false; publish.disabled = false; button.disabled = false; button.removeAttribute("aria-busy"); button.textContent = previous;
+      syncEditorLock();
+      button.disabled = false; button.removeAttribute("aria-busy"); button.textContent = previous;
     }
   });
   async function saveQuiz(status, button) {
-    if (!quiz) return;
+    if (!quiz || button.disabled) return;
     quiz.title = byId("managedQuizName").value;
     quiz.description = byId("managedQuizDescription").value;
     quiz.status = status;
@@ -294,11 +306,19 @@
       message.textContent = status === "active" ? "Quiz published." : "Draft saved.";
       await loadList();
       if (status === "active") dialog.close();
-    } catch (error) { message.textContent = error.message; }
-    finally { save.disabled = false; publish.disabled = false; button.removeAttribute("aria-busy"); save.textContent = "Save draft"; publish.textContent = "Publish quiz"; }
+    } catch (error) {
+      if (error.status === 409) quiz.edit_error = error.message;
+      message.textContent = error.message;
+      message.scrollIntoView({block: "nearest"});
+    } finally {
+      syncEditorLock();
+      button.removeAttribute("aria-busy");
+      save.textContent = "Save draft";
+      publish.textContent = "Publish quiz";
+    }
   }
   dialog.addEventListener("mousedown", (event) => {
-    if (event.target === dialog && !save.disabled && !publish.disabled) dialog.close();
+    if (event.target === dialog && (!save.disabled || quiz?.edit_error)) dialog.close();
   });
   save.addEventListener("click", () => saveQuiz("draft", save));
   publish.addEventListener("click", () => saveQuiz("active", publish));

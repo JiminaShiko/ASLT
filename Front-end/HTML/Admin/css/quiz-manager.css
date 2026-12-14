@@ -276,6 +276,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 }
 #managedQuizDialog .q-dlg-body { min-height: 0; max-height: none; background: var(--q-bg); }
 #managedQuizDialog .q-dlg-head, #managedQuizDialog .q-dlg-foot { flex: none; }
+#managedQuizDialog .q-dlg-foot .q-btn:disabled { opacity: .55; }
 #moveToDraftDialog { width: min(460px, calc(100vw - 32px)); }
 #moveToDraftDialog .q-dlg-head { padding: 24px 24px 16px; border-bottom: 0; }
 #moveToDraftDialog .q-dlg-body { max-height: none; padding: 0 24px 20px; overflow: visible; }
@@ -297,7 +298,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .builder-option label { display: flex; align-items: center; gap: 4px; }
 .builder-option input[type="radio"] { accent-color: var(--q-accent); }
 .builder-option [data-upload] { margin-top: 6px; }
-#managedQuizMessage:not(:empty) { margin-top: 12px; }
+#managedQuizEditor { min-width: 0; margin: 0; padding: 0; border: 0; }
+#managedQuizMessage:not(:empty) { margin: 0 0 12px; }
 
 @media (max-width: 650px) {
   .builder-row, .quiz-skeleton-row { grid-template-columns: minmax(0, 1fr) auto; gap: 10px 14px; }

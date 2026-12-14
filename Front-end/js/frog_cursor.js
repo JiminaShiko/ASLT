@@ -20,6 +20,12 @@
     if (!window.matchMedia || !matchMedia("(hover:hover) and (pointer:fine)").matches) return;
     if (document.getElementById("signrestFrogPointer")) return;
 
+    const adminFrame = document.getElementById("adminPageFrame");
+    const insideAdminFrame = window.frameElement?.id === "adminPageFrame";
+    // The shell and its iframe share session storage but use different viewport coordinates.
+    const rememberPosition = !adminFrame && !insideAdminFrame;
+    const hideAdminCursorEvent = "signrest-admin-cursor-hide";
+
     var pointer = document.createElement("canvas");
     pointer.id = "signrestFrogPointer";
     pointer.className = "frog-cursor";
@@ -52,8 +58,7 @@
     let preview = null;
     let active = defaultPreference;
 
-    function selectPreference(x, y) {
-      const target = x === null ? null : document.elementFromPoint(x, y);
+    function selectPreference(target) {
       active = preview?.area.isConnected && target && preview.area.contains(target) ? preview : (preference || defaultPreference);
       const path = active.enabled && active.effect?.effect_path;
       if (path && customPointer.getAttribute("src") !== path) customPointer.src = path;
@@ -74,8 +79,8 @@
     }
 
     function refreshPreference() {
-      selectPreference(lastX, lastY);
-      if (lastX !== null) showAt(lastX, lastY);
+      if (lastX === null) selectPreference(null);
+      else showAt(lastX, lastY);
     }
 
     function pointerPreference(effect, enabled, size) {
@@ -180,24 +185,11 @@
     /* A real <dialog> is drawn in the browser's top layer, above every page
        element, so the frog would hide behind it. Move the frog inside the open
        dialog instead, where it paints above the dialog's own content. */
-    function topDialogAt(x, y) {
-      var node = x === null ? null : document.elementFromPoint(x, y);
-      var dialog = node && node.closest ? node.closest("dialog[open]") : null;
+    function topDialogAt(target) {
+      var dialog = target?.closest("dialog[open]");
       if (dialog) return dialog;
       var open = document.querySelectorAll("dialog[open]");
       return open.length ? open[open.length - 1] : null;
-    }
-
-    function placePointerAt(x, y) {
-      var host = topDialogAt(x, y) || document.body;
-      if (pointer.parentNode !== host) host.appendChild(pointer);
-      if (customPointer.parentNode !== host) host.appendChild(customPointer);
-    }
-
-    function overNativeArea(x, y) {
-      var node = document.elementFromPoint(x, y);
-      if (!node) return true;
-      return Boolean(node.closest && node.closest(NATIVE_SELECTOR));
     }
 
     /* Hide the artwork and give the normal cursor back, without losing the
@@ -218,18 +210,25 @@
        to see the cursor again. */
     function syncDialogLayer() {
       if (lastX === null || lastY === null) return;
-      placePointerAt(lastX, lastY);
       showAt(lastX, lastY);
     }
 
     function showAt(x, y) {
-      placePointerAt(x, y);
-      clearNativeCursor();
-      selectPreference(x, y);
+      const target = document.elementFromPoint(x, y);
+      if (!target || target.closest(NATIVE_SELECTOR)) {
+        showNativeCursor();
+        return;
+      }
+      selectPreference(target);
       const customPath = active.effect?.effect_path;
       const customReady = Boolean(customPath && customPointer.complete && customPointer.naturalWidth);
       const showCustom = active.enabled && customReady;
       const showFrog = active.enabled && !customPath && spriteReady && (preferenceReady || active === preview);
+      // An open notification popover paints above everything in the page body.
+      const popover = target?.closest(".notification-card[popover]");
+      const openPopover = popover?.showPopover && popover.matches(":popover-open") ? popover : null;
+      const layer = topDialogAt(target) || openPopover || document.body;
+      if (pointer.parentElement !== layer) layer.append(pointer, customPointer);
       for (const art of [pointer, customPointer]) {
         art.style.left = x + "px";
         art.style.top = y + "px";
@@ -245,6 +244,7 @@
     }
 
     function restorePointer() {
+      if (!rememberPosition) return;
       try {
         var saved = sessionStorage.getItem(STORAGE_KEY);
         if (!saved) return;
@@ -266,7 +266,7 @@
       overAction = false;
       clicking = false;
       root.classList.remove("frog-cursor-ready");
-      if (clearSaved) {
+      if (clearSaved && rememberPosition) {
         try { sessionStorage.removeItem(STORAGE_KEY); } catch (err) { /* ignore */ }
       }
     }
@@ -293,15 +293,23 @@
       refreshPreference();
     });
 
+    if (!rememberPosition) {
+      addEventListener(hideAdminCursorEvent, () => hideFrog(false));
+    }
+
     addEventListener("pointermove", function (event) {
       if (event.pointerType && event.pointerType !== "mouse") return;
-      lastX = event.clientX;
-      lastY = event.clientY;
-      savePosition(lastX, lastY);
-      if (overNativeArea(lastX, lastY)) {
-        showNativeCursor();
+      if (adminFrame && event.target === adminFrame) {
+        hideFrog(false);
         return;
       }
+      if (!rememberPosition && lastX === null) {
+        const otherWindow = insideAdminFrame ? window.parent : adminFrame.contentDocument?.defaultView;
+        otherWindow?.dispatchEvent(new Event(hideAdminCursorEvent));
+      }
+      lastX = event.clientX;
+      lastY = event.clientY;
+      if (rememberPosition) savePosition(lastX, lastY);
       showAt(lastX, lastY);
     }, { passive: true });
 
@@ -341,6 +349,9 @@
     });
 
     document.addEventListener("mouseleave", function () { hideFrog(true); });
+    document.addEventListener("toggle", event => {
+      if (event.target.matches?.(".notification-card[popover]") && lastX !== null) showAt(lastX, lastY);
+    }, true);
     addEventListener("blur", function () { hideFrog(false); });
     addEventListener("resize", syncDialogLayer);
 
