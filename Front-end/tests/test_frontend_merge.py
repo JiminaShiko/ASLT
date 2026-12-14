@@ -95,7 +95,7 @@ class FrontendMergeTests(unittest.TestCase):
 
         shell = read("HTML/Admin/admin_shell.html")
         self.assertIn('popovertarget="admin-inbox"', shell)
-        self.assertIn("logout_card_bg_remove.png", shell)
+        self.assertIn('<dialog id="logout-dialog"', shell)
         self.assertIn("/admin-dashboard/css/inbox.css", shell)
 
         admin_donations = read("HTML/Admin/donations.html")
