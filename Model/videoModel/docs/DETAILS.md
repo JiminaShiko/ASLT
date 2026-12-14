@@ -19,7 +19,7 @@ same clips. That is a whole-build difference, not an OTHER-only ablation, so it
 must not be credited to the larger OTHER sample on its own; the widely quoted
 38.5% was 5 of 13 clips, so most of the apparent gain was sampling noise, not a
 threshold effect. The all-class top-1
-(65.2%) is lower than the daily-40 build's 83.7% only because the test set now
+(65.2%, from that 2026-11-30 build, not the shipped result) is lower than the daily-40 build's 83.7% only because the test set now
 carries 300 REST and 297 OTHER clips instead of 13 OTHER clips - read the
 words-only row, and the composition row that `check_results.py` prints, before
 comparing vocabularies. The final model is a three-checkpoint ensemble

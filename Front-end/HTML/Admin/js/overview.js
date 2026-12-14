@@ -141,8 +141,8 @@ function overviewView() {
         ${overviewMetric('Total Translations', overviewNumber(totals.translations), 'Saved translations · All time', 'translate', 'warm')}
         ${overviewMetric('Confirmed Donations', updating ? '—' : overviewNumber(confirmed),
           'Last ' + overviewState.days + ' days', 'check')}
-        ${overviewMetric('Pending Feedback', overviewNumber(totals.pending_feedback),
-          totals.pending_feedback ? 'Awaiting review' : 'No feedback awaiting review', 'message', 'warm')}
+        ${overviewMetric('Feedbacks', overviewNumber(totals.total_feedback),
+          'All feedback received · All time', 'message', 'warm')}
       </div>
       <div class="overview-insights">
         ${overviewBarChart(activity, updating)}

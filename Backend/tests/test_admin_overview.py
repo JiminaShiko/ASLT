@@ -102,7 +102,7 @@ class AdminOverviewTests(unittest.TestCase):
                 "users": 4,
                 "translations": 8,
                 "active_sessions": 2,
-                "pending_feedback": 1,
+                "total_feedback": 1,
             },
         )
         self.assertEqual(len(data["activity"]), 7)
@@ -127,8 +127,8 @@ class AdminOverviewTests(unittest.TestCase):
         self.assertTrue(all("f.kind = %s" in query and "LIMIT 5" in query for query, _ in recent_queries))
         self.assertTrue(
             any(
-                "kind = 'feedback' AND status IN" in query and params == ("pending", "new")
-                for query, params in connection.cursor_instance.calls
+                "COUNT(*) FROM feedbacks" in query and "kind = 'feedback'" in query
+                for query, _ in connection.cursor_instance.calls
             )
         )
         self.assertIn("COUNT(*) FROM search_history", connection.cursor_instance.calls[0][0])
