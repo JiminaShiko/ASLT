@@ -278,6 +278,19 @@ def _insert_managed_questions(cursor, quiz_id, questions):
              question.get("target_item_key"), order))
 
 
+def _managed_quiz_edit_error(cursor, quiz_id):
+    cursor.execute("""
+        SELECT EXISTS (SELECT 1 FROM quiz_results WHERE quiz_id=%s) AS has_results,
+               EXISTS (SELECT 1 FROM quiz_attempts WHERE quiz_id=%s) AS has_attempts
+    """, (quiz_id, quiz_id))
+    activity = cursor.fetchone()
+    if activity["has_results"]:
+        return "This quiz already has results and cannot be changed"
+    if activity["has_attempts"]:
+        return "This quiz already has attempts and cannot be changed"
+    return None
+
+
 @admin_quiz_bp.get("/managed-quizzes/<int:quiz_id>")
 @admin_required
 def get_managed_quiz(quiz_id):
@@ -288,6 +301,10 @@ def get_managed_quiz(quiz_id):
             quiz = cursor.fetchone()
             if not quiz:
                 raise ApiError(404, "Quiz not found")
+            quiz["edit_error"] = (
+                _managed_quiz_edit_error(cursor, quiz_id) if quiz["status"] in {"draft", "active"}
+                else "This quiz cannot be edited here"
+            )
             cursor.execute("""SELECT question_kind, question_text, image_path, prompt_media_type,
                               options, correct_answer, target_category, target_item_key
                               FROM quiz_questions WHERE quiz_id=%s ORDER BY display_order, question_id""", (quiz_id,))
@@ -348,22 +365,19 @@ def create_managed_quiz():
 def update_managed_quiz(quiz_id):
     if not _write_origin_allowed():
         raise ApiError(403, "This origin is not allowed")
-    quiz = _validate_managed_quiz(request.get_json(silent=True))
     connection = get_db_connection()
     try:
-        with connection.cursor() as cursor:
+        with connection.cursor(dictionary=True) as cursor:
             cursor.execute("SELECT status FROM quizzes WHERE quiz_id=%s FOR UPDATE", (quiz_id,))
             existing = cursor.fetchone()
             if not existing:
                 raise ApiError(404, "Quiz not found")
-            if existing[0] not in {"draft", "active"}:
+            if existing["status"] not in {"draft", "active"}:
                 raise ApiError(409, "This quiz cannot be edited here")
-            cursor.execute("SELECT COUNT(*) FROM quiz_results WHERE quiz_id=%s", (quiz_id,))
-            if cursor.fetchone()[0]:
-                raise ApiError(409, "This quiz already has results and cannot be changed")
-            cursor.execute("SELECT COUNT(*) FROM quiz_attempts WHERE quiz_id=%s", (quiz_id,))
-            if cursor.fetchone()[0]:
-                raise ApiError(409, "This quiz already has attempts and cannot be changed")
+            edit_error = _managed_quiz_edit_error(cursor, quiz_id)
+            if edit_error:
+                raise ApiError(409, edit_error)
+            quiz = _validate_managed_quiz(request.get_json(silent=True))
             cursor.execute("UPDATE quizzes SET title=%s, description=%s, status=%s WHERE quiz_id=%s",
                            (quiz["title"], quiz["description"], quiz["status"], quiz_id))
             cursor.execute("DELETE FROM quiz_questions WHERE quiz_id=%s", (quiz_id,))

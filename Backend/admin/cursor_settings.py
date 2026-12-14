@@ -119,14 +119,15 @@ def list_effects():
     try:
         with _db() as (_, cursor):
             cursor.execute("""
-                SELECT effect_id, effect_name, effect_path,
-                       COALESCE(effect_type, 'both') AS effect_type,
-                       COALESCE(status, 'inactive') AS status,
-                       pointer_alignment
-                FROM cursor_effects
-                WHERE created_by_user_id IS NULL
-                  AND (status IS NULL OR status <> 'deleted')
-                ORDER BY effect_id DESC
+                SELECT e.effect_id, e.effect_name, e.effect_path,
+                       COALESCE(e.effect_type, 'both') AS effect_type,
+                       COALESCE(e.status, 'inactive') AS status,
+                       e.pointer_alignment, s.effect_id IS NOT NULL AS is_default
+                FROM cursor_effects e
+                LEFT JOIN cursor_default_settings s ON s.settings_id = 1 AND s.effect_id = e.effect_id
+                WHERE e.created_by_user_id IS NULL
+                  AND (e.status IS NULL OR e.status <> 'deleted')
+                ORDER BY e.effect_id DESC
             """)
             items = cursor.fetchall()
             for item in items:
@@ -135,6 +136,32 @@ def list_effects():
     except Exception:
         current_app.logger.exception("Could not load the cursor effect catalog")
         return _err("Could not load cursor effects.", 500)
+
+
+@admin_cursor_settings_bp.put("/api/admin/cursor-effects/<int:effect_id>/default")
+@admin_required
+def set_default_effect(effect_id):
+    try:
+        with _db() as (conn, cursor):
+            cursor.execute("""
+                SELECT status FROM cursor_effects
+                WHERE effect_id = %s AND created_by_user_id IS NULL
+                FOR UPDATE
+            """, (effect_id,))
+            effect = cursor.fetchone()
+            if not effect or effect["status"] == "deleted":
+                return _err("Cursor effect not found.", 404)
+            if effect["status"] != "active":
+                return _err("Activate this effect before setting it as the default.", 409)
+            cursor.execute("""
+                INSERT INTO cursor_default_settings (settings_id, effect_id) VALUES (1, %s)
+                ON DUPLICATE KEY UPDATE effect_id = %s
+            """, (effect_id, effect_id))
+            conn.commit()
+        return jsonify({"effect_id": effect_id})
+    except Exception:
+        current_app.logger.exception("Could not set the default cursor effect")
+        return _err("Could not set the default cursor effect.", 500)
 
 
 @admin_cursor_settings_bp.post("/api/admin/cursor-effects")
@@ -227,6 +254,7 @@ def set_effect_status(effect_id, status):
                     WHERE effect_id = %s AND created_by_user_id IS NULL
                 """, (status, effect_id))
             if status == "inactive":
+                cursor.execute("DELETE FROM cursor_default_settings WHERE settings_id = 1 AND effect_id = %s", (effect_id,))
                 _clear_effect_selections(cursor, effect_id)
             conn.commit()
         realtime.publish_cursor_changed("activated" if status == "active" else "inactivated",
@@ -255,6 +283,7 @@ def delete_effect(effect_id):
                     UPDATE cursor_effects SET status = 'deleted'
                     WHERE effect_id = %s AND created_by_user_id IS NULL
                 """, (effect_id,))
+                cursor.execute("DELETE FROM cursor_default_settings WHERE settings_id = 1 AND effect_id = %s", (effect_id,))
                 _clear_effect_selections(cursor, effect_id)
             conn.commit()
         realtime.publish_cursor_changed("deleted", effect_id=effect_id)

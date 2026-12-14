@@ -62,7 +62,9 @@
       window.top.location.assign("/login");
       throw new Error("Your session has ended. Please sign in again.");
     }
-    if (!response.ok) throw new Error(result.message || "The request failed. Please try again.");
+    if (!response.ok) {
+      throw new Error(result.message || result.error || `The request failed (HTTP ${response.status}).`);
+    }
     return result;
   }
 
@@ -119,7 +121,33 @@
           `“${effect.effect_name}” will be deleted from the catalog and cleared from users’ selections.`;
         deleteDialog.showModal();
       });
+      const defaultAction = tile.querySelector(".effect-default-action");
+      defaultAction.hidden = !active;
+      defaultAction.disabled = Boolean(effect.is_default);
+      if (effect.is_default) defaultAction.textContent = "New-user default";
+      else defaultAction.setAttribute("aria-label", `Set ${effect.effect_name} as the default for new accounts`);
+      defaultAction.addEventListener("click", () => setDefaultEffect(effect));
     return tile;
+  }
+
+  async function setDefaultEffect(effect) {
+    if (!Object.hasOwn(effect, "is_default")) {
+      message(effectsMessage, "Restart the backend with the updated code to set the default for new accounts.", true);
+      return;
+    }
+    effectList.inert = true;
+    message(effectsMessage, "Updating the default for new accounts…");
+    try {
+      const result = await request(`${effectsUrl}/${effect.effect_id}/default`, "PUT");
+      if (result.effect_id !== effect.effect_id) {
+        throw new Error("The server did not confirm the new default. Reload the page and try again.");
+      }
+      await loadEffects(`“${effect.effect_name}” is now the default for new accounts.`);
+      if (catalogLoaded) search.focus();
+    } catch (error) {
+      message(effectsMessage, error.message, true);
+      effectList.inert = false;
+    }
   }
 
   function renderEffectPager(pages, total) {

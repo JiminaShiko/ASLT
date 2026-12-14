@@ -139,12 +139,12 @@
   <div class="q-dlg-body">
     <p class="builder-hint">Add at least 10 questions to publish. Upload images or videos, or enter HTTPS or site-relative media URLs.</p>
     <button type="button" class="q-btn ghost" id="managedQuizNew" hidden>New quiz</button>
-    <div id="managedQuizEditor" hidden>
+    <p id="managedQuizMessage" class="q-error" role="status"></p>
+    <fieldset id="managedQuizEditor" aria-label="Quiz questions and settings" hidden>
       <div class="builder-meta q-field"><label>Quiz title<input id="managedQuizName" maxlength="150"></label><label>Description<textarea id="managedQuizDescription" maxlength="4000"></textarea></label></div>
       <h3>Questions</h3><div id="managedQuizQuestions" class="builder-list"></div>
       <div class="q-actions" style="margin-top:12px"><button type="button" class="q-btn ghost" id="managedAddChoice">Add question</button><button type="button" class="q-btn ghost" id="managedAddCamera" hidden>Add camera question</button></div>
-      <p id="managedQuizMessage" class="q-error" role="status"></p>
-    </div>
+    </fieldset>
   </div>
   <div class="q-dlg-foot"><button type="button" class="q-btn ghost" id="managedQuizCancel">Close</button><button type="button" class="q-btn ghost" id="managedQuizSave" hidden>Save draft</button><button type="button" class="q-btn" id="managedQuizPublish" hidden>Publish quiz</button></div>
 </dialog>
