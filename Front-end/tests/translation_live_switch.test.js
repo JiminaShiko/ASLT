@@ -125,7 +125,7 @@ function createHarness() {
     getElementById: (id) => element(id),
     createElement: (tag) => element("created-" + tag),
     querySelector: (sel) => element("selector" + sel),
-    querySelectorAll: (sel) => (sel === ".model-mode-btn" ? modelButtons : []),
+    querySelectorAll: (sel) => (sel.includes("model-mode-btn") ? modelButtons : []),
     addEventListener() {},
     body: element("body")
   };

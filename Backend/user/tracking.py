@@ -8,6 +8,7 @@ and the browser never receives an annotated JPEG.
 
 from __future__ import annotations
 
+import gc
 import logging
 import threading
 import time
@@ -113,9 +114,15 @@ EMPTY_POSE = {"head": {"lines": [], "dots": []}, "body": []}
 # maps onto the original video.
 DETECT_SIZE = (640, 480)  # (width, height)
 _MAX_BUILDS = 3
+# A MediaPipe graph that fails to open (AllocateTensors, usually a memory
+# spike while the torch models load) is dead, but the next build can work.
+# Give up for this long, then try again instead of staying off for the whole
+# life of the server process.
+_RETRY_AFTER_S = 60.0
 
 _tracker = None
 _tracker_failed = False
+_tracker_failed_at = 0.0
 _tracker_builds = 0
 _tracker_ready = threading.Event()
 _build_lock = threading.Lock()
@@ -123,7 +130,7 @@ _detect_lock = threading.Lock()
 
 
 def _build_tracker() -> None:
-    global _tracker, _tracker_failed, _tracker_builds
+    global _tracker, _tracker_failed, _tracker_failed_at, _tracker_builds
     with _build_lock:
         if _tracker is not None or _tracker_failed:
             _tracker_ready.set()
@@ -134,19 +141,37 @@ def _build_tracker() -> None:
             return
         _tracker_builds += 1
         try:
+            # The Holistic graph needs a large contiguous allocation; collect
+            # before trying so a previous session's dropped tensors are not
+            # still holding memory when the new graph opens.
+            gc.collect()
             _tracker = word_landmarks.Tracker()
         except Exception as error:
             _tracker = None
+            gc.collect()
             if _tracker_builds >= _MAX_BUILDS:
                 _tracker_failed = True
-            log.warning("Holistic tracker build %d/%d failed: %s",
-                        _tracker_builds, _MAX_BUILDS, error)
+                _tracker_failed_at = time.monotonic()
+                log.warning("Holistic tracker build %d/%d failed (%s); "
+                            "the body trace stays off for %.0f s, then "
+                            "tries again", _tracker_builds, _MAX_BUILDS,
+                            error, _RETRY_AFTER_S)
+            else:
+                log.warning("Holistic tracker build %d/%d failed: %s",
+                            _tracker_builds, _MAX_BUILDS, error)
         finally:
             _tracker_ready.set()
 
 
 def prewarm() -> None:
     """Start building the tracker now so the first frame does not wait."""
+    global _tracker_failed, _tracker_builds
+    if _tracker_failed and time.monotonic() - _tracker_failed_at >= _RETRY_AFTER_S:
+        with _build_lock:
+            if _tracker_failed and time.monotonic() - _tracker_failed_at >= _RETRY_AFTER_S:
+                _tracker_failed = False
+                _tracker_builds = 0
+                _tracker_ready.clear()
     if _tracker_ready.is_set() and (_tracker is not None or _tracker_failed):
         return
     threading.Thread(target=_build_tracker, daemon=True).start()
@@ -154,10 +179,22 @@ def prewarm() -> None:
 
 def _invalidate_tracker() -> None:
     """A failed MediaPipe graph cannot recover; drop it and rebuild once."""
-    global _tracker
+    global _tracker, _tracker_failed, _tracker_builds
     with _build_lock:
-        _tracker = None
+        old, _tracker = _tracker, None
+        # Close before the build lock is released: a rebuild that starts while
+        # the dead graph still owns its tensors is exactly what fails with
+        # `AllocateTensors() == kTfLiteOk`. Holding the build lock keeps a
+        # concurrent prewarm() out until the memory is actually free.
+        if old is not None:
+            try:
+                old.close()
+            except Exception:
+                pass
+        _tracker_failed = False
+        _tracker_builds = 0
         _tracker_ready.clear()
+    gc.collect()
     prewarm()
 
 
