@@ -7,7 +7,10 @@
   <link rel="icon" href="/assets/images/signrest-favicon.png">
   <link rel="stylesheet" href="/css/public-woodland.css">
   <link rel="stylesheet" href="/css/signrest-wordmark.css">
+  <link rel="stylesheet" href="/assets/css/cursor.css">
   <script src="/js/public-theme.js"></script>
+  <script src="/js/public_woodland.js" defer></script>
+  <script src="/js/frog_cursor.js" defer></script>
   <script>
     function showAboutSection() {
       const section = new URLSearchParams(location.search).get("section") || location.hash.slice(1);
@@ -58,12 +61,12 @@
       <div class="about-crew">
         <h2>Our team</h2>
         <ul class="about-team">
-          <li>Zin Linn Htet <small>Team leader</small></li>
-          <li>Zin Moe Hein</li>
-          <li>Kyi Sin Lat</li>
-          <li>Shoon Lae Nay Chi</li>
-          <li>Wai Yan Oo</li>
-          <li>Wai Lin Htun</li>
+          <li><button class="about-member" type="button" data-member="zin-linn-htet" aria-haspopup="dialog"><strong>Zin Linn Htet</strong> <small>Team Leader</small></button></li>
+          <li><button class="about-member" type="button" data-member="zin-moe-hein" aria-haspopup="dialog"><strong>Zin Moe Hein</strong> <small>Team Member</small></button></li>
+          <li><button class="about-member" type="button" data-member="kyi-sin-lat" aria-haspopup="dialog"><strong>Kyi Sin Lat</strong> <small>Team Member</small></button></li>
+          <li><button class="about-member" type="button" data-member="shoon-lae-nay-chi" aria-haspopup="dialog"><strong>Shoon Lae Nay Chi</strong> <small>Team Member</small></button></li>
+          <li><button class="about-member" type="button" data-member="wai-yan-oo" aria-haspopup="dialog"><strong>Wai Yan Oo</strong> <small>Team Member</small></button></li>
+          <li><button class="about-member" type="button" data-member="wai-lin-htun" aria-haspopup="dialog"><strong>Wai Lin Htun</strong> <small>Team Member</small></button></li>
         </ul>
       </div>
     </section>
@@ -94,5 +97,110 @@
       </div>
     </section>
   </main>
+  <dialog class="about-member-dialog" id="memberDialog" aria-labelledby="memberName">
+    <div class="about-member-sky" data-woodland-sky data-stars="34" data-daylife="12" aria-hidden="true"></div>
+    <button class="about-member-close" type="button" data-member-close aria-label="Close">×</button>
+    <div class="about-member-card">
+      <img id="memberPhoto" src="" alt="" width="440" height="660">
+      <div class="about-member-info">
+        <h2 id="memberName"></h2>
+        <p class="about-member-id" id="memberId"></p>
+        <p class="about-member-role" id="memberRole"></p>
+        <p class="about-member-duty" id="memberDuty"></p>
+      </div>
+    </div>
+    <div class="about-member-nav">
+      <button class="about-member-arrow" type="button" data-member-prev aria-label="Previous member">←</button>
+      <span class="about-member-count" id="memberCount" aria-live="polite"></span>
+      <button class="about-member-arrow" type="button" data-member-next aria-label="Next member">→</button>
+    </div>
+  </dialog>
+  <script>
+    (() => {
+      const members = {
+        "zin-linn-htet": {
+          name: "Zin Linn Htet",
+          id: "2431035",
+          role: "Team Leader",
+          duty: "Responsible for the admin backend, the user backend, and project testing.",
+          photo: "/assets/images/Zin%20Lin%20Htet.png"
+        },
+        "zin-moe-hein": {
+          name: "Zin Moe Hein",
+          id: "2431070",
+          role: "Team Member",
+          duty: "Responsible for the admin backend, the user backend, and model training.",
+          photo: "/assets/images/Zin%20Moe%20Hein.png"
+        },
+        "kyi-sin-lat": {
+          name: "Kyi Sin Lat",
+          id: "2431050",
+          role: "Team Member",
+          duty: "Responsible for the user frontend, the backend, and project diagrams.",
+          photo: "/assets/images/Kyi%20Sin%20Lat.png"
+        },
+        "shoon-lae-nay-chi": {
+          name: "Shoon Lae Nay Chi",
+          id: "2431093",
+          role: "Team Member",
+          duty: "Responsible for the admin frontend, the backend, and project diagrams.",
+          photo: "/assets/images/Shoon%20Lae%20Nay%20Chi.png"
+        },
+        "wai-yan-oo": {
+          name: "Wai Yan Oo",
+          id: "2431009",
+          role: "Team Member",
+          duty: "Responsible for project documentation and written reports.",
+          photo: "/assets/images/Wai%20Yan%20Oo.png"
+        },
+        "wai-lin-htun": {
+          name: "Wai Lin Htun",
+          id: "2431044",
+          role: "Team Member",
+          duty: "Responsible for the presentation slides and data research.",
+          photo: "/assets/images/Wai%20Lin%20Htun.png"
+        }
+      };
+      const order = ["zin-linn-htet", "zin-moe-hein", "kyi-sin-lat", "shoon-lae-nay-chi", "wai-yan-oo", "wai-lin-htun"];
+      const dialog = document.getElementById("memberDialog");
+      const photo = document.getElementById("memberPhoto");
+      const name = document.getElementById("memberName");
+      const id = document.getElementById("memberId");
+      const role = document.getElementById("memberRole");
+      const duty = document.getElementById("memberDuty");
+      const count = document.getElementById("memberCount");
+      let current = 0;
+      function showMember(index) {
+        current = (index + order.length) % order.length;
+        const member = members[order[current]];
+        photo.src = member.photo;
+        photo.alt = member.name + " photo";
+        name.textContent = member.name;
+        id.textContent = "Student ID: " + member.id;
+        role.textContent = member.role;
+        duty.textContent = member.duty;
+        count.textContent = (current + 1) + " / " + order.length;
+      }
+      function openMember(key) {
+        showMember(order.indexOf(key));
+        dialog.showModal();
+      }
+      document.querySelectorAll("[data-member]").forEach(button => {
+        button.addEventListener("click", () => {
+          if (members[button.dataset.member]) openMember(button.dataset.member);
+        });
+      });
+      document.querySelector("[data-member-prev]").addEventListener("click", () => showMember(current - 1));
+      document.querySelector("[data-member-next]").addEventListener("click", () => showMember(current + 1));
+      dialog.addEventListener("keydown", event => {
+        if (event.key === "ArrowLeft") showMember(current - 1);
+        if (event.key === "ArrowRight") showMember(current + 1);
+      });
+      document.querySelector("[data-member-close]").addEventListener("click", () => dialog.close());
+      dialog.addEventListener("click", event => {
+        if (event.target === dialog) dialog.close();
+      });
+    })();
+  </script>
 </body>
 </html>
