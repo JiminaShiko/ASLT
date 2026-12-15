@@ -199,11 +199,14 @@ def signup_view():
     return send_from_directory(LOGIN_PAGES_DIR, "login_page.html")
 
 
-@app.route("/api/auth/oauth-flash", methods=["GET"])
-def consume_oauth_flash():
-    msg = session.pop("oauth_error_message", None)
-    mode = session.pop("oauth_error_mode", "login")
-    return jsonify({"message": msg, "mode": mode}), 200
+@app.get("/api/auth/flash")
+@app.get("/api/auth/oauth-flash")
+def consume_auth_flash():
+    message = session.pop("auth_error_message", None)
+    mode = session.pop("auth_error_mode", "login")
+    response = jsonify(message=message, mode=mode)
+    response.cache_control.no_store = True
+    return response
 
 
 @app.route("/profile-setup")

@@ -4,6 +4,22 @@ from datetime import datetime
 from flask import request, session
 
 
+def account_disabled_message(status: str | None) -> str | None:
+    status = (status or "").lower()
+    if status == "banned":
+        return "Sorry, you're banned from our community. For more concern, contact to admin via mail."
+    if status == "inactive":
+        return "This account has been deactivated. Please contact an administrator."
+    return None
+
+
+def queue_auth_error(message: str, mode: str) -> str:
+    mode = "signup" if mode == "signup" else "login"
+    session["auth_error_message"] = message
+    session["auth_error_mode"] = mode
+    return f"/{mode}"
+
+
 def generate_otp(length: int = 6) -> str:
     return "".join(str(random.SystemRandom().randint(0, 9)) for _ in range(length))
 

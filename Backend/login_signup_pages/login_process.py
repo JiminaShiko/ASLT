@@ -3,7 +3,7 @@ from flask import Blueprint, jsonify, request, session
 from werkzeug.security import check_password_hash
 
 from admin.user_management import end_current_session
-from auth_utils import generate_otp, record_login_history
+from auth_utils import account_disabled_message, generate_otp, queue_auth_error, record_login_history
 from config.database import get_db_connection
 from config.mailer import send_otp_email
 
@@ -52,7 +52,7 @@ def process_login():
     """
     Step 1 of Login:
     1. If email does not exist OR status == 'pending' -> "Invalid Email!"
-    2. If status == 'banned' -> Banned community notification
+    2. Reject banned and deactivated accounts
     3. If locked_until > now -> 24-hour lockout notification
     4. Checks password_hash (max 3 attempts before 24-hour lock -> "Invalid Password")
     5. On valid password: resets attempts, sends 6-digit Login OTP (`purpose='login'`),
@@ -77,7 +77,7 @@ def process_login():
                    role, status, failed_login_attempts, locked_until
             FROM users
             WHERE email = %s
-            LIMIT 1
+            LIMIT 1 FOR UPDATE
             """,
             (email,),
         )
@@ -90,25 +90,15 @@ def process_login():
                 conn.commit()
             return jsonify({"success": False, "message": "Invalid Password"}), 400
 
-        # 1. Non-existent or 'pending' account -> treat as Invalid Email!
-        if not user or (user["status"] or "").lower() == "pending":
+        status = (user["status"] or "").lower() if user else ""
+        if status != "active":
             if user:
                 record_login_history(cursor, user["user_id"], "login_fail", now_utc)
                 conn.commit()
+            disabled_message = account_disabled_message(status)
+            if disabled_message:
+                return jsonify({"success": False, "message": disabled_message}), 403
             return jsonify({"success": False, "message": "Invalid Email!"}), 401
-
-        status = (user["status"] or "").lower()
-
-        # 2. Banned account check
-        if status == "banned":
-            record_login_history(cursor, user["user_id"], "login_fail", now_utc)
-            conn.commit()
-            return jsonify(
-                {
-                    "success": False,
-                    "message": "Sorry, you're banned from our community. For more concern, contact to admin via mail.",
-                }
-            ), 403
 
         locked_until = user.get("locked_until")
         attempts = int(user.get("failed_login_attempts") or 0)
@@ -132,7 +122,6 @@ def process_login():
                     "UPDATE users SET failed_login_attempts = 0, locked_until = NULL WHERE user_id = %s",
                     (user["user_id"],),
                 )
-                conn.commit()
 
         # 4. Verify password
         if not check_password_hash(user["password_hash"], password):
@@ -280,7 +269,7 @@ def verify_login_otp():
             INNER JOIN users u ON o.user_id = u.user_id
             WHERE u.email = %s AND o.purpose = 'login'
             ORDER BY o.otp_id DESC
-            LIMIT 1
+            LIMIT 1 FOR UPDATE
             """,
             (email,),
         )
@@ -296,15 +285,14 @@ def verify_login_otp():
                 {"success": False, "message": "No login verification found. Please log in again."}
             ), 404
 
-        if (record.get("status") or "").lower() == "banned":
+        status = (record["status"] or "").lower()
+        if status != "active":
             record_login_history(cursor, record["user_id"], "otp_fail", now_utc)
             conn.commit()
-            return jsonify(
-                {
-                    "success": False,
-                    "message": "Sorry, you're banned from our community. For more concern, contact to admin via mail.",
-                }
-            ), 403
+            message = account_disabled_message(status)
+            if message:
+                return jsonify(success=False, message=message, redirect_url=queue_auth_error(message, "login")), 403
+            return jsonify(success=False, message="No active account found. Please log in again."), 403
 
         if now_utc >= record["expires_at"]:
             record_login_history(cursor, record["user_id"], "otp_fail", now_utc)
@@ -391,11 +379,17 @@ def resend_login_otp():
         cursor = conn.cursor(dictionary=True)
 
         cursor.execute(
-            "SELECT user_id, username, status FROM users WHERE email = %s LIMIT 1",
+            "SELECT user_id, username, status FROM users WHERE email = %s LIMIT 1 FOR UPDATE",
             (email,),
         )
         user = cursor.fetchone()
-        if not user or (user["status"] or "").lower() != "active":
+        status = (user["status"] or "").lower() if user else ""
+        disabled_message = account_disabled_message(status)
+        if disabled_message:
+            return jsonify(
+                success=False, message=disabled_message, redirect_url=queue_auth_error(disabled_message, "login"),
+            ), 403
+        if status != "active":
             return jsonify({"success": False, "message": "Invalid Email!"}), 404
 
         now_utc = datetime.now(timezone.utc).replace(tzinfo=None)

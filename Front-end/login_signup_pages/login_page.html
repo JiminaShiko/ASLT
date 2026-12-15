@@ -216,7 +216,8 @@
     const API_ENDPOINTS = {
       signup: "/api/signup",
       login: "/api/login",
-      googleAuth: "/api/auth/google"
+      googleAuth: "/api/auth/google",
+      authFlash: "/api/auth/flash"
     };
 
     const savedTheme = localStorage.getItem("signrest_theme");
@@ -352,15 +353,9 @@
 
       let elapsedSeconds = 0;
       toastInterval = setInterval(() => {
-        if (elapsedSeconds < 5) {
-          const barIndex = 4 - elapsedSeconds;
-          if (leafToastBars[barIndex]) {
-            leafToastBars[barIndex].classList.add("elapsed");
-          }
-          elapsedSeconds += 1;
-        } else {
-          hideLeafAlert();
-        }
+        leafToastBars[4 - elapsedSeconds]?.classList.add("elapsed");
+        elapsedSeconds += 1;
+        if (elapsedSeconds >= 5) hideLeafAlert();
       }, 1000);
     }
 
@@ -594,8 +589,20 @@
       }
     });
 
+    async function showAuthFlash() {
+      try {
+        const response = await fetch(API_ENDPOINTS.authFlash, { cache: "no-store" });
+        if (!response.ok) return;
+        const { message } = await response.json();
+        if (message) triggerLeafAlert(message);
+      } catch (error) {
+        console.warn("Could not load sign-in notice.", error);
+      }
+    }
+
     renderTheme();
     renderAuthMode();
+    showAuthFlash();
   </script>
 </body>
 </html>
