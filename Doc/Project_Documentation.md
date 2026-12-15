@@ -6,11 +6,11 @@ Project documentation. Section headings follow
 
 ## Cover Page
 
-- **Project Title:** AI Sign Language Word Translator
-- **Project Group / Team:** TODO
+- **Project Title:** Signrest
+- **Project Group / Team:** Group 3
 - **Student Names and IDs:** TODO
 - **Institution / Department:** TODO
-- **Submission Date:** TODO
+- **Submission Date:** 16/12/2026
 
 ## Abstract
 
@@ -28,8 +28,18 @@ speech, accounts, translation history and an admin dashboard.
 
 ## Acknowledgement
 
-TODO: thank the course instructor, the department, and the dataset providers
-(Sign Language MNIST, WLASL, ASL Citizen, PopSign).
+We formally acknowledge the strategic guidance provided by Headmaster U Min Thu Kha, Vice Principal U Kyaw Soe, IT Department Head Daw Aye Thandar Lwin, Project Advisor Daw Theint Shwe Yee Win, Daw Aye Nandar Bo, U Kyaw Zay Oo, Daw Tin Moe Khine, Daw May Phyu Tun, Daw Khin Wai Wai Kyaw and Daw Khine Khine Oo. Their guidance and support were crucial to the success of this project. We also deeply appreciate the dedication and collaborative work of our team members. Their shared knowledge and hard work greatly improved the quality and scope of this system.
+
+## Team Members
+
+| Name | ID | Roles |
+| --- | --- | --- |
+| Zin Linn Htet | 2431035 | Leader (Admin & User Backend, Testing) |
+| Zin Moe Hein | 2431070 | Member (Admin & User Backend, Model Training) |
+| Kyi Sin Lat | 2431050 | Member (User Frontend, Backend & diagrams) |
+| Shoon Lae Nay Chi | 2431093 | Member (Admin Frontend, Backend & diagrams) |
+| Wai Yan Oo | 2431009 | Member (Document) |
+| Wai Lin Htun | 2431044 | Member (PowerPoint, data research) |
 
 ## Table of Contents
 
