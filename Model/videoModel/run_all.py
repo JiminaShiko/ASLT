@@ -188,6 +188,9 @@ def main(argv=None) -> int:
                     help="train: ignore the checkpoint")
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--blocks", default=None)
+    ap.add_argument("--seeds", type=int, default=1,
+                    help="train this many seeds and keep one report folder per "
+                         "seed (default 1)")
     a = ap.parse_args(argv)
 
     if a.status:
@@ -210,6 +213,8 @@ def main(argv=None) -> int:
         extra += ["--limit", str(a.limit)]
     if a.blocks:
         extra += ["--blocks", a.blocks]
+    if a.seeds and a.seeds > 1:
+        extra += ["--seeds", str(a.seeds)]
     a.train_arg = extra
 
     print((__doc__ or "").split("\n\n")[0])
