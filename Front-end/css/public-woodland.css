@@ -170,18 +170,11 @@ html[data-about-section="privacy-terms"] .about-story { display: none; }
 }
 .about-intro strong { color: var(--public-ink); }
 .about-page .project-link { margin-top: 14px; background: var(--public-peach); }
-.about-meadow {
-  position: relative; isolation: isolate; overflow: hidden; width: 100%;
-  min-height: 170px; aspect-ratio: 1.6;
+.about-team-photo {
+  display: block; width: 100%; height: auto;
   border: 1px solid var(--public-edge); border-radius: 20px 24px 17px 23px;
-  background: radial-gradient(ellipse at 47% 80%,var(--public-sage),transparent 74%),var(--public-sky);
+  background: var(--public-sky);
 }
-.about-meadow img { position: absolute; display: block; height: auto; }
-.about-meadow-ground { inset: auto -1% -5%; width: 102%; z-index: 2; }
-.about-mascot { filter: drop-shadow(0 3px 4px #273d3030); }
-.about-peach { left: 9%; bottom: 15%; width: 30%; }
-.about-rabbit { left: 38%; bottom: 15%; width: 26%; }
-.about-turtle { right: 6%; bottom: 13%; width: 33%; }
 .about-crew { grid-column: 1/-1; padding-top: 16px; border-top: 1px solid var(--public-edge); }
 .about-team {
   list-style: none; display: grid; grid-template-columns: repeat(3,minmax(0,1fr));
@@ -217,10 +210,8 @@ html[data-about-section="privacy-terms"] .about-story { display: none; }
     transform: translateY(-3px);
     box-shadow: 0 4px var(--public-edge);
   }
-  :is(.about-mascot, .ranking-trees svg) { transition: transform .25s ease; }
-  .about-meadow:hover .about-peach { transform: translateY(-6px) rotate(-5deg); }
-  .about-meadow:hover .about-rabbit { transform: translateY(-10px); }
-  .about-meadow:hover .about-turtle { transform: translateY(-5px) rotate(5deg); }
+  :is(.about-team-photo, .ranking-trees svg) { transition: transform .25s ease; }
+  .about-team-photo:hover { transform: translateY(-3px) rotate(-.6deg); }
   :is(.ranking-person, .ranking-row):hover .ranking-trees svg { transform: rotate(-12deg) scale(1.12); }
 }
 @media (max-width: 380px) {
@@ -228,7 +219,7 @@ html[data-about-section="privacy-terms"] .about-story { display: none; }
 }
 @media (max-width: 600px) {
   .about-story, .about-policy-grid { grid-template-columns: minmax(0,1fr); }
-  .about-meadow { width: min(100%, 370px); justify-self: center; }
+  .about-team-photo { width: min(100%, 420px); justify-self: center; }
 }
 @media (max-width: 560px) {
   .public-nav { font-size: .85rem; }
