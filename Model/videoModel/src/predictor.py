@@ -513,7 +513,9 @@ class WordPredictor:
                 self._refresh_reading()
             return self.result()
 
-        flag = landmarks.hands_above_shoulders(row)
+        # Live gate, not the cache-trim rule: chest-level signs must open a
+        # segment on the camera, while the cached clips keep their old trim.
+        flag = landmarks.hands_at_signing_height(row)
         was_signing = self.seg.signing
         onset_length = self.seg.run_sign
         step = self.seg.update(flag)

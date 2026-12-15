@@ -1899,6 +1899,11 @@
   // not a measurement: an earlier server-side re-timing to the measured
   // arrival rate was removed after it changed results without improving them.
   const WORD_FPS = 30;
+  // Whole-word signs need a bigger frame than letters: the word model reads the
+  // upper body, face and hands together, and at 560 px it loses small hands.
+  // These match the learning page word camera (960 px, JPEG 0.85).
+  const WORD_MAX_SIDE = 960;
+  const WORD_JPEG_QUALITY = 0.85;
   // Hand tracking runs in the page, on the same .task model the Python detector
   // uses, so the skeleton is drawn at video rate and the server only classifies
   // the 21 landmarks it is sent. Without it the JPEG path below is unchanged.
@@ -3323,11 +3328,11 @@
   // toBlob() encodes asynchronously, so a 560 px frame no longer blocks the
   // capture loop for ~20 ms the way toDataURL() does; the blob is posted as
   // the request body, which also drops the base64 third of the payload.
-  function canvasBlob(canvas) {
+  function canvasBlob(canvas, quality) {
     return new Promise((resolve) => {
       if (!canvas || !canvas.toBlob) { resolve(null); return; }
       try {
-        canvas.toBlob((blob) => resolve(blob || null), "image/jpeg", 0.68);
+        canvas.toBlob((blob) => resolve(blob || null), "image/jpeg", quality || 0.68);
       } catch (err) {
         resolve(null);
       }
@@ -3358,15 +3363,20 @@
     return canvas;
   }
 
-  function encodeWordFrame() {
+  function wordFrameCanvas() {
     const width = cam.videoWidth;
     const height = cam.videoHeight;
-    if (!width || !height) return Promise.resolve(null);
-    const scale = Math.min(1, LIVE_MAX_SIDE / Math.max(width, height));
-    const canvas = nextWordCanvas(Math.max(1, Math.round(width * scale)),
-                                  Math.max(1, Math.round(height * scale)));
+    if (!width || !height) return null;
+    const scale = Math.min(1, WORD_MAX_SIDE / Math.max(width, height));
+    return nextWordCanvas(Math.max(1, Math.round(width * scale)),
+                          Math.max(1, Math.round(height * scale)));
+  }
+
+  function encodeWordFrame() {
+    const canvas = wordFrameCanvas();
+    if (!canvas) return Promise.resolve(null);
     const started = performance.now();
-    return canvasBlob(canvas).then((blob) =>
+    return canvasBlob(canvas, WORD_JPEG_QUALITY).then((blob) =>
       blob ? { blob, ms: performance.now() - started } : null);
   }
 
@@ -3454,13 +3464,13 @@
       encodeMs = prepared.ms;
     } else {
       const encodeStart = performance.now();
-      const canvas = drawFrameToCanvas();
+      const canvas = mode === "words" ? wordFrameCanvas() : drawFrameToCanvas();
       if (!canvas) return;
       if (mode === "words") {
-        blob = await canvasBlob(canvas);
+        blob = await canvasBlob(canvas, WORD_JPEG_QUALITY);
         if (!blob) {
           payload = { session_id: liveSession, seq: mySeq,
-                      image: canvas.toDataURL("image/jpeg", 0.68) };
+                      image: canvas.toDataURL("image/jpeg", WORD_JPEG_QUALITY) };
         }
       } else {
         payload = { session_id: liveSession, seq: mySeq,
