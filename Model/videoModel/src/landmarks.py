@@ -292,7 +292,12 @@ def hand_present(arr: np.ndarray) -> tuple[bool, bool]:
 
 
 def hands_above_shoulders(arr: np.ndarray, margin: float = 0.02) -> bool:
-    """True when a detected wrist is at or above the shoulder line (smaller y = up)."""
+    """True when a detected wrist is at or above the shoulder line (smaller y = up).
+
+    This is the rule the landmark cache was trimmed with (`signing_window`), so
+    it must not change: the cached sign_start/sign_end rows were cut with it.
+    The live camera uses `hands_at_signing_height` instead.
+    """
     sh = shoulder_mid(arr)
     if np.isnan(sh).any():
         return False
@@ -305,6 +310,35 @@ def hands_above_shoulders(arr: np.ndarray, margin: float = 0.02) -> bool:
         if np.isnan(block).all():
             continue
         if np.nanmin(block[:, 1]) <= sh[1] - margin:
+            return True
+    return False
+
+
+def hands_at_signing_height(arr: np.ndarray, margin: float = 0.02) -> bool:
+    """Live camera gate: a hand above the shoulder line or at chest height.
+
+    The line sits `SEGMENT_CHEST_REACH` shoulder-widths below the shoulders, so
+    chest-level signs (ME, SORRY, MY, GOOD, LIKE, THANKS, HUNGRY) can open a
+    segment. Shoulder-width units keep the line at the same body height when the
+    person stands nearer or farther from the camera. Only the live segmenter
+    uses this; the cache trim keeps `hands_above_shoulders`.
+    """
+    sh = shoulder_mid(arr)
+    if np.isnan(sh).any():
+        return False
+    width = shoulder_width(arr)
+    reach = (config.SEGMENT_CHEST_REACH * width
+             if np.isfinite(width) and width > 0 else 0.0)
+    line = sh[1] - margin + reach
+    for idx in (config.POSE_L_WRIST, config.POSE_R_WRIST):
+        w = arr[idx, 1]
+        if not np.isnan(w) and w <= line:
+            return True
+    for cols in (config.COLS_LHAND, config.COLS_RHAND):
+        block = _xy(arr[cols])
+        if np.isnan(block).all():
+            continue
+        if np.nanmin(block[:, 1]) <= line:
             return True
     return False
 

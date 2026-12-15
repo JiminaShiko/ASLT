@@ -1,7 +1,7 @@
 {
- "candidate": null,
+ "candidate": "targeted_v1",
  "label_set_id": "c76775c30b779607e56b",
- "evaluation_id": "545525a27eb9d4cd1d63",
+ "evaluation_id": "f8fabc178a86edb683bc",
  "commit_policy": {
   "version": "predictor.decide/commitable-v1",
   "confidence_min": 0.85,
@@ -15,7 +15,7 @@
   "scope": "offline clip decisions; not measured live accuracy"
  },
  "model": "isolated ASL word recognizer (landmarks, not pixels)",
- "created": "2026-12-07 09:48:08",
+ "created": "2026-12-15 11:12:53",
  "labels": [
   "eat",
   "family",
@@ -78,7 +78,7 @@
  "num_frames": 64,
  "landmark_version": 2,
  "feature_version": 3,
- "train_words_top1": 0.9699,
+ "train_words_top1": 0.9774,
  "arch": {
   "in_dim": 200,
   "num_classes": 50,
@@ -89,13 +89,13 @@
    96
   ],
   "kernel": 5,
-  "dropout": 0.45
+  "dropout": 0.3
  },
  "params": 383634,
  "regularization": {
-  "preset": "reg",
-  "dropout": 0.45,
-  "weight_decay": 0.001,
+  "preset": "none",
+  "dropout": 0.3,
+  "weight_decay": 0.0001,
   "label_smoothing": 0.05,
   "hidden": null,
   "gru_layers": null,
@@ -118,16 +118,16 @@
  "train_samples": 4406,
  "train_signers": 91,
  "train_videos": 3812,
- "best_val_top1": 0.6207,
- "epochs_ran": 55,
+ "best_val_top1": 0.6369,
+ "epochs_ran": 59,
  "seed": 20261117,
  "smoke": false,
  "sample_fingerprint": "c007b6237a0c",
  "eval": {
   "train": {
    "n": 4406,
-   "top1_all": 0.7665,
-   "top1_words_only": 0.9699,
+   "top1_all": 0.7869,
+   "top1_words_only": 0.9774,
    "top1_words_only_n": 2919,
    "note": "train split with the released weights: the memorisation check, not a held-out number"
   },
@@ -135,23 +135,23 @@
    "n_samples": 493,
    "n_videos": 343,
    "n_signers": 5,
-   "top1_all": 0.6207,
-   "top5_all": 0.7931,
-   "macro_top1_words": 0.847,
+   "top1_all": 0.6369,
+   "top5_all": 0.8519,
+   "macro_top1_words": 0.8384,
    "n_words_scored": 48,
    "background": {
     "rest_n": 150,
-    "rest_acc": 0.9333,
-    "rest_as_word": 10,
-    "rest_as_word_rate": 0.0667,
+    "rest_acc": 0.94,
+    "rest_as_word": 9,
+    "rest_as_word_rate": 0.06,
     "other_n": 150,
-    "other_acc": 0.0133,
-    "other_as_word": 144,
-    "other_as_word_rate": 0.96,
-    "word_as_extra": 3,
-    "word_as_extra_rate": 0.0155
+    "other_acc": 0.0667,
+    "other_as_word": 133,
+    "other_as_word_rate": 0.8867,
+    "word_as_extra": 2,
+    "word_as_extra_rate": 0.0104
    },
-   "top1_words_only": 0.8497,
+   "top1_words_only": 0.8446,
    "top1_words_only_n": 193,
    "top5_words_only": 0.9845,
    "gate": {
@@ -169,15 +169,15 @@
     },
     "n_rows": 493,
     "n_words": 193,
-    "n_committed": 161,
-    "n_correct_committed": 130,
-    "n_hedge_refused": 8,
-    "typed_share": 0.7098,
-    "correct_commit_recall": 0.6736,
-    "typed_precision": 0.8075,
-    "typed_precision_words": 0.9489,
+    "n_committed": 168,
+    "n_correct_committed": 138,
+    "n_hedge_refused": 5,
+    "typed_share": 0.7409,
+    "correct_commit_recall": 0.715,
+    "typed_precision": 0.8214,
+    "typed_precision_words": 0.965,
     "rest_n": 150,
-    "rest_slip": 0.0133,
+    "rest_slip": 0.02,
     "other_n": 150,
     "other_slip": 0.1467
    },
@@ -207,24 +207,24 @@
      ],
      "n_samples": 84,
      "n_words_scored": 20,
-     "top1": 0.869,
-     "macro_top1": 0.8508,
-     "correct_commit_recall": 0.6905
+     "top1": 0.8452,
+     "macro_top1": 0.8245,
+     "correct_commit_recall": 0.7143
     },
     "weak6": {
      "labels": [
       "thanks",
-      "love",
+      "happy",
       "friend",
       "no",
-      "happy",
-      "hello"
+      "hello",
+      "name"
      ],
-     "n_samples": 22,
+     "n_samples": 21,
      "n_words_scored": 6,
-     "top1": 0.6364,
-     "macro_top1": 0.6278,
-     "correct_commit_recall": 0.4545
+     "top1": 0.5714,
+     "macro_top1": 0.5556,
+     "correct_commit_recall": 0.4762
     },
     "new_words": {
      "labels": [
@@ -259,283 +259,15 @@
      ],
      "n_samples": 109,
      "n_words_scored": 28,
-     "top1": 0.8349,
-     "macro_top1": 0.8442,
-     "correct_commit_recall": 0.6606
-    }
-   }
-  },
-  "test": {
-   "n_samples": 1243,
-   "n_videos": 944,
-   "n_signers": 11,
-   "top1_all": 0.6492,
-   "top5_all": 0.8069,
-   "macro_top1_words": 0.8262,
-   "n_words_scored": 48,
-   "background": {
-    "rest_n": 300,
-    "rest_acc": 0.9033,
-    "rest_as_word": 29,
-    "rest_as_word_rate": 0.0967,
-    "other_n": 297,
-    "other_acc": 0.0067,
-    "other_as_word": 294,
-    "other_as_word_rate": 0.9899,
-    "word_as_extra": 9,
-    "word_as_extra_rate": 0.0139
-   },
-   "top1_words_only": 0.8297,
-   "top1_words_only_n": 646,
-   "top5_words_only": 0.9721,
-   "gate": {
-    "policy": {
-     "version": "predictor.decide/commitable-v1",
-     "confidence_min": 0.85,
-     "margin_min": 0.15,
-     "pair_margins": {},
-     "hedge_pairs": {
-      "good|thanks": "good/thanks?",
-      "now|today": "now/today?",
-      "me|sorry": "sorry/me?"
-     },
-     "scope": "offline clip decisions; not measured live accuracy"
-    },
-    "n_rows": 1243,
-    "n_words": 646,
-    "n_committed": 479,
-    "n_correct_committed": 398,
-    "n_hedge_refused": 23,
-    "typed_share": 0.6424,
-    "correct_commit_recall": 0.6161,
-    "typed_precision": 0.8309,
-    "typed_precision_words": 0.959,
-    "rest_n": 300,
-    "rest_slip": 0.02,
-    "other_n": 297,
-    "other_slip": 0.1953
-   },
-   "groups": {
-    "core20": {
-     "labels": [
-      "eat",
-      "family",
-      "friend",
-      "good",
-      "hello",
-      "help",
-      "name",
-      "sad",
-      "school",
-      "drink",
-      "thanks",
-      "love",
-      "bye",
-      "sorry",
-      "yes",
-      "no",
-      "happy",
-      "please",
-      "bad",
-      "home"
-     ],
-     "n_samples": 269,
-     "n_words_scored": 20,
-     "top1": 0.8922,
-     "macro_top1": 0.8841,
-     "correct_commit_recall": 0.6431
-    },
-    "weak6": {
-     "labels": [
-      "thanks",
-      "love",
-      "friend",
-      "no",
-      "happy",
-      "hello"
-     ],
-     "n_samples": 72,
-     "n_words_scored": 6,
-     "top1": 0.7778,
-     "macro_top1": 0.7765,
-     "correct_commit_recall": 0.5417
-    },
-    "new_words": {
-     "labels": [
-      "me",
-      "my",
-      "you",
-      "your",
-      "what",
-      "where",
-      "who",
-      "want",
-      "need",
-      "like",
-      "go",
-      "come",
-      "stop",
-      "more",
-      "water",
-      "understand",
-      "now",
-      "today",
-      "work",
-      "wait",
-      "finish",
-      "sleep",
-      "bathroom",
-      "hungry",
-      "thirsty",
-      "when",
-      "why",
-      "how"
-     ],
-     "n_samples": 377,
-     "n_words_scored": 28,
-     "top1": 0.7798,
-     "macro_top1": 0.7849,
-     "correct_commit_recall": 0.5968
-    }
-   }
-  },
-  "ps_test": {
-   "n_samples": 720,
-   "n_videos": 720,
-   "n_signers": 10,
-   "top1_all": 0.8319,
-   "top5_all": 0.9736,
-   "macro_top1_words": 0.8319,
-   "n_words_scored": 36,
-   "background": {
-    "rest_n": 0,
-    "rest_acc": null,
-    "rest_as_word": 0,
-    "rest_as_word_rate": 0.0,
-    "other_n": 0,
-    "other_acc": null,
-    "other_as_word": 0,
-    "other_as_word_rate": 0.0,
-    "word_as_extra": 1,
-    "word_as_extra_rate": 0.0014
-   },
-   "top1_words_only": 0.8319,
-   "top1_words_only_n": 720,
-   "top5_words_only": 0.9736,
-   "gate": {
-    "policy": {
-     "version": "predictor.decide/commitable-v1",
-     "confidence_min": 0.85,
-     "margin_min": 0.15,
-     "pair_margins": {},
-     "hedge_pairs": {
-      "good|thanks": "good/thanks?",
-      "now|today": "now/today?",
-      "me|sorry": "sorry/me?"
-     },
-     "scope": "offline clip decisions; not measured live accuracy"
-    },
-    "n_rows": 720,
-    "n_words": 720,
-    "n_committed": 440,
-    "n_correct_committed": 426,
-    "n_hedge_refused": 32,
-    "typed_share": 0.6111,
-    "correct_commit_recall": 0.5917,
-    "typed_precision": 0.9682,
-    "typed_precision_words": 0.9682,
-    "rest_n": 0,
-    "rest_slip": null,
-    "other_n": 0,
-    "other_slip": null
-   },
-   "groups": {
-    "core20": {
-     "labels": [
-      "eat",
-      "family",
-      "friend",
-      "good",
-      "hello",
-      "help",
-      "name",
-      "sad",
-      "school",
-      "drink",
-      "thanks",
-      "love",
-      "bye",
-      "sorry",
-      "yes",
-      "no",
-      "happy",
-      "please",
-      "bad",
-      "home"
-     ],
-     "n_samples": 320,
-     "n_words_scored": 16,
-     "top1": 0.8531,
-     "macro_top1": 0.8531,
-     "correct_commit_recall": 0.5625
-    },
-    "weak6": {
-     "labels": [
-      "thanks",
-      "love",
-      "friend",
-      "no",
-      "happy",
-      "hello"
-     ],
-     "n_samples": 120,
-     "n_words_scored": 6,
-     "top1": 0.8083,
-     "macro_top1": 0.8083,
-     "correct_commit_recall": 0.4917
-    },
-    "new_words": {
-     "labels": [
-      "me",
-      "my",
-      "you",
-      "your",
-      "what",
-      "where",
-      "who",
-      "want",
-      "need",
-      "like",
-      "go",
-      "come",
-      "stop",
-      "more",
-      "water",
-      "understand",
-      "now",
-      "today",
-      "work",
-      "wait",
-      "finish",
-      "sleep",
-      "bathroom",
-      "hungry",
-      "thirsty",
-      "when",
-      "why",
-      "how"
-     ],
-     "n_samples": 400,
-     "n_words_scored": 20,
-     "top1": 0.815,
-     "macro_top1": 0.815,
-     "correct_commit_recall": 0.615
+     "top1": 0.844,
+     "macro_top1": 0.8484,
+     "correct_commit_recall": 0.7156
     }
    }
   }
  },
- "test_top1": 0.6492,
- "test_n_signers": 11,
+ "test_top1": null,
+ "test_n_signers": null,
  "licence": "trained on ASL Citizen under the terms in D:\\sign language project\\ASTL project\\ASLT\\Model\\videoModel\\ASL_Citizen\\use.txt; non-commercial research only",
  "note": "scored on the official signer-disjoint split; no webcam data was used for training or calibration, and nothing from a camera is ever written to disk"
 }

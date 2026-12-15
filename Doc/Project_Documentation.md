@@ -6,11 +6,11 @@ Project documentation. Section headings follow
 
 ## Cover Page
 
-- **Project Title:** AI Sign Language Word Translator
-- **Project Group / Team:** TODO
+- **Project Title:** Signrest
+- **Project Group / Team:** Group 3
 - **Student Names and IDs:** TODO
 - **Institution / Department:** TODO
-- **Submission Date:** TODO
+- **Submission Date:** 16/12/2026
 
 ## Abstract
 
@@ -28,8 +28,18 @@ speech, accounts, translation history and an admin dashboard.
 
 ## Acknowledgement
 
-TODO: thank the course instructor, the department, and the dataset providers
-(Sign Language MNIST, WLASL, ASL Citizen, PopSign).
+We formally acknowledge the strategic guidance provided by Headmaster U Min Thu Kha, Vice Principal U Kyaw Soe, IT Department Head Daw Aye Thandar Lwin, Project Advisor Daw Theint Shwe Yee Win, Daw Aye Nandar Bo, U Kyaw Zay Oo, Daw Tin Moe Khine, Daw May Phyu Tun, Daw Khin Wai Wai Kyaw and Daw Khine Khine Oo. Their guidance and support were crucial to the success of this project. We also deeply appreciate the dedication and collaborative work of our team members. Their shared knowledge and hard work greatly improved the quality and scope of this system.
+
+## Team Members
+
+| Name | ID | Role |
+| --- | --- | --- |
+| Zin Linn Htet | 2431035 | Leader (Admin & User Backend, Testing) |
+| Zin Moe Hein | 2431070 | Member (Admin & User Backend, Model Training) |
+| Kyi Sin Lat | 2431050 | Member (User Frontend, Backend & Diagrams) |
+| Shoon Lae Nay Chi | 2431093 | Member (Admin Frontend, Backend & Diagrams) |
+| Wai Yan Oo | 2431009 | Member (Documentation) |
+| Wai Lin Htun | 2431044 | Member (PowerPoint, Data Research) |
 
 ## Table of Contents
 
@@ -135,7 +145,7 @@ text back to sign media, using models that run on a CPU.
 - MediaPipe costs about 45–52 ms per frame, so the webcam path is about 20 fps.
 - The system needs a webcam, a running server, and a database connection.
 
-### 1.10 Report Organization
+### 1.10 Report Organisation
 
 - **Chapter 1** gives the problem, aim, objectives, scope and limits.
 - **Chapter 2** reviews related systems and research.
@@ -329,7 +339,9 @@ Model layer: MediaPipe landmarks -> letter MLP / J-Z motion / digit model
 - The model returns text, confidence and top-3 predictions.
 - The server writes the result to the database and sends it back.
 
-> **TODO:** insert the architecture diagram here.
+![System architecture](../Diagrams/Architecture/system_architecture.png)
+
+*Figure: System architecture (browser, Flask server, AI pipeline, database and external services). Source: `Diagrams/Architecture/system_architecture.png`.*
 
 ### 3.8 Use Case Diagram
 
@@ -355,7 +367,13 @@ Existing files: `Diagrams/Usecase/User.usecase(AI).pdf` and
 - **Level 1:** frame → landmark extraction → classification → history store;
   text → sign lookup → media response.
 
-> **TODO:** insert the context diagram and a level 1 DFD.
+![Context diagram (level 0 DFD)](../Diagrams/DFD/context_diagram.png)
+
+*Figure: Context diagram (level 0 DFD) for Signrest.*
+
+![Level 1 DFD](../Diagrams/DFD/level_1_dfd.png)
+
+*Figure: Level 1 DFD: authentication, sign to text, text to sign, learning and admin. Source: `Diagrams/DFD/`.*
 
 ### 3.10 Activity Diagram / Workflow
 
@@ -379,11 +397,13 @@ Scenario: live letter translation.
 
 1. Browser → API: `POST /api/live/start` with settings. API returns `session_id`.
 2. Browser → API: `POST /api/live/frame` with the JPEG frame and `seq`.
-3. API → model: read landmarks and classify.
-4. API → database: write the translation when a letter is typed.
-5. API → browser: text, confidence, top-3 predictions.
+3. API → model: read landmarks and classify; the session adds a letter when the reading is stable.
+4. API → browser: text, confidence, top-3 predictions.
+5. On stop (`POST /api/live/stop`), API → database: `record_translation` saves the translation and its top-3 items.
 
-> **TODO:** insert the sequence diagram.
+![Sequence diagram for a live letter session](../Diagrams/Sequence/sequence_diagram.png)
+
+*Figure: Sequence diagram for a live letter session. Source: `Diagrams/Sequence/sequence_diagram.png`.*
 
 ### 3.12 Database Design / ERD
 
@@ -439,7 +459,13 @@ Existing files: `Diagrams/ER/ASLT.png`, `Diagrams/ER/ASLT.pdf` and
 Existing pages: `Front-end/user_homepage/translation.html`,
 `main_dashboard.html`, `learning.html`, `profile.html`, and the admin pages.
 
-> **TODO:** insert key wireframes or screenshots with figure captions.
+The design is shown by the screenshots in Section 6.10:
+
+- Landing page and login page: Figure 10 and Figure 11.
+- Translation page (sign to text, upload, text to sign): Figure 12 to Figure 14.
+- Learning studio, leaderboard, profile and donation: Figure 15 to Figure 18.
+User cursor settings: Figure 19.
+- Admin pages (dashboard, accuracy, quiz manager, users and sessions, cursor, sign materials): Figure 20 to Figure 25.
 
 
 ## CHAPTER 4 — DATASET PREPARATION & EXPLORATORY DATA ANALYSIS
@@ -504,8 +530,10 @@ signers. That change made an honest cross-dataset number possible.
 
 - The early EDA found 0 duplicate rows in Sign Language MNIST and 0 duplicate
   metadata rows in WLASL.
-- Duplicates were not measured again for the shipped four letter sets or the
-  four number sets. Marked `TODO` for the final report.
+- Duplicates were measured in the cached grassknoted set: 87,028 images,
+  87,000 unique, 28 exact duplicates. The other three letter sets (massey,
+  danrasband, rushil) and all four number sets are not cached locally, so
+  cross-dataset duplicates were not checked.
 
 #### 4.3.5 Feature / Data Distribution
 
@@ -562,7 +590,7 @@ cross-dataset result in 4.3.9.
 |---|---|---|---|
 | Cleaning | Drop frames and clips with no usable hand | A frame without a hand has no signal | Clip count per split |
 | Missing values | NaN kept; interior gaps up to 5 frames bridged | A 2-frame flicker is not a lost hand | `features.py` comment and tests |
-| Duplicates | Not removed for the shipped sets | Not measured | `TODO` |
+| Duplicates | Not removed for the shipped sets | 28 exact duplicates in grassknoted (87,028 images); cross-dataset check not run | grassknoted MD5 hash check |
 | Encoding / labels | Folder name or gloss to class index | One label per class | `vocab.json`, label maps |
 | Scaling / normalisation | Centre on shoulders, scale by shoulder width, flip y so up is up; train mean/std inside the model | Removes camera distance and body size | Same vector in training and live |
 | Feature engineering | 71 numbers per letter hand; 200 numbers per word clip | Small, fast, and the same for every input | Feature width check at load |
@@ -1054,7 +1082,17 @@ Error analysis:
 - REST and OTHER lower the all-class word number on purpose. That is why the
   words-only number is reported.
 
-> **TODO:** insert the confusion matrix and the per-class accuracy chart.
+![Letter confusion matrix (cross-dataset)](images/AlphabetConfusion.jpg)
+
+**Figure 26:** Letter confusion matrix (cross-dataset)
+
+![Number confusion matrix (cross-dataset)](images/numberConfusion.jpg)
+
+**Figure 27:** Number confusion matrix (cross-dataset)
+
+![Word confusion matrix (row fraction)](images/WordConfusion1.jpg)
+
+**Figure 28:** Word confusion matrix (held-out live segments, row fraction)
 
 ### 7.8 Performance Testing
 
@@ -1303,8 +1341,6 @@ with `ASLT_TRANSLATION_NO_AUTH=1`.
 - Materials: manage the sign media used by text → sign.
 - Feedback and donations: read, reply, review.
 - Cursor settings: add and activate effects.
-
-> **TODO:** add extra screenshots and any result tables not in the main chapters.
 
 ### Appendix B — Technical Information & Project Links
 
