@@ -105,11 +105,18 @@
       catch (error) { showListMessage(error.message); }
       finally { editButton.disabled = false; editButton.removeAttribute("aria-busy"); editButton.textContent = "Edit quiz"; }
     });
-    if (item.status === "active") {
-      const draftButton = row.querySelector("[data-move-to-draft]");
-      draftButton.hidden = false;
-      draftButton.setAttribute("aria-label", `Move ${item.title} to draft`);
-      draftButton.addEventListener("click", () => confirmMoveToDraft(item, draftButton));
+    if (item.status === "active" || item.has_activity) {
+      const statusButton = row.querySelector("[data-change-status]");
+      statusButton.hidden = false;
+      if (item.status === "active") {
+        statusButton.textContent = "Move to draft";
+        statusButton.setAttribute("aria-label", `Move ${item.title} to draft`);
+        statusButton.addEventListener("click", () => confirmMoveToDraft(item, statusButton));
+      } else {
+        statusButton.textContent = "Publish quiz";
+        statusButton.setAttribute("aria-label", `Publish ${item.title}`);
+        statusButton.addEventListener("click", () => publishQuiz(item, statusButton));
+      }
     }
     return row;
   }
@@ -160,6 +167,23 @@
     draftDialog.showModal();
   }
 
+  async function publishQuiz(item, button) {
+    button.disabled = true;
+    button.setAttribute("aria-busy", "true");
+    button.textContent = "Publishing...";
+    try {
+      await request(`/${item.quiz_id}/status`, "PATCH", { status: "active" });
+      showToast("Quiz published.");
+      await loadList();
+    } catch (error) {
+      showToast(error.message);
+    } finally {
+      button.disabled = false;
+      button.removeAttribute("aria-busy");
+      button.textContent = "Publish quiz";
+    }
+  }
+
   async function moveToDraft() {
     if (!pendingDraft) return;
     const { item, button } = pendingDraft;
@@ -206,6 +230,7 @@
   function syncEditorLock() {
     const locked = Boolean(quiz.edit_error);
     editor.disabled = save.disabled = publish.disabled = locked;
+    publish.hidden = locked;
     dialog.querySelector(".builder-hint").hidden = locked;
   }
 

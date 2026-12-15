@@ -256,7 +256,9 @@ def list_managed_quizzes():
     try:
         with connection.cursor(dictionary=True) as cursor:
             cursor.execute("""SELECT q.quiz_id, q.title, q.description, q.status,
-                              COUNT(qq.question_id) AS question_count
+                              COUNT(qq.question_id) AS question_count,
+                              (EXISTS (SELECT 1 FROM quiz_results qr WHERE qr.quiz_id=q.quiz_id)
+                               OR EXISTS (SELECT 1 FROM quiz_attempts qa WHERE qa.quiz_id=q.quiz_id)) AS has_activity
                               FROM quizzes q LEFT JOIN quiz_questions qq ON qq.quiz_id=q.quiz_id
                               GROUP BY q.quiz_id, q.title, q.description, q.status
                               ORDER BY q.quiz_id DESC""")
@@ -401,8 +403,9 @@ def move_managed_quiz_to_draft(quiz_id):
     if not _write_origin_allowed():
         raise ApiError(403, "This origin is not allowed")
     data = request.get_json(silent=True)
-    if not isinstance(data, dict) or data.get("status") != "draft":
-        raise ApiError(422, "Only moving a published quiz to draft is supported")
+    status = data.get("status") if isinstance(data, dict) else None
+    if status not in {"draft", "active"}:
+        raise ApiError(422, "Choose draft or published status")
 
     connection = get_db_connection()
     changed = False
@@ -412,15 +415,31 @@ def move_managed_quiz_to_draft(quiz_id):
             existing = cursor.fetchone()
             if not existing:
                 raise ApiError(404, "Quiz not found")
-            if existing[0] == "active":
-                cursor.execute("UPDATE quizzes SET status='draft' WHERE quiz_id=%s", (quiz_id,))
+            if existing[0] not in {"active", "draft"}:
+                raise ApiError(409, "This quiz cannot be changed here")
+            if status == "active" and existing[0] == "draft":
+                cursor.execute("""SELECT EXISTS (SELECT 1 FROM quiz_results WHERE quiz_id=%s)
+                                  OR EXISTS (SELECT 1 FROM quiz_attempts WHERE quiz_id=%s)""",
+                               (quiz_id, quiz_id))
+                if not cursor.fetchone()[0]:
+                    raise ApiError(409, "Only quizzes with attempts or results can be published here")
+                cursor.execute("""SELECT COUNT(*),
+                                  SUM(CASE WHEN question_kind <> 'multiple_choice' THEN 1 ELSE 0 END)
+                                  FROM quiz_questions WHERE quiz_id=%s""", (quiz_id,))
+                question_count, unsupported_count = cursor.fetchone()
+                if question_count < 10:
+                    raise ApiError(422, "A published quiz needs at least 10 questions")
+                if unsupported_count:
+                    raise ApiError(422, "Only multiple-choice quizzes can be published for now")
+            if existing[0] != status:
+                cursor.execute("UPDATE quizzes SET status=%s WHERE quiz_id=%s", (status, quiz_id))
                 changed = True
-            elif existing[0] != "draft":
-                raise ApiError(409, "This quiz cannot be moved to draft")
         connection.commit()
         if changed:
-            realtime.publish_quizzes_changed("updated", quiz_id=quiz_id, status="draft")
-        return jsonify({"quiz_id": quiz_id, "status": "draft"})
+            realtime.publish_quizzes_changed("updated", quiz_id=quiz_id, status=status)
+            if status == "active":
+                realtime.publish_ranking_changed("quiz-library")
+        return jsonify({"quiz_id": quiz_id, "status": status})
     except Exception:
         connection.rollback()
         raise
