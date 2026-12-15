@@ -407,20 +407,11 @@ Scenario: live letter translation.
 
 ### 3.12 Database Design / ERD
 
-Main entities and relations:
+The latest ERD contains 28 tables. It shows users connected to translations, sessions, quiz activity, feedback, donations, notifications, account activity and learning progress; quizzes connected to questions, results and attempts; `ai_models` connected to accuracy records; and translations connected to prediction items and candidates. It also includes cursor and profile settings.
 
-- `users` 1—N `translations`, `otp`, `login_history`, `user_sessions`,
-  `quiz_results`, `feedbacks`.
-- `quizzes` 1—N `quiz_questions` and 1—N `quiz_results`.
-- `ai_models` 1—N `model_accuracy` and `model_class_accuracies`.
-- `translations` 1—N `prediction_feedback`; `translations` 1—N
-  `translation_prediction_items`.
-- `cursor_effects` 1—N `user_settings`.
+![Entity relationship diagram (ERD)](../Diagrams/ER/Signrest.png)
 
-Existing files: `Diagrams/ER/ASLT.png`, `Diagrams/ER/ASLT.pdf` and
-`Diagrams/ER/ASLT.dbml`.
-
-> **TODO:** insert the ERD with a figure caption.
+*Figure: Entity relationship diagram (ERD). Source: `Diagrams/ER/Signrest.png`; PDF: `Diagrams/ER/ER_Signrest.pdf`; SQL: `Diagrams/ER/Signrest.sql`.*
 
 ### 3.13 Data Dictionary
 
@@ -1348,8 +1339,8 @@ with `ASLT_TRANSLATION_NO_AUTH=1`.
 
 - Full schema and migrations: `db/migrations/001_schema.sql` to
   `005_model_class_accuracies.sql`.
-- ER diagram source: `Diagrams/ER/ASLT.dbml`; SQL export:
-  `Diagrams/ER/ASLT.sql`.
+- ER diagram: `Diagrams/ER/Signrest.png` and `Diagrams/ER/ER_Signrest.pdf`;
+  SQL source: `Diagrams/ER/Signrest.sql`.
 
 **API documentation**
 
