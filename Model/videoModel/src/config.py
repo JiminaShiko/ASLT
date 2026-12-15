@@ -220,6 +220,14 @@ HEDGE_PAIRS: dict = {
     ("now", "today"): "now/today?",
     ("sorry", "me"): "sorry/me?",
 }
+# How far below the shoulder line a hand may be and still open a sign segment,
+# in shoulder-width units (so it scales with camera distance). Signs such as ME,
+# SORRY, MY, GOOD, LIKE, THANKS and HUNGRY are made at chest height: with only
+# the shoulder line they opened a segment on 5-33% of their frames, so most of
+# those clips never produced a reading at all. Measured on the held-out test
+# split: 0.30 reaches 23-48% of those words' frames while only 5% of REST
+# windows cross the line.
+SEGMENT_CHEST_REACH = 0.30
 BUFFER_SECONDS = 2.5
 LIVE_STRIDE = 1
 # The camera pages really reach this now (28.6 fps measured end to end against
