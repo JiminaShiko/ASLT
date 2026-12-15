@@ -305,6 +305,10 @@
         const data = await res.json();
 
         if (!res.ok || !data.success) {
+          if (res.status === 403 && data.redirect_url) {
+            window.location.href = data.redirect_url;
+            return;
+          }
           showBanner("error", data.message || "Invalid OTP code.");
           otpBoxes.forEach((b) => {
             b.disabled = false;
@@ -376,6 +380,10 @@
         });
         const data = await res.json();
         if (!res.ok || !data.success) {
+          if (res.status === 403 && data.redirect_url) {
+            window.location.href = data.redirect_url;
+            return;
+          }
           showBanner("error", data.message || "Could not resend OTP.");
         }
       } catch (err) {

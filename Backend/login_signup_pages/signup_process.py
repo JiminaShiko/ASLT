@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 from flask import Blueprint, jsonify, request, session
 from werkzeug.security import generate_password_hash
 
-from auth_utils import generate_otp
+from auth_utils import account_disabled_message, generate_otp, queue_auth_error
 from config import realtime
 from config.database import get_db_connection
 from config.mailer import send_otp_email
@@ -62,7 +62,7 @@ def initiate_signup():
         cursor = conn.cursor(dictionary=True)
 
         cursor.execute(
-            "SELECT user_id, status, username FROM users WHERE email = %s LIMIT 1",
+            "SELECT user_id, status, username FROM users WHERE email = %s LIMIT 1 FOR UPDATE",
             (email,),
         )
         existing_user = cursor.fetchone()
@@ -71,7 +71,11 @@ def initiate_signup():
         now_utc = datetime.now(timezone.utc).replace(tzinfo=None)
 
         if existing_user:
-            if existing_user["status"] == "active":
+            status = (existing_user["status"] or "").lower()
+            disabled_message = account_disabled_message(status)
+            if disabled_message:
+                return jsonify({"success": False, "message": disabled_message}), 403
+            if status != "pending":
                 return jsonify(
                     {"success": False, "message": "This email is already in use! Just Login to your acc!"}
                 ), 409
@@ -162,18 +166,24 @@ def verify_signup_otp():
 
         cursor.execute(
             """
-            SELECT o.otp_id, o.user_id, o.otp_code, o.expires_at
+            SELECT o.otp_id, o.user_id, o.otp_code, o.expires_at, u.status
             FROM otp o
             INNER JOIN users u ON o.user_id = u.user_id
             WHERE u.email = %s AND o.purpose = 'signup'
             ORDER BY o.otp_id DESC
-            LIMIT 1
+            LIMIT 1 FOR UPDATE
             """,
             (email,),
         )
         record = cursor.fetchone()
 
-        if not record:
+        status = (record["status"] or "").lower() if record else ""
+        disabled_message = account_disabled_message(status)
+        if disabled_message:
+            return jsonify(
+                success=False, message=disabled_message, redirect_url=queue_auth_error(disabled_message, "signup"),
+            ), 403
+        if status != "pending":
             return jsonify(
                 {"success": False, "message": "No pending verification found. Please sign up again."}
             ), 404
@@ -244,11 +254,17 @@ def resend_signup_otp():
         cursor = conn.cursor(dictionary=True)
 
         cursor.execute(
-            "SELECT user_id, status, username FROM users WHERE email = %s LIMIT 1",
+            "SELECT user_id, status, username FROM users WHERE email = %s LIMIT 1 FOR UPDATE",
             (email,),
         )
         user = cursor.fetchone()
-        if not user or user["status"] == "active":
+        status = (user["status"] or "").lower() if user else ""
+        disabled_message = account_disabled_message(status)
+        if disabled_message:
+            return jsonify(
+                success=False, message=disabled_message, redirect_url=queue_auth_error(disabled_message, "signup"),
+            ), 403
+        if status != "pending":
             return jsonify(
                 {"success": False, "message": "No pending signup found for this email."}
             ), 404

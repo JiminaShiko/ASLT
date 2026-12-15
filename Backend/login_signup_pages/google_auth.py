@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from flask import Blueprint, redirect, request, session, url_for
 from werkzeug.security import generate_password_hash
 
-from auth_utils import record_login_history
+from auth_utils import account_disabled_message, queue_auth_error, record_login_history
 from config.environment import load_environment
 from config.database import get_db_connection
 from cursor_effects_process import new_account_cursor_selections
@@ -38,9 +38,7 @@ def _build_callback_uri() -> str:
 
 
 def _redirect_with_oauth_error(message: str, mode: str = "login"):
-    session["oauth_error_message"] = message
-    session["oauth_error_mode"] = mode if mode in ("signup", "login") else "login"
-    return redirect("/login")
+    return redirect(queue_auth_error(message, mode))
 
 
 @google_bp.route("/api/auth/google", methods=["GET"])
@@ -79,7 +77,7 @@ def google_login_start():
 @google_bp.route("/api/auth/google/callback", methods=["GET"])
 def google_callback():
     """
-    Step 2: Handles Google's OAuth callback, verifies user status ('banned', 'pending', 'active'),
+    Step 2: Handles Google's OAuth callback, checks the account status,
     creates new accounts if needed, logs login_history, and routes to /profile-setup, /home, or /admin-dashboard.
     """
     mode = session.pop("google_oauth_mode", "login")
@@ -151,7 +149,7 @@ def google_callback():
             SELECT user_id, username, email, profile_photo, role, status
             FROM users
             WHERE email = %s
-            LIMIT 1
+            LIMIT 1 FOR UPDATE
             """,
             (email,),
         )
@@ -163,16 +161,16 @@ def google_callback():
         if existing_user:
             user_id = existing_user["user_id"]
             role = (existing_user.get("role") or "user").lower()
-            status = (existing_user.get("status") or "active").lower()
+            status = (existing_user.get("status") or "").lower()
 
-            # 1. Block banned accounts
-            if status == "banned":
+            # 1. Reject accounts that cannot sign in or finish signup.
+            if status not in {"active", "pending"}:
                 record_login_history(cursor, user_id, "login_fail", now_utc)
                 conn.commit()
                 cursor.close()
                 return _redirect_with_oauth_error(
-                    "Sorry, you're banned from our community. For more concern, contact to admin via mail.",
-                    "login",
+                    account_disabled_message(status) or "This account is unavailable.",
+                    mode,
                 )
 
             # 2. If account was 'pending' email OTP, Google verifies email ownership -> activate & go to profile setup
