@@ -1539,97 +1539,123 @@
       </div>
     </div>
 
-    <div class="sign-stage-grid">
+    <div id="camera-workspace" class="camera-workspace">
+      <div class="sign-stage-grid">
 
-      <div class="cam-controls-column">
-        <div class="cam-card" id="cam-box">
-          <video id="cam" autoplay playsinline muted hidden></video>
-          <canvas id="cam-skeleton" aria-hidden="true"></canvas>
+        <div class="cam-controls-column">
+          <div class="cam-card" id="cam-box">
+            <video id="cam" autoplay playsinline muted hidden></video>
+            <canvas id="cam-skeleton" aria-hidden="true"></canvas>
 
 
-          <div id="camLoadingOverlay" class="scoped-loading-overlay" aria-hidden="true">
-            <div class="translation-loading" role="status">
-                <img class="translation-loading-label" src="/assets/images/practice-loading-label.png" alt="Loading">
+            <div id="camLoadingOverlay" class="scoped-loading-overlay" aria-hidden="true">
+              <div class="translation-loading camera-loading-card" role="status">
+                <p id="camera-loading-message" class="camera-loading-message"></p>
                 <picture>
                   <source media="(prefers-reduced-motion: reduce)" srcset="/assets/images/practice-rabbit-still.png">
                   <img class="translation-loading-runner" src="/assets/gif/practice-rabbit.gif" alt="" width="384" height="156">
                 </picture>
               </div>
+            </div>
+
+            <div class="cam-placeholder" id="cam-ph">
+              <img class="camera-idle-mascot" src="/assets/images/landing-mr-rabbit.webp" alt="">
+              <p class="camera-idle-heading">Camera is off</p>
+              <p class="camera-idle-tip" id="camera-idle-tip">Start the camera to see your preview and translate signs.</p>
+            </div>
+
+            <button type="button" id="mirror-arrow-btn" class="cam-mirror-circle" title="Switch Mirror View" aria-label="Switch Mirror View">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="23 4 23 10 17 10" />
+                <polyline points="1 20 1 14 7 14" />
+                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+              </svg>
+            </button>
+
+            <button type="button" id="cam-expand" class="cam-expand-btn" title="Expand camera" aria-label="Expand camera"
+                    aria-controls="camera-workspace" aria-pressed="false">
+              <svg class="cam-expand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" />
+              </svg>
+              <svg class="cam-collapse-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 9h5V4m6 0v5h5M9 20v-5H4m16 0h-5v5" />
+              </svg>
+            </button>
+
+            <button type="button" id="cam-main-circle" class="cam-shutter-btn" title="Start camera" aria-label="Start camera">
+              <svg class="camera-start-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 7h4l2-3h4l2 3h4a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/>
+                <circle cx="12" cy="13" r="3"/>
+              </svg>
+              <svg class="camera-stop-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <rect x="6" y="6" width="12" height="12" rx="2"/>
+              </svg>
+              <span class="camera-start-label">Start camera</span>
+              <span class="camera-stop-label">Stop camera</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="typewriter-tag-wrap" id="paperTagWrap">
+          <div class="tag-result-box" id="sign-result" aria-live="polite">
+            <div class="label">Result</div>
+            <div class="text">—</div>
           </div>
 
-          <div class="cam-placeholder" id="cam-ph">
-            <p class="camera-idle-heading">Camera is off</p>
-            <p class="camera-idle-tip">Tap the bottom circle to start camera and live translation.</p>
+          <div class="tag-lower-grid">
+            <div class="tag-predictions-box">
+              <div class="tag-box-heading">Predictions</div>
+              <ol id="live-top">
+                <li style="opacity:0.78;">Waiting...</li>
+              </ol>
+            </div>
+
+            <div class="tag-metrics-stack">
+              <div class="tag-mini-metric">
+                <b id="live-fps">0.0 fps</b>
+                <span>processed</span>
+              </div>
+              <div class="tag-mini-metric">
+                <b id="live-hand-rate">0%</b>
+                <span id="live-hand-count">hand found</span>
+              </div>
+              <div class="tag-mini-metric">
+                <b id="live-frame-ms">0 ms</b>
+                <span>per frame</span>
+              </div>
+              <div class="tag-mini-metric">
+                <b id="live-backend">torch</b>
+                <span id="live-profile">all profile</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="typed-text-bar">
+        <div id="live-text" class="typed-readout-line" aria-live="polite"></div>
+
+        <div class="typed-bar-footer">
+          <div class="typed-helper-links">
+            <button type="button" id="read-live" class="subtle-tool-btn" disabled>Speak</button>
+            <button type="button" id="calibrate-live" class="subtle-tool-btn letters-only" style="display:none;" disabled>Calibrate J/Z</button>
+            <button type="button" id="cancel-calibration-live" class="subtle-tool-btn letters-only" style="display:none;" hidden disabled>Cancel</button>
           </div>
 
-          <button type="button" id="mirror-arrow-btn" class="cam-mirror-circle" title="Switch Mirror View" aria-label="Switch Mirror View">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polyline points="23 4 23 10 17 10" />
-              <polyline points="1 20 1 14 7 14" />
-              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
-            </svg>
-          </button>
-
-          <button type="button" id="cam-main-circle" class="cam-shutter-btn" title="Start / Stop Camera" aria-label="Start or Stop Camera"></button>
+          <div class="typed-action-pills">
+            <button type="button" id="space-live" class="pill-space-btn" disabled>space</button>
+            <button type="button" id="backspace-live" class="pill-back-btn" disabled>back</button>
+            <button type="button" id="clear-live" class="pill-clear-btn" disabled>clear</button>
+          </div>
         </div>
       </div>
 
-      <div class="typewriter-tag-wrap" id="paperTagWrap">
-        <div class="tag-result-box" id="sign-result" aria-live="polite">
-          <div class="label">Result......</div>
-          <div class="text">—</div>
-        </div>
-
-        <div class="tag-lower-grid">
-          <div class="tag-predictions-box">
-            <div class="tag-box-heading">predictions %</div>
-            <ol id="live-top">
-              <li style="opacity:0.78;">Waiting...</li>
-            </ol>
-          </div>
-
-          <div class="tag-metrics-stack">
-            <div class="tag-mini-metric">
-              <b id="live-fps">0.0 fps</b>
-              <span>processed</span>
-            </div>
-            <div class="tag-mini-metric">
-              <b id="live-hand-rate">0%</b>
-              <span id="live-hand-count">hand found</span>
-            </div>
-            <div class="tag-mini-metric">
-              <b id="live-frame-ms">0 ms</b>
-              <span>per frame</span>
-            </div>
-            <div class="tag-mini-metric">
-              <b id="live-backend">torch</b>
-              <span id="live-profile">all profile</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
+      <div class="status-line" id="cam-status" role="status" aria-live="polite"></div>
     </div>
-
-    <div class="typed-text-bar">
-      <div id="live-text" class="typed-readout-line" aria-live="polite"></div>
-
-      <div class="typed-bar-footer">
-        <div class="typed-helper-links">
-          <button type="button" id="read-live" class="subtle-tool-btn" disabled>Speak</button>
-          <button type="button" id="calibrate-live" class="subtle-tool-btn letters-only" style="display:none;" disabled>Calibrate J/Z</button>
-          <button type="button" id="cancel-calibration-live" class="subtle-tool-btn letters-only" style="display:none;" hidden disabled>Cancel</button>
-        </div>
-
-        <div class="typed-action-pills">
-          <button type="button" id="space-live" class="pill-space-btn" disabled>space</button>
-          <button type="button" id="backspace-live" class="pill-back-btn" disabled>back</button>
-          <button type="button" id="clear-live" class="pill-clear-btn" disabled>clear</button>
-        </div>
-      </div>
-    </div>
-
-    <div class="status-line" id="cam-status" role="status" aria-live="polite"></div>
     <div class="status-line" id="calibration-status" role="status" aria-live="polite"></div>
     <progress id="calibration-progress" max="1" value="0" hidden style="width:100%;"></progress>
     <details id="calibration-report" hidden style="margin-top:4px; font-size:0.8rem;">
@@ -1932,6 +1958,12 @@
 
   const camLoadingOverlay = document.getElementById("camLoadingOverlay");
   const uploadLoadingOverlay = document.getElementById("uploadLoadingOverlay");
+  const cameraLoadingMessage = document.getElementById("camera-loading-message");
+
+  function showCameraLoading(message = "") {
+    cameraLoadingMessage.textContent = message;
+    setScopedLoading(camLoadingOverlay, Boolean(message));
+  }
 
   function setScopedLoading(overlayEl, isActive) {
     if (!overlayEl) return;
@@ -2496,6 +2528,7 @@
     });
 
     if (targetItem.tab.id !== "tab-sign") {
+      closeExpandedCamera();
       stopCameraAndLive(true);
     }
   }
@@ -2718,6 +2751,7 @@
   const calibrationProgress = document.getElementById("calibration-progress");
 
   let stream = null;
+  let cameraRequestId = 0;
   let liveSession = null;
   let liveActive = false;
   let liveRunId = 0;
@@ -2749,7 +2783,7 @@
     } else if (liveMode === "numbers") {
       renderTagResult("Digit", "—", "Show one hand making a digit 0–9, and hold it steady.");
     } else {
-      renderTagResult("Result......", "—",
+      renderTagResult("Result", "—",
         "Show one hand clearly in view. Whole-word signs (hello, thank you…) need the Words model above.");
     }
   }
@@ -2769,12 +2803,11 @@
       control.hidden = isWords || control === cancelCalibrationBtn ||
         (isNumbers && (control === calibrateBtn || control === cancelCalibrationBtn));
     });
-    if (camPh) {
-      const hint = isWords
-        ? "live word recognition"
-        : (isNumbers ? "live digit recognition" : "live translation");
-      camPh.innerHTML = '<p class="camera-idle-heading">Camera is off</p><p class="camera-idle-tip">Tap the bottom circle to start camera and ' + hint + '.</p>';
-    }
+    document.getElementById("camera-idle-tip").textContent = isWords
+      ? "Start the camera to recognize whole-word signs."
+      : isNumbers
+        ? "Start the camera to recognize signed digits."
+        : "Start the camera to see your preview and translate signs.";
     if (!liveActive) {
       renderIdleResult();
       liveTop.innerHTML = `<li style="opacity:0.78;">${isWords ? "Waiting for a sign..." : "Waiting..."}</li>`;
@@ -2960,7 +2993,7 @@
   function renderLiveFrame(frame) {
     const alternatives = predictionSummary(frame);
     if (!frame.hand_found) {
-      renderTagResult("Result......", "NO HAND", "Show hand clearly in view.");
+      renderTagResult("Result", "NO HAND", "Show hand clearly in view.");
     } else if (frame.held) {
       const guessed = frame.uncertain || frame.low_conf;
       renderTagResult(
@@ -2987,7 +3020,7 @@
       );
     } else {
       renderTagResult(
-        "Result......",
+        "Result",
         frame.letter ? frame.letter.toUpperCase() : "READY",
         frame.confidence ? `${(frame.confidence * 100).toFixed(0)}% confidence` : ""
       );
@@ -3515,7 +3548,8 @@
   async function startLiveSession(runId) {
     const mode = liveMode;
     setCamStatus("", false);
-    setScopedLoading(camLoadingOverlay, true);
+    const modelName = { letters: "letter", words: "word", numbers: "number" }[mode];
+    showCameraLoading("Loading the " + modelName + " model…");
     try {
       const result = await modelRequest(liveEndpoint("start", mode), {
         settings: activeSettings()
@@ -3547,6 +3581,7 @@
       );
       captureLiveFrame(runId);
     } catch (apiErr) {
+      if (runId !== liveRunId) return;
       liveActive = false;
       livePoseEnabled = false;
       liveSession = null;
@@ -3556,8 +3591,15 @@
       calibrateBtn.disabled = true;
       setCamStatus(apiErr.message, true);
     } finally {
-      setScopedLoading(camLoadingOverlay, false);
+      if (runId === liveRunId) showCameraLoading();
     }
+  }
+
+  function setCameraButtonRunning(running) {
+    camMainCircle.classList.toggle("recording", running);
+    const label = running ? "Stop camera" : "Start camera";
+    camMainCircle.setAttribute("aria-label", label);
+    camMainCircle.title = label;
   }
 
   async function startCameraAndLive() {
@@ -3565,7 +3607,11 @@
       setCamStatus("Camera is not available. Open on localhost or HTTPS.", true);
       return;
     }
-    if (stream) return;
+    if (stream || camMainCircle.disabled) return;
+    const requestId = ++cameraRequestId;
+    camMainCircle.disabled = true;
+    setCamStatus("", false);
+    showCameraLoading("Opening camera…");
     try {
       const requestedSize = document.getElementById("camera-size-live").value.split("x");
       const videoConstraints = {
@@ -3580,12 +3626,18 @@
         videoConstraints.facingMode = { ideal: "user" };
       }
 
-      stream = await navigator.mediaDevices.getUserMedia({ video: videoConstraints, audio: false });
+      const cameraStream = await navigator.mediaDevices.getUserMedia({ video: videoConstraints, audio: false });
+      if (requestId !== cameraRequestId) {
+        cameraStream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      stream = cameraStream;
       cam.srcObject = stream;
       cam.hidden = false;
       clearSkeleton();
       camPh.hidden = true;
-      camMainCircle.classList.add("recording");
+      setCameraButtonRunning(true);
+      camMainCircle.disabled = false;
       // The local tracker is only used for letters and digits; loading it in
       // word mode just reserves another model's GPU memory for nothing.
       if (liveMode !== "words") startTracking();
@@ -3593,7 +3645,11 @@
       const runId = ++liveRunId;
       await startLiveSession(runId);
     } catch (err) {
+      if (requestId !== cameraRequestId) return;
+      showCameraLoading();
       setCamStatus("Could not open camera. Please allow camera permission.", true);
+    } finally {
+      if (requestId === cameraRequestId) camMainCircle.disabled = false;
     }
   }
 
@@ -3606,7 +3662,7 @@
     liveSession = null;
     liveRunId++;
     liveText.classList.remove("is-typing");
-    setScopedLoading(camLoadingOverlay, false);
+    showCameraLoading();
 
     clearLiveBtn.disabled = true;
     spaceBtn.disabled = true;
@@ -3648,6 +3704,8 @@
   }
 
   async function stopCameraAndLive(keepStatus) {
+    ++cameraRequestId;
+    camMainCircle.disabled = true;
     await stopLiveSession(true);
     stopTracking();
     liveNextAt = 0;
@@ -3662,7 +3720,8 @@
     cam.hidden = true;
     clearSkeleton();
     camPh.hidden = false;
-    camMainCircle.classList.remove("recording");
+    setCameraButtonRunning(false);
+    camMainCircle.disabled = false;
 
     clearLiveBtn.disabled = true;
     spaceBtn.disabled = true;
@@ -3672,6 +3731,83 @@
     if (!keepStatus) setCamStatus("", false);
   }
 
+  const cameraWorkspace = document.getElementById("camera-workspace");
+  const expandCameraBtn = document.getElementById("cam-expand");
+  const cameraBackground = [];
+  let nativeCameraFullscreen = false;
+
+  function setCameraExpanded(expanded) {
+    cameraWorkspace.classList.toggle("camera-expanded", expanded);
+    const label = expanded ? "Exit expanded camera" : "Expand camera";
+    expandCameraBtn.setAttribute("aria-pressed", String(expanded));
+    expandCameraBtn.setAttribute("aria-label", label);
+    expandCameraBtn.title = label;
+    if (!expanded) {
+      nativeCameraFullscreen = false;
+      cameraWorkspace.removeAttribute("role");
+      cameraWorkspace.removeAttribute("aria-modal");
+      cameraWorkspace.removeAttribute("aria-label");
+      cameraBackground.splice(0).forEach((node) => { node.inert = false; });
+    }
+  }
+
+  function showCameraViewport() {
+    cameraWorkspace.setAttribute("role", "dialog");
+    cameraWorkspace.setAttribute("aria-modal", "true");
+    cameraWorkspace.setAttribute("aria-label", "Expanded camera");
+    for (let node = cameraWorkspace; node.parentElement && node !== document.body; node = node.parentElement) {
+      for (const sibling of node.parentElement.children) {
+        if (sibling !== node && !sibling.inert) {
+          sibling.inert = true;
+          cameraBackground.push(sibling);
+        }
+      }
+    }
+    expandCameraBtn.focus();
+  }
+
+  function closeExpandedCamera() {
+    if (!cameraWorkspace.classList.contains("camera-expanded")) return;
+    setCameraExpanded(false);
+    expandCameraBtn.focus();
+    if (document.fullscreenElement === cameraWorkspace) {
+      document.exitFullscreen().catch(() => {});
+    }
+  }
+
+  async function toggleExpandedCamera() {
+    if (cameraWorkspace.classList.contains("camera-expanded")) {
+      closeExpandedCamera();
+      return;
+    }
+
+    setCameraExpanded(true);
+    if (document.fullscreenEnabled && cameraWorkspace.requestFullscreen) {
+      try {
+        await cameraWorkspace.requestFullscreen();
+        if (!cameraWorkspace.classList.contains("camera-expanded")) {
+          if (document.fullscreenElement === cameraWorkspace) await document.exitFullscreen();
+          return;
+        }
+        nativeCameraFullscreen = document.fullscreenElement === cameraWorkspace;
+        if (nativeCameraFullscreen) return;
+      } catch {
+        // A browser or an embedded dashboard can disallow native fullscreen.
+      }
+    }
+    if (cameraWorkspace.classList.contains("camera-expanded")) showCameraViewport();
+  }
+
+  function syncCameraFullscreen() {
+    if (nativeCameraFullscreen && document.fullscreenElement !== cameraWorkspace) closeExpandedCamera();
+  }
+
+  function closeCameraOnEscape(event) {
+    if (event.key === "Escape" && !nativeCameraFullscreen) closeExpandedCamera();
+  }
+
+  expandCameraBtn.addEventListener("click", toggleExpandedCamera);
+
   // The dashboard swaps pages without unloading the document, so this IIFE
   // keeps running after the page is gone unless it is told to stop. Without
   // this, every visit left a camera stream, a 30 fps timer and a MediaPipe
@@ -3680,7 +3816,12 @@
     if (typeof window.removeEventListener === "function") {
       window.removeEventListener("signrest:page-teardown", teardownLivePage);
       window.removeEventListener("pagehide", teardownLivePage);
+      window.removeEventListener("fullscreenchange", syncCameraFullscreen);
+      window.removeEventListener("keydown", closeCameraOnEscape);
     }
+    closeExpandedCamera();
+    ++cameraRequestId;
+    showCameraLoading();
     const sessionId = liveSession;
     const mode = liveMode;
     liveActive = false;
@@ -3712,6 +3853,8 @@
   if (typeof window.addEventListener === "function") {
     window.addEventListener("signrest:page-teardown", teardownLivePage);
     window.addEventListener("pagehide", teardownLivePage);
+    window.addEventListener("fullscreenchange", syncCameraFullscreen);
+    window.addEventListener("keydown", closeCameraOnEscape);
   }
 
   async function switchLiveMode(nextMode) {
