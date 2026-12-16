@@ -767,6 +767,55 @@ body.dark-mode .status-banner.success {
   position: relative;
 }
 
+.auth-entry .auth-entry-form .underlined-field[data-password-reveal] {
+  padding-inline-end: 37px;
+}
+
+.auth-entry .underlined-field[data-password-reveal]::-ms-reveal {
+  display: none;
+}
+
+.auth-password-toggle {
+  position: absolute;
+  inset-inline-end: 3px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--entry-field-ink);
+  cursor: pointer;
+}
+
+.auth-password-toggle:hover {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+
+.auth-password-toggle svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.auth-password-toggle .eye-open,
+.auth-password-toggle.is-revealed .eye-closed {
+  display: none;
+}
+
+.auth-password-toggle.is-revealed .eye-open {
+  display: inline;
+}
+
 .auth-entry .auth-entry-form .auth-field-frame:focus-within::after {
   content: '';
   position: absolute;

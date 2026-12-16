@@ -14,6 +14,7 @@
 <script>try{var st=localStorage.getItem('signrest_theme');document.documentElement.dataset.theme=st==='dark'?'dark':'light'}catch(e){}</script>
 <link rel="stylesheet" href="/css/site-loader.css" />
 <script src="/js/site_loader.js" defer></script>
+<script src="/js/auth_password_visibility.js" defer></script>
 <link rel="stylesheet" href="/css/signrest-wordmark.css">
 </head>
 <body class="auth-entry">
@@ -107,6 +108,7 @@
               type="password"
               id="passwordInput"
               name="password"
+              data-password-reveal="password"
               class="underlined-field"
               autocomplete="new-password"
               required
@@ -122,6 +124,7 @@
               type="password"
               id="confirmPasswordInput"
               name="confirm_password"
+              data-password-reveal="password confirmation"
               class="underlined-field"
               autocomplete="new-password"
             />
@@ -526,6 +529,7 @@
     switchModeBtn.addEventListener("click", () => {
       state.mode = state.mode === "signup" ? "login" : "signup";
       try { history.replaceState(null, "", state.mode === "signup" ? "/signup" : "/login"); } catch (e) {}
+      authForm.dispatchEvent(new Event("signrest-auth-mode-changed"));
       renderAuthMode();
     });
 
