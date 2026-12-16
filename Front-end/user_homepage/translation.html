@@ -2424,6 +2424,9 @@
     });
     historyCloseButton.addEventListener("click", closeHistory);
     document.addEventListener("pointerdown", (event) => {
+      // A prediction dialog opens above the drawer, outside its DOM. Do not
+      // treat clicks in that dialog as a click outside the drawer.
+      if (event.target.closest && event.target.closest("dialog")) return;
       if (historyDrawer.classList.contains("open") &&
           !historyDrawer.contains(event.target) &&
           !historyOpenButton.contains(event.target)) {
@@ -2435,9 +2438,10 @@
       historyTimeFilter.addEventListener("change", renderHistory);
     }
     document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && historyDrawer.classList.contains("open")) {
-        closeHistory();
-      }
+      if (event.key !== "Escape" || !historyDrawer.classList.contains("open")) return;
+      // Escape closes the open prediction dialog first. Keep the drawer open.
+      if (document.querySelector("#history-prediction-dialog[open]")) return;
+      closeHistory();
     });
   }
   const historyPredictionDialog = document.getElementById("history-prediction-dialog");

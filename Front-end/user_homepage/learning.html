@@ -1361,6 +1361,13 @@
     event.preventDefault();
     showStudioPage(studioPage + (event.key === "ArrowRight" ? 1 : -1));
   });
+  studioInfo.addEventListener("click", event => {
+    if (event.target !== studioInfo) return;
+    const box = studioInfo.getBoundingClientRect();
+    const outside = event.clientX < box.left || event.clientX > box.right ||
+      event.clientY < box.top || event.clientY > box.bottom;
+    if (outside) studioInfo.close();
+  });
   const quizSection = document.getElementById("learnQuizSection");
   const quizList = document.getElementById("learnQuizList");
   const reviewList = document.getElementById("learnReviewList");

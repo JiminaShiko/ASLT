@@ -276,6 +276,11 @@
       dialog.innerHTML = '<button type="button" aria-label="Close" style="float:right">×</button><div class="history-model-info-content"></div>';
       document.body.appendChild(dialog);
       dialog.querySelector('button').addEventListener('click', function () { dialog.close(); });
+      dialog.addEventListener('click', function (event) {
+        if (event.target !== dialog) { return; }
+        var box = dialog.getBoundingClientRect();
+        if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) { dialog.close(); }
+      });
     }
     var content = dialog.querySelector('.history-model-info-content');
     content.textContent = 'Loading model details…';

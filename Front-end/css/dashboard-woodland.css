@@ -637,7 +637,7 @@ body.dark-mode #mainDashboard .page-switch-loader { background:#172c26a6; color:
 
 /* Give dashboard pages space below the header on tall and full-screen displays. */
 @media (min-width:769px) and (min-height:740px), (min-width:769px) and (display-mode:fullscreen) {
-  #mainDashboard .pages-stage { padding-block-start:clamp(16px,3.4dvh,36px); }
+  #mainDashboard .pages-stage { --stage-top-pad:clamp(16px,3.4dvh,36px); padding-block-start:var(--stage-top-pad); }
   #mainDashboard .pages-stage:has(#cursorSettingRoot > .cs-stage-wrapper:not(.is-on)),
   #mainDashboard #cursorSettingRoot:has(> .cs-stage-wrapper:not(.is-on)) {
     display:flex;
@@ -650,4 +650,34 @@ body.dark-mode #mainDashboard .page-switch-loader { background:#172c26a6; color:
     grid-template-rows:auto 1fr;
   }
   #mainDashboard .feedback-compose > .feedback-card { align-self:center; }
+}
+
+/* Keep every dashboard page inside the window. Feedback is the only page
+   that should scroll, because it holds the compose form and the history. */
+@media (min-width: 769px) {
+  #mainDashboard .cam-card {
+    height: clamp(280px, calc(var(--stage-content-h, calc(100dvh - 100px)) - 240px), 470px);
+  }
+  #mainDashboard .typewriter-tag-wrap {
+    height: clamp(320px, calc(var(--stage-content-h, calc(100dvh - 100px)) - 198px), 455px);
+  }
+  #mainDashboard #cursorSettingRoot:not(:has(.is-on)) .trial-pad-cluster {
+    max-width: min(680px, max(300px, calc((100dvh - 375px) * 2)));
+  }
+  #mainDashboard .giving[data-giving="donor"] .giving-page-head { margin-bottom: clamp(4px, 1.3vh, 18px); }
+  #mainDashboard .giving[data-giving="donor"] .giving-pay { margin-block-start: clamp(4px, 1vh, 12px); }
+}
+/* Short windows: keep the bottom clearance small and tighten Contact so the
+   pages still fit without a scroll. */
+@media (min-width: 769px) and (max-height: 700px) {
+  #mainDashboard .pages-stage { --stage-bottom-pad: 12px; }
+  #mainDashboard .contact-board { gap: 8px 16px; padding-block: 6px; }
+}
+@media (min-width: 901px) {
+  #mainDashboard #learnHubView {
+    height: clamp(320px, calc(var(--stage-content-h, calc(100dvh - 100px)) - 126px), 670px);
+    grid-template-rows: minmax(0, 1fr);
+    margin-bottom: 0;
+  }
+  #mainDashboard #learnHubView .learn-board-card { min-height: 0; }
 }

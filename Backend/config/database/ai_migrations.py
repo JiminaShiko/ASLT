@@ -1,8 +1,13 @@
-"""Apply the reviewable AI logging SQL files during app startup.
+"""Apply the reviewable AI logging SQL files on demand.
 
-The migration files are intentionally idempotent, so startup can safely retry
-after a partial DDL failure. MySQL/TiDB commits DDL implicitly; each statement
-is executed separately and each migration is committed before the next begins.
+These files were applied once and no longer run when the app starts. Run this
+module by hand only when the AI logging tables must be created or repaired:
+
+    python -m config.database.ai_migrations   (from the Backend folder)
+
+The migration files are intentionally idempotent. MySQL/TiDB commits DDL
+implicitly; each statement is executed separately and each migration is
+committed before the next begins.
 """
 
 from pathlib import Path
@@ -108,3 +113,7 @@ def run_ai_logging_migrations() -> None:
             cursor.close()
         if connection is not None:
             connection.close()
+
+
+if __name__ == "__main__":
+    run_ai_logging_migrations()

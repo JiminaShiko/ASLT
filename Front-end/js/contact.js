@@ -2,10 +2,17 @@
   const board = document.querySelector(".contact-board");
   if (!board) return;
   document.querySelector(".contact-page-head a").addEventListener("click", event => {
-    const translation = document.querySelector('.dock-circle-btn[data-page-link="translation"]');
-    if (!translation || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    translation.click();
+    // The dashboard pushes a history entry per page, so Back returns to the page
+    // the reader came from; a direct visit falls back to the translation home.
+    if (window.history.state) {
+      window.history.back();
+      return;
+    }
+    const translation = document.querySelector('.dock-circle-btn[data-page-link="translation"]');
+    if (translation) translation.click();
+    else window.location.assign("/home?page=translation");
   });
   const notes = [...board.querySelectorAll(".contact-note")];
   const threads = board.querySelector(".contact-threads");

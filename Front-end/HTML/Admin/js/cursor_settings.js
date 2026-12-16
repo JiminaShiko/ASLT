@@ -33,6 +33,15 @@
   const coverHistoryList = byId("cover-history-list");
   const savedCoverDialog = byId("saved-cover-dialog");
   const savedCoverPreview = byId("saved-cover-preview");
+  document.querySelectorAll(".settings-dialog:not(.cs-align-dialog), .profile-border-editor:not(.cs-align-dialog)").forEach((dialog) => {
+    dialog.addEventListener("click", (event) => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      const outside = event.clientX < box.left || event.clientX > box.right ||
+        event.clientY < box.top || event.clientY > box.bottom;
+      if (outside) dialog.close();
+    });
+  });
   const coverDateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
   const draftUrls = new Map();
   let effects = [];

@@ -7,6 +7,7 @@ Backend/app.py.
 """
 
 import base64
+import gc
 import io
 import json
 import math
@@ -49,6 +50,10 @@ from .tracking import (  # noqa: E402
 )
 
 MAX_SIDE = 560       # matches the page's LIVE_MAX_SIDE; smaller = faster decode
+# A live camera sends about 30 frames a second. A session that sent nothing
+# for this long belongs to a closed or reloaded page and must not keep its
+# MediaPipe graph and torch model alive.
+LIVE_IDLE_SECONDS = 30.0
 MAX_UPLOAD_VIDEO_BYTES = 25 * 1024 * 1024
 MAX_UPLOAD_VIDEO_SECONDS = 20
 UPLOAD_VIDEO_EXTENSIONS = {".avi", ".m4v", ".mkv", ".mov", ".mp4", ".webm"}
@@ -164,6 +169,36 @@ def _retire_owned_sessions(owner):
     _close_owned_sessions(SESSIONS, SESSIONS_LOCK, owner)
     _close_owned_sessions(WORD_SESSIONS, WORD_SESSIONS_LOCK, owner)
     _close_owned_sessions(NUMBER_SESSIONS, NUMBER_SESSIONS_LOCK, owner)
+
+
+def _reap_idle_sessions(now: float | None = None) -> int:
+    """Close camera sessions that sent no frame for LIVE_IDLE_SECONDS.
+
+    A page that is closed or reloaded without Stop leaves its session behind.
+    Anonymous sessions have no owner to retire them, so idle time is the only
+    sign that the page is gone. Each closed session releases its MediaPipe
+    graph and torch model, which is what ran the server out of memory when
+    old sessions piled up.
+    """
+    now = time.monotonic() if now is None else now
+    closed = 0
+    for store, lock in ((SESSIONS, SESSIONS_LOCK),
+                        (WORD_SESSIONS, WORD_SESSIONS_LOCK),
+                        (NUMBER_SESSIONS, NUMBER_SESSIONS_LOCK)):
+        with lock:
+            stale = [key for key, value in store.items()
+                     if now - getattr(value, "last_activity", 0.0)
+                     > LIVE_IDLE_SECONDS]
+            sessions = [store.pop(key) for key in stale]
+        for session in sessions:
+            closed += 1
+            try:
+                session.close()
+            except Exception:
+                pass
+    if closed:
+        gc.collect()
+    return closed
 
 
 @lru_cache(maxsize=8)
@@ -1099,7 +1134,12 @@ class WordLiveSession:
         with self.lock:
             predictor, self.predictor = self.predictor, None
         if predictor is not None:
-            threading.Thread(target=predictor.close, daemon=True).start()
+            def _drop():
+                try:
+                    predictor.close()
+                finally:
+                    gc.collect()
+            threading.Thread(target=_drop, daemon=True).start()
 
 
 def tts_chunks(text, limit=TTS_CHUNK_CHARS):
@@ -1399,14 +1439,8 @@ def live_start():
         session = LiveSession(data.get("settings"))
         session.owner = owner
         session_id = uuid.uuid4().hex
+        _reap_idle_sessions()
         with SESSIONS_LOCK:
-            now = time.monotonic()
-            expired = [
-                key for key, value in SESSIONS.items()
-                if now - value.last_activity > 600
-            ]
-            for key in expired:
-                SESSIONS.pop(key).close()
             SESSIONS[session_id] = session
         return jsonify({"session_id": session_id, "state": session.response()})
     except Exception as error:
@@ -1513,14 +1547,8 @@ def words_live_start():
         session = WordLiveSession(data.get("settings"))
         session.owner = owner
         session_id = uuid.uuid4().hex
+        _reap_idle_sessions()
         with WORD_SESSIONS_LOCK:
-            now = time.monotonic()
-            expired = [
-                key for key, value in WORD_SESSIONS.items()
-                if now - value.last_activity > 600
-            ]
-            for key in expired:
-                WORD_SESSIONS.pop(key).close()
             WORD_SESSIONS[session_id] = session
         return jsonify({"session_id": session_id, "state": session.response()})
     except Exception as error:
@@ -1529,10 +1557,11 @@ def words_live_start():
 
 @api_bp.post("/api/words/live/frame")
 def words_live_frame():
-    data = request.get_json(silent=True) or {}
     # The page posts a raw JPEG body with the session in the query string:
     # toBlob() encodes off the main thread and the upload skips base64, which
-    # is what keeps the frame loop on its 30 fps grid.
+    # is what keeps the frame loop on its 30 fps grid. Only parse JSON when
+    # the body really is JSON, so the JPEG is not held twice in memory.
+    data = (request.get_json(silent=True) or {}) if request.is_json else {}
     session_id = data.get("session_id") or request.args.get("session_id")
     if not session_id:
         return jsonify({"error": "session_id required"}), 400
@@ -1604,14 +1633,8 @@ def numbers_live_start():
         session = NumberLiveSession(data.get("settings"))
         session.owner = owner
         session_id = uuid.uuid4().hex
+        _reap_idle_sessions()
         with NUMBER_SESSIONS_LOCK:
-            now = time.monotonic()
-            expired = [
-                key for key, value in NUMBER_SESSIONS.items()
-                if now - value.last_activity > 600
-            ]
-            for key in expired:
-                NUMBER_SESSIONS.pop(key).close()
             NUMBER_SESSIONS[session_id] = session
         return jsonify({"session_id": session_id, "state": session.response()})
     except Exception as error:

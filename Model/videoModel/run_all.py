@@ -21,6 +21,57 @@ from src import config, features  # noqa: E402
 
 STEPS = ["extract", "train", "onnx", "report"]
 PYTHON = sys.executable
+# One MediaPipe extract worker needs about 0.9 GB of RAM. Keep 3 GB free for
+# Windows, the editor and the backend server, or the machine freezes.
+WORKER_RAM_BYTES = 900 * 1024 * 1024
+RAM_RESERVE_BYTES = 3000 * 1024 * 1024
+
+
+def available_ram_bytes() -> int | None:
+    """Free physical RAM in bytes, or None when it cannot be read."""
+    try:
+        if os.name == "nt":
+            import ctypes
+
+            class _MemStatus(ctypes.Structure):
+                _fields_ = [("dwLength", ctypes.c_ulong),
+                            ("dwMemoryLoad", ctypes.c_ulong),
+                            ("ullTotalPhys", ctypes.c_ulonglong),
+                            ("ullAvailPhys", ctypes.c_ulonglong),
+                            ("ullTotalPageFile", ctypes.c_ulonglong),
+                            ("ullAvailPageFile", ctypes.c_ulonglong),
+                            ("ullTotalVirtual", ctypes.c_ulonglong),
+                            ("ullAvailVirtual", ctypes.c_ulonglong),
+                            ("ullAvailExtendedVirtual", ctypes.c_ulonglong)]
+            m = _MemStatus()
+            m.dwLength = ctypes.sizeof(_MemStatus)
+            if not ctypes.windll.kernel32.GlobalMemoryStatusEx(
+                    ctypes.byref(m)):
+                return None
+            return int(m.ullAvailPhys)
+        with open("/proc/meminfo", encoding="ascii") as fh:
+            for line in fh:
+                if line.startswith("MemAvailable:"):
+                    return int(line.split()[1]) * 1024
+    except Exception:                                   # noqa: BLE001
+        return None
+    return None
+
+
+def safe_workers(requested: int) -> tuple[int, str]:
+    """Cap extract workers by the free RAM, so other programs do not freeze."""
+    requested = max(1, int(requested))
+    avail = available_ram_bytes()
+    if avail is None or requested <= 1:
+        return requested, ""
+    fit = max(1, int((avail - RAM_RESERVE_BYTES) // WORKER_RAM_BYTES))
+    if fit >= requested:
+        return requested, ""
+    return fit, (f"workers lowered from {requested} to {fit}: only "
+                 f"{avail / 1e9:.1f} GB RAM is free, each worker needs about "
+                 f"{WORKER_RAM_BYTES / 1e9:.1f} GB and "
+                 f"{RAM_RESERVE_BYTES / 1e9:.0f} GB stays free for Windows and "
+                 "other programs")
 
 
 def _run(desc: str, cmd: list[str], dry: bool = False) -> float:
@@ -154,9 +205,12 @@ def plan(args) -> list[tuple[str, list[str], bool, str]]:
     want = [s for s in order if s in want]
     for step in want:
         if step == "extract":
-            run, why = need_extract(args.workers, splits)
+            workers, wnote = safe_workers(args.workers)
+            run, why = need_extract(workers, splits)
+            if wnote:
+                why += f" [{wnote}]"
             cmd = [PYTHON, "-m", "src.extract", "--splits",
-                   args.splits, "--workers", str(args.workers)]
+                   args.splits, "--workers", str(workers)]
         elif step == "train":
             run, why = need_train(args.epochs, args.train_arg)
             cmd = [PYTHON, "-m", "src.train", "--epochs", str(args.epochs)] + \
@@ -222,6 +276,8 @@ def main(argv=None) -> int:
     print(f"dataset  : {config.DATASET_DIR} (read only)")
     print(f"free disk: {config.free_bytes(config.ROOT) / 1e9:.1f} GB on this "
           f"drive")
+    ram = available_ram_bytes()
+    print(f"free RAM : {'unknown' if ram is None else f'{ram / 1e9:.1f} GB'}")
     print(f"steps    : {' -> '.join(s for s, _, _, _ in plan(a))}")
     print("\nPlan:")
     for step, cmd, run, why in plan(a):
