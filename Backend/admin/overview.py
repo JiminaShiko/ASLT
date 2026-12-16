@@ -63,12 +63,14 @@ def admin_overview():
             """,
             (start, end),
         )
-        buckets = {start + timedelta(days=index): [0, 0] for index in range(days)}
+        buckets = {start + timedelta(days=index): [0, 0, 0] for index in range(days)}
         for activity_date, search_type, count in cursor.fetchall():
             if activity_date not in buckets:
                 continue
             if search_type in SIGN_HISTORY_TYPES:
                 buckets[activity_date][0] += count
+                if search_type == "upload":
+                    buckets[activity_date][2] += count
             elif search_type == "text":
                 buckets[activity_date][1] += count
         activity = [
@@ -76,6 +78,7 @@ def admin_overview():
                 "date": activity_date.isoformat(),
                 "sign_to_text": values[0],
                 "text_to_sign": values[1],
+                "media_upload": values[2],
             }
             for activity_date, values in sorted(buckets.items())
         ]

@@ -3,12 +3,14 @@
 .overview-page {
   --overview-sage: #4e7558;
   --overview-warm: #956133;
+  --overview-media: #547c9b;
   container: overview / inline-size;
 }
 
 :root[data-theme="dark"] .overview-page {
   --overview-sage: #83a88a;
   --overview-warm: #d7aa7a;
+  --overview-media: #89b5db;
 }
 
 .overview-hero {
@@ -431,7 +433,7 @@
   width: clamp(108px, 34%, 154px);
   aspect-ratio: 1;
   border-radius: 50%;
-  background: conic-gradient(var(--overview-sage) var(--overview-sign-share), var(--overview-warm) 0);
+  background: conic-gradient(var(--overview-sage) 0 var(--overview-sign-share), var(--overview-warm) var(--overview-sign-share) var(--overview-text-share), var(--overview-media) var(--overview-text-share) 100%);
 }
 
 .overview-list {
@@ -462,6 +464,10 @@
   height: 9px;
   border-radius: 50%;
   background: var(--overview-sage);
+}
+
+.overview-mode-swatch.media {
+  background: var(--overview-media);
 }
 
 .overview-list li {
