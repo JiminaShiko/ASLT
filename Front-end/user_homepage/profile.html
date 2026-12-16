@@ -628,14 +628,15 @@
 
   if (backBtn) {
     backBtn.addEventListener("click", () => {
-      const homeNavBtn = document.querySelector('[data-page="home"], #navHomeBtn, a[href*="main_dashboard"]');
-      if (homeNavBtn && typeof homeNavBtn.click === "function") {
-        homeNavBtn.click();
-      } else if (window.history.length > 1) {
+      // The dashboard pushes a history entry per page, so Back returns to the page
+      // the reader came from; a direct visit falls back to the translation home.
+      if (window.history.state) {
         window.history.back();
-      } else {
-        window.location.href = "main_dashboard.html";
+        return;
       }
+      const translation = document.querySelector('.dock-circle-btn[data-page-link="translation"]');
+      if (translation) translation.click();
+      else window.location.assign("/home?page=translation");
     });
   }
 
@@ -1185,6 +1186,13 @@
   const claimedToggle = document.getElementById("toggleClaimedTags");
   const claimedList = document.getElementById("profileClaimedTags");
   tagsButton.addEventListener("click", () => tagsDialog.showModal());
+  tagsDialog.addEventListener("click", (event) => {
+    if (event.target !== tagsDialog) return;
+    const box = tagsDialog.getBoundingClientRect();
+    const outside = event.clientX < box.left || event.clientX > box.right ||
+      event.clientY < box.top || event.clientY > box.bottom;
+    if (outside) tagsDialog.close();
+  });
 
   function setClaimedTagsExpanded(expanded) {
     claimedList.hidden = !expanded;

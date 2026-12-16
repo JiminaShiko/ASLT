@@ -886,9 +886,15 @@
   notiCloseBtn.addEventListener("click", hideNotiBanner);
 
   document.getElementById("csBackBtn").addEventListener("click", () => {
+    // The dashboard pushes a history entry per page, so Back returns to the page
+    // the reader came from; a direct visit falls back to the translation home.
+    if (window.history.state) {
+      window.history.back();
+      return;
+    }
     const translationBtn = document.querySelector('.dock-circle-btn[data-page-link="translation"]');
     if (translationBtn) translationBtn.click();
-    else window.location.href = "/home?page=translation";
+    else window.location.assign("/home?page=translation");
   });
 
   document.getElementById("lampThemeToggleBtn").addEventListener("click", () => {

@@ -134,6 +134,13 @@
     previewPhoto.onerror = () => {
       if (!previewPhoto.src.endsWith("/mr-peach-still.png")) previewPhoto.src = "/assets/images/mr-peach-still.png";
     };
+    dialog.addEventListener("click", (event) => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      const outside = event.clientX < box.left || event.clientX > box.right ||
+        event.clientY < box.top || event.clientY > box.bottom;
+      if (outside) dialog.close();
+    });
     root.querySelector("#openProfileBordersBtn").onclick = async () => {
       previewPhoto.src = currentPhoto();
       render(preview, savedEffect);

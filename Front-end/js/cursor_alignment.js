@@ -151,6 +151,13 @@
         }
         dialog.querySelector("[data-align-cancel]").addEventListener("click", () => finish(false), {signal});
         dialog.querySelector("[data-align-confirm]").addEventListener("click", () => finish(true), {signal});
+        dialog.addEventListener("click", event => {
+          if (event.target !== dialog) return;
+          const box = dialog.getBoundingClientRect();
+          const outside = event.clientX < box.left || event.clientX > box.right ||
+            event.clientY < box.top || event.clientY > box.bottom;
+          if (outside) finish(false);
+        }, {signal});
         dialog.addEventListener("cancel", event => {
           event.preventDefault();
           finish(false);

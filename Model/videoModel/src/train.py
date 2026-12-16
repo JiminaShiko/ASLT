@@ -7,6 +7,7 @@ seeds and decides on VAL.
 from __future__ import annotations
 
 import argparse
+import gc
 import json
 import time
 from collections import Counter
@@ -653,9 +654,11 @@ def seed_sweep(seeds: list[int], *, epochs=None, batch=None, limit=None,
         out = train(epochs=epochs, batch=batch, limit=limit, seed=sd,
                     fresh=True, blocks=blocks, log=lg, reg=r,
                     release=run_dir / "words.pt", ckpt=run_dir / "state.pt",
-                    reports_dir=rep, meta_json=rep / "meta.json",
+                    reports_dir=rep,             meta_json=rep / "meta.json",
                     feature_version=fver, eval_splits=eval_splits,
                     smoke=smoke, gate=gate)
+        # Drop this seed's arrays and tensors before the next seed starts.
+        gc.collect()
         row = {"run_tag": tag, "reg": r.name, "feature_version": fver,
                "seed": sd, "p1_gate": gate, "epochs_ran": out["epochs_ran"],
                "seconds": out["seconds"], "promoted": 0}
@@ -1186,6 +1189,7 @@ def train(epochs=None, batch=None, limit=None, seed=None, fresh=False,
                     "memorisation check, not a held-out number"}
         summary.setdefault("eval", {})["train"] = tr_ev
     del P, Y
+    gc.collect()
     for name, bt in testers.items():
         kind = ("official signer-disjoint" if name in ("val", "test")
                 else "PopSign held-out, separate corpus" if name == "ps_test"
@@ -1254,6 +1258,7 @@ def train(epochs=None, batch=None, limit=None, seed=None, fresh=False,
     if ckpt.is_file():
         ckpt.unlink()
         log.info("cleared the resume checkpoint %s - nothing to resume", ckpt)
+    gc.collect()
     return summary
 
 
