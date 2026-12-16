@@ -298,19 +298,23 @@ function overviewChartSvg(activity, series, id, label, currency) {
 }
 
 function overviewModeSplit(activity, updating) {
-  const sign = activity.reduce((sum, day) => sum + day.sign_to_text, 0);
+  const upload = activity.reduce((sum, day) => sum + day.media_upload, 0);
+  const sign = activity.reduce((sum, day) => sum + day.sign_to_text - day.media_upload, 0);
   const text = activity.reduce((sum, day) => sum + day.text_to_sign, 0);
-  const total = sign + text;
+  const total = sign + text + upload;
   const share = value => (value / total * 100).toFixed(1) + '%';
   let split = '<p class="overview-empty">No translations to compare yet.</p>';
   if (updating) {
     split = '<p class="overview-empty" role="status">Loading translation split…</p>';
   } else if (total) {
+    const signShare = sign / total * 100;
+    const textShare = (sign + text) / total * 100;
     split = `<div class="overview-mode">
-      <div class="overview-mode-pie" style="--overview-sign-share:${sign / total * 100}%" aria-hidden="true"></div>
+      <div class="overview-mode-pie" style="--overview-sign-share:${signShare}%;--overview-text-share:${textShare}%" aria-hidden="true"></div>
       <ul class="overview-list overview-mode-list">
         <li><span><i class="overview-mode-swatch" aria-hidden="true"></i>Sign to Text</span><strong>${overviewNumber(sign)} · ${share(sign)}</strong></li>
         <li><span><i class="overview-mode-swatch warm" aria-hidden="true"></i>Text to Sign</span><strong>${overviewNumber(text)} · ${share(text)}</strong></li>
+        <li><span><i class="overview-mode-swatch media" aria-hidden="true"></i>Media upload</span><strong>${overviewNumber(upload)} · ${share(upload)}</strong></li>
       </ul>
     </div>`;
   }
