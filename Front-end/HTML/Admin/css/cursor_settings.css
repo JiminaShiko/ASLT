@@ -302,12 +302,6 @@
   overflow-wrap: anywhere;
 }
 
-.effect-default-action:disabled {
-  background: var(--shade);
-  cursor: default!important;
-  opacity: 1;
-}
-
 @container effect-gallery (width < 480px) {
   .effect-details {
     grid-template-columns: minmax(0, 1fr);

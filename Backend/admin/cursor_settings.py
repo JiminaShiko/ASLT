@@ -122,9 +122,8 @@ def list_effects():
                 SELECT e.effect_id, e.effect_name, e.effect_path,
                        COALESCE(e.effect_type, 'both') AS effect_type,
                        COALESCE(e.status, 'inactive') AS status,
-                       e.pointer_alignment, s.effect_id IS NOT NULL AS is_default
+                       e.pointer_alignment
                 FROM cursor_effects e
-                LEFT JOIN cursor_default_settings s ON s.settings_id = 1 AND s.effect_id = e.effect_id
                 WHERE e.created_by_user_id IS NULL
                   AND (e.status IS NULL OR e.status <> 'deleted')
                 ORDER BY e.effect_id DESC
@@ -136,32 +135,6 @@ def list_effects():
     except Exception:
         current_app.logger.exception("Could not load the cursor effect catalog")
         return _err("Could not load cursor effects.", 500)
-
-
-@admin_cursor_settings_bp.put("/api/admin/cursor-effects/<int:effect_id>/default")
-@admin_required
-def set_default_effect(effect_id):
-    try:
-        with _db() as (conn, cursor):
-            cursor.execute("""
-                SELECT status FROM cursor_effects
-                WHERE effect_id = %s AND created_by_user_id IS NULL
-                FOR UPDATE
-            """, (effect_id,))
-            effect = cursor.fetchone()
-            if not effect or effect["status"] == "deleted":
-                return _err("Cursor effect not found.", 404)
-            if effect["status"] != "active":
-                return _err("Activate this effect before setting it as the default.", 409)
-            cursor.execute("""
-                INSERT INTO cursor_default_settings (settings_id, effect_id) VALUES (1, %s)
-                ON DUPLICATE KEY UPDATE effect_id = %s
-            """, (effect_id, effect_id))
-            conn.commit()
-        return jsonify({"effect_id": effect_id})
-    except Exception:
-        current_app.logger.exception("Could not set the default cursor effect")
-        return _err("Could not set the default cursor effect.", 500)
 
 
 @admin_cursor_settings_bp.post("/api/admin/cursor-effects")

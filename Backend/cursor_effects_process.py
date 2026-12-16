@@ -49,25 +49,6 @@ def ensure_cursor_pointer_schema():
         conn.commit()
 
 
-def new_account_cursor_selections(cursor):
-    """Return the initial trail, click, and pointer IDs for a newly created account."""
-    cursor.execute("""
-        SELECT e.effect_id, COALESCE(e.effect_type, 'both') AS effect_type
-        FROM cursor_default_settings s
-        JOIN cursor_effects e ON e.effect_id = s.effect_id
-        WHERE s.settings_id = 1 AND e.status = 'active' AND e.created_by_user_id IS NULL
-    """)
-    effect = cursor.fetchone()
-    if not effect:
-        return None, None, None
-    effect_id, kind = effect["effect_id"], effect["effect_type"]
-    return (
-        effect_id if kind in {"trail", "both"} else None,
-        effect_id if kind in {"click", "both"} else None,
-        effect_id if kind == "pointer" else None,
-    )
-
-
 def read_element_transform(value):
     flip, flip_y = value.get("flip", False), value.get("flip_y", False)
     rotation = value.get("rotation", 0)
@@ -112,10 +93,12 @@ def current_cursor_pointer():
         if not user_id:
             return jsonify(error="User record not found."), 404
         cur.execute("""
-            SELECT u.pointer_effect_size, u.pointer_effect_enabled, e.effect_id,
+            SELECT u.pointer_effect_size,
+                   u.pointer_effect_enabled AND u.role <> 'admin', e.effect_id,
                    e.effect_path, e.pointer_alignment
             FROM users u
             LEFT JOIN cursor_effects e ON e.effect_id = u.pointer_effect_id
+                AND u.role <> 'admin'
                 AND e.status = 'active' AND e.effect_type = 'pointer'
                 AND (e.created_by_user_id IS NULL OR e.created_by_user_id = u.user_id)
             WHERE u.user_id = %s
@@ -176,7 +159,7 @@ def list_cursor_effects():
     selected_click_id = None
     trail_size = 24
     click_size = 26
-    pointer_id, pointer_size, pointer_enabled = None, 26, True
+    pointer_id, pointer_size, pointer_enabled = None, 26, False
 
     if user_id:
         cur.execute(
@@ -184,7 +167,7 @@ def list_cursor_effects():
             SELECT trail_effect_id, click_effect_id, trail_effect_size, click_effect_size,
                    pointer_effect_id, pointer_effect_size, pointer_effect_enabled
             FROM users
-            WHERE user_id = %s
+            WHERE user_id = %s AND role <> 'admin'
             """,
             (user_id,),
         )
