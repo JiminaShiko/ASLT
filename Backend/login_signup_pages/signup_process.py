@@ -6,7 +6,6 @@ from auth_utils import account_disabled_message, generate_otp, queue_auth_error
 from config import realtime
 from config.database import get_db_connection
 from config.mailer import send_otp_email
-from cursor_effects_process import new_account_cursor_selections
 
 signup_bp = Blueprint("signup_bp", __name__)
 
@@ -90,14 +89,13 @@ def initiate_signup():
                 (password_hash, now_utc, user_id),
             )
         else:
-            selections = new_account_cursor_selections(cursor)
             cursor.execute(
                 """
                 INSERT INTO users (username, email, password_hash, role, status, created_at, updated_at,
-                                   trail_effect_id, click_effect_id, pointer_effect_id)
-                VALUES (NULL, %s, %s, 'user', 'pending', %s, %s, %s, %s, %s)
+                                   trail_effect_id, click_effect_id, pointer_effect_id, pointer_effect_enabled)
+                VALUES (NULL, %s, %s, 'user', 'pending', %s, %s, NULL, NULL, NULL, FALSE)
                 """,
-                (email, password_hash, now_utc, now_utc, *selections),
+                (email, password_hash, now_utc, now_utc),
             )
             user_id = cursor.lastrowid
 

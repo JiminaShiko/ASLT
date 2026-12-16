@@ -10,7 +10,6 @@ from werkzeug.security import generate_password_hash
 from auth_utils import account_disabled_message, queue_auth_error, record_login_history
 from config.environment import load_environment
 from config.database import get_db_connection
-from cursor_effects_process import new_account_cursor_selections
 
 load_environment()
 
@@ -204,17 +203,16 @@ def google_callback():
             # 3. Brand-new user via Google -> insert as active user with username & profile_photo NULL
             #    so they proceed straight to profile_form.html
             dummy_hash = generate_password_hash(secrets.token_hex(24))
-            selections = new_account_cursor_selections(cursor)
             cursor.execute(
                 """
                 INSERT INTO users (
                     username, email, password_hash, profile_photo,
                     role, status, failed_login_attempts, locked_until, created_at, updated_at,
-                    trail_effect_id, click_effect_id, pointer_effect_id
+                    trail_effect_id, click_effect_id, pointer_effect_id, pointer_effect_enabled
                 )
-                VALUES (NULL, %s, %s, NULL, 'user', 'active', 0, NULL, %s, %s, %s, %s, %s)
+                VALUES (NULL, %s, %s, NULL, 'user', 'active', 0, NULL, %s, %s, NULL, NULL, NULL, FALSE)
                 """,
-                (email, dummy_hash, now_utc, now_utc, *selections),
+                (email, dummy_hash, now_utc, now_utc),
             )
             user_id = cursor.lastrowid
             role = "user"

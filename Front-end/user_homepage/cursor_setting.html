@@ -667,7 +667,7 @@
         <div id="pointerPanel" class="effect-panel pointer-panel-bg">
           <div class="panel-top-bar">
             <span class="panel-title">Cursor arrow</span>
-            <button type="button" id="pointerSwitchBtn" class="mini-pill-switch is-active" aria-label="Cursor arrow" role="switch" aria-checked="true">
+            <button type="button" id="pointerSwitchBtn" class="mini-pill-switch" aria-label="Cursor arrow" role="switch" aria-checked="false">
               <span class="mini-pill-knob"></span>
             </button>
           </div>
@@ -906,11 +906,11 @@
   let masterOn = false;
   let trailEnabled = false;
   let burstEnabled = false;
-  let pointerEnabled = true;
+  let pointerEnabled = false;
   let draftPointerId = null;
   let draftPointerSize = 26;
   let savedPointer = null;
-  let savedPointerEnabled = true;
+  let savedPointerEnabled = false;
   let savedPointerSize = 26;
   let draftTrailId = null;
   let draftClickId = null;

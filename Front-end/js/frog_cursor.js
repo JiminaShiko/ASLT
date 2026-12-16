@@ -5,7 +5,7 @@
 (function () {
   "use strict";
 
-  if (window.__signrestFrogCursorInstalled) return;
+  if (window.__signrestFrogCursorInstalled || /^\/admin-dashboard(?:\/|$)/.test(location.pathname)) return;
   window.__signrestFrogCursorInstalled = true;
 
   var STORAGE_KEY = "signrestFrogPointer";
@@ -51,9 +51,8 @@
     var lastX = null;
     var lastY = null;
     var root = document.documentElement;
-    const defaultPreference = {effect: null, enabled: true, size: 22};
-    let preference = readPreference();
-    let preferenceReady = Boolean(preference);
+    const defaultPreference = {effect: null, enabled: false, size: 22};
+    let preference = defaultPreference;
     let preferenceRevision = 0;
     let preview = null;
     let active = defaultPreference;
@@ -87,19 +86,8 @@
       return {effect, enabled: enabled !== false, size: Math.max(16, Math.min(56, Number(size) || 26))};
     }
 
-    function readPreference() {
-      try {
-        const cached = JSON.parse(localStorage.getItem(PREFERENCE_KEY));
-        if (!cached || typeof cached.enabled !== "boolean") return null;
-        return pointerPreference(cached.effect, cached.enabled, cached.size);
-      } catch {
-        return null;
-      }
-    }
-
     function clearPreference() {
       preference = defaultPreference;
-      preferenceReady = true;
       preferenceRevision++;
       try { localStorage.removeItem(PREFERENCE_KEY); } catch { /* storage unavailable */ }
       refreshPreference();
@@ -107,7 +95,6 @@
 
     window.setSignrestPointerEffect = (effect, enabled, size) => {
       preference = pointerPreference(effect, enabled, size);
-      preferenceReady = true;
       preferenceRevision++;
       try { localStorage.setItem(PREFERENCE_KEY, JSON.stringify(preference)); } catch { /* storage unavailable */ }
       refreshPreference();
@@ -128,12 +115,7 @@
           window.setSignrestPointerEffect(data.pointer_effect, data.pointer_effect_enabled, data.pointer_effect_size);
         }
       } catch {
-        // A temporary connection failure can use the most recent local selection.
-      } finally {
-        if (!preferenceReady) {
-          preferenceReady = true;
-          refreshPreference();
-        }
+        // Keep the current selection if the preferences request fails.
       }
     }
 
@@ -223,7 +205,7 @@
       const customPath = active.effect?.effect_path;
       const customReady = Boolean(customPath && customPointer.complete && customPointer.naturalWidth);
       const showCustom = active.enabled && customReady;
-      const showFrog = active.enabled && !customPath && spriteReady && (preferenceReady || active === preview);
+      const showFrog = active.enabled && !customPath && spriteReady;
       // An open notification popover paints above everything in the page body.
       const popover = target?.closest(".notification-card[popover]");
       const openPopover = popover?.showPopover && popover.matches(":popover-open") ? popover : null;
@@ -287,10 +269,7 @@
     });
     addEventListener("storage", event => {
       if (event.key !== PREFERENCE_KEY) return;
-      preference = readPreference() || defaultPreference;
-      preferenceReady = true;
-      preferenceRevision++;
-      refreshPreference();
+      syncSavedPreference();
     });
 
     if (!rememberPosition) {
