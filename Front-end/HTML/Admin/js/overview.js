@@ -4,7 +4,11 @@ let overviewState = {
 let overviewRequest;
 const overviewFormatter = new Intl.NumberFormat();
 const overviewNumber = value => overviewFormatter.format(value);
-const translationSeries = [['sign_to_text', 'Sign to Text'], ['text_to_sign', 'Text to Sign']];
+const translationSeries = [
+  ['sign_to_text', 'Sign to Text'],
+  ['text_to_sign', 'Text to Sign'],
+  ['media_upload', 'Media upload']
+];
 const donationSeries = [
   { key: 'stripe_usd_minor', name: 'Stripe', currency: 'USD' },
   { key: 'mmk_minor', name: 'MM Payment', currency: 'MMK' }
@@ -170,6 +174,10 @@ function overviewPeriodSelect() {
 
 function overviewBarChart(activity, updating) {
   const total = activity.reduce((sum, day) => sum + day.sign_to_text + day.text_to_sign, 0);
+  const chartActivity = activity.map(day => ({
+    ...day,
+    sign_to_text: Math.max(0, day.sign_to_text - day.media_upload)
+  }));
   const heading = overviewPanelHeading('Translation activity', 'Daily translations by direction');
   let chart;
   if (updating) {
@@ -178,7 +186,7 @@ function overviewBarChart(activity, updating) {
     chart = '<p class="overview-empty">No translations in this period yet.</p>';
   } else {
     chart = overviewChartLegend(translationSeries) +
-      overviewChartSvg(activity, translationSeries, 'translation', 'Daily translation counts');
+      overviewChartSvg(chartActivity, translationSeries, 'translation', 'Daily translation counts');
   }
   return `<section class="card overview-panel overview-chart">
     ${heading}${chart}
@@ -210,9 +218,9 @@ function overviewDonationChart(income, updating) {
 }
 
 function overviewChartLegend(series) {
-  return `<div class="overview-legend">
-    <span><i></i>${series[0][1]}</span><span><i class="warm"></i>${series[1][1]}</span>
-  </div>`;
+  return `<div class="overview-legend">${series.map(([, name], index) =>
+    `<span><i class="${['', 'warm', 'media'][index]}"></i>${name}</span>`
+  ).join('')}</div>`;
 }
 
 function overviewChartSvg(activity, series, id, label, currency) {
@@ -225,7 +233,7 @@ function overviewChartSvg(activity, series, id, label, currency) {
   const tick = magnitude * [1, 2, 2.5, 5, 10].find(step => step >= rawStep);
   const scale = Math.max(1, Math.ceil(tick)) * 4;
   const slot = (width - left - right) / activity.length;
-  const barWidth = Math.min(18, (slot - 4) / 2);
+  const barWidth = Math.min(18, (slot - 4) / series.length);
   const labelStep = activity.length > 7 ? Math.ceil(activity.length / 7) : 1;
   const points = series.map(([key]) => activity.map((day, index) => ({
     x: left + slot * (index + 0.5),
@@ -269,9 +277,10 @@ function overviewChartSvg(activity, series, id, label, currency) {
     dailyValues.push(counts);
     const marks = points.map((line, seriesIndex) => {
       const { y } = line[index];
-      const warm = seriesIndex ? ' warm' : '';
+      const style = ['', ' warm', ' media'][seriesIndex] || '';
       if (currency) return `<circle class="overview-income-point" cx="${x}" cy="${y}" r="${activity.length > 7 ? 2.6 : 4}"/>`;
-      return `<rect class="overview-bar${warm}" rx="2" x="${seriesIndex ? x + 2 : x - barWidth - 2}" y="${y}" width="${barWidth}" height="${base - y}"/>`;
+      const barX = x + (seriesIndex - (series.length - 1) / 2) * (barWidth + 2) - barWidth / 2;
+      return `<rect class="overview-bar${style}" rx="2" x="${barX}" y="${y}" width="${barWidth}" height="${base - y}"/>`;
     }).join('');
     if (currency) {
       const { y } = points[0][index];
